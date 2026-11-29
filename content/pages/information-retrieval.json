@@ -1,0 +1,338 @@
+{
+  "schemaVersion": 2,
+  "slug": "information-retrieval",
+  "title": "信息检索",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用倒排索引或向量从文档库检索候选，并按相关性打分和评估。学完能实现小型 BM25 和向量检索，区分搜索近似误差、候选漏检和排序错误。",
+  "why": "检索增强生成需要把合适的文档交给生成模型，智能体记忆系统也要按查询找回记忆条目。本页承接数据结构中的有序表和倒排映射、概率论中的统计量，以及自然语言处理中的分词和文本表示，研究如何从固定语料得到候选、排序和离线指标。模型生成、引用验证与记忆写入机制由直接后续专题处理。开始前应能合并两个有序 ID 列表，再从已分词文档统计某词出现于多少篇。先查 [IR1] 的布尔检索与词项加权，复现主例和实现题，再按 [IR3]、[IR5] 对照向量与指标题。习题和完成门槛是本项目编写的草稿（draft），与学校作业和评分标准无关。",
+  "lesson": {
+    "intuition": "把文档当成展馆的一排资料卡。若每次都逐张翻找，查询一多就会浪费工夫。可以先按词做登记，把提到同一词的卡片编号抄进有序列表，查两个词是否同在时只需对这两份表。列出候选后，还要判断哪张更可能有用。某个词在少数卡片上出现，比到处都有的词更能帮助区分。相近含义也可由向量接近来表达。无论使用哪种路线，系统最后都要把结果和先约定的相关性标注比对，查出好文档是根本没进入候选，还是进来了却排在后面。",
+    "definitions": [
+      {
+        "term": "倒排索引与倒排表",
+        "english": "inverted index and postings list",
+        "statement": "以词项为键记录包含该词的文档。一个词的倒排表按文档编号排序，同一文档在表中一项，可另存词频或位置。文档频率 df(t) 是该表中的不同文档数。",
+        "cite": {
+          "source": "IR1",
+          "at": "§§1.2–1.3 的倒排表与布尔查询，§2.4.2 Positional indexes。"
+        }
+      },
+      {
+        "term": "词频与逆文档频率",
+        "english": "term frequency and inverse document frequency",
+        "statement": "f(t,d) 是词项 t 在 d 中出现的次数。若 df(t)>0，可用 log(N/df(t)) 表示其逆文档频率，其中 N 是文档总数。原始 TF-IDF 权重在这里取二者乘积。",
+        "cite": {
+          "source": "IR1",
+          "at": "§§6.2.1–6.2.2，式 (6.7) 和 TF-IDF weighting。"
+        }
+      },
+      {
+        "term": "BM25 打分",
+        "english": "BM25 scoring",
+        "statement": "对去重后的查询词逐项求和。本文每项为 idf(t)·(k₁+1)f/(f+k₁(1−b+bL/L̄))，其中 L 是文档长度，L̄ 是正平均长度，k₁>0、0≤b≤1。未出现的项贡献 0。本文用 idf(t)=ln(1+(N−df(t)+0.5)/(df(t)+0.5))。",
+        "cite": {
+          "source": "IR1",
+          "at": "§11.4.3 Okapi BM25 的词频和长度因子，正值 IDF 采用 [IR2] 的 idf(docFreq,docCount)。"
+        }
+      },
+      {
+        "term": "精确和近似向量检索",
+        "english": "exact and approximate nearest-neighbor search",
+        "statement": "在非零的向量上用余弦或另定的距离比较查询与文档。精确检索相对于给定向量和度量求真实前 k 名。近似检索（approximate nearest neighbor, ANN）可调节搜索预算，在查询成本与保留精确近邻的比例之间取舍。",
+        "cite": {
+          "source": "IR4",
+          "at": "Summary of methods 表的 IndexFlatIP 与 IndexHNSWFlat，以及 HNSW 小节。归一化余弦见 [IR3]。"
+        }
+      },
+      {
+        "term": "排名评估与理想增益",
+        "english": "ranked retrieval evaluation and ideal gain",
+        "statement": "给定查询的人工相关性标注，P@k 是前 k 中相关篇数除以 k，Recall@k 的分母是该查询的全部相关篇数。另可用 nDCG@k 比较等级增益在结果前 k 与理想前 k 的折扣和。本文用原始等级作为增益，位置 i 的权为 1/log₂(i+1)。 本页只在相关集合与理想折扣和的相应分母非零时计算召回与 nDCG。",
+        "cite": {
+          "source": "IR1",
+          "at": "§§8.3–8.4 的精确率、召回率和累计增益，原始等级增益与归一化采用 [IR5] te_calc_ndcg_cut。"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用倒排表直接累加会饱和的 BM25 分值",
+      "claim": "在本页 BM25 约定下，非空文档中同一词的新增一次出现带来的分值为正且逐渐变小。在 b>0 且同词频为正时，较长文档该词项贡献较小。遍历查询词的倒排表等价于扫描全库累加每篇的非零得分。",
+      "assumptions": [
+        "文档、词项统计和平均长度固定，所有文档非空。讨论纯词频或长度的影响时，每次固定其它变量，包括平均长度与文档频率。",
+        "查询词先去重。k₁>0、0≤b≤1，语料中出现的词按本文正值 IDF。"
+      ],
+      "steps": [
+        "固定词和文档，记 A=k₁(1−b+bL/L̄)>0，忽略正的 IDF 因子，令 h(f)=(k₁+1)f/(f+A)。",
+        "直接分母通分得到 h(f+1)−h(f)=(k₁+1)A/((f+A)(f+1+A))。分子为正，分母随 f 增大，所以增量正且变小。",
+        "由于 f/(f+A)<1，增加词频只能让 h 向 k₁+1 靠近。当 f>0、b>0，增加 L 使 A 增大，分母增大，当前词的贡献随之减小。",
+        "对任意查询词，f=0 的文档贡献为 0。倒排表只列 f>0 的项，能取得词频和文档长度。",
+        "遍历查询词的倒排表，并按文档编号累加相应项。每篇获得的都是完整求和中的全部非零项，因此与逐篇扫描所得分值一致。",
+        "排序时只输出命中的候选，同分按文档号升序。没有命中的零分文档可统一省略。比较两种实现时要保持相同的候选口径。"
+      ],
+      "conclusion": "倒排表提供稀疏累加的访问路径。结果排序仍由词频、文档长度、词项权重和统一的同分规则决定。",
+      "cite": {
+        "source": "IR1",
+        "at": "§1.3 的倒排遍历与 §11.4.3 的词频长度因子。正值 IDF 用 [IR2]。增量恒等式与稀疏等价为本项目推导。"
+      }
+    },
+    "example": {
+      "title": "在五张展馆资料卡上复算 BM25",
+      "problem": "五篇预先分词的文档是 D1「fossil shell shell」、D2「fossil shell scan archive archive」、D3「meteor scan archive」、D4「shell catalog」、D5「fossil fossil catalog」。查询 fossil shell，k₁=1，b=1/2，查询词去重。算候选排名与去掉共同 IDF 后的分数。",
+      "steps": [
+        "文档长度为 3、5、3、2、3，L̄=16/5。fossil、shell 都出现在 3 篇文档，IDF 相同，均为 ln(12/7)。D3 两词都没有，从候选省略。",
+        "对长度 3、5、2 的文档，记分母的长度常数 A，分别是 31/32、41/32、13/16。代入每篇的词频。",
+        "D1 得 64/63+128/95，D2 得 128/73，D5 得 128/95，D4 得 32/29。比较这些有理数，顺序依次为 D1、D2、D5、D4。"
+      ],
+      "answer": "按降序 D1、D2、D5、D4。每个分数还要乘同一个正因子 ln(12/7) 才是本页定义的 BM25 分数。",
+      "check": "用两张倒排表各累加一轮，并用原文逐篇评分做校核。df 用有该词的文档篇数，重复出现只更新 f。",
+      "cite": {
+        "source": "IR1",
+        "at": "§11.4.3 的文档词频与长度部分，IDF 按 [IR2] idf 方法。展馆语料与分数为本项目编写。"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "给查询两个词做了倒排表交集，就得到所有有关联的文档。",
+        "right": "交集只给出词项语义下的同时匹配。并集能给含任一词的排序候选，语义相关还可能需要向量候选与人工标注。",
+        "cite": {
+          "source": "IR1",
+          "at": "§§1.3–1.4 对布尔与排序检索的区分。"
+        }
+      },
+      {
+        "wrong": "词在一篇文章重复三次，文档频率就加三。",
+        "right": "文档频率按不同文档计数，同篇的重复由词频记录。实际排序中这两项的影响不同。",
+        "cite": {
+          "source": "IR1",
+          "at": "§§6.2.1–6.2.2 的 tf、df 定义。"
+        }
+      },
+      {
+        "wrong": "向量点积最大的一项一定与查询余弦最接近。",
+        "right": "点积会受候选向量范数影响。先分别归一化，再比较点积才与余弦相同，零向量不能归一化。",
+        "cite": {
+          "source": "IR3",
+          "at": "How can I index vectors for cosine similarity? 的归一化条件。"
+        }
+      },
+      {
+        "wrong": "近似索引的 Recall@k 高就表示用户获得的相关文档多。",
+        "right": "近似检索可用精确近邻作参考，评估索引的覆盖。查询的相关性召回用另一组人工标签。需要分别记录两种参照。",
+        "cite": {
+          "source": "IR4",
+          "at": "Summary of methods 的精确与非穷举索引，并参见 [IR1] §8.4 的人工相关性评估。"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "实现包含文档号、词频和位置的倒排表，用双指针合并验证布尔或短语查询。",
+    "按语料统计词频与文档频率，计算 TF-IDF 和 BM25 的排序。",
+    "证明本文 BM25 单项的词频增量递减，并检验固定词频时的长度影响。",
+    "写出归一化余弦的精确向量基线，区分候选合并、重排和近似误差。",
+    "从给定排名与相关性标注计算 Precision、Recall、AP、RR 与 nDCG。",
+    "在同语料和查询标注上比较两个检索器，报告指标、边界与小样本结论。"
+  ],
+  "coreTopics": [
+    "分词约定与词项统计",
+    "倒排表合并与位置",
+    "TF-IDF 和 BM25",
+    "余弦向量检索与近邻近似",
+    "候选生成与重排",
+    "二元及分级排序评估",
+    "离线对照与后续系统"
+  ],
+  "syllabus": [
+    {
+      "title": "索引表示与文档统计",
+      "topics": [
+        "先固定分词和文档 ID，把每个词的文档、频次和位置按倒排方式写入。词频和文档频率分别充当文档内和语料库统计。",
+        "读 [IR1] §§1.2–1.3、6.2.1，做 IR-E01。"
+      ]
+    },
+    {
+      "title": "布尔交集和短语",
+      "topics": [
+        "对两张有序列表移动指针做交集，单轮访问最多遍历总长度。短语还需验证同篇内的位置按给定词序连续。",
+        "读 [IR1] §1.3 和 §2.4.2，做 IR-E02、IR-E03。"
+      ]
+    },
+    {
+      "title": "稀疏计分与长度",
+      "topics": [
+        "TF-IDF 把词频乘词项权重。对词面的相同匹配，BM25 还用饱和函数和文档长度缩放。固定参数、候选与同分规则再比较。",
+        "读 [IR1] §§6.2、11.4.3、[IR2] 的 idf 与 avgFieldLength，做 IR-E04、IR-E05。"
+      ]
+    },
+    {
+      "title": "向量检索与候选",
+      "topics": [
+        "比较非零向量余弦时先确认归一化和向量维度。精确穷举可作为近似索引的参照。词项候选和向量候选也可先合并，再统一重排。",
+        "读 [IR3] 的 cosine similarity 小节与 [IR4] 的索引表，做 IR-E06、IR-E07、IR-E10、IR-E12。"
+      ]
+    },
+    {
+      "title": "排序效果与标注",
+      "topics": [
+        "P@k、Recall@k 统计截断，平均精度（average precision, AP）统计所有命中位置，倒数排名（reciprocal rank, RR）看首个命中。nDCG 对靠前的分级相关性给更高权重。",
+        "读 [IR1] §§8.3–8.4 及 [IR5] 的折扣和理想归一化，做 IR-E08、IR-E09。"
+      ]
+    },
+    {
+      "title": "离线实验和节点边界",
+      "topics": [
+        "对所有方法固定切词、语料、查询和相关标注。先在开发查询上选参数，再报告独立测试查询的逐条与宏平均，可将错误归到候选或排序。",
+        "读 [IR1] §8.1 和 §8.6，做 IR-E11。本页交付查询的候选与排名，检索增强生成和记忆写入机制在直接后续展开。"
+      ]
+    }
+  ],
+  "exercises": [
+    {
+      "type": "编程题",
+      "description": "IR-E01｜题目：沿用主例五篇，按空格分词，位置从 0 起。为 shell、archive 列倒排表，返回 shell AND archive。实现时保留 shell 的各篇词频和位置。\n解析：逐次追加位置并按文档号整理。shell 对 D1、D2、D4 的位置分别 [1,2]、[1]、[0]，词频 2、1、1。archive 出现在 D2 的 [3,4]、D3 的 [2]。两张表交集只有 D2，df(shell)=3、df(archive)=2。\n掌握检查：同一文档内的重复只加位置和词频，不能重复计进 df。"
+    },
+    {
+      "type": "编程题",
+      "description": "IR-E02｜题目：输入两个递增且无重复的文档号列表 [1,4,5,9] 与 [2,4,8,9,12]。用双指针求交集，按每次检查两个当前值算一次比较，并给复杂度。\n解析：比较依次是 (1,2)、(4,2)、(4,4)、(5,8)、(9,8)、(9,9)，小的一边前进，相等时记录并同时前进，结果 [4,9]。一边到头即停，共 6 次。每步至少推进一次指针，长度分别 m、n 时最多 O(m+n)。\n掌握检查：相等时可同时推进。循环中只检查各自还未处理的部分。验证任一输入为空时直接返回空。"
+    },
+    {
+      "type": "基础题",
+      "description": "IR-E03｜题目：在主例语料计算短语 fossil shell、shell fossil 和 shell shell，各返回哪些文档？\n解析：先取候选词所在文档的交，再检查位置顺序。fossil shell 在 D1、D2 都由位置 0、1 匹配。shell fossil 无匹配，因为共同出现的文档中 fossil 在任何 shell 前。shell shell 在 D1 的位置 1、2 匹配。\n掌握检查：同一篇包含两个词不能断言短语命中。重复词也需要两个连续且不同的位置。"
+    },
+    {
+      "type": "综合题",
+      "description": "IR-E04｜题目：在主例用原始 f×ln(N/df) 作权重。比较 fossil、meteor、archive 的 IDF，并对查询 fossil meteor 按文档的两项权重之和排序，只返非零候选，同分按编号。\n解析：df 依次 3、1、2，故 IDF 从大到小为 meteor、archive、fossil。D3 分数 ln 5，D5 为 2ln(5/3)，D1、D2 各 ln(5/3)，D4 为 0。因为 5>(5/3)²，D3 超过 D5。排名 D3、D5、D1、D2。\n掌握检查：题设对查询只取存在性。没有再对文档的向量长度归一化，不能把这个分数写成余弦。"
+    },
+    {
+      "type": "证明题",
+      "description": "IR-E05｜题目：仍用主例语料，仅查 shell。比较 D2、D4 在 k₁=1、b=0 和 b=1/2 时的 BM25 分数，约去共同 IDF，用代数解释差别。\n解析：两篇的 shell 词频都为 1。b=0 时长度常数都为 1、去因子得分均为 1。b=1/2 时长 5 的 D2 得 64/73，长 2 的 D4 得 32/29，后者较大。固定其它统计量时，b>0 使更长文章分母增大。\n掌握检查：比较同词同词频才隔离长度因素。两次对照的 IDF 不能随文档长度重算。"
+    },
+    {
+      "type": "综合题",
+      "description": "IR-E06｜题目：查询 q=(1,0)，三个候选向量 A=(2,2)、B=(1,0)、C=(−1,0)。分别按点积和余弦降序，给数值并证明归一化后平方距离与余弦顺序相反。\n解析：点积为 2、1、−1，排名 A、B、C。余弦为 1/√2、1、−1，排名 B、A、C。对非零向量归一化得单位向量 u、v，于是 ‖u−v‖²=‖u‖²+‖v‖²−2u·v=2−2cos。最小平方距离与最大余弦顺序一致。\n掌握检查：查询和文档都按各自范数归一化。遇零向量先处理缺失，不能做除零。"
+    },
+    {
+      "type": "基础题",
+      "description": "IR-E07｜题目：一条查询的词项检索前二为 [D1,D2]，向量前二为 [D5,D2]。相关集合是 {D1,D4,D5}。取两个候选集合并后，可在任何重排下达到的最大相关召回是多少？若最终只显示首位，最多命中占全部的多少？\n解析：去重并集为 {D1,D2,D5}，包含 D1、D5 两篇相关。候选召回上界 2/3，D4 从未进入。显示首位最多命中 1 篇相关，Recall@1 上界 1/3。\n掌握检查：重排只能改顺序。不会重新接触候选之外的 D4，需修改召回阶段才可能引入。"
+    },
+    {
+      "type": "综合题",
+      "description": "IR-E08｜题目：设查询的相关集合为 {D1,D4,D5}，排名为 [D1,D2,D5,D4]。计算 P@3、Recall@3、完整 AP 和 RR。\n解析：前 3 命中 D1、D5，P@3=2/3，Recall@3=2/3。命中位置 1、3、4 的精确率为 1、2/3、3/4。AP 除以全部 3 篇相关项，值 (1+2/3+3/4)/3=29/36。首条命中，RR=1。\n掌握检查：AP 只把命中位置的精确率加到分子，若漏掉一篇，它仍计入分母。"
+    },
+    {
+      "type": "综合题",
+      "description": "IR-E09｜题目：沿用 IR-E08，设 D1、D2、D5、D4 的等级分别 3、0、1、2，其余为 0。用本文原始等级增益计算 nDCG@3，给公式及三位小数。\n解析：当前前三级序是 3、0、1，DCG=3+0/log₂3+1/log₂4=7/2。理想前三级序是 3、2、1，IDCG=7/2+2/log₂3。因此 nDCG=(7/2)/(7/2+2/log₂3)≈0.735。\n掌握检查：从所有已标注文档找理想顺序。D4 虽在返回第四位，其等级仍要进入理想前三。"
+    },
+    {
+      "type": "实验题",
+      "description": "IR-E10｜题目：固定向量和度量，精确前 3 是 [D5,D4,D1]，一个近似结果为 [D5,D4,D3]。相关集合另为 {D1,D2}。计算近似对精确前 3 的重合召回，以及两种结果各自的相关召回，说明怎样公平比较延迟。\n解析：两结果集共同 D5、D4，有 2/3 的精确近邻被保留。近似结果的相关召回 0/2=0，精确结果的相关召回 1/2。性能对照应固定向量、度量、k、硬件和查询批量，单独记录构建时间、内存、查询延迟和两种召回。\n掌握检查：重合召回的分母是精确前 k，相关召回的分母是人工相关集合。前者不能代替后者。"
+    },
+    {
+      "type": "实验题",
+      "description": "IR-E11｜题目：用主例语料对比两种排序：基础方法只累加各查询词的原始词频，另一种用主例 BM25。对 Q1=fossil shell，相关 {D1,D4,D5}。Q2=shell，相关 {D1,D4}。同分按文档号。做 P@2、Recall@2 的逐条及宏平均对照。\n解析：Q1 两种前二都是 D1、D2，P@2=1/2、Recall@2=1/3。Q2 基础前二 D1、D2，对应 1/2、1/2。BM25 前二 D1、D4，对应 1、1。基础宏平均分别为 1/2、5/12，BM25 为 3/4、2/3。差异来自第二条查询的同词频长度排序。\n掌握检查：先固定标注、分词规则与排序参数，逐查询列结果再取等权平均。两条查询只说明这个合成例。"
+    },
+    {
+      "type": "编程题",
+      "description": "IR-E12｜题目：实现精确余弦前 3。q=(1,1)，D1–D5 的向量依次为 (2,1)、(1,2)、(−1,1)、(2,0)、(0,0)。跳过零向量，同分按文档号，列输出和每个有效候选的余弦。\n解析：对 q 及每个非零文档计算点积除以范数乘积。D1、D2 均为 3/√10，D3 为 0，D4 为 1/√2，D5 跳过。返回 D1、D2、D4。实现可先计算非零候选，再按 (负分数,文档号) 排序并截断。\n掌握检查：在代码中核对前两项确实同分，查询自身若为零向量也应返回显式错误而不是无意义分数。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "五篇语料的检索与误差报告",
+      "description": "用主例及自编补充文档实现倒排表、BM25 和精确余弦。固定预处理和标注，建立至少两条开发和两条测试查询。漏检样本要区分候选遗漏与候选内排序。记录逐查询 P@k、Recall@k、AP 或 nDCG，统一计算口径。若研究近似索引，增加独立的精确近邻参照。",
+      "deliverable": "可运行 Python、带 ID 的语料和查询标注、排序结果、逐查询指标和至少两条可复现的误差分析。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 IR-E01 至 IR-E12 至少 9 题，其中 IR-E02、IR-E05、IR-E06、IR-E08、IR-E10 正确。能解释 df、f 和召回分母。",
+    "proficient": "完成全部 12 题与检索项目，使用 IR-E11 的逐查询对照复查结果，并在新查询上按 IR-E07 检查候选覆盖。",
+    "researchReady": "以 IR-E07、IR-E09、IR-E10、IR-E11 审核一份检索结果的证据链，可进入检索增强生成和智能体记忆系统。排名评估之外的生成质量或记忆写入效果需要各自的实验。"
+  },
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[IR1] Manning、Raghavan、Schütze，Introduction to Information Retrieval",
+      "institution": "Stanford NLP Group",
+      "url": "https://nlp.stanford.edu/IR-book/pdf/irbookprint.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[IR2] Apache Lucene 10.4.0，BM25Similarity API",
+      "institution": "Apache Lucene",
+      "url": "https://lucene.apache.org/core/10_4_0/core/org/apache/lucene/search/similarities/BM25Similarity.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[IR3] Faiss，MetricType and distances",
+      "institution": "Meta Faiss",
+      "url": "https://github.com/facebookresearch/faiss/wiki/MetricType-and-distances",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[IR4] Faiss，Faiss indexes",
+      "institution": "Meta Faiss",
+      "url": "https://github.com/facebookresearch/faiss/wiki/Faiss-indexes",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[IR5] NIST trec_eval，m_ndcg_cut.c",
+      "institution": "NIST",
+      "url": "https://github.com/usnistgov/trec_eval/blob/main/m_ndcg_cut.c",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "IR1",
+      "sourceType": "教材",
+      "title": "[IR1] Manning、Raghavan、Schütze，Introduction to Information Retrieval",
+      "institution": "Stanford NLP Group",
+      "url": "https://nlp.stanford.edu/IR-book/pdf/irbookprint.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "IR2",
+      "sourceType": "官方文档",
+      "title": "[IR2] Apache Lucene 10.4.0，BM25Similarity API",
+      "institution": "Apache Lucene",
+      "url": "https://lucene.apache.org/core/10_4_0/core/org/apache/lucene/search/similarities/BM25Similarity.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "IR3",
+      "sourceType": "官方文档",
+      "title": "[IR3] Faiss，MetricType and distances",
+      "institution": "Meta Faiss",
+      "url": "https://github.com/facebookresearch/faiss/wiki/MetricType-and-distances",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "IR4",
+      "sourceType": "官方文档",
+      "title": "[IR4] Faiss，Faiss indexes",
+      "institution": "Meta Faiss",
+      "url": "https://github.com/facebookresearch/faiss/wiki/Faiss-indexes",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "IR5",
+      "sourceType": "官方文档",
+      "title": "[IR5] NIST trec_eval，m_ndcg_cut.c",
+      "institution": "NIST",
+      "url": "https://github.com/usnistgov/trec_eval/blob/main/m_ndcg_cut.c",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}

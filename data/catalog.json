@@ -3167,7 +3167,7 @@
    "cluster": "c-data",
    "stage": 4,
    "type": "course",
-   "summary": "信息检索的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用倒排索引或向量从文档库检索候选，并按相关性打分和评估。学完能实现小型 BM25 和向量检索，区分搜索近似误差、候选漏检和排序错误。",
    "prerequisites": [
     "data-structures",
     "probability",

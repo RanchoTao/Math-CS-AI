@@ -125,6 +125,12 @@
       "title": "数据仓库与 OLAP",
       "aliases": [],
       "path": "./content/pages/data-warehouses.json"
+    },
+    {
+      "slug": "information-retrieval",
+      "title": "信息检索",
+      "aliases": [],
+      "path": "./content/pages/information-retrieval.json"
     }
   ]
 }
