@@ -2644,7 +2644,7 @@
    "cluster": "c-architecture",
    "stage": 3,
    "type": "course",
-   "summary": "指令集体系结构的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用指令集体系结构（instruction set architecture）描述软件可见的机器状态和指令效果。以 RV32I 为例编码、译码并跟踪寻址、分支、异常、特权之间的状态变化。",
    "prerequisites": [
     "computer-organization",
     "systems-programming"

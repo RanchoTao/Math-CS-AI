@@ -110,6 +110,12 @@
       "title": "计算机组成原理",
       "aliases": [],
       "path": "./content/pages/computer-organization.json"
+    },
+    {
+      "slug": "instruction-set-architecture",
+      "title": "指令集体系结构",
+      "aliases": [],
+      "path": "./content/pages/instruction-set-architecture.json"
     }
   ]
 }
