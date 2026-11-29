@@ -422,7 +422,7 @@
    "cluster": "m-analysis",
    "stage": 2,
    "type": "course",
-   "summary": "多元微积分的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把一元导数推广为输入增量到输出增量的线性近似（linear approximation），用梯度（gradient）和链式法则（chain rule）分析方向变化与极值。学完能设置多重积分（multiple integral），计算曲线上的功和曲面通量，并用边界与内部积分相互核对。",
    "prerequisites": [
     "calculus",
     "linear-algebra"

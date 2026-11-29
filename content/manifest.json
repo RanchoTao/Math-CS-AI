@@ -104,6 +104,12 @@
       "title": "微积分",
       "aliases": [],
       "path": "./content/pages/calculus.json"
+    },
+    {
+      "slug": "multivariable-calculus",
+      "title": "多元微积分",
+      "aliases": [],
+      "path": "./content/pages/multivariable-calculus.json"
     }
   ]
 }
