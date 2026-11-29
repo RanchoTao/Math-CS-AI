@@ -503,7 +503,7 @@
    "cluster": "m-analysis",
    "stage": 4,
    "type": "course",
-   "summary": "测度与积分的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把长度和加权点数放进同一套测度与积分定义。学完能从集合的可测性构造积分，核对极限与积分交换的条件，并用反例识别质量逃逸。",
    "prerequisites": [
     "real-analysis-1",
     "set-maps"

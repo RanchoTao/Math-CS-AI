@@ -131,6 +131,12 @@
       "title": "实分析 II",
       "aliases": [],
       "path": "./content/pages/real-analysis-2.json"
+    },
+    {
+      "slug": "measure-theory",
+      "title": "测度与积分",
+      "aliases": [],
+      "path": "./content/pages/measure-theory.json"
     }
   ]
 }
