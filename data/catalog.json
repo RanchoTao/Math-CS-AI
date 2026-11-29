@@ -2202,7 +2202,7 @@
    "cluster": "c-theory",
    "stage": 4,
    "type": "course",
-   "summary": "随机算法的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "对固定输入分析算法自身的随机选择。学完能用指示变量求期望，用重复和尾界控制失败概率，并实现随机枢轴、单项抽样与随机搜索树的小实验。",
    "prerequisites": [
     "algorithm-design",
     "probability"

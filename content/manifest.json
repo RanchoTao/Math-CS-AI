@@ -148,6 +148,12 @@
       "title": "计算几何",
       "aliases": [],
       "path": "./content/pages/computational-geometry.json"
+    },
+    {
+      "slug": "randomized-algorithms",
+      "title": "随机算法",
+      "aliases": [],
+      "path": "./content/pages/randomized-algorithms.json"
     }
   ]
 }
