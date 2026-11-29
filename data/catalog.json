@@ -383,7 +383,7 @@
    "cluster": "m-foundations",
    "stage": 1,
    "type": "course",
-   "summary": "初等组合计数的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "先说明什么算一个结果，再用加法、乘法、排列（permutation）、组合（combination）和容斥原理（principle of inclusion–exclusion）精确计数。用鸽巢原理（pigeonhole principle）分组，证明何时必有重复。",
    "prerequisites": [
     "sequences-recursion"
    ],
