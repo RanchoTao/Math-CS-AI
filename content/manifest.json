@@ -136,6 +136,12 @@
         "Computational Complexity"
       ],
       "path": "./content/pages/complexity-theory.json"
+    },
+    {
+      "slug": "computability-cs",
+      "title": "可计算性理论",
+      "aliases": [],
+      "path": "./content/pages/computability-cs.json"
     }
   ]
 }

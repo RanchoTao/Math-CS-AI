@@ -2162,7 +2162,7 @@
    "cluster": "c-theory",
    "stage": 4,
    "type": "course",
-   "summary": "可计算性理论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把机器及输入当成数据，用对角线和可计算归约判断哪些问题有判定算法。学完能区分停机、接受与可识别，写出归约两向证明，并说明有限模拟能验证什么。",
    "prerequisites": [
     "automata-formal-languages",
     "mathematical-logic"
