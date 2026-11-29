@@ -119,6 +119,12 @@
       "title": "代数拓扑",
       "aliases": [],
       "path": "./content/pages/algebraic-topology.json"
+    },
+    {
+      "slug": "smooth-manifolds",
+      "title": "光滑流形",
+      "aliases": [],
+      "path": "./content/pages/smooth-manifolds.json"
     }
   ]
 }
