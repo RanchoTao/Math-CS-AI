@@ -113,6 +113,12 @@
         "Point-Set Topology"
       ],
       "path": "./content/pages/point-set-topology.json"
+    },
+    {
+      "slug": "algebraic-topology",
+      "title": "代数拓扑",
+      "aliases": [],
+      "path": "./content/pages/algebraic-topology.json"
     }
   ]
 }

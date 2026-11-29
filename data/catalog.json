@@ -1065,7 +1065,7 @@
    "cluster": "m-geometry",
    "stage": 4,
    "type": "course",
-   "summary": "代数拓扑的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用基本群（fundamental group）、覆盖空间（covering space）、同调与上同调比较拓扑空间。学完能借路径提升计算圆周上的环路，写出有限单纯复形的边界，并判断一个闭合链或一个取值规则代表什么类。",
    "prerequisites": [
     "point-set-topology",
     "abstract-algebra-1"
