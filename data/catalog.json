@@ -4184,7 +4184,7 @@
    "cluster": "a-classic",
    "stage": 3,
    "type": "course",
-   "summary": "降维与流形学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用主成分分析（principal component analysis）计算最小平方重构，用因子分析（factor analysis）区分共享变化与各维特有噪声。比较基于邻域的非线性嵌入，并用重构误差与邻居保留率检验结果。",
    "prerequisites": [
     "linear-algebra",
     "machine-learning"

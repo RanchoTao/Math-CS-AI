@@ -131,6 +131,12 @@
         "CSP"
       ],
       "path": "./content/pages/constraint-satisfaction.json"
+    },
+    {
+      "slug": "dimensionality-reduction",
+      "title": "降维与流形学习",
+      "aliases": [],
+      "path": "./content/pages/dimensionality-reduction.json"
     }
   ]
 }
