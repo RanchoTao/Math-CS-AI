@@ -122,6 +122,15 @@
       "title": "动力系统",
       "aliases": [],
       "path": "./content/pages/dynamical-systems.json"
+    },
+    {
+      "slug": "rigorous-probability",
+      "title": "测度概率论",
+      "aliases": [
+        "严格概率论",
+        "Measure-Theoretic Probability"
+      ],
+      "path": "./content/pages/rigorous-probability.json"
     }
   ]
 }

@@ -1268,7 +1268,7 @@
    "cluster": "m-probability",
    "stage": 4,
    "type": "course",
-   "summary": "测度概率论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用概率测度描述随机变量的分布、独立性和收敛。学完能按事件上的积分计算并验证条件期望，推导塔律，并用反例区分几乎必然、依概率、依分布和均值意义下的收敛。",
    "prerequisites": [
     "measure-theory",
     "probability"
