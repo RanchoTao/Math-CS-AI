@@ -5856,7 +5856,7 @@
    "cluster": "a-systems",
    "stage": 4,
    "type": "course",
-   "summary": "MLOps的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "机器学习运维（machine learning operations, MLOps）把模型训练、验收和发布连成可追溯的流程。从固定数据和运行环境开始，复现训练产物，比较候选与当前版本，并在离线模拟中完成分批放量和回退。",
    "prerequisites": [
     "software-engineering",
     "ml-systems"

@@ -116,6 +116,12 @@
       "title": "GPU 计算",
       "aliases": [],
       "path": "./content/pages/gpu-computing-ai.json"
+    },
+    {
+      "slug": "mlops",
+      "title": "MLOps",
+      "aliases": [],
+      "path": "./content/pages/mlops.json"
     }
   ]
 }
