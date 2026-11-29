@@ -104,6 +104,12 @@
       "title": "自监督学习",
       "aliases": [],
       "path": "./content/pages/self-supervised-learning.json"
+    },
+    {
+      "slug": "representation-learning",
+      "title": "表示学习",
+      "aliases": [],
+      "path": "./content/pages/representation-learning.json"
     }
   ]
 }

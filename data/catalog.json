@@ -4548,7 +4548,7 @@
    "cluster": "a-deep",
    "stage": 4,
    "type": "course",
-   "summary": "表示学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把深度网络的中间输出当成可独立检验的表示，判断指定任务的信息能否恢复，核对不变性、等变性和解耦，再用冻结探针比较不同表示在受控条件下的表现。",
    "prerequisites": [
     "deep-learning",
     "information-theory"
