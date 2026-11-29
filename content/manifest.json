@@ -145,6 +145,15 @@
         "对弈搜索"
       ],
       "path": "./content/pages/game-playing.json"
+    },
+    {
+      "slug": "kernel-methods",
+      "title": "核方法",
+      "aliases": [
+        "Kernel Methods",
+        "核技巧"
+      ],
+      "path": "./content/pages/kernel-methods.json"
     }
   ]
 }

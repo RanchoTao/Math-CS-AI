@@ -4143,7 +4143,7 @@
    "cluster": "a-classic",
    "stage": 3,
    "type": "course",
-   "summary": "核方法的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用成对核值表示特征空间中的内积，把线性学习算法用于非线性问题。学完能判断核是否合法，推导并实现核岭回归，计算核支持向量机和核主成分分析中的小例子，并用留出样本比较核参数。",
    "prerequisites": [
     "machine-learning",
     "linear-algebra",
