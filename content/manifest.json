@@ -98,6 +98,12 @@
         "统计推断"
       ],
       "path": "./content/pages/mathematical-statistics.json"
+    },
+    {
+      "slug": "algorithm-design",
+      "title": "算法设计与分析",
+      "aliases": [],
+      "path": "./content/pages/algorithm-design.json"
     }
   ]
 }

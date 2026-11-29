@@ -2101,7 +2101,7 @@
    "cluster": "c-theory",
    "stage": 3,
    "type": "course",
-   "summary": "算法设计与分析的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从输入规格和目标出发，选用分治、贪心、动态规划或经典图算法，证明过程会结束且结果正确，再用小规模穷举和复杂度分析检验方案。",
    "prerequisites": [
     "data-structures",
     "complexity-analysis",
