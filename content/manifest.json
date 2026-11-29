@@ -152,6 +152,12 @@
       "title": "调试与测试基础",
       "aliases": [],
       "path": "./content/pages/debugging-testing.json"
+    },
+    {
+      "slug": "procedural-programming",
+      "title": "过程式编程",
+      "aliases": [],
+      "path": "./content/pages/procedural-programming.json"
     }
   ]
 }

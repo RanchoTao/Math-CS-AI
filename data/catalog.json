@@ -1908,7 +1908,7 @@
    "cluster": "c-foundations",
    "stage": 1,
    "type": "course",
-   "summary": "过程式编程的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用函数组织一段有状态的程序，说明每次调用需要什么、会返回什么、会改变什么。练习追踪调用帧和列表变化，把整段循环拆成可独立测试的更新函数和可复用模块。",
    "prerequisites": [
     "programming-fundamentals"
    ],

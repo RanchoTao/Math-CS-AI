@@ -1,0 +1,212 @@
+{
+  "schemaVersion": 2,
+  "slug": "procedural-programming",
+  "title": "过程式编程",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用函数组织一段有状态的程序，说明每次调用需要什么、会返回什么、会改变什么。练习追踪调用帧和列表变化，把整段循环拆成可独立测试的更新函数和可复用模块。",
+  "why": "把输入读取、规则计算与输出分开，可以单独测试计费、记录汇总和模拟程序中的规则。程序设计基础已给出赋值、循环与函数语法。本页从这些语法出发，练习过程抽象、显式状态、共享列表变化和模块边界。对象与类、函数式组合、递归结构以及系统化的测试方法由同群节点展开。开始前，能写一个遍历整数列表的循环并预测空列表的结果，还能写一个接受整数、返回其加倍值的函数。先读 [PP1] 的函数说明和 [PP3] 的调用图，做调用与状态题，再用 [PP4] 对照重构题的前后行为。习题和完成门槛是本项目编写的草稿（draft），并非任何学校的作业或评分标准。",
+  "lesson": {
+    "intuition": "想象给一个调音台回放一串升档和降档口令。有些口令把音量推得太高或太低，需要限到允许范围并记一次越界。操作者可以一边接收新口令，一边做计算，再报出结果。如果想检查越界计数，最好把接收和报告挪开，只把当前档位、累计次数和一个口令交给计算步骤。它交回下一档位和下一次数，操作者再处理下个口令。每条口令都能在纸上复算，可以找到结果首次分歧的位置。若两人用同一张表记口令，其中一人直接在纸上添一条，另一人也会看到变化，这种共享状态也应记录在步骤的约定里。",
+    "definitions": [
+      {
+        "term": "过程抽象与函数契约",
+        "english": "procedural abstraction and function contract",
+        "statement": "过程抽象把一组操作放在可调用的接口后。契约写明调用前的输入条件（precondition）以及调用结束应满足的结果条件（postcondition），包括允许的外部变化。调用者可以按这些约定使用函数，函数内部可以换实现。",
+        "cite": { "source": "PP4", "at": "Think Python 3e §4.7 的 interface 与 implementation、§4.8 Docstrings、§4.9 的前后置条件" }
+      },
+      {
+        "term": "参数、实参与调用帧",
+        "english": "parameter, argument, and call frame",
+        "statement": "参数是函数定义中接收输入的局部名字，实参是在调用处给出的值或求值后产生该值的表达式。每次调用有自己的调用帧，记录该次调用的参数与局部名字；函数返回后，调用者继续使用返回值。",
+        "cite": { "source": "PP3", "at": "Think Python 3e §3.2 Parameters、§3.5 Variables and parameters are local、§3.6 Stack diagrams" }
+      },
+      {
+        "term": "程序状态与一步更新",
+        "english": "program state and one-step update",
+        "statement": "本页模型的状态是继续执行时必须保留的数据，例如当前档位和之前已越界的次数。一步更新取旧状态和这次输入，产出下一状态。记录两个整数时可用元组（tuple），调用者可用两个名字按顺序接收。",
+        "cite": { "source": "PP6", "at": "Helsinki MOOC 2026 第 6 部分第 4 节 Passing data from one function to another, revisited；双结果语法见 [PP2] 第 5 页" }
+      },
+      {
+        "term": "别名、修改与副作用",
+        "english": "aliasing, mutation, and side effect",
+        "statement": "不同名字可以同时指向同一个列表，这些名字互为别名。追加或改表项会改变同一列表。重新给一个局部名字赋值是改该名字所指对象。调用时修改调用者可见的列表、打印或写文件都是可观察的副作用。",
+        "cite": { "source": "PP2", "at": "MIT 6.0001 第 5 讲第 11、17–20 页列表内存、别名与复制；打印参见 [PP1] 第 20 页" }
+      },
+      {
+        "term": "模块与脚本入口",
+        "english": "module and script entry point",
+        "statement": "在本页的 Python 用法中，一个文件可作为模块导入。普通导入首次加载模块时会执行其顶层代码，以建立函数等名字。将演示或用户交互放进 if __name__ == '__main__' 守卫，可以仅在文件作为主程序执行时运行这部分。",
+        "cite": { "source": "PP7", "at": "Helsinki MOOC 2026 第 7 部分第 5 节 Creating your own modules，Main function code in a module" }
+      }
+    ],
+    "derivation": {
+      "title": "逐步移出更新逻辑，核对重构前后的一致性",
+      "claim": "在指定的合法输入上，将调音台的单个循环拆为 step 和调用它的循环，空序列、任意中间状态和最终返回值都与原程序相同。",
+      "assumptions": [
+        "cap 为正整数。初始档位 start 为 0 到 cap 之间的整数。deltas 是按给定顺序处理的有限整数列表。初始越界次数为 0。",
+        "一次口令先求 raw=level+delta。若 raw<0，下一档为 0；若 raw>cap，下一档为 cap；其余保留 raw。只在 raw 真正超出区间时加一次越界数。原、重构两版计算都不打印、不读取外部状态且不修改输入。"
+      ],
+      "steps": [
+        "原版先设 level=start、hits=0，在同一个循环中执行上面的三个分支。每处理一条，(level,hits) 就记录此时的档位和截至此时的累计越界数。",
+        "新函数 step(level,hits,delta,cap) 先求 raw，再用 next_level=max(0,min(cap,raw)) 得到夹到范围内的档位。按 raw<0、0≤raw≤cap、raw>cap 三种情形核对，结果都是原版的下一档。",
+        "比较 raw 与 next_level。只有真正夹过边界时，两个值才不同。因此 step 可写 if next_level != raw 就 hits += 1，最后 return next_level, hits。",
+        "重构版用相同的 (start,0) 开始，每条口令执行 level,hits = step(level,hits,delta,cap)。如果处理上一条后的状态相同，当前调用读取相同的状态、口令和 cap，所以返回原版在本轮会得到的两个数。",
+        "空序列两版直接返回初始对。由初始状态相同、每步都保持相同，重复到任意中间位置和末尾。两版均未引入额外输出或外部修改，因此在契约内可替换。"
+      ],
+      "conclusion": "抽取前后要核对的是可见行为。单步函数用四个明确实参计算下一状态，外层代码持有口令顺序与状态，不靠全局变量保存进度。",
+      "cite": { "source": "PP4", "at": "Think Python 3e §4.5 Refactoring 与 §4.7 A development plan；调音更新及逐前缀论证为本项目编写" }
+    },
+    "example": {
+      "title": "比较刚好达到上限与真正越过上限",
+      "problem": "step 使用正文档位规则。初始状态 (4,0)，cap=9，依序处理 [5,3,−12,2,−2]。写每一步相加的 raw 和更新后的 (level,hits)。",
+      "steps": [
+        "第 1 步 raw=4+5=9，刚好到上限，状态 (9,0)。第 2 步 raw=9+3=12，被夹到 9，状态 (9,1)。",
+        "第 3 步用上一轮的 9 加 −12，raw=−3，被夹到 0，状态 (0,2)。",
+        "第 4 步 raw=0+2=2，状态 (2,2)。第 5 步 raw=2−2=0，刚好到 0，状态 (0,2)。",
+        "逐项比较 raw 和下一档，只有第 2、3 步不同。故最后的越界次数恰为 2。"
+      ],
+      "answer": "raw 依次为 [9,12,−3,2,0]，状态依次为 [(9,0),(9,1),(0,2),(2,2),(0,2)]，最终返回 (0,2)。",
+      "check": "在每轮写出上一轮返回的两项。落在边界内（含边界）时档位等于 raw，越界数保持原值。用同一输入运行两个版本，核对每轮两项。",
+      "cite": { "source": "PP4", "at": "Think Python 3e §4.7 从工作程序抽取函数的做法；数值和逐轮轨迹为本项目原创" }
+    },
+    "misconceptions": [
+      {
+        "wrong": "函数调用时在屏幕显示了 7，所以调用表达式也等于 7。",
+        "right": "在函数内用 print 可以显示 7。要让调用者算 7 的两倍，函数须把 7 返回，或调用者以别的明确途径得到它。普通执行走到函数末尾会返回 None。",
+        "cite": { "source": "PP1", "at": "MIT 6.0001 第 4 讲第 19–20 页 no return 与 return vs. print" }
+      },
+      {
+        "wrong": "函数的参数总是局部变量，因此传进去的列表也不会在外面变化。",
+        "right": "参数名字在本次调用里。若它指向与调用者相同的列表，append 或改表项会改变两边都能看到的对象。",
+        "cite": { "source": "PP2", "at": "MIT 6.0001 第 5 讲第 17–20 页 Lists in Memory、Aliases 与 Cloning" }
+      },
+      {
+        "wrong": "两次调用传入相同整数，第二次会自动延续第一次算出的局部值。",
+        "right": "每次从实参新建局部绑定。要延续进度，将第一次的结果交给第二次，或按契约在外面保存明确状态。",
+        "cite": { "source": "PP3", "at": "Think Python 3e §3.5–3.6 的局部参数与调用帧" }
+      },
+      {
+        "wrong": "导入模块只产生函数名字，所以模块底部直接写 print 也不会影响调用者。",
+        "right": "首次加载会执行顶层语句。用主程序守卫包起演示调用，让可复用的计算保留在函数体内。",
+        "cite": { "source": "PP7", "at": "Creating your own modules 小节 Main function code in a module" }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "为既有小程序标出输入、计算、输出三段，并为抽出的函数列出输入条件、返回值和可见变化。",
+    "画出两个嵌套函数的调用帧与实参，逐步预测计算结果和打印内容。",
+    "对共享列表区分重新绑定和原地修改，实测调用者在两种处理后的列表。",
+    "实现展现确切越界规则的一步更新函数，并在空输入、刚到边界和真正越界上核对。",
+    "从同一起点追踪抽取前后的迭代过程，说明每处状态为何相同，找到故障版首次分歧的位置。",
+    "把计算移到可导入模块，用程序入口守卫隔离演示输出，验证直接执行和导入的行为。",
+    "根据明确契约构造能区分两种故障的最小测试，用断言复现并验证修复。"
+  ],
+  "coreTopics": [
+    "过程抽象与函数契约",
+    "实参求值与调用帧",
+    "返回值、打印及局部名字",
+    "别名、原地修改与副作用",
+    "双结果及显式状态传递",
+    "从循环提取一步更新",
+    "模块边界与主程序入口",
+    "边界测试与首次分歧"
+  ],
+  "syllabus": [
+    {
+      "title": "按责任拆分程序",
+      "topics": [
+        "先把输入准备、规则计算和结果展示列成三段。抽取的函数用输入、返回值与外部变化给出使用契约。",
+        "如果只换计算方法，调用处的约定和可见行为应相同。读 [PP1] 第 9–12 页与 [PP4] §4.7–4.9，做 PP-E06、PP-E09。"
+      ]
+    },
+    {
+      "title": "跟踪实参、调用帧与返回值",
+      "topics": [
+        "遇到嵌套调用先算实参位置的表达式。每层记录自己的参数和局部名字，返回时恢复到对应调用点。",
+        "显示文本和返回值可以分别发生。普通执行到函数末尾时得到 None；后续计算要用返回而来的值。读 [PP3] §3.2、§3.5–3.6 和 [PP5] Using return values from functions，做 PP-E01 至 PP-E03。"
+      ]
+    },
+    {
+      "title": "标注列表由谁改变",
+      "topics": [
+        "用两条指向同一列表的箭头画出别名。原地修改对所有共享该列表的名字可见；重新赋值只换当前名字的绑定。",
+        "若契约要求保留传入的一层整数列表，可先用 values[:] 新建列表。其浅复制只复制一层，本文不对嵌套对象承诺隔离。读 [PP2] 第 17–22 页，做 PP-E04、PP-E05。"
+      ]
+    },
+    {
+      "title": "明确下一步要保留哪些数据",
+      "topics": [
+        "明确状态的两项各自表示什么。写出一步更新，从调用者传入旧的两项，在函数返回时把新两项同时接回去。",
+        "把读取并维护输入列表顺序的工作交给外层，把单轮数学规则交给 step。读 [PP2] 第 5 页和 [PP6] Passing data from one function to another, revisited，做 PP-E06、PP-E07、PP-E10。"
+      ]
+    },
+    {
+      "title": "抽取函数并验证行为",
+      "topics": [
+        "先为原版写下一个普通输入和一个能触及边界的输入。提取一步更新后逐轮比较，再确认空序列遵守初始约定。",
+        "用返回结果和输入变化作比较，记下第一个错误状态。样例可发现错误；要证明抽取保持规则，需说明相同旧状态经过同一输入给出相同新状态。读 [PP4] §4.5、§4.7 与 [PP8] §6.4，做 PP-E07、PP-E08、PP-E12。"
+      ]
+    },
+    {
+      "title": "把计算放进可独立导入的模块",
+      "topics": [
+        "让计算函数从参数获得必要数据，由外层传入并展示输出。建立两个文件，一个提供函数，另一个导入函数来组织调用。",
+        "把独立演示放进主程序守卫，在新进程分别运行脚本、导入模块并检查输出。读 [PP7] Main function code in a module，做 PP-E11。"
+      ]
+    },
+    {
+      "title": "按契约选择能暴露故障的检查",
+      "topics": [
+        "每条检查把输入、期望及副作用写在一起。对于区间规则，分别选刚到边界和越过它的输入，定位计数条件。",
+        "按同样输入比较重复调用、接着处理两批以及回到初态重跑。读 [PP8] §6.4，做 PP-E10、PP-E12；进一步的测试框架、对象封装和递归交给同群节点。"
+      ]
+    }
+  ],
+  "resources": [
+    { "type": "讲义", "title": "[PP1] MIT 6.0001 第 4 讲：分解、抽象与函数", "institution": "MIT OpenCourseWare", "url": "https://live.ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/6ba59859535f1566dd57a7279aeba5d1_MIT6_0001F16_Lec4.pdf", "verification": "已核验" },
+    { "type": "讲义", "title": "[PP2] MIT 6.0001 第 5 讲：元组、列表和别名", "institution": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/1776670e271578eeb99fc25975f20586_MIT6_0001F16_Lec5.pdf", "verification": "已核验" },
+    { "type": "主教材", "title": "[PP3] Think Python 3e 第 3 章：函数", "author": "Allen B. Downey", "url": "https://allendowney.github.io/ThinkPython/chap03.html", "verification": "已核验" },
+    { "type": "主教材", "title": "[PP4] Think Python 3e 第 4 章：函数与接口", "author": "Allen B. Downey", "url": "https://allendowney.github.io/ThinkPython/chap04.html", "verification": "已核验" },
+    { "type": "公开课", "title": "[PP6] Helsinki Python Programming MOOC 2026：局部与全局变量", "institution": "University of Helsinki", "url": "https://programming-26.mooc.fi/part-6/4-scope-of-variables/", "verification": "已核验" },
+    { "type": "公开课", "title": "[PP7] Helsinki Python Programming MOOC 2026：创建模块", "institution": "University of Helsinki", "url": "https://programming-26.mooc.fi/part-7/5-creating-modules/", "verification": "已核验" }
+  ],
+  "exercises": [
+    { "type": "基础题", "description": "PP-E01｜题目：实现 boost(amount) 返回 amount+3，mix(value) 返回 boost(value*2)−1。画出 mix(4) 调用所用的两个帧，再求 boost(mix(1))。\n解析：mix(4) 的 value=4，调用 boost(8) 时新帧 amount=8，返回 11。mix 用 11−1 返回 10。后一式先执行 mix(1)，其中 boost(2) 返回 5，减 1 得 4。最后外层 boost(4) 返回 7。\n掌握检查：给外层 boost 传的是 mix 的返回值 4。每个帧只写该次的局部值。" },
+    { "type": "基础题", "description": "PP-E02｜题目：mark(n) 的函数体只有 print(n+1)。执行 result=mark(6)，列出输出与 result。另写 score(n) 实现相同计算，让 print(score(6)*2) 打印计算结果的两倍。\n解析：mark(6) 把 7 显示出来，走到函数末尾返回 None，所以 result 为 None。score 的函数体写 return n+1，调用后得到 7，外层 print 显示 14，score 自己不显示。\n掌握检查：分别记录标准输出和调用结果。仅把 mark(6) 放进乘法会用 None 乘整数。" },
+    { "type": "综合题", "description": "PP-E03｜题目：外层 limit=6，reduce_limit(limit) 的函数体先把本地 limit 减 2，再返回它。求两次独立以外层 limit 调用时的返回值与外层变量。再把第一次结果传给第二次。\n解析：每次独立调用从外层的 6 开始，两个返回值均为 4，外层名字仍为 6。改由第一次结果作实参时，第二次从 4 开始，返回 2，外层 limit 仍为 6。\n掌握检查：在调用图上为两个同名 limit 分别标记归属。仅赋值给参数时不会修改调用处那个名字。" },
+    { "type": "综合题", "description": "PP-E04｜题目：令 items=[2,5]，mirror=items。函数 add_tag(items) 的三条语句依次为 items.append(8)、items=[13]、return items。求 out=add_tag(items) 后 items、mirror、out 的值和共享关系。\n解析：参数最初指向同一列表，append 后共享列表成为 [2,5,8]。第二句新建 [13] 并把局部名字改绑过去。外层 items 和 mirror 仍共享 [2,5,8]，out 是另一个列表 [13]。\n掌握检查：用 is 可检查两个名字是否指向同一对象。由局部重新绑定造成的新列表不会替换调用者的两个名字。" },
+    { "type": "编程题", "description": "PP-E05｜题目：写 mark_first(values,marker)，传入一层整数列表，返回新列表。若有首项则只将首项改为 marker。测试 [4,7] 与空列表，marker=9，要求原输入保持不变，两次都返回新对象。\n解析：先写 result=values[:]。若 result 非空，改 result[0]=marker。最后 return result。非空用例输出 [9,7]，原值 [4,7]。空用例输出 []，两列表内容相等但不是同一个对象。\n掌握检查：在测试中用 result is not values 核对独立对象，也比较原值。若写 result=values，会让非空输入被改写。" },
+    { "type": "编程题", "description": "PP-E06｜题目：实现正文 step(level,hits,delta,cap)。调用 (4,2,5,9)、(4,2,6,9)、(0,1,−1,9)，测试三组返回及输入条件。\n解析：约定 cap 是正整数，level 在 0 至 cap，hits 是非负整数，delta 是整数。raw=level+delta，next_level=max(0,min(cap,raw))。若 next_level != raw，让 hits 加 1，最后返回两项。三组依次为 (9,2)、(9,3)、(0,2)。\n掌握检查：前两组下一档相同，但第二组才加一次越界。测试用合法初态，另检查返回档位仍满足输入范围。" },
+    { "type": "编程题", "description": "PP-E07｜题目：写 run(deltas,start,cap)，调用 PP-E06 的 step，返回包含初态及每轮结束状态的列表。用 start=3、cap=7、deltas=[2,2,2,−9,1] 及空列表复核。\n解析：先持有 level=start、hits=0，把初态放入新列表。每轮用 level,hits=step(level,hits,delta,cap)，把新元组追加到结果。返回轨迹 [(3,0),(5,0),(7,0),(7,1),(0,2),(1,2)]。空列表时返回 [(3,0)]。\n掌握检查：初态是轨迹的一部分，空输入也有一项。输入列表的内容和顺序应维持原样。" },
+    { "type": "编程题", "description": "PP-E08｜题目：有人先把 level 更新为 max(0,min(cap,level+delta))，才用 level<0 or level>cap 检查越界。以 start=2、cap=6、deltas=[8] 写出实际和期望结果，再用一个局部名字修复。\n解析：实际剪到 6 后比较，分支恒假，得 (6,0)。原始和是 10，期望 (6,1)。先把未经限制的值存为 raw，再算新 level，比较 raw 与新 level 是否不同来更新计数。\n掌握检查：修复后用同一起点测试 delta=4，刚好到 6 应得 (6,0)。越界测试要观察夹取之前的值。" },
+    { "type": "编程题", "description": "PP-E09｜题目：模块设 DEFAULT_LIMIT=5，函数 fits(request,capacity) 却只返回 request <= DEFAULT_LIMIT。测试 (4,3) 与 (6,7)，按 capacity 是实际容量的契约修复。\n解析：错误函数的两个结果为 True、False。按 4≤3 得 False、6≤7 得 True。比较式改为 request <= capacity，避免使用与本次调用不相干的模块值。\n掌握检查：固定 request，只改 capacity，就应能改变判定。逐个验证需求刚好等于容量时仍通过。" },
+    { "type": "编程题", "description": "PP-E10｜题目：写 playback(state,deltas,cap)，与 PP-E07 的轨迹函数不同，这次只返回末态，state 是已带累计次数的 (level,hits)。cap=6，从 (2,0) 先回放 [3,3]，再回放 [−4,1]。求正确结果，并列出两种重置错误的结果。\n解析：函数先解开 state，再逐条用 step 更新两项。第一批返回 (6,1)，第二批接着得到 (3,1)。第二批若用原初态 (2,0)，得 (1,1)；若只保留档位、把计数归零，以 (6,0) 启动，会得 (3,0)。一次处理整个拼接列表与正确末态相同。\n掌握检查：以空批次调用应保持传进来的两项。要延续整段回放，档位和越界次数都不可遗漏。" },
+    { "type": "编程题", "description": "PP-E11｜题目：建 meter.py，定义 level_text(level) 返回字符 L 加数字文本，直接运行时打印 level_text(4)。再建 demo.py 导入并打印 level_text(1)。要求单独导入 meter 没有输出。\n解析：函数体是 return 'L' + str(level)。meter.py 的打印行置于 if __name__ == '__main__' 下。demo.py 使用 from meter import level_text 再调用 print(level_text(1))。直接分别运行文件只输出 L4、L1，单独导入没有输出。\n掌握检查：用独立进程运行每种方式，避免已有导入记录干扰观察。若把 meter 的演示留在顶层，运行 demo 会多出 L4。" },
+    { "type": "实验题", "description": "PP-E12｜题目：两个实现都正确夹到 [0,cap]，一个把 raw 等于边界也算成越界，另一个只检查 raw>cap。固定 start=1、cap=4，写两个各一条口令的测试，使正确实现和两错版产生三种不同的两题输出。\n解析：取 delta=3，正确为 (4,0)，把边界算越界的版本为 (4,1)，只查上越界的版本为 (4,0)。再取 delta=−2，正确和含边界版本为 (0,1)，只查上越界版本为 (0,0)。比较两轮首尾独立的结果，就能区分三者。\n掌握检查：两题均重置到题设初态。检查返回的两项，因为三版的档位始终相同，只有计数能暴露这两种错误。" }
+  ],
+  "projects": [
+    {
+      "title": "做一个可导入的调音回放工具",
+      "description": "把一步更新和轨迹计算置于 volume.py。写 playback.py 作为入口，读取一行以空格隔开的整数口令，固定或显式传入起始档位和上限，打印最终状态与逐步轨迹。检查无口令、刚好达到边界、先上越界再下越界三种用例。另在新进程导入 volume 并验证计算可独立调用且导入时无演示输出。",
+      "deliverable": "两个 Python 文件、三组输入与期望轨迹及实测输出、一条导入验证命令和函数契约说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 PP-E01 至 PP-E12 中至少 9 题，且 PP-E02、PP-E04、PP-E06、PP-E07、PP-E08、PP-E11 正确。能解释一处返回值、一处列表修改和一项状态的去向。",
+    "proficient": "完成 PP-E01 至 PP-E12 和回放项目。运行至少三组自动断言，覆盖 PP-E05 的输入保留、PP-E10 的分批一致与 PP-E12 的两类缺陷。",
+    "researchReady": "用 PP-E06、PP-E10、PP-E12 的方法，为另一个逐步更新问题写契约，比较两种实现的轨迹和可观察行为。可继续同群中的数据抽象与接口、调试与测试基础等学习，按各自前置准备。本页能够检验小规模顺序程序的状态与接口，复杂系统设计由其他节点展开。"
+  },
+  "sources": [
+    { "id": "PP1", "sourceType": "大学课程", "title": "[PP1] MIT 6.0001 秋季 2016 第 4 讲 Decomposition, Abstraction, Functions", "institution": "MIT OpenCourseWare", "url": "https://live.ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/6ba59859535f1566dd57a7279aeba5d1_MIT6_0001F16_Lec4.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "PP2", "sourceType": "大学课程", "title": "[PP2] MIT 6.0001 秋季 2016 第 5 讲 Tuples, Lists, Aliasing, Mutability, Cloning", "institution": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/1776670e271578eeb99fc25975f20586_MIT6_0001F16_Lec5.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "PP3", "sourceType": "教材", "title": "[PP3] Allen B. Downey《Think Python》3e 第 3 章 Functions", "url": "https://allendowney.github.io/ThinkPython/chap03.html", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "PP4", "sourceType": "教材", "title": "[PP4] Allen B. Downey《Think Python》3e 第 4 章 Functions and Interfaces", "url": "https://allendowney.github.io/ThinkPython/chap04.html", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "PP5", "sourceType": "大学课程", "title": "[PP5] Helsinki Python Programming MOOC 2026 第 4 部分第 2 节 More functions", "institution": "University of Helsinki", "url": "https://programming-26.mooc.fi/part-4/2-more-functions/", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "PP6", "sourceType": "大学课程", "title": "[PP6] Helsinki Python Programming MOOC 2026 第 6 部分第 4 节 Local and global variables", "institution": "University of Helsinki", "url": "https://programming-26.mooc.fi/part-6/4-scope-of-variables/", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "PP7", "sourceType": "大学课程", "title": "[PP7] Helsinki Python Programming MOOC 2026 第 7 部分第 5 节 Creating your own modules", "institution": "University of Helsinki", "url": "https://programming-26.mooc.fi/part-7/5-creating-modules/", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "PP8", "sourceType": "教材", "title": "[PP8] Allen B. Downey《Think Python》3e 第 6 章 Return Values", "url": "https://allendowney.github.io/ThinkPython/chap06.html", "verification": "已核验", "checkedAt": "2026-11-30" }
+  ]
+}
