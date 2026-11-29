@@ -4568,7 +4568,7 @@
    "cluster": "a-deep",
    "stage": 4,
    "type": "course",
-   "summary": "自监督学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "自监督学习（self-supervised learning）从原始数据构造训练目标，使深度网络在缺少人工任务标签时也能学习表示（representation）。学完能设计掩码预测（masked prediction）、对比学习（contrastive learning）或自回归（autoregression）任务，实现相应损失，并用受控的下游实验检验表示保留了哪些信息。",
    "prerequisites": [
     "representation-learning",
     "deep-learning"
