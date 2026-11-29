@@ -104,6 +104,14 @@
       "title": "算法设计与分析",
       "aliases": [],
       "path": "./content/pages/algorithm-design.json"
+    },
+    {
+      "slug": "automata-formal-languages",
+      "title": "自动机与形式语言",
+      "aliases": [
+        "形式语言与自动机"
+      ],
+      "path": "./content/pages/automata-formal-languages.json"
     }
   ]
 }

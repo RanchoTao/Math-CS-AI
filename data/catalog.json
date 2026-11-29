@@ -2142,7 +2142,7 @@
    "cluster": "c-theory",
    "stage": 3,
    "type": "course",
-   "summary": "自动机与形式语言的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用有限自动机、上下文无关文法和图灵机描述字符串集合的生成与识别。学完能验证状态机的行为，证明文法生成的语言，并区分接受、拒绝和不停机。",
    "prerequisites": [
     "discrete-structures",
     "proof-methods"
