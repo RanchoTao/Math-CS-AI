@@ -4124,7 +4124,7 @@
    "cluster": "a-classic",
    "stage": 3,
    "type": "course",
-   "summary": "树模型与集成学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "由特征和阈值构造决策树（decision tree），再用自助聚合或逐轮加树形成集成。学完能手算分裂与单轮梯度提升，实现小树，并用固定的验证设计比较树、随机森林和提升。",
    "prerequisites": [
     "machine-learning"
    ],

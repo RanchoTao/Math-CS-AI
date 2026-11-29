@@ -166,6 +166,12 @@
       "title": "自动规划",
       "aliases": [],
       "path": "./content/pages/planning-ai.json"
+    },
+    {
+      "slug": "tree-ensembles",
+      "title": "树模型与集成学习",
+      "aliases": [],
+      "path": "./content/pages/tree-ensembles.json"
     }
   ]
 }
