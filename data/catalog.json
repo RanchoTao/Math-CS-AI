@@ -2988,7 +2988,7 @@
    "cluster": "c-pl",
    "stage": 4,
    "type": "course",
-   "summary": "软件架构的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用可测的质量目标选择软件模块边界、接口和通信方式。通过会议室预约案例比较分层、事件驱动与微服务，并设计可验证、可逐步切换的架构变更。",
    "prerequisites": [
     "software-engineering",
     "database-systems",

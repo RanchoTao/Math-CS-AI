@@ -140,6 +140,12 @@
         "Dynamic Analysis"
       ],
       "path": "./content/pages/dynamic-analysis.json"
+    },
+    {
+      "slug": "software-architecture",
+      "title": "软件架构",
+      "aliases": [],
+      "path": "./content/pages/software-architecture.json"
     }
   ]
 }

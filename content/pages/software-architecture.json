@@ -1,0 +1,369 @@
+{
+  "schemaVersion": 2,
+  "slug": "software-architecture",
+  "title": "软件架构",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用可测的质量目标选择软件模块边界、接口和通信方式。通过会议室预约案例比较分层、事件驱动与微服务，并设计可验证、可逐步切换的架构变更。",
+  "why": "会议室预约增加邮件回执后，一次变更会碰到业务事务、接口承诺与后台容量。软件架构把这些决定连到质量目标，使团队能比较候选设计并检查实现。这里讨论跨模块边界、逻辑图、运行路径和演进。软件工程讨论通用开发过程，API 与接口设计另讲契约的细节。开始前应能画出一次请求的入口和数据库写入，解释何时能说事务已提交。先读质量场景与视图，再重做主例及 SA-E01–SA-E04，最后用其余练习核对兼容性和迁移。练习及完成门槛是本项目编写的 draft，供自行检验，不采用任何学校的作业或评分标准。",
+  "lesson": {
+    "intuition": "预约一间会议室时，能看到名额已经锁定，和收到邮件回执，是两个可以分开检查的结果。如果网页一定要等邮件系统回复，邮件一慢，已经存好的预约也会迟迟不返回。可以先把预约和待发回执一起记到账上，网页在记账成功时答复，后台再取出待发回执。但后台排队一样会让人等，而且重试不能让一封信变成两封。架构设计要写明哪部分先承诺什么、谁保存哪份状态、谁通过什么接口接手。这样既能看见变化带来的收益，也知道该在测试中寻找怎样的失败。",
+    "definitions": [
+      {
+        "term": "质量属性场景",
+        "english": "quality attribute scenario",
+        "statement": "用可重放的情景具体描述期望质量。写出触发者及刺激、被影响的系统和当时环境、系统响应及其测量口径。例子中同时写出预约确认上限和最后一封回执完成上限。",
+        "cite": {
+          "source": "SA2",
+          "at": "第 2 章 LG 02-04 的质量场景、刺激、响应与测量条目"
+        }
+      },
+      {
+        "term": "视图、构件和接口",
+        "english": "architectural view, building block, and interface",
+        "statement": "视图回答一类关切。模块视图列出职责及允许依赖，运行视图列出请求、调用和事件的顺序，部署视图把构件映射到进程或机器。接口说明边界上可观察的输入、结果和失败语义，供实现替换时测试。",
+        "cite": {
+          "source": "SA2",
+          "at": "第 4 章 LG 04-05 的 context、building block、runtime、deployment 四项视图。接口参见同一课程 LG 03-07 与 LG 04-06。"
+        }
+      },
+      {
+        "term": "分层、事件驱动和微服务",
+        "english": "layered, event-driven, and microservices architectures",
+        "statement": "分层约束不同职责间的依赖方向。事件驱动让生产者发布已发生的事实，消费者按契约处理。微服务侧重按业务能力分成可独立发布的服务，明示各自的数据所有权。用事件通信的两个模块也可以部署在一个应用内。",
+        "cite": {
+          "source": "SA4",
+          "at": "A quick tour of the styles 中 N-tier、Web-Queue-Worker、Microservices 与 Event-driven architecture"
+        }
+      },
+      {
+        "term": "事务型发件箱",
+        "english": "transactional outbox",
+        "statement": "在同一个本地数据库事务里写业务记录及待发事件。提交后才允许转发器读取事件。若转发或确认发生故障，同一事件可能再次送达。消费者需要按稳定事件标识实现幂等，意味着重复处理保持约定的逻辑结果。",
+        "cite": {
+          "source": "SA6",
+          "at": "Implementation → Using an outbox table with a relational database 的业务表与发件箱同事务段落。重复见同页 Issues and considerations。"
+        }
+      },
+      {
+        "term": "架构决策记录",
+        "english": "architecture decision record (ADR)",
+        "statement": "为有结构或质量影响的决定保存上下文、备选方案、选项及其后果。本文再记录哪组场景支持决策、何种新证据需要复查，以及何时由新决策替代旧记录。",
+        "cite": {
+          "source": "SA2",
+          "at": "第 4 章 LG 04-08 的决策论证、依赖和 ADR 条目"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从预约确认路径推导回执容量门槛",
+      "claim": "对同一批 n≥1 个预约，若事务完成后才产生回执，单个回执耗时固定为 d>0，且异步方案让 p≥1 个空闲工作者立即并行领取回执，则异步确认耗时为 b+k，最后一封回执完成时刻为 b+k+⌈n/p⌉d。",
+      "assumptions": [
+        "时间从这批合成请求共同发起起算。每个预约事务不含发件箱耗时 b≥0，增加发件箱写入额外耗时 k≥0。事务可以并行，彼此无资源争用且同时完成。",
+        "工作者数量 p 为正整数，每次处理一封回执。忽略搬运、调度和响应传播耗时。本轮没有重试或已有积压。比较同步方案时，假定每个预约都有不共享的发送容量。"
+      ],
+      "steps": [
+        "同步设计在事务提交之后调用发送接口，发送完成后才向客户端确认。预约确认在单次路径上依次等待 b 与 d，即 b+d。",
+        "异步设计把待发事件放进同一事务，客户端在提交成功后即可确认。所有 n 个事件在 b+k 时刻同时可领。",
+        "从事件可领起，每过一个长度 d 的区间，每个工作者至多完成一封。因此最后一封至少经过 ⌈n/p⌉ 个区间。",
+        "每轮让空闲工作者领取可用事件，除最后一轮外可填满 p 个位置，于是能达到这个下界。加上提交前的 b+k，得到 b+k+⌈n/p⌉d。",
+        "若确认期限为 A、末封期限为 H，分别检查 b+k≤A 与 b+k+⌈n/p⌉d≤H。两项耗时均自请求发起时刻计算。"
+      ],
+      "conclusion": "异步改变了用户确认无需等待的工作，也产生了需要单独验证的后台完成期限。重试、共享数据库争用或不同事件长度出现时，应补做运行测试。",
+      "cite": {
+        "source": "SA4",
+        "at": "A quick tour of the styles → Web-Queue-Worker 的异步队列与独立扩展段落。式子与假设是本页独立的容量推导。"
+      }
+    },
+    "example": {
+      "title": "在预约系统加入邮件回执",
+      "problem": "一次本地合成测试同时提交 9 个相互独立的会议室预约。单次基础事务 24 毫秒，发件箱多用 6 毫秒，单封邮件模拟耗时 112 毫秒，采用上节假设。旧方案在事务结束后同步发送，再返回确认。新方案在事务写发件箱，确认后由 3 个工作者发送，另比较 2 个工作者。要求确认≤65 毫秒，末封回执≤370 毫秒，并明确确认语义。",
+      "steps": [
+        "旧方案每笔先事务 24 毫秒，再等待邮件 112 毫秒，确认和末封回执都是 136 毫秒。末封达标，确认超出 65 毫秒。",
+        "新方案在 24+6=30 毫秒提交预约和待发事件，此时界面显示“已预约，回执待发送”。三工作者完成 9 封需要三轮。末封为 30+3×112=366 毫秒，两个期限均符合。",
+        "若只有两个工作者，需要五轮，末封是 30+5×112=590 毫秒。",
+        "先验证新旧消费者都能处理迁移期间的事件字段，并让识别新确认语义的调用方进入小范围试点。若回执期限不达标，让后续请求回到原路径。已经提交的待发事件仍由原定工作者完成，避免回切后重发。"
+      ],
+      "answer": "按这批数据选择保留分层应用、使用事务型发件箱和三工作者异步发送。旧接口新增回执待发送语义时，应先验证调用方能分清预约已提交与邮件已完成。确认 30 毫秒，末封 366 毫秒。",
+      "check": "构造九封事件的完成时间并排序。确认最晚一封是 366 毫秒。尝试两个工作者时查看哪项期限失守。还要用故障合成记录检查提交与待发事件在同一事务，见 SA-E06。",
+      "cite": {
+        "source": "SA4",
+        "at": "A quick tour of the styles → Web-Queue-Worker 的异步队列与独立扩展段落。事件持久化参见 [SA6] 发件箱实现。逐步替换参见 [SA5] Solution 第 1–4 步。数值与预约案例均为自编。"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "只要把每一层都部署成服务，就成了微服务。",
+        "right": "进程拆开增加了远程调用。服务边界还要对齐业务职责、数据所有权和独立发布。预约提速可以先在现有应用里拆开等待路径。",
+        "cite": {
+          "source": "SA4",
+          "at": "A quick tour of the styles 中 N-tier、Web-Queue-Worker、Microservices 与 Event-driven architecture"
+        }
+      },
+      {
+        "wrong": "换成队列以后，同步操作的老接口自己就兼容了。",
+        "right": "旧调用方可能把确认理解为邮件已发。先保留外部承诺，或经兼容迁移引入能区分两种状态的版本，再切换实现。",
+        "cite": {
+          "source": "SA2",
+          "at": "第 3 章 LG 03-07 的内部／外部、局部／远程、同步／异步接口条目"
+        }
+      },
+      {
+        "wrong": "预约与事件在同一事务里，就能保证邮件恰好发送一次。",
+        "right": "原子提交保证本地两种记录一起提交或回滚。转发确认丢失时仍可能重复发送，应分别验证消费者逻辑去重与外部送达条件。",
+        "cite": {
+          "source": "SA6",
+          "at": "Issues and considerations 中 Duplicate messages 与 Transaction rollback"
+        }
+      },
+      {
+        "wrong": "模拟跑得更快，新的架构就已经完成验收。",
+        "right": "必须同时检查用户确认与后台完成期限、契约和迁移副作用。SA-E12 展示一项指标通过但另一项未通过的回放。",
+        "cite": {
+          "source": "SA1",
+          "at": "Description 第 5、6、8 步，生成质量属性树并分析架构方案"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "把模糊的质量目标改写成带触发、环境、响应和量化门槛的测试场景。",
+    "画出同一系统的模块、运行和部署视图，检查接口和允许的依赖方向。",
+    "推导同步与事件驱动方案的关键路径及容量，并在同一场景比较代价。",
+    "实现接口兼容、事务原子性和重复事件测试，定位旧调用方可能看见的行为变化。",
+    "设计渐进切换和回切，核对任一业务记录的写入责任与待发事件的归属。",
+    "写带上下文、备选项、后果及复查条件的架构决策记录。"
+  ],
+  "coreTopics": [
+    "质量属性场景",
+    "模块、运行与部署视图",
+    "分层及依赖方向",
+    "同步边界与事件驱动",
+    "微服务与数据所有权",
+    "事务型发件箱及幂等",
+    "兼容迁移与回切",
+    "架构决策与复验"
+  ],
+  "syllabus": [
+    {
+      "title": "把质量诉求写成检验场景",
+      "topics": [
+        "从功能请求中抽出明确质量目标，例如正常负载下预约确认须在规定时间发出。环境、测量起点和结果单位写入场景。",
+        "同一个变更可能同时影响延迟、可修改性、可靠性和维护成本。先列必须达到的约束，再比较可以取舍的目标。",
+        "阅读 [SA2] LG 02-04 与 [SA1] Description 第 5、6 步，完成 SA-E01、SA-E02。"
+      ]
+    },
+    {
+      "title": "在不同视图中划分职责和边界",
+      "topics": [
+        "模块视图记录允许的依赖，运行视图显示一次请求怎样跨边界，部署视图说明哪些构件共用进程。每张图用同一套构件名称。",
+        "分层的逻辑依赖和部署的网络边界可以分别调整。检查界面是否跳过业务层直接碰存储，或者新增依赖闭环。",
+        "阅读 [SA2] LG 03-06、LG 04-05 与 [SA3] 2 · Design structures，完成 SA-E04、SA-E08。"
+      ]
+    },
+    {
+      "title": "同步交接与异步事件",
+      "topics": [
+        "同步调用把下游等待留在本次响应路径，应明确超时和失败的可见结果。使用事件时，消费者按自己容量处理已记录的事实。",
+        "客户端确认、后台完成和排队时间分别记录。用端到端时间线检查截止时刻，用重复样例判断实际跟上了哪种期望。",
+        "阅读 [SA4] Web-Queue-Worker 与 Event-driven architecture，完成主例、SA-E03、SA-E10。"
+      ]
+    },
+    {
+      "title": "事件契约与数据一致边界",
+      "topics": [
+        "为事件标识和业务标识分别定义含义。变更字段时，同时检验已部署消费者和新版消费者的输入，保留必要字段和合理默认值。",
+        "事务型发件箱把记录和事件随同一事务提交。转发发生故障后可能重试，消费者要按事件标识重放测试。",
+        "阅读 [SA2] LG 03-07 和 [SA6] Issues and considerations、Using an outbox table with a relational database，完成 SA-E05–SA-E07。"
+      ]
+    },
+    {
+      "title": "比较分层应用和微服务",
+      "topics": [
+        "分层应用可在同一部署单元内清楚划分模块。服务拆分可以为特定能力独立发布与伸缩，同时引入远程接口和数据所有权约束。",
+        "对照同一场景比较改动范围、请求跨进程次数、失败模式和必要运行能力。把猜测、原型证据和实际运行数据分别注明。",
+        "阅读 [SA4] N-tier、Microservices 及 Architecture styles as constraints，并参照 [SA1] Description 第 6 步，完成 SA-E02、SA-E08、SA-E11。"
+      ]
+    },
+    {
+      "title": "兼容迁移、回切与所有权",
+      "topics": [
+        "逐步替换时先维持统一入口和外部契约，以确定规则划分新旧路径负责的范围。试点后按相同质量门槛决定是否扩大。",
+        "回切前要检查旧读者能否读取新数据，并说明已经提交的事件由谁完成。副作用有明确的唯一执行责任。",
+        "阅读 [SA5] Solution 的分阶段步骤，和 [SA6] Issues and considerations 的重复消息条目，完成 SA-E05、SA-E09。"
+      ]
+    },
+    {
+      "title": "记录决策并复验实现",
+      "topics": [
+        "记录质量目标、备选方案、选项后果及再审条件。加一条依赖检查、契约用例或可重复的场景试验来保护关键选择。",
+        "系统结构讨论在模块与运行证据处结束。具体 HTTP 细节、软件测试体系和数据库实现各有单独范围。",
+        "阅读 [SA2] LG 04-08、LG 05-02、LG 05-03 与 [SA3] 5、6 两项活动，完成 SA-E11、SA-E12 和项目。"
+      ]
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "SA-E01｜题目：把“预约要快”写成可测试的质量场景。指定在无历史积压的本地预演时，用学生端并发发出的六个预约检验从发起请求到收到已提交确认的用时。合格要求至少五个≤65 毫秒，记录为 (35,54,65,81,48,62)。判断通过与否。\n解析：触发者是学生端，刺激是同时提交六次预约，受影响的是预约入口与保存路径，环境为本地无积压，响应是已提交确认，测量为发起到收确认不超过 65 毫秒。第 1、2、3、5、6 个达到，5/6，按题设通过。\n掌握检查：65 毫秒恰好属于通过。将同一个响应量用于比较，邮件到达另计。"
+    },
+    {
+      "type": "综合题",
+      "description": "SA-E02｜题目：四方案的 (确认毫秒,末封回执毫秒,每周维护人时) 为 A=(120,160,2)、B=(52,330,4)、C=(49,460,9)、D=(60,380,6)。先筛要求确认≤65 毫秒且末封≤400 毫秒的方案。三项越小越好，比较通过的方案，再指出相对 A 的代价。\n解析：A 因确认失败，C 因回执失败，B、D 通过。B 的 52、330、4 分别小于 D 的 60、380、6，因此这组条件下 B 优于 D。B 相对 A 提高确认速度，但末封从 160 到 330，维护从 2 到 4。\n掌握检查：先用硬门槛过滤。即使所有分量单位不同，也能在同一分量上分别比较。"
+    },
+    {
+      "type": "证明题",
+      "description": "SA-E03｜题目：复用主推导，新的合成批有 14 个预约，基础事务 30 毫秒，发件箱加 5 毫秒，单封后处理 70 毫秒。以 4 个同速空闲工作者运行，算确认和末封时间。若末封期限改为 295 毫秒，最少要几个工作者？\n解析：确认 35 毫秒。四工作者最多一轮发四封，14 封要四轮，末封 35+4×70=315 毫秒。295−35=260 毫秒够三轮。三轮需 3p≥14，故 p≥5。五工作者三轮实际末封 245 毫秒。\n掌握检查：先从期限扣去事务时间，再用可完成的整轮数。不能将不足一轮的余量算作完成一封。"
+    },
+    {
+      "type": "编程题",
+      "description": "SA-E04｜题目：实现对静态依赖的检查。只允许 UI→Booking、Booking→Store、Notifier→EventReader、EventReader→Store。某改动额外添加 UI→Store、Notifier→UI、Store→Booking。输出所有新增违规边，并找一个依赖环。\n解析：按允许表做差集，三个新增边都违规。原有 Booking→Store 加上新增 Store→Booking，构成 Booking→Store→Booking。只移除两条绕层的边，仍会留下这个环。\n掌握检查：箭头从调用方或引用方指向被依赖方。越层检查与环检查分别断言。"
+    },
+    {
+      "type": "编程题",
+      "description": "SA-E05｜题目：构造预约事件兼容测试。旧版消费者要求 event_id 和 booking_id，忽略其他字段。新版允许额外传 locale，缺省为 zh，并仍要求原有两字段。按序输入 {event_id:a,booking_id:1}、{event_id:b,booking_id:2,locale:en}、{event_id:c,locale:en}。给出双方是否接收、以及新版解析出的语言。\n解析：第一条保留原字段，双方接收，新版用 zh。第二条额外字段可忽略，双方接收，新版读出 en。第三条缺 booking_id，双方拒绝。两个版本分别接收 2/3。去掉旧必填字段会破坏兼容。\n掌握检查：兼容结果依赖题设中的宽松旧读者。实际系统若拒绝未知字段，也要单独运行对应消费者用例。"
+    },
+    {
+      "type": "编程题",
+      "description": "SA-E06｜题目：用状态 (预约已持久化,发件箱事件已持久化) 模拟初始空状态。分别在首次写入前、第一次写入后且第二次前、两项都写完时停止。方案甲把每项分别提交。方案乙只在两项写入结束后一起提交，中途断开就回滚。输出两方案在三个观察点的状态。\n解析：甲依次是 (0,0)、(1,0)、(1,1)。乙前两处为 (0,0)，结束并提交后为 (1,1)。乙不会让消费者看见只写好预约的持久状态。两个方案各能看到 3 种和 2 种状态。\n掌握检查：检查的是恢复后已提交的状态。题设没有说明邮件送达状态，同一事务只保证本地两项持久化的关系。"
+    },
+    {
+      "type": "编程题",
+      "description": "SA-E07｜题目：本地模拟通知消费者。按 (事件,会议室) 依次投递 (e1,A)、(e2,B)、(e1,A)、(e3,A)、(e2,B)、(e3,A)。令每个新事件把对应会议室的已完成回执计数加一。去重记录与计数假定原子更新。计算实际新处理次数、重复次数，及按会议室的输出。\n解析：首次看见 e1、e2、e3 各执行一次，共新处理 3 次、跳过重复 3 次。A 有 e1、e3，计 2。B 有 e2，计 1。按会议室去重会错误地吞掉 A 的另一笔回执。\n掌握检查：重复读入完全相同的六条事件后，结果应保持。实发邮件的调用与本地记录原子性需另设外部接口机制。"
+    },
+    {
+      "type": "实验题",
+      "description": "SA-E08｜题目：对同一次同步预约画模块与部署视图。模块路径含界面、预约、预约库和通知。方案甲中界面、预约、通知同进程，只有预约库一次远程调用。乙保持这些逻辑职责，让通知独立进程并新增其数据库调用，题设三次串行跨进程为预约→预约库、预约→通知、通知→通知库。每次跨进程加 12 毫秒，计算两方案的增量。\n解析：甲有一次远程，增量 12 毫秒。乙三次远程，增量 36 毫秒，比甲多 24 毫秒。两者都可清楚写出职责，但乙在运行图上多了两个远程边界。额外数据库是题设决定，也需纳入部署图。\n掌握检查：数的是指定运行路径的跨进程调用。逻辑模块数和进程数没有固定对应关系。"
+    },
+    {
+      "type": "编程题",
+      "description": "SA-E09｜题目：本地迁移回放共 150 个预约 ID。旧回执路径处理 1–140，新路径处理 136–150，两个路径均各发一次且之间无去重。求覆盖和重复。给出一种让新路径仍占全部 10%、同时每个预约只有一个发送责任方的划分。\n解析：覆盖是 1–150，共 150 个，136–140 重叠共 5 个。总发送 140+15=155 次。旧路径改处理 1–135，新路径保持 136–150，覆盖仍为 150，新路径占 15/150=10%，总发送降为 150。\n掌握检查：验收集合并集完整、交集为空。回切不能让刚确认的新路径待发任务被旧路径重做。"
+    },
+    {
+      "type": "综合题",
+      "description": "SA-E10｜题目：模拟发件箱工作者。开始没有积压，每秒在服务处理前收到 (7,7,1,0) 封新回执，每秒最多处理 5 封。记录各秒完成数、秒末积压、最大秒末积压，以及第一次处理后的清空时刻。\n解析：第 1 秒收到 7，完成 5，积压 2。第 2 秒 2+7=9，处理 5，剩 4。第 3 秒 4+1=5，全部处理。第 4 秒无任务。完成 (5,5,5,0)，积压 (2,4,0,0)，最大秒末积压 4，第 3 秒末首次清空。\n掌握检查：在每秒先增加新任务再扣容量，完成数不超过待做数。最大秒末积压不等于处理前的队列峰值。"
+    },
+    {
+      "type": "综合题",
+      "description": "SA-E11｜题目：为给邮件增加 locale 字段写一条架构决策记录。模拟估算旧接口要求改入口、模板、联动导出三处，分别用 2、3、4 小时。异步事件加可选字段，改生产者和消费者两处用 2、3 小时。本次约束是旧读者可继续使用，且改动≤6 小时。给出选择及一个复查条件。\n解析：两方案工作量为 9、5 小时，异步字段变更少 4 小时。若 SA-E05 的兼容用例通过，选择可选字段并记录默认语言、受影响的两处及估算。若出现拒绝未知字段的旧读者，复查兼容做法，必要时继续发旧形态。\n掌握检查：在记录中保存上下文、两种选择、估算与后果。工时合格和接口兼容均需有证据。"
+    },
+    {
+      "type": "实验题",
+      "description": "SA-E12｜题目：用同一固定回放的 20 个请求比较。旧版确认耗时全是 90 毫秒，回执全是 200 毫秒。异步版有 19 个确认 56 毫秒、1 个确认 130 毫秒，18 个回执 350 毫秒、2 个回执 420 毫秒。每项至少 95% 达到确认≤65、回执≤370 才能切换。按升序第 ⌈0.95n⌉ 项定义第 95 百分位，算两版达标比例和百分位，判断能否切换。\n解析：旧版确认、回执达标比例是 0/20、20/20，第 19 项为 90、200。异步版是 19/20、18/20，第 19 项是 56、420。异步版确认达标，回执还差一条达标记录，暂不切换。\n掌握检查：把两路指标分别排序与计数。固定输入、并发安排和观测起点，记录哪些参数仍需在更真实的负载下复验。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "给会议室预约设计一次可回切的变更",
+      "description": "实现仅在本地运行的小原型，先画模块、运行和部署视图，再用同一批输入比较同步与发件箱发送。任选一条契约兼容用例重放，模拟一次数据库写入失败与一次重复投递。为切换按预约标识分配处理责任，验证老消费者与待发事件还有兼容路径。写出可量化的停止和复查条件。",
+      "deliverable": "三种视图、Python 原型和回放结果、事件契约及迁移表、一条带证据与后果的架构决策记录。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 SA-E01–SA-E12 至少 9 题，且 SA-E03、SA-E05、SA-E06、SA-E09 正确。每项质量指标都能定位到响应和测量起点。",
+    "proficient": "完成 SA-E01–SA-E12 和项目，给 SA-E07 加一个外部响应未知时的故障案例，并写出本地可断言的结果与外部还需观察的证据。",
+    "researchReady": "用 SA-E02、SA-E08、SA-E11、SA-E12 复验同一架构变更。可与同群的软件测试、API 与接口设计对照，完善契约和回归用例。合成原型给出本次假设下的证据，实际容量和故障行为仍需另测。"
+  },
+  "sources": [
+    {
+      "id": "SA1",
+      "sourceType": "其他",
+      "title": "CMU SEI：Architecture Tradeoff Analysis Method Collection",
+      "institution": "卡内基梅隆大学软件工程研究所",
+      "url": "https://www.sei.cmu.edu/library/architecture-tradeoff-analysis-method-collection/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SA2",
+      "sourceType": "其他",
+      "title": "iSAQB CPSA Foundation Level 课程标准（2025.1-rev2-EN）",
+      "institution": "International Software Architecture Qualification Board",
+      "url": "https://public.isaqb.org/curriculum-foundation/curriculum-foundation-en.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SA3",
+      "sourceType": "其他",
+      "title": "The arc42 method",
+      "institution": "arc42",
+      "url": "https://arc42.org/method/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SA4",
+      "sourceType": "其他",
+      "title": "Azure Architecture Center：Architecture styles",
+      "institution": "Microsoft Learn",
+      "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SA5",
+      "sourceType": "其他",
+      "title": "Azure Architecture Center：Strangler Fig pattern",
+      "institution": "Microsoft Learn",
+      "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/strangler-fig",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SA6",
+      "sourceType": "其他",
+      "title": "AWS Prescriptive Guidance：Transactional outbox pattern",
+      "institution": "Amazon Web Services",
+      "url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[SA1] CMU SEI：Architecture Tradeoff Analysis Method Collection",
+      "institution": "卡内基梅隆大学软件工程研究所",
+      "url": "https://www.sei.cmu.edu/library/architecture-tradeoff-analysis-method-collection/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SA2] iSAQB CPSA Foundation Level 课程标准（2025.1-rev2-EN）",
+      "institution": "International Software Architecture Qualification Board",
+      "url": "https://public.isaqb.org/curriculum-foundation/curriculum-foundation-en.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[SA3] The arc42 method",
+      "institution": "arc42",
+      "url": "https://arc42.org/method/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SA4] Azure Architecture Center：Architecture styles",
+      "institution": "Microsoft Learn",
+      "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SA5] Azure Architecture Center：Strangler Fig pattern",
+      "institution": "Microsoft Learn",
+      "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/strangler-fig",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SA6] AWS Prescriptive Guidance：Transactional outbox pattern",
+      "institution": "Amazon Web Services",
+      "url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html",
+      "verification": "已核验"
+    }
+  ]
+}
