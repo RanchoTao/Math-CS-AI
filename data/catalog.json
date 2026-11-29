@@ -2004,7 +2004,7 @@
    "cluster": "c-foundations",
    "stage": 2,
    "type": "course",
-   "summary": "数据结构的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用数组、链表、树、堆、哈希表和邻接表组织数据。学完后能按所需操作选择表示，追踪每次修改如何保持原有规则，并用 Python 检查实现和操作成本。",
    "prerequisites": [
     "programming-fundamentals",
     "recursion"

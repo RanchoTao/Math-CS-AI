@@ -116,6 +116,12 @@
       "title": "面向对象程序设计",
       "aliases": [],
       "path": "./content/pages/object-oriented-programming.json"
+    },
+    {
+      "slug": "data-structures",
+      "title": "数据结构",
+      "aliases": [],
+      "path": "./content/pages/data-structures.json"
     }
   ]
 }
