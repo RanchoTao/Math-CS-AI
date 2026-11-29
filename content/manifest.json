@@ -110,6 +110,12 @@
       "title": "大规模数据流水线",
       "aliases": [],
       "path": "./content/pages/data-pipelines-ai.json"
+    },
+    {
+      "slug": "gpu-computing-ai",
+      "title": "GPU 计算",
+      "aliases": [],
+      "path": "./content/pages/gpu-computing-ai.json"
     }
   ]
 }

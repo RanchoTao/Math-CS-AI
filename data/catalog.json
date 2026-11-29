@@ -5713,7 +5713,7 @@
    "cluster": "a-systems",
    "stage": 4,
    "type": "course",
-   "summary": "GPU 计算的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把数组和矩阵算子映射到 GPU 内核，验证分块、归约和融合的正确性。学完能估算工作量与数据移动，设计同口径设备计时，并说明性能上界的假设。",
    "prerequisites": [
     "gpu-architecture",
     "parallel-computing"
