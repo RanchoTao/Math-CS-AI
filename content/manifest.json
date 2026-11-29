@@ -98,6 +98,12 @@
         "统计推断"
       ],
       "path": "./content/pages/mathematical-statistics.json"
+    },
+    {
+      "slug": "classical-ai",
+      "title": "经典人工智能",
+      "aliases": [],
+      "path": "./content/pages/classical-ai.json"
     }
   ]
 }
