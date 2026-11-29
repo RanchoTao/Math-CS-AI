@@ -3494,7 +3494,7 @@
    "cluster": "c-security",
    "stage": 4,
    "type": "course",
-   "summary": "软件安全的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把边界、权限和依赖来源写成软件可复核的契约。学完能审查内存访问条件，用合成记录检验默认拒绝和独立复核，并用回归与构建证据核对修复。",
    "prerequisites": [
     "systems-programming",
     "software-testing"

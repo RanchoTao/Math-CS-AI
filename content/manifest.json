@@ -119,6 +119,12 @@
       "title": "网络安全",
       "aliases": [],
       "path": "./content/pages/network-security.json"
+    },
+    {
+      "slug": "software-security",
+      "title": "软件安全",
+      "aliases": [],
+      "path": "./content/pages/software-security.json"
     }
   ]
 }
