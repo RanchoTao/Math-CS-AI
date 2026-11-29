@@ -2323,7 +2323,7 @@
    "cluster": "c-theory",
    "stage": 4,
    "type": "course",
-   "summary": "编码理论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用冗余设计纠错码（error-correcting code），让传输或存储中受损的符号仍可恢复。学完能用最小距离判断纠错能力，构造线性编码和译码程序，并区分最坏情形保证与随机信道上的实测表现。",
    "prerequisites": [
     "linear-algebra",
     "probability",

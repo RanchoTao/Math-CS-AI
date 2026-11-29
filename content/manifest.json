@@ -121,6 +121,12 @@
         "算法进阶"
       ],
       "path": "./content/pages/advanced-algorithms.json"
+    },
+    {
+      "slug": "coding-theory",
+      "title": "编码理论",
+      "aliases": [],
+      "path": "./content/pages/coding-theory.json"
     }
   ]
 }
