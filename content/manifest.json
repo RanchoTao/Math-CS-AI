@@ -110,6 +110,15 @@
       "title": "多元微积分",
       "aliases": [],
       "path": "./content/pages/multivariable-calculus.json"
+    },
+    {
+      "slug": "complex-analysis",
+      "title": "复分析",
+      "aliases": [
+        "复变函数",
+        "Complex Analysis"
+      ],
+      "path": "./content/pages/complex-analysis.json"
     }
   ]
 }
