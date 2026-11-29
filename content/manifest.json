@@ -107,6 +107,12 @@
         "MDP"
       ],
       "path": "./content/pages/mdp.json"
+    },
+    {
+      "slug": "reinforcement-learning",
+      "title": "强化学习",
+      "aliases": [],
+      "path": "./content/pages/reinforcement-learning.json"
     }
   ]
 }

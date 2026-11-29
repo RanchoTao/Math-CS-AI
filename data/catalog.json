@@ -4895,7 +4895,7 @@
    "cluster": "a-decision",
    "stage": 4,
    "type": "course",
-   "summary": "强化学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "强化学习（reinforcement learning）用与环境交互得到的轨迹学习决策策略。练习从样本估计价值、计算 Sarsa 与 Q-learning 更新、推导策略梯度（policy gradient），并通过受控实验区分探索、回报与目标是否达成。",
    "prerequisites": [
     "mdp",
     "machine-learning",
