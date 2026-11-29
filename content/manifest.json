@@ -98,6 +98,12 @@
         "统计推断"
       ],
       "path": "./content/pages/mathematical-statistics.json"
+    },
+    {
+      "slug": "analytic-geometry",
+      "title": "解析几何",
+      "aliases": [],
+      "path": "./content/pages/analytic-geometry.json"
     }
   ]
 }

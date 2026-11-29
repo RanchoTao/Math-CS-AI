@@ -964,7 +964,7 @@
    "cluster": "m-geometry",
    "stage": 1,
    "type": "course",
-   "summary": "解析几何的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把距离、垂直与对称条件写成坐标方程，再从方程读出直线、圆和几种二次曲线。用精确代入判断交点，并把同样的方法迁移到空间向量、直线和平面。",
    "prerequisites": [
     "elementary-geometry",
     "elementary-algebra"
