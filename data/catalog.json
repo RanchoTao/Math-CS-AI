@@ -2605,7 +2605,7 @@
    "cluster": "c-architecture",
    "stage": 1,
    "type": "course",
-   "summary": "数字逻辑的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用真值表（truth table）和布尔代数（Boolean algebra）描述逻辑门、选择器和加法器，再用时钟边沿上的状态更新描述寄存器和简单控制电路。学完能从行为要求推导门电路，用穷举核对组合输出，并用逐拍轨迹验证时序状态。",
    "prerequisites": [
     "logic-basics"
    ],
