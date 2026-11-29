@@ -160,6 +160,12 @@
       "title": "知识表示与推理",
       "aliases": [],
       "path": "./content/pages/knowledge-representation.json"
+    },
+    {
+      "slug": "planning-ai",
+      "title": "自动规划",
+      "aliases": [],
+      "path": "./content/pages/planning-ai.json"
     }
   ]
 }

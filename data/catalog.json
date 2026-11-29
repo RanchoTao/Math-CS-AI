@@ -4042,7 +4042,7 @@
    "cluster": "a-classic",
    "stage": 3,
    "type": "course",
-   "summary": "自动规划的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "自动规划（automated planning）从初始状态、动作条件和目标求出可执行的动作安排。学完能建模并验证经典计划，比较前向搜索、目标回归和删除松弛，并在小实例中用任务分解或条件策略处理更复杂的要求。",
    "prerequisites": [
     "search-ai",
     "knowledge-representation"
