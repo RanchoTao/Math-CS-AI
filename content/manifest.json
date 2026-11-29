@@ -122,6 +122,12 @@
       "title": "MLOps",
       "aliases": [],
       "path": "./content/pages/mlops.json"
+    },
+    {
+      "slug": "model-monitoring",
+      "title": "模型监控",
+      "aliases": [],
+      "path": "./content/pages/model-monitoring.json"
     }
   ]
 }

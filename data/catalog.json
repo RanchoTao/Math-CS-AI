@@ -5876,7 +5876,7 @@
    "cluster": "a-systems",
    "stage": 4,
    "type": "course",
-   "summary": "模型监控的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用版本化参考窗监测线上数据、延迟标签和模型误差。学完能算分布距离与分组误差，识别整体变化的来源，并实现带低样本判定的告警规则。",
    "prerequisites": [
     "mlops",
     "ai-evaluation"

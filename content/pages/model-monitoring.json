@@ -1,0 +1,348 @@
+{
+  "schemaVersion": 2,
+  "slug": "model-monitoring",
+  "title": "模型监控",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用版本化参考窗监测线上数据、延迟标签和模型误差。学完能算分布距离与分组误差，识别整体变化的来源，并实现带低样本判定的告警规则。",
+  "why": "AI 评测定义哪些错误和任务结果应该计量，MLOps 提供发布版本和回退记录。本页用这些前置设计上线后的观测窗口、证据连接、分组诊断与告警。通用服务部署、重训发布和端到端的设施可观测性在各自节点展开。开始前应能由带标签预测算错误率，并能把模型版本追溯到一次发布。先读分布漂移和延迟标签，再做 MM-E01–E07，最后用 MM-E08–E12 回放告警。习题和完成门槛为本项目编写的 draft，所引课程独立制定作业与评分办法。",
+  "lesson": {
+    "intuition": "两处资料站使用同一个分类器将图卡入柜。某天容易辨认的图卡变少，合计错放率可能上涨，即使每处站点各自没有变差。反过来，两处站点一道变好一道变坏，合计数可能看不出来。预警还会遇到时间错位。今天的预测已经记下，管理员周末才核对标签，周二看到的是少数反馈较快的卡片。这个小样本应和全量请求的输入与预测比例一起看。监控要先记下版本、窗口、切片和分母，才能回答数字变化是流量构成、某组错误、标签迟到，还是服务链路的输入异常。",
+    "definitions": [
+      {
+        "term": "参考窗与当前窗",
+        "english": "reference window and current window",
+        "statement": "用同一指标定义、特征口径和可解释的版本条件，从参照数据与待检数据各取一批。训练分布与线上比较可发现训练服务偏差；线上历史与现在比较可看随时间的漂移。",
+        "cite": {
+          "source": "MM-G",
+          "at": "Model Monitoring v1 overview 的 training-serving skew、inference drift 和 Calculate drift"
+        }
+      },
+      {
+        "term": "特征漂移与概念漂移",
+        "english": "feature drift and concept drift",
+        "statement": "特征监控比较 P(X) 或某一特征的边缘分布。概念漂移指条件关系 P(Y∣X) 改变；即使固定输入分布也可能发生。严格的协变量偏移（covariate shift）还要求 P(Y∣X) 不变。",
+        "cite": {
+          "source": "MM-S",
+          "at": "Types of Data Distribution Shifts 的三类分解与 Concept Drift"
+        }
+      },
+      {
+        "term": "预测漂移",
+        "english": "prediction drift",
+        "statement": "不依赖真值，比较预测标签或分数的分布 P(Ŷ)。它可作为线索，误差率仍要用与预测对齐的真实标签计算。",
+        "cite": {
+          "source": "MM-S",
+          "at": "Monitoring Predictions 与 Monitoring Accuracy-Related Metrics"
+        }
+      },
+      {
+        "term": "延迟标签与覆盖",
+        "english": "delayed labels and label coverage",
+        "statement": "按预测发生时间固定队列，截止时刻 T 只连接已到达且匹配的标签。标签覆盖为匹配到的请求数除以该队列总数，变化要和标签上的误差指标一起报告。",
+        "cite": {
+          "source": "MM-J",
+          "at": "Ingest Ground Truth labels and merge them with predictions 的唯一 ID 与 Data format requirements 的收集日期说明"
+        }
+      },
+      {
+        "term": "总变差距离",
+        "english": "total variation distance",
+        "statement": "在相同的有限类别集合上，TV(p,q)=½∑ᵢ|pᵢ−qᵢ|，等于任一类别子集上概率差绝对值的最大值。先按各自总样本数归一，再比较对应类别。",
+        "cite": {
+          "source": "MM-T",
+          "at": "§4.1 Total Variation Distance 的式 (4.1)、Proposition 4.2 与式 (4.2)"
+        }
+      },
+      {
+        "term": "告警规则",
+        "english": "alert policy",
+        "statement": "把统计指标、阈值、连续窗口、最小样本数及通知对象写成可回放的规则。触发时记录版本、切片、基线与各分母，便于复核和定位。",
+        "cite": {
+          "source": "MM-S",
+          "at": "Monitoring Toolbox 下 Alerts 的条件、通知与描述三要素"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "将总体错误率拆成流量构成和切片内变化",
+      "claim": "对同口径、互斥且覆盖全体的切片，总体错率变化可写成固定旧组内错率时的构成变化，加上按当前权重合计的组内变化。",
+      "assumptions": [
+        "窗口 t∈{0,1}，两窗每个切片 s 都有同口径真值标签。切片互不重叠、覆盖总体且两窗均非空。",
+        "wₜ(s) 为窗口中该切片比例，rₜ(s) 是切片内同一损失的平均，本例损失为错记 1、对记 0。"
+      ],
+      "steps": [
+        "同一窗口的错总数为各切片错数之和。整体平均 Rₜ=∑ₛwₜ(s)rₜ(s)，权重按该窗切片的样本数计算。",
+        "构造中间量 R*=∑ₛw₁(s)r₀(s)，即让旧组内错率接受当前构成的加权，保留相同的切片定义。",
+        "从 R₁−R₀ 加减 R*。第一段 R*−R₀=∑ₛ[w₁(s)−w₀(s)]r₀(s)，只涉及组权重变化。",
+        "第二段 R₁−R*=∑ₛw₁(s)[r₁(s)−r₀(s)]，把每组的错率变化按当前权重加总。",
+        "若有切片在旧窗缺失，r₀(s) 就不能从该窗估计。先列出新切片的流量和可测指标，并在共同支撑部分明确重归一化范围。",
+        "在标签未齐时，若用全流量权重乘仅已标样本错误率，需要额外假设标签获取机制。若全部基于已标数据，所得恒等式只描述已标子集。"
+      ],
+      "conclusion": "中间量选择决定两项的口径。以旧率和当前权重定义的组内项为零时，各切片变化仍可能互相抵消。",
+      "cite": {
+        "source": "MM-A",
+        "at": "Monitoring 开头的 edge-case slices 与记录样本、按指标比较质量的段落；分解公式由本项目展开"
+      }
+    },
+    "example": {
+      "title": "把两站卡片分类改变分成两项",
+      "problem": "A、B 为两个互斥站点，都用同一计分准则。参考窗有 A 80 张错 4、B 20 张错 5。当前窗 A 50 张错 5、B 50 张错 10。标签齐全，求总错率变化和两项分解。",
+      "steps": [
+        "参考 A、B 错率为 1/20、1/4，总错率 (4+5)/100=9/100。当前分别为 1/10、1/5，总错率 (5+10)/100=3/20。",
+        "保留旧组率，用当前同为 1/2 的权重，R*=(1/2)(1/20+1/4)=3/20。",
+        "构成项 R*−R₀=3/50。组内项 R₁−R*=0，但 A 上升 1/20，B 下降 1/20，按当前权重相抵。",
+        "总体上升 6 个百分点。报告总体变化的同时保留 A、B 的方向，再查看对应数据质量和标签覆盖。"
+      ],
+      "answer": "总体错率从 9% 升到 15%，构成项 +6 个百分点，组内净变化 0 个百分点。",
+      "check": "先核对每一行的分母，R* 用当前数量权重加权参考错率。组内净变化为零仍需看单组。",
+      "cite": {
+        "source": "MM-A",
+        "at": "Monitoring 的数据切片、准确率与数据分布比较段；两站数据为本项目构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "输入或预测直方图过阈值，就证明模型的准确率下降。",
+        "right": "分布距离说明被监控量改变。配对真值与相同损失定义，才能量出是否变差及程度。",
+        "cite": {
+          "source": "MM-S",
+          "at": "Monitoring Features 关于 benign shifts 与 Monitoring Accuracy-Related Metrics"
+        }
+      },
+      {
+        "wrong": "未回传的标签可以当作正确预测，先补齐当前窗口的错误率。",
+        "right": "待回传记录属于未观测标签，报告已标误差、覆盖与截止时间。两个系统只能在相同标签定义和观察条件下比较。",
+        "cite": {
+          "source": "MM-S",
+          "at": "Natural Labels and Feedback Loop 与 Detecting Data Distribution Shifts 的标签迟到说明"
+        }
+      },
+      {
+        "wrong": "总错率平稳时可以忽略切片告警。",
+        "right": "各切片内错误率变化方向可以相反，组权重也会改变总体误差。切片结果与总体同时保留，先核对各自分母。",
+        "cite": {
+          "source": "MM-A",
+          "at": "Monitoring 开头关于 edge-case slices 的说明；切片抵消见本页分解"
+        }
+      },
+      {
+        "wrong": "只要指标被发现变化，就直接启动重新训练。",
+        "right": "先区分缺测、版本与采集故障、流量构成和真实误差变化，按告警描述和应对手册复核，再选择后续动作。",
+        "cite": {
+          "source": "MM-S",
+          "at": "Addressing Data Distribution Shifts 的人因与多种原因；Alerts 的 runbook"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "为分类器定义参考窗、当前窗和版本条件，并计算离散特征分布的总变差。",
+    "用反例区分特征、预测、标签与条件关系变化，判断哪些指标需要真值。",
+    "实现按唯一键连接延迟标签，检查重复记录、窗口分母和截止时间。",
+    "按给定切片分解两窗错误率变化，指出总值中的抵消。",
+    "实现带连续窗口和最小样本数的阈值告警回放，并标注恢复条件。",
+    "设计分层抽查，比较不同覆盖与流量构成下的指标和诊断证据。"
+  ],
+  "coreTopics": [
+    "监控窗口与基线",
+    "特征与预测漂移",
+    "标签延迟与错配",
+    "真实质量与覆盖",
+    "切片及构成分解",
+    "告警阈值与恢复",
+    "回放与分层抽查"
+  ],
+  "syllabus": [
+    {
+      "title": "监控的三条证据轨道",
+      "topics": [
+        "分别保留服务健康、输入和预测、以及有真值的任务质量。定义事件窗口、参考版本和指标分母后才比较。",
+        "读 [MM-S] Monitoring and Observability 与 ML-Specific Metrics，做 MM-E01、E11。"
+      ]
+    },
+    {
+      "title": "漂移、偏差与参考选择",
+      "topics": [
+        "输入、预测与 P(Y∣X) 的变化需要不同证据。固定离散类别并用全样本比例比较，保留缺失类别和低计数。",
+        "读 [MM-G] Monitoring objectives、Calculate drift 、[MM-S] Types of Data Distribution Shifts 和 [MM-T] §4.1，做 MM-E02、E03、E09。"
+      ]
+    },
+    {
+      "title": "把预测和迟到标签对齐",
+      "topics": [
+        "按请求和版本建立唯一键，根据预测时刻分窗，根据标签到达判定当时可用性。保留未配对项以估计覆盖和误差边界。",
+        "读 [MM-J] 唯一 ID 匹配与收集日期说明，做 MM-E04–E06。"
+      ]
+    },
+    {
+      "title": "总体、切片和组成效应",
+      "topics": [
+        "记录每组流量与各自错率。更换权重前后都保留组间统计，缺少旧组数据的部分显式记录。",
+        "读 [MM-A] Monitoring 的 edge-case slices 与质量对照，做 MM-E07 和主例。"
+      ]
+    },
+    {
+      "title": "告警和回放",
+      "topics": [
+        "写清阈值的方向、窗口连续性、分母和恢复条件，注入可复算的异常测试。多指标告警同时检查假警报与待核指标。",
+        "读 [MM-S] Monitoring Toolbox 的 Alerts，做 MM-E08、E10。"
+      ]
+    },
+    {
+      "title": "采样复核和节点边界",
+      "topics": [
+        "当标签选择可能有偏时，按已定义切片抽取一组独立复核样本。固定模型与口径，恢复训练和发布由 MLOps 流程处理。",
+        "读 [MM-S] Natural Labels and Feedback Loop 与 [MM-A] Monitoring 的输入/输出比较，做 MM-E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[MM-S] Stanford CS 329S · Data Distribution Shifts and Monitoring",
+      "institution": "Chip Huyen",
+      "url": "https://huyenchip.com/2022/02/07/data-distribution-shifts-and-monitoring.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[MM-G] Google Cloud · Introduction to Model Monitoring",
+      "institution": "Google Cloud",
+      "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/model-monitoring/overview",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[MM-A] AWS Prescriptive Guidance · Monitoring",
+      "institution": "Amazon Web Services",
+      "url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/ml-operations-planning/monitoring.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MM-J] Amazon SageMaker AI · Ingest Ground Truth labels and merge them with predictions",
+      "institution": "Amazon Web Services",
+      "url": "https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor-model-quality-merge.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MM-T] Markov Chains and Mixing Times · Total Variation Distance",
+      "institution": "Levin、Peres、Wilmer",
+      "url": "https://courses.cs.washington.edu/courses/cse525/25sp/MarkovChains-MixingTimes.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "MM-S",
+      "sourceType": "教师讲义",
+      "title": "[MM-S] Stanford CS 329S · Data Distribution Shifts and Monitoring",
+      "institution": "Chip Huyen",
+      "url": "https://huyenchip.com/2022/02/07/data-distribution-shifts-and-monitoring.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MM-G",
+      "sourceType": "官方文档",
+      "title": "[MM-G] Google Cloud · Introduction to Model Monitoring",
+      "institution": "Google Cloud",
+      "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/model-monitoring/overview",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MM-A",
+      "sourceType": "官方文档",
+      "title": "[MM-A] AWS Prescriptive Guidance · Monitoring",
+      "institution": "Amazon Web Services",
+      "url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/ml-operations-planning/monitoring.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MM-J",
+      "sourceType": "官方文档",
+      "title": "[MM-J] Amazon SageMaker AI · Ingest Ground Truth labels and merge them with predictions",
+      "institution": "Amazon Web Services",
+      "url": "https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor-model-quality-merge.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MM-T",
+      "sourceType": "教材",
+      "title": "[MM-T] Markov Chains and Mixing Times · Total Variation Distance",
+      "institution": "Levin、Peres、Wilmer",
+      "url": "https://courses.cs.washington.edu/courses/cse525/25sp/MarkovChains-MixingTimes.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "MM-E01｜题目：参考窗三种状态 (合法甲,合法乙,缺失) 有 (60,38,2) 条，当前有 (45,41,14) 条。算缺失率变动及两窗总变差 TV=½∑|pᵢ−qᵢ|。写使用的分母。\n解析：两窗总数均为 100。缺失率 2% 到 14%，增 12 个百分点。TV=(15+3+12)/(2·100)=3/20。将缺失状态一起纳入类别，才能看见输入完整性变化。\n掌握检查：计算类别比例时保留缺失项。删除它再重新归一会把问题改成观察到的子样本。"
+    },
+    {
+      "type": "基础题",
+      "description": "MM-E02｜题目：固定三个离散桶，参考 (60,30,10)，当前 (45,30,25)。监控规则为总变差严格大于 0.12 且两窗都至少 80 条。计算并说明能否由该告警确认预测错误率变化。\n解析：差向量为 (−15,0,15)/100。总变差 0.15，样本量都为 100，所以触发输入漂移告警。没有与这些输入对齐的标签，错率变化未知。\n掌握检查：TV 是绝对差之和的一半，不能用净差为零消掉。"
+    },
+    {
+      "type": "证明题",
+      "description": "MM-E03｜题目：模型始终输出 0。输入有 A、B，各占一半。给定 A、B，旧窗真值为 1 的概率是 1/10、1/5，新窗是 1/2、1/5。展示输入和预测分布均稳定时的两个总体错误率。\n解析：模型只在真值为 1 时出错。旧窗错率 (1/2)(1/10+1/5)=3/20，新窗 (1/2)(1/2+1/5)=7/20。两输入比例未变，预测分布仍全部集中在标签 0 上。改变的是给定 A 的真值条件分布。\n掌握检查：预测标签与真实标签是两份分布；输入稳定也不能推出准确率稳定。"
+    },
+    {
+      "type": "编程题",
+      "description": "MM-E04｜题目：固定五个已发出预测的队列。按 ID 1–5，预测分别 (0,1,1,0,1)，标签 (0,0,1,缺,1) 到达时刻 (3,4,7,缺,6)。实现截止时刻算分，分别打印 T=4 和 T=7 的覆盖率及已标错率，截止时刻包含到达当刻。\n解析：在 T=4 只读 ID 1、2，其中错 1，覆盖 2/5、已标错率 1/2。在 T=7 再加入 3、5，两者均正确，覆盖 4/5、已标错率 1/4。ID 4 保持待标签。\n掌握检查：随着截止时刻变化，预测总数仍为 5。不能借用 T=4 后才到达的标签。"
+    },
+    {
+      "type": "证明题",
+      "description": "MM-E05｜题目：100 张卡片中 40 张已有标签，其中 6 预测错。对剩余标签不作任何选择机制假设。给已标错率与整窗错率的可行上下界。\n解析：已标错率 6/40=3/20。60 张未标可能全对或全错，整窗最少 6/100=3/50，最多 (6+60)/100=33/50。两端分别由这两种标签补全实现。\n掌握检查：界限分母用整窗 100。若缺失与错误相关，直接用已标比例可能偏离整窗结果。"
+    },
+    {
+      "type": "编程题",
+      "description": "MM-E06｜题目：预测按 (请求,版本,预测) 为 (r1,v1,0)、(r1,v2,1)、(r2,v2,0)。收到两条相同标签 (r1,v2,1)，另有 (r2,v1,1)。按 (请求,版本) 合并并折叠同值重发，求 v2 覆盖和已标错率、整表覆盖。\n解析：v2 只有 r1 可配对且正确，v2 覆盖 1/2、错率 0。整表只有三条中的一条配对，覆盖 1/3。r2 的旧版本标签成为未匹配项，重发不增加已标数。可用字典记录每个键的唯一已知值。\n掌握检查：若同键同版本收到相冲突标签，要记录并依据明确更正规则重算，不能让后到记录悄悄覆盖原值。"
+    },
+    {
+      "type": "综合题",
+      "description": "MM-E07｜题目：两个切片 A、B 的 (张数,错数) 在参考窗为 (60,6)、(40,8)，当前窗为 (80,12)、(20,5)。按主推导算 R₀、R*、R₁，两项分解及各组变化。\n解析：旧率 (1/10,1/5)，新率 (3/20,1/4)，两组各升 1/20。R₀=14/100，R*=(4/5)(1/10)+(1/5)(1/5)=12/100，R₁=17/100。构成项 −2 个百分点、组内项 +5 个百分点、总升 3 个百分点。\n掌握检查：A 错率较低，流量占比变高可以减缓总体恶化。核对两项相加是否为 3 个百分点。"
+    },
+    {
+      "type": "编程题",
+      "description": "MM-E08｜题目：实现九窗告警回放。各窗样本数依次 (55,60,20,55,55,55,60,60,60)，分数 (0.22,0.24,0.50,0.09,0.06,0.07,0.21,0.25,0.12)。初态正常，连续两窗 >0.20 触发，连续两窗 ≤0.08 恢复。样本数低于 40 标待测、清连续计数并保持现态。\n解析：窗 1 累计高窗，窗 2 触发。窗 3 低样本只标待测。窗 4 未达到恢复；5、6 连续低值，在 6 恢复。7、8 连续高值，8 再触发。窗 9 保持告警。事件序列为 (2触发,3待测,6恢复,8触发)。\n掌握检查：判断逻辑包含迟滞和低样本，单个超过阈值的窗不会立即增加一次触发。"
+    },
+    {
+      "type": "综合题",
+      "description": "MM-E09｜题目：被转人工审查的比例在工作日为 1/5、休息日为 3/5，两种时段内均未变。参考窗工作日请求占 3/4，当前为 1/2。算汇总比例与使用当前构成对旧率重加权后的差。\n解析：参考比例 (3/4)(1/5)+(1/4)(3/5)=3/10。当前比例 (1/2)(1/5)+(1/2)(3/5)=2/5。旧率重加权也是 2/5，与当前差为零。汇总增加 1/10 完全由时段构成造成。\n掌握检查：保留工作日和休息日分层；全局信号只说明总体转人工比例变了。"
+    },
+    {
+      "type": "实验题",
+      "description": "MM-E10｜题目：健康期对 20 个指标各做一次检验。先假设拒绝事件独立且每项假阳性率 0.01，算至少一次误报的概率。再给整体预算 0.05 下的等额单项上限，说明独立性变化的影响。\n解析：独立时无误报概率 (0.99)²⁰，至少一次约 0.1821。并集上界为 20·0.01=0.20，不要求独立。若每项上限 0.05/20=1/400，则并集概率至多 0.05。实际连续窗口相关时，用回放另查重复告警与检测延迟。\n掌握检查：单项 1% 不能直接解释成整体 1%。上界也不是相关情况下的精确概率。"
+    },
+    {
+      "type": "基础题",
+      "description": "MM-E11｜题目：当前 20 次服务请求中有 19 次 100 ms、1 次 1,000 ms。按最近秩法，p 分位取升序第 ⌈pn⌉ 项。求 p95 与 p99。如果本窗没有真值，注明能报告哪些质量结论。\n解析：p95 取第 19 个，为 100 ms，p99 取第 20 个，为 1,000 ms。可报告延迟的这两个口径、请求数和标签覆盖 0。当前监督错率没有可用分母。\n掌握检查：服务耗时和任务准确率是独立测量的指标。注明分位算法及样本数。"
+    },
+    {
+      "type": "实验题",
+      "description": "MM-E12｜题目：当前全流量 A、B 分别有 60、40 条。随机分层复核分别各抽 20 条，A 错 2 条、B 错 6 条。对照直接合并的样本错率与按全流量比例加权的估计，补充实验记录。\n解析：合并样本错 8/40=1/5。按全流量估计为 (3/5)(2/20)+(2/5)(6/20)=9/50。加权还原业务构成。复核应另记抽样框、随机种子、每层样本数、标注版本和不确定性；此处 9/50 是加权估计值。\n掌握检查：等额抽样改变了样本构成。若已抽样本在每层内偏向某类错误，单纯按流量加权也无法校正选择。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "可重放的分类模型监控",
+      "description": "构造包含模型/输入版本、请求时间、切片、预测和延迟真值的合成日志。先锁定健康参考，然后注入类型缺失、构成变化和标签迟到三种场景。按预测时间和观察截止分别重放，输出覆盖、距离、切片误差和告警状态。对每种告警留下触发证据与建议调查的环节。",
+      "deliverable": "合成日志生成器、可运行 Python 回放、告警规则定义、逐窗口分母/指标表、异常类型和恢复记录。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 MM-E01–E12 至少 9 题，MM-E02、E04、E05、E07、E08 必须正确，并将漂移和标签误差写为独立的记录。",
+    "proficient": "完成 MM-E01–E12 和项目，用另一种标签延迟分布及独立切片比例重放，解释哪些警报变动及分母原因。",
+    "researchReady": "复做 MM-E05、E08、E10、E12，交付最小可核对的异常窗口、配对表和回放假警报统计。后续设计重训、变更因果判断或真实系统问责时需另设验证协议。"
+  }
+}
