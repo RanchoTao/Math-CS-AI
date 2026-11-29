@@ -824,7 +824,7 @@
    "cluster": "m-algebra",
    "stage": 4,
    "type": "course",
-   "summary": "模论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把线性代数的生成、商和方程推广到交换环。学完能用整系数关系分类小模，证明短正合列何时分裂，并用双线性关系计算张量积。",
    "prerequisites": [
     "abstract-algebra-2",
     "linear-algebra"

@@ -122,6 +122,12 @@
       "title": "Galois 理论",
       "aliases": [],
       "path": "./content/pages/galois-theory.json"
+    },
+    {
+      "slug": "module-theory",
+      "title": "模论",
+      "aliases": [],
+      "path": "./content/pages/module-theory.json"
     }
   ]
 }
