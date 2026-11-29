@@ -1,0 +1,384 @@
+{
+  "schemaVersion": 2,
+  "slug": "trigonometry",
+  "title": "三角学",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "从直角三角形和单位圆（unit circle）定义正弦、余弦和正切。用角度、象限和恒等式计算精确值，读出正弦型图像的周期与振幅，并在指定区间内解简单三角方程。",
+  "why": "单位圆把几何中的角和相似比变成可以计算的有符号坐标。微积分会继续研究这些函数在角度微小变化时的行为。本页从相似三角形和勾股定理起步，研究三角比、基本恒等式、周期图像和有限区间解。首次用到的开方选符号、横向缩放和移项都在例题中示范。入门前可画出四个象限，并用两条直角边 3、4 算出斜边 5。先看 [TG2] 的单位圆图和 [TG5] 的相应章节，完成 TR-E01–TR-E07 后再做图像与建模题，最后对照解析。题目和完成门槛是本项目编写的草稿（draft），各校作业和评分以其课程材料为准。",
+  "lesson": {
+    "intuition": "想象灯照着一个转动的轮子，轮边有一枚标记。每次只记录标记的左右位置，你得到余弦。每次只记录它的高低位置，你得到正弦。转过对半圈后，标记到达正对面，两个位置的符号一起改变。再往前半圈，标记和两个读数都回到原处。这说明角度可以继续累积，而读数会定期重复。标记到轮心的距离始终一样，所以左右位置变大时，上下位置的大小就要让出一部分。计算时先在圆上找大概方向，再由短三角形决定大小。遇到开方如果有两个候选符号，就用方向选回正确的那个。",
+    "definitions": [
+      {
+        "term": "弧度",
+        "english": "radian measure",
+        "statement": "半径为 r>0 的圆上，转过长度为 s 的弧所对应的角大小为 s/r 弧度。规定逆时针为正、顺时针为负时，有向转角带方向符号。转一周的弧长为 2πr，因此一周为 2π 弧度。",
+        "cite": {
+          "source": "TG1",
+          "at": "§7.1 Relating Arc Lengths to Radius、Using Radians"
+        }
+      },
+      {
+        "term": "正弦和余弦",
+        "english": "sine and cosine",
+        "statement": "从原点向右的水平射线转过任意实角 θ，设终边与单位圆相交于 P=(x,y)，定义 cosθ=x、sinθ=y。由坐标方向保留正负号。",
+        "cite": {
+          "source": "TG2",
+          "at": "§7.3 Sine and Cosine Functions，图 2–3"
+        }
+      },
+      {
+        "term": "正切",
+        "english": "tangent",
+        "statement": "对 cosθ≠0 的角 θ，定义 tanθ=sinθ/cosθ，即单位圆点纵坐标除以横坐标。cosθ=0 的角处正切无定义。",
+        "cite": {
+          "source": "TG6",
+          "at": "Lesson 5 → Quotient Identities"
+        }
+      },
+      {
+        "term": "周期",
+        "english": "period",
+        "statement": "若将函数定义域内的每个输入 x 增加或减少 P 都仍在定义域，且 f(x+P)=f(x) 对每个这样的 x 成立，则 P>0 是一个正周期。当存在最小正周期时，本页将该长度简称为周期。",
+        "cite": {
+          "source": "TG3",
+          "at": "§8.1，图 5 前的周期函数定义"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从单位圆推出勾股恒等式",
+      "claim": "对每个实角 θ 都有 cos²θ+sin²θ=1。",
+      "assumptions": [
+        "圆心在原点，半径为 1，P 是转过 θ 后单位圆上对应的点。",
+        "使用直角三角形的勾股定理。"
+      ],
+      "steps": [
+        "记 P=(x,y)。先设 P 不在坐标轴上，过 P 作水平轴的垂线，垂足为 Q=(x,0)。",
+        "直角三角形 OQP 的两条直角边分别长 |x|、|y|，斜边 OP 是圆的半径，长 1。",
+        "勾股定理给 |x|²+|y|²=1。平方会消去符号，所以这等于 x²+y²=1。",
+        "若 P 在坐标轴上，两个坐标的绝对值分别为 1 和 0，代入也满足同一等式。",
+        "把单位圆定义给出的 x=cosθ、y=sinθ 代入。"
+      ],
+      "conclusion": "cos²θ+sin²θ=1 对全部实角成立。符号在平方中被消去，所以以后由另一项的平方反求其值时要另查象限或坐标轴。",
+      "cite": {
+        "source": "TG6",
+        "at": "Lesson 5 → Sine, Cosine, and the Unit Circle → Pythagorean Identity"
+      }
+    },
+    "example": {
+      "title": "从横坐标反求第三象限的正弦和正切",
+      "problem": "已知 θ 的终边在第三象限，cosθ=−12/37。求 sinθ 和 tanθ 的精确值。",
+      "steps": [
+        "用勾股恒等式，两边同时减去 cos²θ，于是 sin²θ=1−(−12/37)²。",
+        "把 1 写成 1369/1369，再减 144/1369，得到 sin²θ=1225/1369。",
+        "平方等于 1225/1369 的两个数是 ±35/37。第三象限的纵坐标为负，所以 sinθ=−35/37。",
+        "两项相除时同除以 37 的分母抵消，得到 tanθ=(−35)/(−12)=35/12。"
+      ],
+      "answer": "sinθ=−35/37，tanθ=35/12。",
+      "check": "独立画一条朝左下的射线，通过 (−12,−35)。两直角边平方和为 144+1225=1369=37²，所以把该点坐标都除以 37 后落在单位圆上，正切仍为 35/12。",
+      "cite": {
+        "source": "TG2",
+        "at": "§7.3 Pythagorean Identity 之后的 How To 与 Example 3，方法相同、题目数据为本站原创"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "正弦是边长比，所以总是正的。",
+        "right": "锐角三角形内的长度比为正。单位圆把正弦扩充为有符号的纵坐标，例如 θ=3π/2 时 sinθ=−1。",
+        "cite": {
+          "source": "TG2",
+          "at": "§7.3 Finding Sines and Cosines of Angles on an Axis"
+        }
+      },
+      {
+        "wrong": "知道了 sin²θ=9/25 就能直接写 sinθ=3/5。",
+        "right": "3/5 和 −3/5 的平方相同。若终边在第四象限，应取纵坐标为负的 −3/5。",
+        "cite": {
+          "source": "TG2",
+          "at": "§7.3 Pythagorean Identity 后方 How To 第 3 步"
+        }
+      },
+      {
+        "wrong": "当 cosθ=0 时，tanθ 很大，可以用一个大数代替。",
+        "right": "cosθ=0 时正切的商没有定义。例如 θ=π/2 时分母为零，不能给正切补一个数。",
+        "cite": {
+          "source": "TG6",
+          "at": "Lesson 5 → Quotient Identities 及定义域限制"
+        }
+      },
+      {
+        "wrong": "sin(2x) 只是把 sin(x) 的峰值翻倍。",
+        "right": "x=π/4 时 sin(2x)=1，x=3π/4 时等于 −1，峰值高度保持不变。角度走得更快，周期从 2π 缩短为 π。",
+        "cite": {
+          "source": "TG3",
+          "at": "§8.1 Determining the Period of Sinusoidal Functions，图 8"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "换算角度与弧度，并区分有向转角、同终边角和实际扫过的弧长。",
+    "从相似三角形定义锐角三角比，从单位圆画出任意转角对应的坐标和符号。",
+    "用勾股恒等式和象限反求精确三角值，并在化简取商前注明分母限制。",
+    "给定两个特殊角或一组有符号三角值，计算角和、角差或倍角的正弦与余弦。",
+    "从指定的正弦型公式或高低点资料读出周期、振幅和中线，并构造一个周期的五个关键点。",
+    "用终边对称和重复周期，找全指定区间内的简单三角方程解并代回检验。"
+  ],
+  "coreTopics": [
+    "方向角、弧度与弧长",
+    "相似三角形与锐角三角比",
+    "单位圆、象限与参考角",
+    "勾股恒等式和定义域",
+    "和差与倍角",
+    "周期、振幅与相位移",
+    "区间内的三角方程",
+    "周期现象的简化模型"
+  ],
+  "syllabus": [
+    {
+      "title": "方向角、角度与弧度",
+      "topics": [
+        "从水平正向起转，逆时针为正。用 180°=π 弧度把每度换成 π/180 弧度，整圈对应 2π。",
+        "同终边角（coterminal angles）相差整圈，终点相同，剥去整圈会改变实际扫过的距离。半径 r>0 时，单向转动 θ 弧度扫过的弧长为 r|θ|。",
+        "阅读 [TG1] §7.1 的旋转角、同终边角与弧长部分，完成 TR-E01。"
+      ]
+    },
+    {
+      "title": "从相似三角形到三角比",
+      "topics": [
+        "锐角 θ 的正弦是对边除以斜边，余弦是邻直角边除以斜边，正切是对边除以邻直角边。改变三角形的大小会按同倍数改变各边，所以这些比保持相同。",
+        "标出相对 θ 的对边与邻直角边。由等腰直角三角形、以及把等边三角形沿高分成两半，可用勾股定理得到 45°、30° 和 60° 的边长比。",
+        "阅读 [TG7] §7.2 的边长比例和特殊角部分，完成 TR-E02。"
+      ]
+    },
+    {
+      "title": "单位圆、象限与对称",
+      "topics": [
+        "单位圆点的横纵坐标分别为 cosθ、sinθ。非轴上角的参考角（reference angle）是终边和最近水平半轴所成的锐角，其三角值给出坐标绝对值。",
+        "从图上查符号和周期。转过半圈时两个坐标一起取反，转过整圈都回到原值。对轴上角直接读出坐标。",
+        "阅读 [TG2] §7.3 的坐标、参考角和轴上角，或 [TG5] §10.2，完成 TR-E03–TR-E04。"
+      ]
+    },
+    {
+      "title": "基本恒等式与分母条件",
+      "topics": [
+        "单位圆给 cos²θ+sin²θ=1。两边减去同一项就可解出另一平方，开方后要用象限或轴判断符号。",
+        "恒等式（identity）在其声明的整个共同定义域内成立。约去 cosθ 前需保留 cosθ≠0，数值化简后的短式可能比原式有更大的定义域。",
+        "阅读 [TG6] Lesson 5 的 Quotient Identities 和 Pythagorean Identity，或 [TG5] §10.3，完成 TR-E05。"
+      ]
+    },
+    {
+      "title": "和差公式与倍角",
+      "topics": [
+        "两角和的正弦是 sin(a+b)=sin a cos b+cos a sin b，余弦是 cos(a+b)=cos a cos b−sin a sin b。把 b 换成 −b 得差角公式。",
+        "取 a=b=θ 给 sin(2θ)=2sinθ cosθ 与 cos(2θ)=cos²θ−sin²θ。乘积的两个因子各有自己的符号，sin(a+b) 一般也不等于 sin a+sin b。",
+        "阅读 [TG4] §9.2 的正弦和余弦公式，完成 TR-E06–TR-E07。"
+      ]
+    },
+    {
+      "title": "周期图像的四个参数",
+      "topics": [
+        "对 y=A sin(B(x−h))+D 或同形式的余弦，设 A≠0、B≠0。最小正周期使内部角正好向一个方向走完一圈，长度 T=2π/|B|。",
+        "振幅（amplitude）为 |A|，中线（midline）为 y=D，相位移（phase shift）为 h。若括号内写成 Bx−C，先提出 B，即 B(x−C/B)，所以平移量是 C/B。",
+        "阅读 [TG3] §8.1 的 Period、Amplitude 和 Phase Shift 各节，或 [TG8] 图像变换讲义，完成 TR-E08。"
+      ]
+    },
+    {
+      "title": "指定区间内解三角方程",
+      "topics": [
+        "先用可逆步骤把一次形式隔离成 sin t=c、cos t=c 或 tan t=c，画圆找齐一圈候选。正弦和余弦的 c 要落在 [−1,1]。",
+        "加合适的整数倍周期后，若 t 是含 x 的角，再逐个解回 x 并筛掉区间外候选。在左闭右开区间只保留左端点，最后代回原式。",
+        "阅读 [TG5] §10.7 的三角方程基础例，完成 TR-E09–TR-E10。"
+      ]
+    },
+    {
+      "title": "周期建模与节点边界",
+      "topics": [
+        "等速圆周运动的高度可用余弦或正弦描述。给出最大与最小高度可定中线和振幅，相邻两个最高时刻之差可定周期。",
+        "这个模型假设一圈一圈以相同速度重复。改用有停顿或转速变化的装置时，应重新检查模型，导数或极限留给微积分。",
+        "阅读 [TG5] §10.2 的 Equation 10.3 或 [TG3] §8.1 的周期建模，完成 TR-E11–TR-E12。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[TG1] OpenStax《Algebra and Trigonometry 2e》§7.1：角与弧度",
+      "url": "https://openstax.org/books/algebra-and-trigonometry-2e/pages/7-1-angles",
+      "verification": "已核验",
+      "institution": "OpenStax"
+    },
+    {
+      "type": "主教材",
+      "title": "[TG2] OpenStax《Algebra and Trigonometry 2e》§7.3：单位圆",
+      "url": "https://openstax.org/books/algebra-and-trigonometry-2e/pages/7-3-unit-circle",
+      "verification": "已核验",
+      "institution": "OpenStax"
+    },
+    {
+      "type": "主教材",
+      "title": "[TG3] OpenStax《Algebra and Trigonometry 2e》§8.1：正弦和余弦图像",
+      "url": "https://openstax.org/books/algebra-and-trigonometry-2e/pages/8-1-graphs-of-the-sine-and-cosine-functions",
+      "verification": "已核验",
+      "institution": "OpenStax"
+    },
+    {
+      "type": "主教材",
+      "title": "[TG4] OpenStax《Algebra and Trigonometry 2e》§9.2：和差恒等式",
+      "url": "https://openstax.org/books/algebra-and-trigonometry-2e/pages/9-2-sum-and-difference-identities",
+      "verification": "已核验",
+      "institution": "OpenStax"
+    },
+    {
+      "type": "主教材",
+      "title": "[TG5] Stitz、Zeager《College Trigonometry》第 3 修订版：第 10 章基础内容",
+      "url": "https://www.stitz-zeager.com/szct07042013.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[TG6] Waterloo CEMC Lesson 5：Trigonometric Identities",
+      "url": "https://courseware.cemc.uwaterloo.ca/46/assignments/1250/1",
+      "verification": "已核验",
+      "institution": "University of Waterloo"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "TR-E01｜题目：把 −510° 化为弧度，找出 [0,2π) 中的同终边角。半径为 4 的圆上一直顺时针转过原角，扫过的总弧长是多少？\n解析：每度乘 π/180 得 −17π/6。加两整圈即加 4π，得到 7π/6，落在 [0,2π) 内。单向扫动用原角的绝对值，弧长为 4×17π/6=34π/3。\n掌握检查：能说清终点一致但原路径更长，并用 7π/6 换回 210°。"
+    },
+    {
+      "type": "基础题",
+      "description": "TR-E02｜题目：直角三角形两直角边长为 9 和 40，锐角 θ 的邻直角边长为 40。求斜边及三个三角比。\n解析：9²+40²=81+1600=1681=41²，所以斜边为 41。对边长 9，故 sinθ=9/41，cosθ=40/41，tanθ=9/40。\n掌握检查：画出 θ 标记，再换到另一个锐角，确认正角的正弦与余弦互换。"
+    },
+    {
+      "type": "综合题",
+      "description": "TR-E03｜题目：求 −19π/6 的正弦、余弦和正切，写出中间用的象限及参考角。\n解析：加两整圈得 5π/6，在第二象限，参考角是 π−5π/6=π/6。30° 直角三角形的边长比为 1:√3:2，所以正弦为 1/2，余弦为 −√3/2，正切为两者相除得 −1/√3。\n掌握检查：先写单位圆点的横纵坐标，再求商，核对只给横坐标取负。"
+    },
+    {
+      "type": "证明题",
+      "description": "TR-E04｜题目：用圆心对称推出 sin(θ+π)、cos(θ+π) 的符号关系，并证明正切的周期是 π。用 θ=π/3 核对。\n解析：转半圈把 P 送到对径点，延过圆心后两个坐标同时取负，故 sin(θ+π)=−sinθ、cos(θ+π)=−cosθ。横坐标非零的角取商时负号抵消，定义域也原样平移，所以 π 是正周期。若 T 是正周期，则 tan T=tan 0=0，终边须在水平轴上，T 是 π 的正整数倍。π/3 和 4π/3 的正切都为 √3。\n掌握检查：说明判断最小正周期时为何可以代入 0，并写出商的分母限制。"
+    },
+    {
+      "type": "证明题",
+      "description": "TR-E05｜题目：化简 (1−sinθ)(1+sinθ)/cosθ，给出定义域限制，求 θ=2π/3 的值。\n解析：展开括号后交叉项相消，分子为 1−sin²θ=cos²θ。只有在 cosθ≠0 时可除以一个 cosθ，得 cosθ。θ=2π/3 时等于 −1/2。θ=π/2 的右式有值 0，但原式分母为零。\n掌握检查：在答案保留 cosθ≠0，并代入一个轴上角验证缩短表达式可能扩大定义域。"
+    },
+    {
+      "type": "综合题",
+      "description": "TR-E06｜题目：写出 sin(13π/12) 的根式值，检查正负。\n解析：将 13π/12 写成 5π/6+π/4。用和角式得 (1/2)(√2/2)+(−√3/2)(√2/2)=(√2−√6)/4。原角在第三象限，所以结果为负，和根式大小关系一致。\n掌握检查：写出和角式两项各来自哪一项三角值，并独立从象限判断符号。"
+    },
+    {
+      "type": "综合题",
+      "description": "TR-E07｜题目：已知 θ 的终边在第二象限且 sinθ=5/13，求 sin(2θ)、cos(2θ) 及 2θ 的终边象限。\n解析：由 1−25/169=144/169 和第二象限横坐标为负，得到 cosθ=−12/13。代入倍角式得 sin(2θ)=2(5/13)(−12/13)=−120/169，cos(2θ)=(144−25)/169=119/169。横正纵负，终边在第四象限。\n掌握检查：同时用 119²+120²=169² 检查输出大小，象限另由两个输出的符号确定。"
+    },
+    {
+      "type": "综合题",
+      "description": "TR-E08｜题目：对 f(x)=−3sin(2(x−π/6))+1，求振幅、周期、中线和范围。从相位移处开始列出一周期五个等间隔点。\n解析：振幅 3，周期 π，中线 y=1，范围 [−2,4]。让内部角依次为 0、π/2、π、3π/2、2π，解 2(x−π/6)=这些角，得到 x 为 π/6、5π/12、2π/3、11π/12、7π/6。对应 y 为 1、−2、1、4、1。\n掌握检查：相邻 x 差 π/4，从中线先往下走，末点和起点的高度相同。"
+    },
+    {
+      "type": "综合题",
+      "description": "TR-E09｜题目：在 [0,2π) 内解 2cos(x−π/4)−1=0。\n解析：两边先加 1 再除以 2，得 cos(x−π/4)=1/2。单位圆右侧有两个点给出这个横坐标，所以 x−π/4=±π/3+2kπ，k 为整数。解得 x=7π/12+2kπ 或 x=−π/12+2kπ。第一族取 k=0，第二族取 k=1，得到 7π/12 和 23π/12。\n掌握检查：把两个解代回原式并给每个基本角标出象限。排除区间外的同终边解。"
+    },
+    {
+      "type": "综合题",
+      "description": "TR-E10｜题目：分别解两道区间题：在 [−π,π) 内解 sin t=−√2/2，在 [0,π) 内解 tan(2x)=1。\n解析：第一个条件对应单位圆下半部的两个 45° 参考角，区间内为 t=−3π/4、−π/4。第二题先看 u=2x，则 u∈[0,2π)，正切为 1 的终边在第一、第三象限，为 u=π/4 或 5π/4。两边除以 2，得到 x=π/8、5π/8。\n掌握检查：逐个确认正切分母不为零，并解释为什么第二题要先把区间也乘 2。"
+    },
+    {
+      "type": "综合题",
+      "description": "TR-E11｜题目：一个等速转轮上的标记距地最小 2 米、最大 14 米，连续两次最高点在 t=3 秒和 15 秒。构造高度 h(t)，并找出 t∈[0,12) 内高度至少 11 米的时段。\n解析：中线 8 米、振幅 6 米、周期 12 秒，最高点处余弦为 1，取 h(t)=8+6cos((π/6)(t−3))。要求 cos((π/6)(t−3))≥1/2。内部角走 [−π/2,3π/2)，在单位圆上满足横坐标至少 1/2 的部分是 [−π/3,π/3]。乘 6/π 再加 3，得 t∈[1,5] 秒。\n掌握检查：用 t=3、6、9 复核高度 14、8、2，用 t=1、5 检验两个阈值端点。"
+    },
+    {
+      "type": "证明题",
+      "description": "TR-E12｜题目：设 h(t)=D+Acos(B(t−h₀))，A>0、B>0、T=2π/B。证明相差半周期的两个读数之和是 2D。用 TR-E11 的 t=1 秒核对。\n解析：把 t 替换为 t+T/2，内部角增加 B·T/2=π。圆心对称使余弦取反，于是两个读数分别为 D+Acos(B(t−h₀))、D−Acos(B(t−h₀))，相加得 2D。TR-E11 的半周期是 6 秒，所以 t=1、7 的高度分别是 11、5，两者之和为 16。\n掌握检查：说明相消的是偏离中线的部分，并检查高度和时间各用了正确单位。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "画出带时间标注的转轮高度图",
+      "description": "在 TR-E11 的模型下画 t∈[0,24] 的高度图。先标注两圈的最高与最低点和各段中线交点，再用 TR-E12 的半周期恒等式独立检查至少三对读数。在图上标出两段高度至少 11 米的闭区间，说明模型中的等速假设以及如何用第二圈读数检验它。",
+      "deliverable": "一页带米和秒单位的图、一张关键点表、两段阈值区间以及三对半周期读数的核对记录。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 TR-E01–TR-E10 中至少 8 题，其中 TR-E03 的象限与三角值、TR-E05 的分母限制、TR-E08 的周期关键点和 TR-E09 的两解均正确。",
+    "proficient": "独立完成 TR-E01–TR-E12 全部题，另交付转轮项目，根据 TR-E11–TR-E12 核对完整两圈的关键点、阈值区间和三对半周期读数。",
+    "researchReady": "用 TR-E04 的对称关系、TR-E08 的图像与 TR-E09 的逆向求解各写一条可代回检查的推理，按图谱要求可继续微积分。本页的角度与图像计算只支撑这里的有限题目和周期模型，极限与导数需要后续论证。"
+  },
+  "sources": [
+    {
+      "id": "TG1",
+      "sourceType": "教材",
+      "title": "[TG1] OpenStax《Algebra and Trigonometry 2e》§7.1：角与弧度",
+      "url": "https://openstax.org/books/algebra-and-trigonometry-2e/pages/7-1-angles",
+      "verification": "已核验",
+      "institution": "OpenStax",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "TG2",
+      "sourceType": "教材",
+      "title": "[TG2] OpenStax《Algebra and Trigonometry 2e》§7.3：单位圆",
+      "url": "https://openstax.org/books/algebra-and-trigonometry-2e/pages/7-3-unit-circle",
+      "verification": "已核验",
+      "institution": "OpenStax",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "TG3",
+      "sourceType": "教材",
+      "title": "[TG3] OpenStax《Algebra and Trigonometry 2e》§8.1：正弦和余弦图像",
+      "url": "https://openstax.org/books/algebra-and-trigonometry-2e/pages/8-1-graphs-of-the-sine-and-cosine-functions",
+      "verification": "已核验",
+      "institution": "OpenStax",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "TG4",
+      "sourceType": "教材",
+      "title": "[TG4] OpenStax《Algebra and Trigonometry 2e》§9.2：和差恒等式",
+      "url": "https://openstax.org/books/algebra-and-trigonometry-2e/pages/9-2-sum-and-difference-identities",
+      "verification": "已核验",
+      "institution": "OpenStax",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "TG5",
+      "sourceType": "教材",
+      "title": "[TG5] Stitz、Zeager《College Trigonometry》第 3 修订版：第 10 章基础内容",
+      "url": "https://www.stitz-zeager.com/szct07042013.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "TG6",
+      "sourceType": "大学课程",
+      "title": "[TG6] Waterloo CEMC Lesson 5：Trigonometric Identities",
+      "url": "https://courseware.cemc.uwaterloo.ca/46/assignments/1250/1",
+      "verification": "已核验",
+      "institution": "University of Waterloo",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "TG7",
+      "sourceType": "教材",
+      "title": "[TG7] OpenStax《Algebra and Trigonometry 2e》§7.2：直角三角形三角比",
+      "url": "https://openstax.org/books/algebra-and-trigonometry-2e/pages/7-2-right-triangle-trigonometry",
+      "verification": "已核验",
+      "institution": "OpenStax",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "TG8",
+      "sourceType": "大学课程",
+      "title": "[TG8] Waterloo CEMC：Transformations of the Sine and Cosine Functions",
+      "url": "https://courseware.cemc.uwaterloo.ca/web/Gr12AdFu000/Public_Html/slides/TF/TransformationsOfTheSineAndCosineFunctions.pdf",
+      "verification": "已核验",
+      "institution": "University of Waterloo",
+      "checkedAt": "2026-11-29"
+    }
+  ]
+}

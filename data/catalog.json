@@ -252,7 +252,7 @@
    "cluster": "m-foundations",
    "stage": 0,
    "type": "course",
-   "summary": "三角学的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从直角三角形和单位圆（unit circle）定义正弦、余弦和正切。用角度、象限和恒等式计算精确值，读出正弦型图像的周期与振幅，并在指定区间内解简单三角方程。",
    "prerequisites": [
     "elementary-geometry"
    ],

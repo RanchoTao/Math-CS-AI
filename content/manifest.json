@@ -116,6 +116,12 @@
       "title": "数列与递推",
       "aliases": [],
       "path": "./content/pages/sequences-recursion.json"
+    },
+    {
+      "slug": "trigonometry",
+      "title": "三角学",
+      "aliases": [],
+      "path": "./content/pages/trigonometry.json"
     }
   ]
 }
