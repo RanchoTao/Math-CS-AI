@@ -1732,7 +1732,7 @@
    "cluster": "m-logic",
    "stage": 4,
    "type": "course",
-   "summary": "数理逻辑的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把一阶公式、结构与形式证明放在同一框架中，辨析满足、后承与可证性。学完能构造有限结构的特征句、检验量词规则，并区分一阶逻辑的完备性（completeness）与算术理论的不完全性（incompleteness）。",
    "prerequisites": [
     "logic-basics",
     "proof-methods"
