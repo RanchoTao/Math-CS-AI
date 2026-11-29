@@ -3208,7 +3208,7 @@
    "cluster": "c-data",
    "stage": 3,
    "type": "course",
-   "summary": "数据可视化的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把数据和读图任务转成可核对的图表编码。学完能计算位置与面积，检查分母和比例尺，实现联动过滤，并区分观察到的差异与统计推断。",
    "prerequisites": [
     "mathematical-statistics",
     "hci"

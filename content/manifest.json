@@ -113,6 +113,12 @@
         "知识发现"
       ],
       "path": "./content/pages/data-mining.json"
+    },
+    {
+      "slug": "data-visualization",
+      "title": "数据可视化",
+      "aliases": [],
+      "path": "./content/pages/data-visualization.json"
     }
   ]
 }
