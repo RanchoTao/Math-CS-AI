@@ -127,6 +127,15 @@
       "title": "编码理论",
       "aliases": [],
       "path": "./content/pages/coding-theory.json"
+    },
+    {
+      "slug": "complexity-theory",
+      "title": "计算复杂性",
+      "aliases": [
+        "计算复杂性理论",
+        "Computational Complexity"
+      ],
+      "path": "./content/pages/complexity-theory.json"
     }
   ]
 }

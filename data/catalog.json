@@ -2182,7 +2182,7 @@
    "cluster": "c-theory",
    "stage": 4,
    "type": "course",
-   "summary": "计算复杂性的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "对已经能判定的问题按输入长度衡量时间和空间，学习 P、NP、coNP 和 PSPACE。学完能写出证书验证器，完整证明一个多项式归约，并解释多项式空间怎样反复复用以完成搜索。",
    "prerequisites": [
     "algorithm-design",
     "computability-cs"
