@@ -122,6 +122,12 @@
       "title": "数据治理与合规",
       "aliases": [],
       "path": "./content/pages/data-governance-ai.json"
+    },
+    {
+      "slug": "ml-experiment-design",
+      "title": "机器学习实验设计",
+      "aliases": [],
+      "path": "./content/pages/ml-experiment-design.json"
     }
   ]
 }

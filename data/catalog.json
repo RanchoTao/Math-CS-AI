@@ -3839,7 +3839,7 @@
    "cluster": "a-foundations",
    "stage": 2,
    "type": "practice",
-   "summary": "机器学习实验设计的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用隔离的训练、验证与测试数据比较机器学习方案。学完能找出信息泄漏，设计基线和消融对照，并交付可重跑、可核对的实验报告。",
    "prerequisites": [
     "mathematical-statistics",
     "machine-learning"
