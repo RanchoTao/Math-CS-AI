@@ -104,6 +104,12 @@
       "title": "数字逻辑",
       "aliases": [],
       "path": "./content/pages/digital-logic.json"
+    },
+    {
+      "slug": "computer-organization",
+      "title": "计算机组成原理",
+      "aliases": [],
+      "path": "./content/pages/computer-organization.json"
     }
   ]
 }

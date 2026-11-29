@@ -2624,7 +2624,7 @@
    "cluster": "c-architecture",
    "stage": 2,
    "type": "course",
-   "summary": "计算机组成原理的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "沿程序计数器、寄存器、运算部件和存储器追踪一条指令。用时钟周期、访存轨迹与设备寄存器解释单周期处理器、五级流水线、缓存和输入输出的基本工作方式。",
    "prerequisites": [
     "digital-logic",
     "programming-fundamentals"
