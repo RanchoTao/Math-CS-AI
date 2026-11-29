@@ -1427,7 +1427,7 @@
    "cluster": "m-probability",
    "stage": 4,
    "type": "course",
-   "summary": "动力系统的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用演化规则研究轨道的长期行为。学完能区分吸引、排斥与周期运动，证明固定点判据，定位简单分岔，并用圆周映射核对混沌的三个拓扑条件。",
    "prerequisites": [
     "ode",
     "real-analysis-2"

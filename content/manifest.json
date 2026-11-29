@@ -116,6 +116,12 @@
       "title": "控制理论",
       "aliases": [],
       "path": "./content/pages/control-theory.json"
+    },
+    {
+      "slug": "dynamical-systems",
+      "title": "动力系统",
+      "aliases": [],
+      "path": "./content/pages/dynamical-systems.json"
     }
   ]
 }
