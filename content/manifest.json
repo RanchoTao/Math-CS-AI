@@ -134,6 +134,12 @@
       "title": "并行计算",
       "aliases": [],
       "path": "./content/pages/parallel-computing.json"
+    },
+    {
+      "slug": "reliability-observability",
+      "title": "可靠性与可观测性",
+      "aliases": [],
+      "path": "./content/pages/reliability-observability.json"
     }
   ]
 }

@@ -2585,7 +2585,7 @@
    "cluster": "c-systems",
    "stage": 4,
    "type": "practice",
-   "summary": "可靠性与可观测性的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从用户可见的请求结果定义服务可靠性目标，计算错误预算及消耗，并用指标、日志与追踪定位影响。练习通过本地事件回放检查告警规则和故障恢复。",
    "prerequisites": [
     "software-engineering",
     "distributed-systems"
