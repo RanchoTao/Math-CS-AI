@@ -3473,7 +3473,7 @@
    "cluster": "c-security",
    "stage": 4,
    "type": "course",
-   "summary": "系统安全的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用进程隔离、访问授权和资源配额限制主机上程序的行为。学完能给出可审计的最小权限策略，用离线合成数据检查授权、撤销、日志与修复后的防护是否符合预期。",
    "prerequisites": [
     "cybersecurity-foundations",
     "operating-systems",

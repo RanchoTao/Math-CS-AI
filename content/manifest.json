@@ -125,6 +125,14 @@
       "title": "软件安全",
       "aliases": [],
       "path": "./content/pages/software-security.json"
+    },
+    {
+      "slug": "system-security",
+      "title": "系统安全",
+      "aliases": [
+        "System Security"
+      ],
+      "path": "./content/pages/system-security.json"
     }
   ]
 }
