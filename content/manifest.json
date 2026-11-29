@@ -110,6 +110,12 @@
       "title": "数值线性代数",
       "aliases": [],
       "path": "./content/pages/numerical-linear-algebra.json"
+    },
+    {
+      "slug": "scientific-computing",
+      "title": "科学计算",
+      "aliases": [],
+      "path": "./content/pages/scientific-computing.json"
     }
   ]
 }

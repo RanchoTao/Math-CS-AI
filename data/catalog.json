@@ -3676,7 +3676,7 @@
    "cluster": "c-scientific",
    "stage": 4,
    "type": "course",
-   "summary": "科学计算的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把连续问题离散成可运行的计算，分别检验方程残差、网格误差和模型与观测的差异。学完能实现一维有限差分，检查显式步进的稳定条件，并复现三组网格的误差表。",
    "prerequisites": [
     "numerical-analysis",
     "programming-fundamentals"
