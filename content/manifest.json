@@ -112,6 +112,15 @@
         "形式语言与自动机"
       ],
       "path": "./content/pages/automata-formal-languages.json"
+    },
+    {
+      "slug": "advanced-algorithms",
+      "title": "高级算法",
+      "aliases": [
+        "Advanced Algorithms",
+        "算法进阶"
+      ],
+      "path": "./content/pages/advanced-algorithms.json"
     }
   ]
 }

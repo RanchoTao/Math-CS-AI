@@ -2122,7 +2122,7 @@
    "cluster": "c-theory",
    "stage": 4,
    "type": "course",
-   "summary": "高级算法的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用残量网络求最大流并构造最小割证书，再练习三类常见的进阶分析：用随机选择控制代价或错误概率，用下界证明近似比，以及用离线最优评价在线决策。",
    "prerequisites": [
     "algorithm-design",
     "probability"
