@@ -3879,7 +3879,7 @@
    "cluster": "a-foundations",
    "stage": 3,
    "type": "course",
-   "summary": "机器学习优化的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "对可分解的训练损失，用小批量估计梯度，推导批量大小怎样改变噪声，手算并实现动量和 Adam 更新，再用受控实验判断学习率、采样和非凸地形各自造成的训练现象。",
    "prerequisites": [
     "optimization",
     "machine-learning"

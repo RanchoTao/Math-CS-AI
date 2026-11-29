@@ -98,6 +98,12 @@
         "统计推断"
       ],
       "path": "./content/pages/mathematical-statistics.json"
+    },
+    {
+      "slug": "optimization-for-ml",
+      "title": "机器学习优化",
+      "aliases": [],
+      "path": "./content/pages/optimization-for-ml.json"
     }
   ]
 }
