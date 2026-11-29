@@ -104,6 +104,15 @@
       "title": "关系数据库",
       "aliases": [],
       "path": "./content/pages/relational-databases.json"
+    },
+    {
+      "slug": "data-mining",
+      "title": "数据挖掘",
+      "aliases": [
+        "Data Mining",
+        "知识发现"
+      ],
+      "path": "./content/pages/data-mining.json"
     }
   ]
 }

@@ -3188,7 +3188,7 @@
    "cluster": "c-data",
    "stage": 3,
    "type": "course",
-   "summary": "数据挖掘的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从数据库记录形成可复算的分析样本，学习数据挖掘（data mining）中的频繁项集、关联规则、聚类应用和异常检测。学完能用程序发现模式，说明它受哪些统计口径影响，并在新数据上检查它是否重现。",
    "prerequisites": [
     "machine-learning",
     "database-systems"
