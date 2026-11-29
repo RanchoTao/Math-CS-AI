@@ -106,6 +106,14 @@
         "贝叶斯推断"
       ],
       "path": "./content/pages/bayesian-inference.json"
+    },
+    {
+      "slug": "statistical-learning-theory",
+      "title": "统计学习理论",
+      "aliases": [
+        "Statistical Learning Theory"
+      ],
+      "path": "./content/pages/statistical-learning-theory.json"
     }
   ]
 }
