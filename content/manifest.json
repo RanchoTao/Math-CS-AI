@@ -125,6 +125,12 @@
       "title": "无模型强化学习",
       "aliases": [],
       "path": "./content/pages/model-free-rl.json"
+    },
+    {
+      "slug": "optimal-control",
+      "title": "最优控制",
+      "aliases": [],
+      "path": "./content/pages/optimal-control.json"
     }
   ]
 }

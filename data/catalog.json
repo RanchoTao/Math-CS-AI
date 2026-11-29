@@ -5015,7 +5015,7 @@
    "cluster": "a-decision",
    "stage": 4,
    "type": "course",
-   "summary": "最优控制的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在给定动力学、边界条件和代价下选择一整段控制。学完能用动态规划（dynamic programming）推出有限时域线性二次调节（LQR），用一维例子比较 HJB 方程与 Pontryagin 原理，并检查反馈、终端代价和可行性。",
    "prerequisites": [
     "control-theory",
     "optimization"
