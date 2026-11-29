@@ -122,6 +122,12 @@
       "title": "三角学",
       "aliases": [],
       "path": "./content/pages/trigonometry.json"
+    },
+    {
+      "slug": "discrete-structures",
+      "title": "基础离散结构",
+      "aliases": [],
+      "path": "./content/pages/discrete-structures.json"
     }
   ]
 }

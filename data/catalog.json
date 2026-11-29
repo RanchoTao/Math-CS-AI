@@ -364,7 +364,7 @@
    "cluster": "m-foundations",
    "stage": 1,
    "type": "course",
-   "summary": "基础离散结构的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用等价关系（equivalence relation）把对象分成互不重叠的类，用偏序（partial order）刻画可以比较的对象，用图（graph）和树（tree）描述连边和路径。学完能在有限例子中检查条件、画出关系图，并用反例区分局部相邻、可达和可比。",
    "prerequisites": [
     "set-maps"
    ],
