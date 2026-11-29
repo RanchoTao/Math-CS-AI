@@ -1,0 +1,340 @@
+{
+  "schemaVersion": 2,
+  "slug": "graphical-models",
+  "title": "概率图模型",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用图和小概率表表达多变量联合分布。学完能比较有向与无向分解，判断证据会打开或封闭哪条路径，并用变量消元算出后验。",
+  "why": "给概率建模里的联合分布配一张图，可以看出哪些小表需要同时读取。因果推断还会用到定向路径与条件独立，识别干预效果需要在后续增加机制假设。本页使用给定的有限因子表，写分解、证据和精确推断。开始前应能用条件概率算一项联合质量，并在四节点图上列出含指定点的路径。先读有向与无向图的差异，再做 PGM-E01–E07，最后实现 PGM-E08–E12 并对照枚举。习题和门槛为本项目编写的 draft，所引课程各自制定作业与评分办法。",
+  "lesson": {
+    "intuition": "一条工序先收信号，再逐站传递，最终指示灯可能亮起。每一站只读取上一站的状态，所以我们给每站写一张小表即可。看到末站灯亮，也可以反向更新对第一站的判断。手算时，先把末端的观测压成一条短消息，向前合并掉中间站，就能得到同样的后验。并非所有关系都适合排成这样一条工序。若把相邻棋子的颜色相似程度记成分数，整盘棋的权重须把许多分数相乘，并比较所有可能摆法才能化为概率。还要留意观察方式。两个独立开关接到同一盏灯，看到灯亮后，一个开关的状态可能改变对另一个的判断。",
+    "definitions": [
+      {
+        "term": "贝叶斯网络",
+        "english": "Bayesian network",
+        "statement": "在有向无环图上给每个变量 Xᵢ 一张给定父变量 Paᵢ 的条件概率表。联合质量为所有 p(xᵢ∣paᵢ) 的乘积，每张条件表固定父状态后对自身取值求和为 1。",
+        "cite": {
+          "source": "PG-SB",
+          "at": "Probabilistic modeling with Bayesian networks 下 Formal definition"
+        }
+      },
+      {
+        "term": "d-分离",
+        "english": "d-separation",
+        "statement": "给定证据集 E，若两个端点之间每条路径都关闭，则称 d-分离。非碰撞内部点在 E 中会关闭路径。碰撞点 X→Z←Y 若自身及所有后代都未观测，也会关闭路径。",
+        "cite": {
+          "source": "PG-SB",
+          "at": "Independencies described by directed graphs 的 active path 条件"
+        }
+      },
+      {
+        "term": "马尔可夫随机场",
+        "english": "Markov random field",
+        "statement": "用无向图上的团势函数表示联合质量 p(x)=(1/Z)∏_C φ_C(x_C)，其中各势非负，Z 为全部配置权重之和且为正。团势可只用某些团，缺省团相当于乘 1。",
+        "cite": {
+          "source": "PG-SM",
+          "at": "Markov Random Fields 下 Formal definition"
+        }
+      },
+      {
+        "term": "因子图",
+        "english": "factor graph",
+        "statement": "用二部图分别画变量节点和因子节点，因子连接其作用域中的每个变量。全局权重是局部因子乘积，归一化后才是概率。",
+        "cite": {
+          "source": "PG-MF",
+          "at": "§4.1 Factor graphs 与 Figure 1"
+        }
+      },
+      {
+        "term": "变量消元",
+        "english": "variable elimination",
+        "statement": "只收集含待消变量的一组因子，按相容赋值相乘，对该变量求和，再用所得因子替换这一组。证据可先固定在各表，最后将查询表归一化。",
+        "cite": {
+          "source": "PG-ME",
+          "at": "§7.2 The Elimination Algorithm 与 Algorithm 1"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "把逐个消元改写成因子表运算",
+      "claim": "对有限变量，将和移入所有依赖该变量的因子的乘积，可在不改变最终后验的情况下缩小中间表。",
+      "assumptions": [
+        "设各因子非负，作用域和有限取值集合已给定。先将证据 E=e 代入所有含它的因子。",
+        "查询变量 Q 保留，隐藏变量 H 全部消去。假定证据的总权重为正。"
+      ],
+      "steps": [
+        "对每个 q 置未归一化权重 w(q)=∑ₕ ∏ⱼφⱼ(q,h,e)，求和遍历全部隐藏配置。",
+        "任选 z∈H。固定其余变量值，把当前乘积分成含 z 的因子积 F(z,s) 和不含 z 的因子积 G。",
+        "有限和可重排。固定其余值后 G 与 z 无关，因此 ∑𝓏 F(z,s)G=G∑𝓏F(z,s)。",
+        "定义 m(s)=∑𝓏F(z,s)，其中 s 为那组因子作用域的并集去掉 z。以 m 替换含 z 的因子组，保持每份其余配置的边缘权重。",
+        "对其它隐藏变量重复，最终保留查询赋值 q 上的 w(q)。若原始是未归一化势，w(q) 与 p(q,e) 的比例相同。",
+        "以 ∑q′ w(q′) 为分母归一化。有限和的顺序可换，结果相同；每一步涉及的作用域随顺序变化。"
+      ],
+      "conclusion": "消元由局部求和与乘法构成。计算代价主要取决于中间作用域，因此需同时检查答案和消元代价。",
+      "cite": {
+        "source": "PG-ME",
+        "at": "§7.1 移入求和的展开、代入 x₃ 证据的段落；§7.2 Algorithm 1"
+      }
+    },
+    "example": {
+      "title": "沿四站链从末端指示灯回推首站",
+      "problem": "四个二元变量为 A→B→C→D。P(A=1)=1/3，B=1、C=1、D=1 对应父取 0、1 的概率行分别是 (1/4,3/4)、(1/5,4/5)、(1/4,3/4)。给定 D=1，依次消 C、B，求 P(A=1∣D=1)。",
+      "steps": [
+        "以 D=1 取出似然列 ℓ(C)=(1/4,3/4)。乘 p(C∣B)，按 C 求和得到 m_C(B)=(7/20,13/20)。",
+        "乘 p(B∣A)，对 B 求和得到 m_B(A)=(17/40,23/40)。两个中间向量分别只留 B 与 A。",
+        "乘 p(A)=(2/3,1/3) 得到查询权重 (17/60,23/120)，其和是 P(D=1)=19/40。",
+        "查 A=1 的权重并除以总和，得到 (23/120)/(19/40)=23/57。余项为 34/57，归一化后两项和为 1。"
+      ],
+      "answer": "P(A=1∣D=1)=23/57。先消 C 的乘积表按 B、C 枚举，先消 B 则要同时枚举 A、B、C。",
+      "check": "末端 p(D=1∣C) 是固定观测后的似然列。它在 C 的不同取值间无需和为 1。",
+      "cite": {
+        "source": "PG-C",
+        "at": "Variable Elimination Algorithm 的证据因子、Sum-Product 与最终归一化"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "观察中间节点总是阻断两端路径。",
+        "right": "观察链或共同父节点的中点会阻断那条路径。观察碰撞点或其后代会打开碰撞处。判断时还要查看图中其他路径。",
+        "cite": {
+          "source": "PG-SB",
+          "at": "Independencies described by directed graphs 的 cascade/common parent/V-structure 与 active path"
+        }
+      },
+      {
+        "wrong": "图中有一条活跃路径，所以每套参数都会产生依赖。",
+        "right": "d-分离能保证图所允许的分布满足对应独立关系。图上活跃的路径只说明图未保证独立，特定参数可能出现额外独立。",
+        "cite": {
+          "source": "PG-SB",
+          "at": "Independencies described by directed graphs 中 I(G)⊆I(p) 与 y→x 的反例"
+        }
+      },
+      {
+        "wrong": "势函数就是同一作用域上的边缘概率表。",
+        "right": "非负势是联合权重的组成部分。概率须乘齐相关势并按配分函数归一化，边缘表还需对未查询变量求和。",
+        "cite": {
+          "source": "PG-SM",
+          "at": "Markov Random Fields 中势与 Z 的公式及 Formal definition"
+        }
+      },
+      {
+        "wrong": "两个消元顺序得到相同概率，所需中间表也相同。",
+        "right": "有限求和可以重排。消元顺序改变哪些变量被绑定在新因子里，从而改变表大小和运算量。",
+        "cite": {
+          "source": "PG-ME",
+          "at": "§7.1 的两种消元顺序与 §7.2 算法复杂度"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给定有向无环图和各节点条件表，写出联合分解并计算一个指定配置的质量。",
+    "在含链、共同父节点和碰撞点的有向图中，对给定观测集合判断 d-分离。",
+    "给定有限无向图和团势，算配分函数并检查被观测节点分隔的条件独立。",
+    "给定因子列表，画出二部图并说明每个因子的作用域。",
+    "实现带证据的变量消元，用完全枚举核对小图的边缘后验。",
+    "比较两个消元顺序的最大表大小，计算稀有证据下抽样能保留的样本数量。"
+  ],
+  "coreTopics": [
+    "贝叶斯网络",
+    "因子分解",
+    "d-分离",
+    "马尔可夫随机场",
+    "因子图",
+    "变量消元",
+    "配分函数与证据",
+    "后验边缘与状态比较"
+  ],
+  "syllabus": [
+    {
+      "title": "有向图与局部条件表",
+      "topics": [
+        "在拓扑顺序下，一个变量由其父状态选择表行。将各行相乘，得到按全体赋值归一化的联合表。",
+        "读 [PG-SB] Formal definition 与 Graphical representation，做 PGM-E01。"
+      ]
+    },
+    {
+      "title": "条件独立与 d-分离",
+      "topics": [
+        "逐条检查路径上的内部点，区分链、共同父节点与碰撞点。观察碰撞点后代也会使该处允许路径通过。",
+        "读 [PG-SB] Independencies described by directed graphs，做 PGM-E02–E04。"
+      ]
+    },
+    {
+      "title": "无向势与因子图",
+      "topics": [
+        "无向图用团势的乘积和配分函数给出联合质量。因子图将每个因子画为单独节点，明确哪些变量应同时读表。",
+        "读 [PG-SM] Formal definition、Independencies in Markov Random Fields 与 [PG-MF] §4.1，做 PGM-E05–E07。"
+      ]
+    },
+    {
+      "title": "变量消元与观测证据",
+      "topics": [
+        "把证据固定在表中，收集含待消变量的因子逐个乘加。查询项在最后归一化，分母为零时条件查询无定义。",
+        "读 [PG-ME] §7.1–7.2 与 [PG-C] Variable Elimination Algorithm，做 PGM-E08、E10。"
+      ]
+    },
+    {
+      "title": "消元顺序与表大小",
+      "topics": [
+        "消一个变量会让相邻的剩余变量出现在同一个候选作用域中。计算成本取决于中间相乘的最大表，消元式的答案可以用枚举核对。",
+        "读 [PG-ME] §7.2 算法复杂度与 §7.3 Reconstituted Graph，做 PGM-E09。"
+      ]
+    },
+    {
+      "title": "推断查询与节点边界",
+      "topics": [
+        "后验边缘先对隐藏变量求和，完整赋值的最大后验则在配置上取最大。比较低概率证据的抽样误差时，记录接受样本数。因果干预和图结构估计需要另设假设。",
+        "读 [PG-ME] 开头的两种推断任务与 [PG-C] Inference Problems，做 PGM-E11、E12。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[PG-SB] Stanford CS228 · Bayesian networks",
+      "institution": "Volodymyr Kuleshov",
+      "url": "https://kuleshov.github.io/cs228-notes/representation/directed/",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[PG-SM] Stanford CS228 · Markov random fields",
+      "institution": "Volodymyr Kuleshov",
+      "url": "https://kuleshov.github.io/cs228-notes/representation/undirected/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[PG-C] CMU 10-708 · Lecture 4: Exact Inference",
+      "institution": "Carnegie Mellon University",
+      "url": "https://www.cs.cmu.edu/~epxing/Class/10708-19/notes/lecture-04/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[PG-MF] MIT 6.438 · Lecture 4: Factor graphs",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-438-algorithms-for-inference-fall-2014/3e3e9934d12e3537b4e9b46b53cd5bf1_MIT6_438F14_Lec4.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[PG-ME] MIT 6.438 · Lecture 7: The Elimination Algorithm",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-438-algorithms-for-inference-fall-2014/bdd8037261f666e8971a6af984146877_MIT6_438F14_Lec7.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "PG-SB",
+      "sourceType": "教师讲义",
+      "title": "[PG-SB] Stanford CS228 · Bayesian networks",
+      "institution": "Volodymyr Kuleshov",
+      "url": "https://kuleshov.github.io/cs228-notes/representation/directed/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PG-SM",
+      "sourceType": "教师讲义",
+      "title": "[PG-SM] Stanford CS228 · Markov random fields",
+      "institution": "Volodymyr Kuleshov",
+      "url": "https://kuleshov.github.io/cs228-notes/representation/undirected/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PG-C",
+      "sourceType": "大学课程",
+      "title": "[PG-C] CMU 10-708 · Lecture 4: Exact Inference",
+      "institution": "Carnegie Mellon University",
+      "url": "https://www.cs.cmu.edu/~epxing/Class/10708-19/notes/lecture-04/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PG-MF",
+      "sourceType": "大学课程",
+      "title": "[PG-MF] MIT 6.438 · Lecture 4: Factor graphs",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-438-algorithms-for-inference-fall-2014/3e3e9934d12e3537b4e9b46b53cd5bf1_MIT6_438F14_Lec4.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PG-ME",
+      "sourceType": "大学课程",
+      "title": "[PG-ME] MIT 6.438 · Lecture 7: The Elimination Algorithm",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-438-algorithms-for-inference-fall-2014/bdd8037261f666e8971a6af984146877_MIT6_438F14_Lec7.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "PGM-E01｜题目：用主例的表，计算精确事件 A=1、B=0、C=1、D=0 的联合概率。写出四个因子。\n解析：父状态确定了各行。取 p(A=1)=1/3、p(B=0∣A=1)=1/4、p(C=1∣B=0)=1/5、p(D=0∣C=1)=1/4。相乘得 1/240。\n掌握检查：B、D 要读取补概率；C 必须读 B=0 对应的第一行。"
+    },
+    {
+      "type": "证明题",
+      "description": "PGM-E02｜题目：二元图 A←B→C，P(B=1)=1/2。A=1 给定 B=0、1 的概率为 1/4、3/4，C=1 为 1/5、4/5。比较 P(A=1,C=1) 与边缘乘积，并验证 B=1 时的条件独立。\n解析：按 B 两值加权得 (1/2)(1/4)(1/5)+(1/2)(3/4)(4/5)=13/40。两个边缘都为 1/2，乘积仅 1/4。固定 B=1 时联合概率即 (3/4)(4/5)=3/5，所以该层的独立由分解保证。B=0 同理由两个不变的局部表相乘。\n掌握检查：对 B 边缘化时，两列乘积先算完再求和。交换步骤会错误地得到 1/4。"
+    },
+    {
+      "type": "综合题",
+      "description": "PGM-E03｜题目：X、Y 是独立公平二元量，均指向 Z。按 (X,Y) 的 00、01、10、11 顺序，p(Z=1∣X,Y) 为 (1/5,3/5,3/5,4/5)。算 P(Z=1)、P(X=1∣Z=1)，并按 Y=0、1 分别求 P(X=1∣Y,Z=1)。\n解析：将四项各乘 1/4 得 P(Z=1)=11/20。X=1 的两项合成 7/20，所以得 7/11。限定 Y 时，X 两种取值的等先验约掉，按 Y=0 得 3/(1+3)=3/4，按 Y=1 得 4/(3+4)=4/7。两个后验不同，说明观察碰撞点在此表中产生条件依赖。\n掌握检查：如果没有 Z 的观测，两个根节点仍按原先独立的边缘分布取值，P(X=1∣Y)=1/2。"
+    },
+    {
+      "type": "综合题",
+      "description": "PGM-E04｜题目：沿 PGM-E03 再加二元节点 Z→W，给定 Z=0、1，P(W=1) 为 1/4、3/4。只观察 W=1，判断 X、Y 的路径，并比较两个 Y 取值下 X=1 的后验。\n解析：对 Z 两值求和，得到 p(W=1∣X,Y)=1/4+(1/2)p(Z=1∣X,Y)，四项为 7/20、11/20、11/20、13/20。假定 Y=0 得 11/(7+11)=11/18；Y=1 得 13/(11+13)=13/24。W 是碰撞点 Z 的后代，观察它打开 X→Z←Y。\n掌握检查：W 不在 X、Y 间的直接路径上，仍会影响路径的碰撞点。"
+    },
+    {
+      "type": "基础题",
+      "description": "PGM-E05｜题目：二元无向链 A—B—C。AB 势在同值时 3、异值时 1，BC 势同值 2、异值 1，A 的单点势在 0、1 时为 1、2。求 Z、P(111) 和 P(A=1)。\n解析：每个 B 固定后，向 C 求和得 2+1=3。每个 A 固定后，向 B 对 AB 势求和得 3+1=4。故 Z=(1+2)·3·4=36。配置 111 的权重是 2·3·2=12，概率 1/3。A=1 的总权重 2·3·4=24，得 2/3。\n掌握检查：同值时的 3 和 2 是两个因子的势值，不要将它们直接当概率。"
+    },
+    {
+      "type": "证明题",
+      "description": "PGM-E06｜题目：使用 PGM-E05 的无向链，固定 B=1，分别求 P(A=1∣B=1)、P(C=1∣B=1)、P(A=1,C=1∣B=1)。证明 A、C 给定 B 独立。\n解析：固定 B 后权重写成 u(A)v(C)，其中 u=(1,6)、v=(1,2)。分母分解为 (1+6)(1+2)=21，所以两边缘为 6/7、2/3，联合为 12/21=4/7，正好是乘积。同一分解对 B=0 也成立，只需换势函数的取值。\n掌握检查：看清分母因式分解对各个 A、C 都成立才构成证明。"
+    },
+    {
+      "type": "基础题",
+      "description": "PGM-E07｜题目：设 φ(A,B,C) 在三个位相加为奇数时为 2，否则为 1。另设 ψ(A=0)=1、ψ(A=1)=3。画二部因子图，算边数、Z 和 P(111)。\n解析：φ 连 A、B、C，ψ 只连 A，共 4 条边。固定 A 后 B、C 的四种配置有两奇两偶，所以 φ 求和为 6。Z=6(1+3)=24。111 权重为 2·3=6，得 1/4。\n掌握检查：A、B、C 在变量投影中能连成三角形；因子图还要指出这里有一个三元因子和一个单点因子。"
+    },
+    {
+      "type": "编程题",
+      "description": "PGM-E08｜题目：用键为赋值元组的 Python 字典实现因子乘积和求和消元。输入主例各表与 D=1，分别按 [C,B] 和 [B,C] 消元。报告 A=1 后验和每一步求和前的乘积表条目数。\n解析：乘表时对作用域并集的赋值查两表投影，消元时把去掉目标位置后相同的元组合并求和。先消 C 的乘积作用域为 {B,C}、{A,B}，条目数 (4,4)；先消 B 为 {A,B,C}、{A,C}，得 (8,4)。两种未归一化查询表都为 (17/60,23/120)，归一化得 23/57。\n掌握检查：条目数在求和前统计。以 16 个全配置枚举为后验测试的独立对照。"
+    },
+    {
+      "type": "实验题",
+      "description": "PGM-E09｜题目：五个二元变量构成星形，中心 H，叶 A、B、C、D。各边势同值 2、异值 1。保留 D，比较消元 [H,A,B,C] 与 [A,B,C,H] 的最大乘积表和 P(D=1)。\n解析：中心先消时要读全部五变量的联合势，最大表 2⁵=32；剩余项过四变量。叶先消时每步一个叶只与 H 共表，单叶求和因子为常数 3，中间表最大 2²=4。对称翻转每个二元值不改权重，故两次都给 1/2。可用脚本枚举并按两取值核对，纯粹比较表条目，无需测时。\n掌握检查：应同时记录两顺序的后验和中间作用域，防止把运行时间变化误当为概率变化。"
+    },
+    {
+      "type": "编程题",
+      "description": "PGM-E10｜题目：实现查询 P(B∣A=1)，A→B，输入 p(A=1)=0、p(B=1∣A=0)=1/4、p(B=1∣A=1)=3/4。程序先计算联合权重，零分母时抛 ValueError。再将 p(A=1) 改成 1/10 重跑。\n解析：首个输入在 B=0、1 上都乘到零，分母为零，触发异常；表中虽然指定了一行，零概率证据下的条件质量无法由联合分布唯一恢复。第二个输入权重为 1/40、3/40，分母 1/10，概率为 1/4、3/4。\n掌握检查：零分母时不要静默返回均匀表。对正分母检查两项概率和为 1。"
+    },
+    {
+      "type": "综合题",
+      "description": "PGM-E11｜题目：两个二元变量 X、Y 的后验联合质量按 00、01、10、11 为 (9,8,12,1)/30。求最大概率联合配置，再求把 Y 当隐藏变量时最可能的 X。\n解析：联合最大值 12/30 来自 (X,Y)=(1,0)。若只问 X，先对 Y 求和得 P(X=0)=17/30、P(X=1)=13/30，所以取 X=0。先对所有配置取最大再读取 X 会答错第二问。\n掌握检查：分别写出哪个变量求和、哪个变量取最大。"
+    },
+    {
+      "type": "实验题",
+      "description": "PGM-E12｜题目：把主例中末站 D=1 的条件概率改为 (1/19,3/19)，其余相同。比较确切的 P(D=1)、P(A=1∣D=1) 和 1,000、10,000 次拒绝采样的期望接受量。写可检验的误差诊断。\n解析：两个似然都乘了 4/19，正证据概率从 19/40 变成 1/10，后验仍为 23/57。每次保留概率 1/10，两预算下期望保留 100、1,000 条。模拟时用固定种子重复，报告实际保留数和保留样本中 A=1 的比例。给定保留 n>0，比例标准差可用 √(p(1−p)/n) 比较，n=0 时记录无估计。\n掌握检查：比较误差时的分母是实际接受数，并且单个随机种子不会精确复现期望。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "比较三种证据下的精确后验",
+      "description": "实现有限因子读表、代入证据、乘积和边缘化。把七节点以内的自定图用两种不同消元顺序计算，和全表枚举逐项核对；至少有一个有向碰撞点或无向三元势。覆盖无证据、正常证据、零权重证据三个输入，保存峰值中间条目数。另用同一抽样预算在正常和稀有证据下重复计算条件频率，说明后验是否一致和误差为什么变化。",
+      "deliverable": "一份可运行的 Python、因子表或图、精确后验和中间表日志、三个证据测试、重复抽样记录与误差解释。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 PGM-E01–E12 至少 9 题，PGM-E02、E03、E05、E08、E10 必须正确，检查所有条件表的归一化对象。",
+    "proficient": "全部完成 PGM-E01–E12 和项目，另给一份有碰撞点后代证据的未见图，手算一个边缘并用枚举核对。",
+    "researchReady": "在新图上复做 PGM-E04、E09、E11、E12，分别交出路径判断、代价、查询定义与误差统计。完成其他前置后进入因果推断，解释观察条件下的图关系还需要哪些机制假设才能讨论干预。"
+  }
+}

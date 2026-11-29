@@ -4204,7 +4204,7 @@
    "cluster": "a-classic",
    "stage": 4,
    "type": "course",
-   "summary": "概率图模型的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用图和小概率表表达多变量联合分布。学完能比较有向与无向分解，判断证据会打开或封闭哪条路径，并用变量消元算出后验。",
    "prerequisites": [
     "probabilistic-modeling",
     "graph-theory"

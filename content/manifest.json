@@ -172,6 +172,12 @@
       "title": "树模型与集成学习",
       "aliases": [],
       "path": "./content/pages/tree-ensembles.json"
+    },
+    {
+      "slug": "graphical-models",
+      "title": "概率图模型",
+      "aliases": [],
+      "path": "./content/pages/graphical-models.json"
     }
   ]
 }
