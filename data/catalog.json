@@ -3859,7 +3859,7 @@
    "cluster": "a-foundations",
    "stage": 3,
    "type": "practice",
-   "summary": "AI 评测的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把任务需求变成可核算的指标，比较模型在整体、各样本组及预设偏移场景中的表现。学完能写出区分指标、错误类型和覆盖范围的评测报告。",
    "prerequisites": [
     "ml-experiment-design",
     "mathematical-statistics"

@@ -128,6 +128,12 @@
       "title": "机器学习实验设计",
       "aliases": [],
       "path": "./content/pages/ml-experiment-design.json"
+    },
+    {
+      "slug": "ai-evaluation",
+      "title": "AI 评测",
+      "aliases": [],
+      "path": "./content/pages/ai-evaluation.json"
     }
   ]
 }

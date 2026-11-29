@@ -1,0 +1,405 @@
+{
+  "schemaVersion": 2,
+  "slug": "ai-evaluation",
+  "title": "AI 评测",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "practice",
+  "summary": "把任务需求变成可核算的指标，比较模型在整体、各样本组及预设偏移场景中的表现。学完能写出区分指标、错误类型和覆盖范围的评测报告。",
+  "why": "推理模型需要能区分能力与失败的评测，模型监控需要基线与可跟踪的切片，AI 安全也需要把针对特定行为的测试写得可核查。机器学习实验设计已解决怎样划分数据、冻结比较和保存运行记录，本页从固定预测和评测集出发，写指标设计、误差分析和分布外测试。专项安全测试、上线告警以及推理训练留给各后续节点。开始前，试着说明何时可使用保留测试集，再按两组样本数手算一个加权平均。先读 [EV1] 的分类指标和 [EV5] §3，再做 EV-E01–EV-E07，最后用 EV-E08–EV-E12 检查评审记录与评测表。习题和完成门槛是本项目编写的草稿（draft），并非任何学校的作业或评分标准。",
+  "lesson": {
+    "intuition": "两套系统都答对了九成问题，实际使用感受仍可能差很多。一个系统漏掉少量关键提醒，另一个多给了几条无关提示。评测前先要弄清该数哪一种错、错在谁的使用场景，以及漏报和误报各要付出什么代价。只看总分还容易漏掉分组问题：如果测试集里简单问题多，难题上的低分就不显眼；换成难题比例较高的场景，总分可能下降，即便每类问题上的水平没有变化。把相同任务分开计数，保存每个分母和代表错误，再用新的地点、时段或经过检验的输入变化做对照，才能回答成绩适用于哪里。",
+    "definitions": [
+      {
+        "term": "二分类混淆计数",
+        "english": "binary confusion counts",
+        "statement": "固定正类和决策阈值（decision threshold）。真阳性 TP、假阳性 FP、假阴性 FN、真阴性 TN 分别统计实际与预测都是正、仅预测正、仅实际正、实际与预测都是负。精确率（precision）P=TP/(TP+FP)，召回率（recall）R=TP/(TP+FN)，假阳性率（false positive rate，FPR）=FP/(FP+TN)。分母为零时本页记录未定义及对应分母。",
+        "cite": {
+          "source": "EV4",
+          "at": "Recall、False positive rate、Precision 与 What does NaN mean in the metrics?"
+        }
+      },
+      {
+        "term": "校准与排序",
+        "english": "calibration and ranking",
+        "statement": "对二分类事件 Y=1，模型输出的概率 p 在总体上校准时，在预测为 p 的人群中该事件发生比例是 p。有限样本可按概率分箱比较平均预测值与实际正例比例。排序指标比较高低次序，例如受试者工作特征曲线下面积（area under the ROC curve，ROC AUC），无需把分数解释为概率。",
+        "cite": {
+          "source": "EV8",
+          "at": "§1.16 开头及 §1.16.1 Calibration curves；排序解释见 [EV11] Area under the curve (AUC)"
+        }
+      },
+      {
+        "term": "切片与分布外测试",
+        "english": "evaluation slice and out-of-distribution test",
+        "statement": "切片是一组满足预先写明条件的评测样本，例如来自同一设备或时段。切片可以重叠，只有互斥且完整覆盖的切片才构成可直接加权重建总分的分组。分布外（out of distribution，OOD）测试评估指定的偏移情境，例如训练未见的地点。参考的分布内（in distribution，ID）数据与它都须写明样本来源和评分规则。",
+        "cite": {
+          "source": "EV5",
+          "at": "§3 Problem settings 与 Figure 1 的新域和子群权重变化；切片条件见 [EV3] Access to Important Inputs: Partitioning"
+        }
+      },
+      {
+        "term": "评分量规与评审一致性",
+        "english": "scoring rubric and inter-rater agreement",
+        "statement": "评分量规（rubric）明确要判断的维度、对应的得分条件和无法判定的记录规则。两名评审对相同输出独立评分，可报告同意率并保存分歧。若采用二分类的科恩 κ（Cohen’s kappa），其值是 (pₒ−pₑ)/(1−pₑ)，其中 pₒ 是实际一致率，pₑ 用两人各自的标签比例计算机会一致率，pₑ=1 时该式未定义。",
+        "cite": {
+          "source": "EV7",
+          "at": "§2 Methodology 的 Evaluation criteria、Human & LM evaluators 与 Table 3；κ 的公式见 [EV10] cohen_kappa_score"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "把总错误率差拆成组的比例与组内表现两部分",
+      "claim": "固定模型和评分规则，两份评测的互斥分组都相同且每组都有样本。记参考组重 wᴵᵢ、目标组重 wᴼᵢ，组内错误率 rᴵᵢ、rᴼᵢ，则总错误率差等于 Σᵢ(wᴼᵢ−wᴵᵢ)rᴵᵢ+Σᵢwᴼᵢ(rᴼᵢ−rᴵᵢ)。",
+      "assumptions": [
+        "记 I 为参考评测、O 为待比较评测。分组互斥且覆盖各自整份评测集，每组分母大于零。",
+        "总错误率对每条样本等权。分类和计数规则固定，使用观测比例给出描述性分解。"
+      ],
+      "steps": [
+        "对任一份评测，令 nᵢ 是第 i 组人数，eᵢ 是其中错误数，N=Σᵢnᵢ。该组对总错误率的贡献 eᵢ/N=(nᵢ/N)×(eᵢ/nᵢ)=wᵢrᵢ。",
+        "由于各组没有重叠且覆盖所有样本，总错误率 R=Σᵢwᵢrᵢ。",
+        "两份分数相减，得到 Rᴼ−Rᴵ=Σᵢwᴼᵢrᴼᵢ−Σᵢwᴵᵢrᴵᵢ。",
+        "加减同一项 Σᵢwᴼᵢrᴵᵢ。这一项对应把目标组比例应用于旧组内错误率。",
+        "收集同一组内错误率或权重的项，得到 Σᵢ(wᴼᵢ−wᴵᵢ)rᴵᵢ 与 Σᵢwᴼᵢ(rᴼᵢ−rᴵᵢ)，两项之和恰为总差值。"
+      ],
+      "conclusion": "第一项是选定旧组内率作参照时的构成变化，第二项是在目标比例下的组内差值。换一种参照会改变两部分大小，不能把这两个算术组成直接解释为因果效应。",
+      "cite": {
+        "source": "EV5",
+        "at": "§3 Problem settings 的域与权重混合表达；本页在观测错误率上独立推导"
+      }
+    },
+    "example": {
+      "title": "总错率上升时先查看案件构成",
+      "problem": "同一评分下，ID 的基础题 90 道、错 9 道，复杂题 10 道、错 4 道。OOD 的基础题 50 道、错 10 道，复杂题 50 道、错 20 道。分别求总体错误率、最大组内错误率，再按推导拆解总体差。",
+      "steps": [
+        "在 ID 中，组内错误率分别为 9/90=10% 和 4/10=40%，总错误率为 (9+4)/100=13%。",
+        "在 OOD 中，组内错误率分别为 10/50=20% 和 20/50=40%，总错误率为 (10+20)/100=30%。两边最大组内错误率均为 40%。",
+        "把 OOD 的 1/2、1/2 比例套到 ID 的 10%、40% 组内率，得到 25%。这一中间值比 13% 高 12 个百分点。",
+        "再从 25% 改为实际 OOD 的 30%，差 5 个百分点，来自目标组比例下的组内变化。两项相加为 17 个百分点。"
+      ],
+      "answer": "总错误率由 13% 升到 30%，最大组内错误率仍为 40%。按指定参照，17 个百分点由组构成变化的 12 个百分点与组内差的 5 个百分点组成。",
+      "check": "同时用总错题数除以总题数，以及组内错率按对应分母加权，分别重算两个总分。检查 12+5=30−13。",
+      "cite": {
+        "source": "EV5",
+        "at": "§3 Problem settings 对混合权重、分组和最大组错误率的说明；题目计数与分解为本页原创"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "相同正确率意味着同样的误报、漏报和使用代价。",
+        "right": "正确率只记对错总数。看实际正例、模型预测的正例和错误成本，分别核对召回、精确率及阈值下的成本。",
+        "cite": {
+          "source": "EV4",
+          "at": "Accuracy 和 Choice of metric and tradeoffs 的类别比例与错误成本"
+        }
+      },
+      {
+        "wrong": "两套模型的排序完全相同，所以其概率精度也相同。",
+        "right": "用严格递增函数变换分数保留排序，却可改变概率意义与分箱的观测差。分别检查 ROC AUC、分箱可靠性与概率评分。",
+        "cite": {
+          "source": "EV8",
+          "at": "§1.16 开头的校准与区分能力、§1.16.1 Calibration curves"
+        }
+      },
+      {
+        "wrong": "总体 OOD 分数降了，说明每个子群的模型能力都退步。",
+        "right": "组的比例本身可以改变总分。先写出切片分母和组内错误率，可比较分组时再固定一套参考权重。",
+        "cite": {
+          "source": "EV5",
+          "at": "§3 的 Subpopulation shift 与分组权重"
+        }
+      },
+      {
+        "wrong": "保持原预测等于通过了正确性测试。",
+        "right": "输入变化后保持同一预测说明满足这一对样本的预期关系。两次都可能预测错，应另用可核对的标签或可执行标准评估正确性。",
+        "cite": {
+          "source": "EV6",
+          "at": "§2.2 Test Types 中 Invariance 与 Minimum Functionality test 的区分"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给定误报、漏报成本和目标人群，定义主指标、对照指标、观测分母及缺失值规则。",
+    "从二分类预测和得分计算混淆统计、给定阈值下的代价与含并列分数的 AUC。",
+    "将概率预测按分箱核对校准，并说明概率平方误差和排序各能支持什么结论。",
+    "按明示条件生成切片，统计错误类型与最差分组，再分解总体错误率变化。",
+    "为同源保留、未见域和定向输入变化设计三个可区分的对照，并标出测量限制。",
+    "让两名评审按量规独立评分，汇总一致性，并按配对单位复算比较的波动。"
+  ],
+  "coreTopics": [
+    "指标契约与业务代价",
+    "二分类混淆计数",
+    "阈值扫描与排序",
+    "概率校准与概率误差",
+    "切片和错误分类",
+    "分布外与行为测试",
+    "评分量规和不确定性"
+  ],
+  "syllabus": [
+    {
+      "title": "先把任务写成指标契约",
+      "topics": [
+        "预先写明任务单位、参考标签、主指标方向、计数和聚合方式，以及不可判定的处理。分类的首个参照可以是固定策略的混淆统计。",
+        "误报和漏报代价不等时，用误报成本乘 FP、漏报成本乘 FN，再求和并保留每项分母。调阈值遵守已有的验证与测试分工。",
+        "阅读 [EV1] Measuring Generalization Error in Classification Tasks 和 [EV4] Choice of metric and tradeoffs，完成 EV-E01–EV-E03。"
+      ]
+    },
+    {
+      "title": "阈值、排序与曲线",
+      "topics": [
+        "调不同阈值得到不同的 (FPR,TPR)，绘制受试者工作特征曲线（receiver operating characteristic，ROC）。绘制精确率—召回率曲线（precision–recall curve）时，纵轴改看预测为正样本中的真实正例比例。",
+        "ROC AUC 可通过正负样本成对比较计算，本页对并列记半分。总面积描述排序，实际工作阈值还需按误报、漏报和处理能力选择。",
+        "阅读 [EV1] Two classes: (AUC) Area under the ROC curve 与 [EV11] Area under the curve (AUC) 和 Precision-recall curve，完成 EV-E04。"
+      ]
+    },
+    {
+      "title": "概率得分和校准检查",
+      "topics": [
+        "如果输出会被当成概率，要检查概率是否与实际频率匹配。二分类布里尔损失（Brier loss）为 Σᵢ(pᵢ−yᵢ)²/n，反映概率预测的整体质量。",
+        "分箱时注明边界和每箱样本数，再比较平均概率与正例比例。更好的平方误差不一定表示校准独立改善，也可能来自更强的区分能力。",
+        "阅读 [EV8] §1.16 与 §1.16.1、[EV9] brier_score_loss 的定义，完成 EV-E05。"
+      ]
+    },
+    {
+      "title": "切片、构成变化与错误归类",
+      "topics": [
+        "按任务假设预先写出切片，并报告组内率、总分构成以及最差组。做总体加权分解时使用互斥并覆盖全部样本的分组。",
+        "错误分析（error analysis）保存样本编号、失败行为、计数分母和无法判定标记。一条记录可有多个错误标签，标签占比允许相加超过百分之百。",
+        "阅读 [EV3] Identify Important Inputs、Access to Important Inputs: Partitioning 与 Strategies for identifying capabilities，并对照 [EV5] §3，完成 EV-E06–EV-E08。"
+      ]
+    },
+    {
+      "title": "分布外与行为测试",
+      "topics": [
+        "分别定义同源参考、未见域或变化的子群比例。对新地点、新时段或输入结构变化固定模型与评分规则，并记录数据单位和偏移假设。",
+        "行为测试（behavioral testing）用少量例子或成对输入检查最小能力、不变性（invariance）及方向预期。构造扰动回答局部机制问题，真实留出域回答所定义场景下的迁移问题。",
+        "阅读 [EV2] Distribution shift 和 Types of distribution shift、[EV5] §3 与 [EV6] §2.2 Test Types，完成 EV-E09、EV-E10。"
+      ]
+    },
+    {
+      "title": "无法逐字对照时设计评分量规",
+      "topics": [
+        "为开放输出独立定义正确性、完整性等维度，给每一档写可观察的条件及例子。随机展示顺序，尽量隐藏模型身份，至少保留原始评分与复核记录。",
+        "一致率或 κ 衡量评分人是否一致。分歧要回到样本与量规，先核对定义和评分口径，再决定是否需要补规则，不能用一致性替代有效性。",
+        "阅读 [EV7] §2 的 Evaluation criteria 和 Human & LM evaluators，以及 [EV10] 的公式，完成 EV-E11。"
+      ]
+    },
+    {
+      "title": "配对比较、区间与评测边界",
+      "topics": [
+        "比较同一批样本上两个模型时保留配对，用应当独立的样本或组为单位做自助重抽样（bootstrap）。报告统计量、样本数、分组、算法和重复次数。",
+        "预先说明哪些比较是主要结果。描述性切片和小规模扰动会给出定位线索，推理专项、安全威胁和线上监控需要额外的问题定义和证据。",
+        "阅读 [EV12] 的有放回重抽步骤及 paired 参数，并对照 [EV5] §5 的 ID／OOD 对照讨论，完成 EV-E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[EV1] Purdue CS57800：Evaluation: Supervised Learning",
+      "institution": "Purdue University",
+      "url": "https://www.cs.purdue.edu/homes/ribeirob/courses/Spring2026/lectures/01intro/Introduction.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[EV2] MIT Introduction to Data-Centric AI：Class Imbalance, Outliers, and Distribution Shift",
+      "institution": "MIT",
+      "url": "https://dcai.csail.mit.edu/2024/imbalance-outliers-shift/",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[EV3] CMU Machine Learning in Production：Model Testing beyond Accuracy",
+      "institution": "Carnegie Mellon University",
+      "url": "https://raw.githubusercontent.com/mlip-cmu/s2025/main/lectures/07_modeltesting/modelquality2.md",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[EV5] Koh 等：WILDS，真实分布偏移的评测基准（ICML 2021）",
+      "url": "https://proceedings.mlr.press/v139/koh21a/koh21a.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[EV7] Stanford CRFM：HELM Instruct 多维评分与人工评审",
+      "institution": "Stanford University",
+      "url": "https://crfm.stanford.edu/2024/02/18/helm-instruct.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[EV8] scikit-learn：Probability calibration",
+      "url": "https://scikit-learn.org/stable/modules/calibration.html",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "EV-E01｜题目：一个二分类评测有 TP=6、FP=4、FN=2、TN=38。计算正确率、精确率、召回率、假阳性率及 F1。\n解析：总数 50，正确率 (6+38)/50=22/25；精确率 6/(6+4)=3/5，召回率 6/(6+2)=3/4，FPR=4/(4+38)=2/21。F1 用 2TP/(2TP+FP+FN)=12/18=2/3。\n掌握检查：分别写出五个分母，尤其是把所有实际负样本放进 FPR 的分母。"
+    },
+    {
+      "type": "实验题",
+      "description": "EV-E02｜题目：开发集按次序的分数为 [0.9,0.8,0.7,0.55,0.4,0.2]，标签 [1,0,1,0,1,0]。分数大于等于阈值判正。误报成本 1、漏报成本 3，比较阈值 0.75 与 0.5。\n解析：阈值 0.75 判前两项为正，(TP,FP,FN,TN)=(1,1,2,2)，成本 7。阈值 0.5 判前四项为正，计数 (2,2,1,1)，成本 5。精确率两者都是 1/2，召回率从 1/3 变为 2/3。按该开发集成本应选 0.5，再冻结并在独立数据报告结果。\n掌握检查：确认选择的是受给定成本定义约束的阈值，不因考察保留测试的分数再改动。"
+    },
+    {
+      "type": "编程题",
+      "description": "EV-E03｜题目：实现混淆指标函数，规定分母为零则返回未定义。分别用标签 [0,0,1,1]、[0,0] 测试全预测 0 的情况，求精确率、召回率与基于计数公式的 F1。\n解析：第一个集合 TP=0、FP=0、FN=2、TN=2，精确率未定义，召回率 0/2=0，F1=0/(0+0+2)=0。第二个集合前三个计数为零，三个分母都为零，三项都应记录未定义。\n掌握检查：保留未定义的原因和分母，聚合时不把未定义悄悄记成零。"
+    },
+    {
+      "type": "编程题",
+      "description": "EV-E04｜题目：正例得分 [0.9,0.6]，负例得分 [0.6,0.2,0.4]。按正例更高得 1 分、相同得半分的规则计算 ROC AUC，再用同分一并跨越的 ROC 折线核对。\n解析：六个正负对中有五个严格胜、一对并列，AUC=(5+1/2)/6=11/12。按分数从高到低，(FPR,TPR) 点为 (0,0)、(0,1/2)、(1/3,1)、(2/3,1)、(1,1)。梯形面积 1/4+1/3+1/3=11/12。\n掌握检查：把 0.6 的正负样本放进同一个阈值更新，不能任意挑一个排到另一个前面。"
+    },
+    {
+      "type": "基础题",
+      "description": "EV-E05｜题目：标签 [1,1,0,0]。模型 A 输出 [3/4,3/4,1/4,1/4]，B 输出 [3/5,3/5,2/5,2/5]。按不同概率值各分一箱，比较箱内平均概率、正例率和二分类布里尔损失。\n解析：两模型高箱正例率均为 1，低箱均为 0，每箱有两条。A 的平均概率分别是 3/4、1/4，各样本误差绝对值 1/4，损失 1/16。B 为 3/5、2/5，各误差绝对值 2/5，损失 4/25。两者的全部正样本仍排在负样本前面。\n掌握检查：说明该玩具样本内的概率误差有差异，不能用排序相同推断分箱也相同。"
+    },
+    {
+      "type": "证明题",
+      "description": "EV-E06｜题目：在课内示例中，改用 ID 比例作为组内变化的权重，推导另一种分解，再计算两部分大小。\n解析：从 Rᴼ−Rᴵ 中加减 Σᵢwᴵᵢrᴼᵢ。得到 Σᵢwᴵᵢ(rᴼᵢ−rᴵᵢ)+Σᵢ(wᴼᵢ−wᴵᵢ)rᴼᵢ。中间率用 ID 权重乘 OOD 组内率，得 0.9×0.2+0.1×0.4=22%。从 13% 到 22% 的组内变化是 9 个百分点，从 22% 到 30% 的组成变化是 8 个百分点。\n掌握检查：核对两种分解都合计 17 个百分点，并记录用的是哪套参考权重。"
+    },
+    {
+      "type": "综合题",
+      "description": "EV-E07｜题目：两模型在相同评测中，A 组有 100 条，B 组 20 条。模型 M 在两组分别答对 92、8 条，模型 X 分别答对 88、15 条。算总体与最差组正确率，再求 M 的错误中 B 组占几成。\n解析：M 总体 100/120=5/6，最差组 B 为 8/20=2/5；X 总体 103/120，最差组 B 为 15/20=3/4。M 的总错数 8+12=20，B 占 12/20=3/5。A 组在 X 中的正确率从 92% 降到 88%，总体改善没有覆盖每组。\n掌握检查：B 组错误贡献用全体错误作分母，B 组错误率则用 20 条 B 组样本作分母。"
+    },
+    {
+      "type": "编程题",
+      "description": "EV-E08｜题目：评测有 20 条，其中六条失败记录依次标为 {漏信息}、{漏信息,单位}、{单位}、{待核}、{漏信息}、{单位}。输出总体失败率、每个标签的频数与在失败记录中的比例。\n解析：总体失败率 6/20=3/10。逐记录计标签，漏信息与单位均为 3 条，各占 3/6；待核 1 条，占 1/6。频数总和 7，是因同一记录可以有多个标签。可确认为至少一个具体错误类型的记录只有 5 条。\n掌握检查：保留待核及一对多标签，聚合时明确 20、6 与 7 分别数的是什么。"
+    },
+    {
+      "type": "实验题",
+      "description": "EV-E09｜题目：有四对保持标签的输入改写，真实标签为 [A,B,A,B]。原预测 [A,B,B,A]，改写后预测 [A,A,B,B]。算原、改写正确率与成对不变性通过率，并指出哪些对发生了变化。\n解析：原版前两条正确，改写版第 1、4 条正确，准确率都为 2/4。按样本编号比较前后预测，第 1、3 对保持一致，不变性通过率 2/4；第 2、4 对改变。第 3 对一直预测错。\n掌握检查：一定用相同样本编号配对，不能从两个准确率相等推断样本级行为没变。"
+    },
+    {
+      "type": "实验题",
+      "description": "EV-E10｜题目：图像任务用过摄像机 A、B，现取其从未参与开发的不同拍摄会话作为 ID 评测，分别答对 30/40 与 12/20；从未见过的摄像机 C 独立会话答对 14/25。设计相同标签和评分的比较，并计算合并 ID、OOD 的正确率与差。\n解析：冻结模型和阈值，标注与评分保持一致，按会话保留样本，C 的数据不参与选择。合并 ID 得 (30+12)/(40+20)=7/10，C 得 14/25，OOD−ID=−7/50，即低 14 个百分点。这描述 C 与该参考集合的差，可能同时反映时段、背景或样本难度。\n掌握检查：报告三个分母，核对独立会话，区分新设备差异与尚未经控制的原因。"
+    },
+    {
+      "type": "综合题",
+      "description": "EV-E11｜题目：两名评审独立判断同六个答案是否提供了可核对的证据。二者给出的通过标记为 [1,1,0,0,1,0] 和 [1,0,0,0,1,0]。算实际一致、机会一致与 κ，再写一条复核规则。\n解析：两人五次相同，pₒ=5/6。通过比例为 1/2 与 1/3，pₑ=(1/2)(1/3)+(1/2)(2/3)=1/2，故 κ=(5/6−1/2)/(1−1/2)=2/3。保留第 2 项两份原评分，再由第三人按写明的证据标准复核，例如定位得到的原文是否真的支持结论。\n掌握检查：指出 κ 与样本量，还要检查参照证据本身是否正确。"
+    },
+    {
+      "type": "实验题",
+      "description": "EV-E12｜题目：三台独立设备各有五条样本。基线每台答对 [2,4,1]，候选 [3,3,4]。以设备等权，计算观察到的平均提升，并穷举有放回地抽三台设备的 27 种有序样本，求提升严格为正的重抽比例。\n解析：先配对减法得到 [1/5,−1/5,3/5]，均值 1/5。枚举三次设备下标的笛卡尔积。三次全抽 −1/5 有 1 种；两次 −1/5 加一次 1/5 有 3 种；这四种均值为负，其他 23 种为正，无零值，比例 23/27。\n掌握检查：重抽保持两模型同一设备的分数成对。23/27 只描述此处经验重抽的分布，不能直接作为显著性水平。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "制作一份可追溯的小型评测报告",
+      "description": "从 EV-E02 的预测表和 EV-E07 或 EV-E10 的分组数据出发，说明冻结的评分规则，交付总分、组分数、样本分母、阈值下混淆及局限。再选两条相同任务的输入构造成对不变性测试，给出预期、实际和判定，单独列出任何待核验的标签。",
+      "deliverable": "带样本编号的输入和预测、指标脚本、含总体及切片的结果表、两对行为测试记录，以及一段对评测覆盖与结论范围的说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 EV-E01–EV-E12 至少 9 题，且 EV-E01、EV-E02、EV-E06、EV-E09、EV-E10 正确。能为一项给定任务写清主指标、单位和分母。",
+    "proficient": "完成 EV-E01–EV-E12，运行 EV-E03、EV-E04、EV-E08、EV-E12 的实现，另交付一份含未定义分组与成对失败的最小验证数据。",
+    "researchReady": "完成项目，用 EV-E06、EV-E09、EV-E10、EV-E11、EV-E12 说明构成差、行为证据、真实域比较、评分分歧及抽样局限，再进入推理模型、模型监控或 AI 安全的对应评测工作。单次结果仅覆盖记录的样本与测量条件。"
+  },
+  "sources": [
+    {
+      "id": "EV1",
+      "sourceType": "教师讲义",
+      "title": "[EV1] Purdue CS57800：Evaluation: Supervised Learning",
+      "institution": "Purdue University",
+      "url": "https://www.cs.purdue.edu/homes/ribeirob/courses/Spring2026/lectures/01intro/Introduction.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EV2",
+      "sourceType": "教师讲义",
+      "title": "[EV2] MIT Introduction to Data-Centric AI：Class Imbalance, Outliers, and Distribution Shift",
+      "institution": "MIT",
+      "url": "https://dcai.csail.mit.edu/2024/imbalance-outliers-shift/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EV3",
+      "sourceType": "教师讲义",
+      "title": "[EV3] CMU Machine Learning in Production：Model Testing beyond Accuracy",
+      "institution": "Carnegie Mellon University",
+      "url": "https://raw.githubusercontent.com/mlip-cmu/s2025/main/lectures/07_modeltesting/modelquality2.md",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EV4",
+      "sourceType": "官方文档",
+      "title": "[EV4] Google Machine Learning Crash Course：Accuracy, recall, precision, and related metrics",
+      "institution": "Google",
+      "url": "https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EV5",
+      "sourceType": "其他",
+      "title": "[EV5] Koh 等：WILDS，真实分布偏移的评测基准（ICML 2021）",
+      "url": "https://proceedings.mlr.press/v139/koh21a/koh21a.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EV6",
+      "sourceType": "其他",
+      "title": "[EV6] Ribeiro 等：Beyond Accuracy，CheckList 行为测试（ACL 2020）",
+      "url": "https://aclanthology.org/2020.acl-main.442.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EV7",
+      "sourceType": "其他",
+      "title": "[EV7] Stanford CRFM：HELM Instruct 多维评分与人工评审",
+      "institution": "Stanford University",
+      "url": "https://crfm.stanford.edu/2024/02/18/helm-instruct.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EV8",
+      "sourceType": "官方文档",
+      "title": "[EV8] scikit-learn：Probability calibration",
+      "url": "https://scikit-learn.org/stable/modules/calibration.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EV9",
+      "sourceType": "官方文档",
+      "title": "[EV9] scikit-learn：brier_score_loss",
+      "url": "https://scikit-learn.org/stable/modules/generated/sklearn.metrics.brier_score_loss.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EV10",
+      "sourceType": "官方文档",
+      "title": "[EV10] scikit-learn：cohen_kappa_score",
+      "url": "https://scikit-learn.org/stable/modules/generated/sklearn.metrics.cohen_kappa_score.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EV11",
+      "sourceType": "官方文档",
+      "title": "[EV11] Google Machine Learning Crash Course：ROC and AUC",
+      "institution": "Google",
+      "url": "https://developers.google.com/machine-learning/crash-course/classification/roc-and-auc",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EV12",
+      "sourceType": "官方文档",
+      "title": "[EV12] SciPy：bootstrap",
+      "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.bootstrap.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}
