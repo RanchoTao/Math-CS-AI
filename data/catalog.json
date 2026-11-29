@@ -3799,7 +3799,7 @@
    "cluster": "a-foundations",
    "stage": 1,
    "type": "course",
-   "summary": "AI 数据工程的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从原始记录构建可复现的数据集（dataset）。用字段规则清洗和去重，用来源和版本追踪变化，按组划分训练与评估数据，并用质量计数发现异常。",
    "prerequisites": [
     "programming-fundamentals"
    ],

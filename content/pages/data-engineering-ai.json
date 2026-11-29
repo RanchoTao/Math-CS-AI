@@ -1,0 +1,362 @@
+{
+  "schemaVersion": 2,
+  "slug": "data-engineering-ai",
+  "title": "AI 数据工程",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "从原始记录构建可复现的数据集（dataset）。用字段规则清洗和去重，用来源和版本追踪变化，按组划分训练与评估数据，并用质量计数发现异常。",
+  "why": "后续的数据治理与合规需要追溯输入，大规模数据流水线需要把清洗、划分与验证做成可重复的步骤。本页只处理小规模表格记录、可用时间、质量报表和快照。权限、法规与分布式运行交给后续专题。开始前，能用 Python 遍历字典列表并筛出某个字段缺失的记录，再用集合找出两个列表的共有值。先读课程中的清洗或划分示例，再独立做对应的 DE-E 题，最后运行自己的实现并对照解析。习题和完成门槛是本项目编写的 draft，与所引课程的作业及评分标准各自独立。",
+  "lesson": {
+    "intuition": "你收到几盒用来训练分类器的测量记录，其中有些来自同一次采集，一条测量还被重复抄写。假如把每张纸随手分到学习盒和考试盒，考试盒可能恰好装有看过的那张纸，也可能装着同一次测量的另一张纸。成绩这时反映了做过相似题的经验，很难看出分类器遇到新采集会怎样。可以先规定什么样的纸合法，把可疑记录连同原因留在一旁，给每次采集选定唯一的盒子，再逐张放入所属盒。最后把收了哪些盒、按什么规则清理、实际放了多少张写在清单上。下次换一批原始记录时，一旦计数大变，就有办法追问到底是采集范围变了，还是清理规则把有效记录挡在了外面。",
+    "definitions": [
+      {
+        "term": "数据模式",
+        "english": "data schema",
+        "statement": "描述结构化记录允许的字段、数据类型、取值范围和必填约束。本页将违反必要约束的记录隔离并保存原因。",
+        "cite": {
+          "source": "DE-Q",
+          "at": "§4.5.3 Quality through validation and monitoring，模式验证对 types、ranges 与 presence 的段落"
+        }
+      },
+      {
+        "term": "训练集、验证集与测试集",
+        "english": "training, validation, and test sets",
+        "statement": "训练集用于学习参数，验证集用于比较和选择设置，测试集保留用于选定方案后的评估。集合应按目标使用情景构造。",
+        "cite": {
+          "source": "DE-G",
+          "at": "Datasets: Dividing the original dataset，Figure 9 和 Figure 10 之间的三集合工作流"
+        }
+      },
+      {
+        "term": "分组划分",
+        "english": "grouped split",
+        "statement": "先指定哪些记录共享一个组，再在同一次划分中将一个完整组分给一个集合。组可以按采集会话、同一来源文档或其他相关单位定义。",
+        "cite": {
+          "source": "DE-K",
+          "at": "GroupKFold，开头对 non-overlapping groups 的说明及 Examples"
+        }
+      },
+      {
+        "term": "数据泄漏",
+        "english": "data leakage",
+        "statement": "在构建模型时使用预测时本不该得到的信息。此页的两个例子是评估重复见到训练样本，以及用保留的评估数据估算预处理常量。",
+        "cite": {
+          "source": "DE-S",
+          "at": "§12.2 Data leakage，定义与训练平均值示例；§12.2.1 How to avoid data leakage"
+        }
+      },
+      {
+        "term": "数据版本",
+        "english": "data version",
+        "statement": "可回指的一份确定数据内容及其版本标记。为了复做清洗，另记其输入版本、规则版本和划分配置。",
+        "cite": {
+          "source": "DE-F",
+          "at": "Lecture 4，8 - Data Versioning"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "为什么一个组只会进入一个集合",
+      "claim": "给每条保留记录 r 赋组键 g(r)，再令一个组只查同一张映射表 h，集合归属 s(r)=h(g(r))。同组的任意两条保留记录都在同一集合。",
+      "assumptions": [
+        "所有保留记录有一个按同一规则处理过的组键。",
+        "同一轮划分内的 h 是固定的，对每个出现的组键恰好返回 train、val、test 之一。"
+      ],
+      "steps": [
+        "任选同组的两条保留记录 r₁ 和 r₂。用 k 表示它们共同的组键，所以 g(r₁)=k=g(r₂)。",
+        "读取 r₁ 的归属时，用 k 查 h，得到 s(r₁)=h(k)。",
+        "读取 r₂ 的归属时，同样用 k 查同一张表，得到 s(r₂)=h(k)。",
+        "一个表项只有一个值，因此 s(r₁)=s(r₂)。如果两条记录来自两个不同集合，这就与相等式矛盾。",
+        "假如某个组键同时出现在两个集合，就能各取一条记录应用上面的论证，因此任意两集合的组键交集为空。"
+      ],
+      "conclusion": "按组分配保证所选组键在各集合之间不重叠。检查组键交集可以验证这条性质。跨组的重复内容和代表性仍需分别检查。",
+      "cite": {
+        "source": "DE-K",
+        "at": "GroupKFold，开头的 non-overlapping groups 性质与 Examples 中每折的组输出"
+      }
+    },
+    "example": {
+      "title": "八条测量记录从接收到分箱",
+      "problem": "每条记录依次给出编号、采集组、内容码和测量值。输入为 (r1,A,u,8)、(r2,A,v,4)、(r3,B,w,10)、(r4,C,x,10)、(r5,C,x,10)、(r6,B,y,0)、(r7,D,z,5)、(r8,A,p,缺失)。测量值须为 0 到 10 的整数。按输入顺序保留每个（组、内容码）的首条合法记录，并把 A、B 放训练集、C 放验证集、D 放测试集。输出每步数量与集合。",
+      "steps": [
+        "逐条检查范围和类型。0 和 10 都合法。将测量值缺失的 r8 隔离并记原因，留下 7 条合法记录。",
+        "在合法记录中，r4 和 r5 的组与内容码都等于 (C,x)。保留出现较早的 r4，并记录 r5 与它重复。剩下 6 条。",
+        "用固定表查每条记录的组。训练集由 r1、r2、r3、r6 组成，验证集只有 r4，测试集只有 r7。",
+        "数集合分别有 4、1、1 条，组键集合为 {A,B}、{C}、{D}。两两交集为空，且隔离数与重复数各为 1。"
+      ],
+      "answer": "输入 8 条，经校验剩 7 条，经过去重剩 6 条。最终训练、验证、测试的数量为 4、1、1。隔离 r8，记录 r5 重复。",
+      "check": "把输出编号写在互不重叠的五栏。三种集合加两种排除原因应正好覆盖输入八条，检查保留行的键和值，重跑一次比对清单。",
+      "cite": {
+        "source": "DE-G",
+        "at": "Figure 9 的三个集合及图后关于重复记录影响评估的段落"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "每行都随机抽签，评估肯定没有见过的样本。",
+        "right": "逐行抽签可能拆开同一次采集，内容完全相同的两行也可能跨集合。先选与目标对应的组键，再查各集合的组和内容重叠。",
+        "cite": {
+          "source": "DE-G",
+          "at": "Figure 10 后第一个自测的重复样本选项及自测后的重复样本段落"
+        }
+      },
+      {
+        "wrong": "把所有数据的均值算出来做居中，没用标签就安全。",
+        "right": "评估集的数值仍会影响常量。先划分，训练集估出常量后将同一常量作用到三个集合。",
+        "cite": {
+          "source": "DE-S",
+          "at": "§12.2 Data leakage，average value 示例和 §12.2.1 How to avoid data leakage"
+        }
+      },
+      {
+        "wrong": "字段都在合法范围，质量就过关了。",
+        "right": "单条记录通过模式，只能说明结构和值的局部约束通过。还要按来源或批次统计缺失、重复和类别比例，必要时抽查内容。",
+        "cite": {
+          "source": "DE-Q",
+          "at": "§4.5.3 Quality through validation and monitoring，麦克风增益示例和缺失率段落"
+        }
+      },
+      {
+        "wrong": "有一份经过清洗的最终文件，就可以复现得到它的过程。",
+        "right": "要重跑旧过程还需要当时的原始版本、清洗规则、执行次序与划分配置。同名文件可能已经被替换。",
+        "cite": {
+          "source": "DE-F",
+          "at": "Lecture 4，8 - Data Versioning"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "为给定采集记录写字段、单位、必填与范围规则，并逐条输出通过或隔离原因。",
+    "用明示的键和冲突策略分类正常、重复和冲突记录，核对各类计数总和。",
+    "用单值组键映射构造训练、验证和测试集合，验证组键交集为空。",
+    "用训练集估算一项预处理常量，对比误用全部数据得到的具体偏差。",
+    "为两份数据快照计算字节指纹，记录原始输入、规则和划分对应关系。",
+    "对比两批数据的缺失率与标注一致率，提出一个可检验的异常排查步骤。"
+  ],
+  "coreTopics": [
+    "采集范围与可用时间",
+    "字段模式",
+    "单位与缺失处理",
+    "重复与冲突",
+    "分组划分",
+    "预处理泄漏",
+    "标注与质量计数",
+    "版本与重跑"
+  ],
+  "syllabus": [
+    {
+      "title": "采集范围与来源清单",
+      "topics": [
+        "登记数据来自哪次采集、采集单位与可用时间，描述目标要覆盖的群体。采到的比例只是当前记录的描述，需要对照预计使用情景。",
+        "阅读 [DE-F] 第 2–3 节和 [DE-M] Dataset Creation and Curation 中关于选择偏差的段落，完成 DE-E01、E11。"
+      ]
+    },
+    {
+      "title": "字段规则与隔离",
+      "topics": [
+        "规定必填字段、类型、单位和允许范围。单位可确定时先转换，值无法判明时记录隔离原因，避免把缺失默认为合法的零。",
+        "阅读 [DE-Q] §4.5.3 中关于模式约束的段落与 [DE-F] 第 4 节，完成 DE-E01、E02。"
+      ]
+    },
+    {
+      "title": "去重、冲突与标签",
+      "topics": [
+        "用固定键找重复并记录来源。键相同而内容互相矛盾时，明确选择隔离或核实规则。多位标注者一致可作为抽查线索。",
+        "阅读 [DE-G] 图 10 后的重复样本段落和 [DE-M] Majority Vote and Inter-Annotator Agreement，完成 DE-E03、E09。"
+      ]
+    },
+    {
+      "title": "按组划分与评估集合",
+      "topics": [
+        "用 s(r)=h(g(r)) 将一组记录分到同一个集合，再检查各集合组键交集。按组选择时行数比例可能与预设目标不同。",
+        "阅读 [DE-G] 图 9–10 和 [DE-K] Examples 的每折组输出，完成 DE-E04、E05。"
+      ]
+    },
+    {
+      "title": "训练专用预处理",
+      "topics": [
+        "将计算填充值、均值等统计量的拟合（fit）和应用同一规则的变换（transform）分开。划分之后只在训练集计算这些统计量。",
+        "阅读 [DE-S] §12.2.1，完成 DE-E07。"
+      ]
+    },
+    {
+      "title": "快照与版本清单",
+      "topics": [
+        "保存原始与清洗后快照，并关联输入标识、配置及执行过程。对确定字节计算摘要能查出许多意外改动，语义是否相同仍须对照字段规则。",
+        "阅读 [DE-F] 第 8 节，完成 DE-E06。"
+      ]
+    },
+    {
+      "title": "按批监测与节点边界",
+      "topics": [
+        "报告缺失率等分子和分母，按采集来源或批次拆分判断异常，固定比较样本和评分规则。数据治理与合规、大规模数据流水线各有独立专题。",
+        "阅读 [DE-Q] §4.5.3 和 [DE-M] 关于选择偏差的段落，完成 DE-E08、E10、E12。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "公开课",
+      "title": "[DE-F] Full Stack Deep Learning 2022 · Lecture 4: Data Management",
+      "institution": "Full Stack Deep Learning",
+      "url": "https://fullstackdeeplearning.com/course/2022/lecture-4-data-management/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[DE-M] Introduction to Data-Centric AI · Dataset Creation and Curation",
+      "institution": "MIT",
+      "url": "https://dcai.csail.mit.edu/2024/dataset-creation-curation/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[DE-G] Machine Learning Crash Course · Dividing the original dataset",
+      "institution": "Google",
+      "url": "https://developers.google.com/machine-learning/crash-course/overfitting/dividing-datasets",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[DE-K] scikit-learn · GroupKFold",
+      "institution": "scikit-learn",
+      "url": "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GroupKFold.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[DE-S] scikit-learn · Common pitfalls and recommended practices",
+      "institution": "scikit-learn",
+      "url": "https://scikit-learn.org/stable/common_pitfalls.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[DE-Q] Introduction to Machine Learning Systems · Data Engineering",
+      "institution": "MLSysBook",
+      "url": "https://mlsysbook.ai/vol1/04_data_engineering/04_data_engineering.html",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "编程题",
+      "description": "DE-E01｜题目：写 validate(row) 检查编号和组是非空字符串，测量值为非负整数（排除布尔值）。输入 (a,G,2)、(b,空字符串,4)、(c,H,−1)、(d,H,True)，逐条给结果。\n解析：a 合法，b 缺组，c 为负，d 类型不符。可用 type(value) is int 检查严格整数，再测试 value≥0。错误行保留编号和原因。\n掌握检查：确保 True 不因等于 1 被接受，数值 0 应通过。"
+    },
+    {
+      "type": "编程题",
+      "description": "DE-E02｜题目：把 2 s、750 ms、1.25 s 转成毫秒，输出转换列表及总量。遇到新单位时返回明确错误。\n解析：秒乘 1000，毫秒原样保留，得到 [2000,750,1250] ms，合计 4000 ms。实现时可用 Decimal 解析文本。未知单位通过显式分支报错。\n掌握检查：秒数不先截为整数，两种已知单位走不同分支。"
+    },
+    {
+      "type": "综合题",
+      "description": "DE-E03｜题目：按键检查记录 [(A-07,9),(A-07,9),(B-01,4),(B-01,6),(C-11,3)]。只在同键内容完全一致时保留首条，否则隔离该键所有记录。\n解析：A-07 两条同值，保留第 1 条，记第 2 条重复。B-01 取值 4 和 6，隔离第 3、4 条。C-11 只出现一次，保留第 5 条。总数核对 5=2+1+2。\n掌握检查：须先检查整个同键组，避免把冲突键的第一条也错误保留。"
+    },
+    {
+      "type": "编程题",
+      "description": "DE-E04｜题目：训练记录的组为 [s1,s2,s3]，测试记录的组为 [s2,s4]。写出检查结果，再把整个 s2 组分给训练集，列出新的组集合。\n解析：对两个组键集合求交，得到 {s2}。在分配表中设 h(s2)=train 后重分配，训练组 {s1,s2,s3}，测试组 {s4}，交集为空。\n掌握检查：重分配处理全部 s2 记录，不能只改其中一行或只改报告。"
+    },
+    {
+      "type": "综合题",
+      "description": "DE-E05｜题目：A、B、C、D 各有 4、3、2、1 条。将 A、B 放训练，C 验证，D 测试。求三集合比例，解释 70%、15%、15% 能否精确满足。\n解析：总数 10，分别取 7、2、1 条，对应 70%、20%、10%。精确的 15% 需要 1.5 条，整数计数下不可能。保持完整组的前提下报告实际比例。\n掌握检查：分母是记录总数 10，组合 A、B 是两个组但有七条。"
+    },
+    {
+      "type": "编程题",
+      "description": "DE-E06｜题目：使用 hashlib.sha256 为确切字节 b\"id,value\\nx,1\\n\" 和 b\"id,value\\nx,2\\n\" 计算十六进制指纹，再重算第一份。两种内容各用一个版本标识，写清检验条件。\n解析：对每份 bytes 调用 sha256(data).hexdigest()，结果各有 64 个十六进制字符。第一份前八位 f2e9291c，第二份前八位 d7b29046，重算第一份得到同一完整指纹。保留完整串和原始版本标记。\n掌握检查：哈希输入含末尾换行，用 bytes 内容做比较，而不是文件名或打印时的外层引号。"
+    },
+    {
+      "type": "综合题",
+      "description": "DE-E07｜题目：用训练 [2,4,6] 的均值对评估样本 100 居中。若把两条评估记录 [100,102] 也用于估算均值，计算两种结果。\n解析：训练均值 (2+4+6)/3=4，得到 100−4=96。误用混合均值时，(2+4+6+100+102)/5=42.8，得到 57.2。评估值改变了模型构建用的预处理常量。\n掌握检查：输出两个均值和两个变换结果，只用训练部分估计正确均值。"
+    },
+    {
+      "type": "综合题",
+      "description": "DE-E08｜题目：某字段本周两批分别缺失 2/100 和 3/20。计算逐批和合并缺失率。采用超过 5% 才报警的规则，指出按批和合并各会发生什么。\n解析：逐批是 2% 和 15%，第二批报警。合并是 5/120=1/24≈4.17%，不报警。用合并后的缺失数除以总分母。\n掌握检查：直接把 2% 和 15% 做等权平均会得到 8.5%，这不等于合并缺失率。"
+    },
+    {
+      "type": "综合题",
+      "description": "DE-E09｜题目：两位标注者对同样五条记录给 [A,B,A,A,C] 与 [A,A,A,B,C]。求一致率和需复查的记录编号。\n解析：第 1、3、5 条相同，第 2、4 条不同，一致率 3/5=60%。优先抽查 2、4，同时按已知参考标签抽查部分一致记录。\n掌握检查：逐位置配对。一致率只计相同与否，不能推出任一标注者的正确率。"
+    },
+    {
+      "type": "实验题",
+      "description": "DE-E10｜题目：旧批有 20 条合法记录，其中标签 P 12 条。新批也有 20 条，其中 P 7 条。计算 P 比例变化并设计一次数据质量排查。\n解析：两批比例 60% 与 35%，下降 25 个百分点。固定标签规则，将两批按相同采集来源拆分。若来源内各自稳定但来源比例变化，继续查采集覆盖变化。若相同来源内也变化，抽查该来源的原始记录与标注过程。\n掌握检查：记录每个子组的分子分母，不凭合并比例判定来源。"
+    },
+    {
+      "type": "编程题",
+      "description": "DE-E11｜题目：三条事件 e1、e2、e3 的（发生日、可用日）为 (2,5)、(3,3)、(5,5)。用预测日 4 的日终快照，写筛选条件并输出编号。\n解析：同时测试 event_day≤4 和 available_day≤4。e1 发生在历史中但当时尚不可读，e2 两个条件都满足，e3 两个都不满足。结果仅 [e2]。\n掌握检查：筛选只看发生日会输出 [e1,e2]，测试应能捕捉这一区别。"
+    },
+    {
+      "type": "实验题",
+      "description": "DE-E12｜题目：在两批不同来源样本上，旧处理方案评估命中 8/10，新方案 6/10。写出观测差值，并设计控制评估样本差异的比较。\n解析：新减旧为 60%−80%=−20 个百分点。预先封存一份同时适用的评估集合和相同评分规则，与两种训练版本都保持组隔离。固定其余训练设置，让两方案对同一批样本预测并记录逐行哪些预测改变，再比较命中率。\n掌握检查：报告初测与配对比较的样本来源和版本。初测差异混杂了样本来源，无法归因给清洗改变。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "构建一份可重跑的小型训练数据包",
+      "description": "合成至少八条含采集组的记录。写一个 Python 程序执行模式验证、去重、按组划分，输出隔离和重复明细，报告每组数量及保留比例。记录输入内容指纹和规则，重跑两次比较结果，再故意加入一条跨组重复来验证告警。",
+      "deliverable": "原始输入、可运行脚本、三个划分、带原因的排除清单、版本与质量报告，以及一次能触发的重复测试。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 DE-E01–E12 中至少 9 题，DE-E01、E03、E04、E07、E11 正确。",
+    "proficient": "完成 DE-E01–E12 和数据包项目，保存两次重跑结果并说明 DE-E06 所用指纹及 DE-E08 的报警分母。",
+    "researchReady": "用 DE-E04、E10、E12 逐项解释一份新数据的划分、异常和比较协议。可开始后续的数据治理与合规或 大规模数据流水线专题。此页的本地数据包无法单独证明覆盖真实分布或流程合规。"
+  },
+  "sources": [
+    {
+      "id": "DE-F",
+      "sourceType": "大学课程",
+      "title": "[DE-F] Full Stack Deep Learning 2022 · Lecture 4: Data Management",
+      "institution": "Full Stack Deep Learning",
+      "url": "https://fullstackdeeplearning.com/course/2022/lecture-4-data-management/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DE-M",
+      "sourceType": "大学课程",
+      "title": "[DE-M] Introduction to Data-Centric AI · Dataset Creation and Curation",
+      "institution": "MIT",
+      "url": "https://dcai.csail.mit.edu/2024/dataset-creation-curation/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DE-G",
+      "sourceType": "官方文档",
+      "title": "[DE-G] Machine Learning Crash Course · Dividing the original dataset",
+      "institution": "Google",
+      "url": "https://developers.google.com/machine-learning/crash-course/overfitting/dividing-datasets",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DE-K",
+      "sourceType": "官方文档",
+      "title": "[DE-K] scikit-learn · GroupKFold",
+      "institution": "scikit-learn",
+      "url": "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GroupKFold.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DE-S",
+      "sourceType": "官方文档",
+      "title": "[DE-S] scikit-learn · Common pitfalls and recommended practices",
+      "institution": "scikit-learn",
+      "url": "https://scikit-learn.org/stable/common_pitfalls.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DE-Q",
+      "sourceType": "教材",
+      "title": "[DE-Q] Introduction to Machine Learning Systems · Data Engineering",
+      "institution": "MLSysBook",
+      "url": "https://mlsysbook.ai/vol1/04_data_engineering/04_data_engineering.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}

@@ -110,6 +110,12 @@
       "title": "概率建模",
       "aliases": [],
       "path": "./content/pages/probabilistic-modeling.json"
+    },
+    {
+      "slug": "data-engineering-ai",
+      "title": "AI 数据工程",
+      "aliases": [],
+      "path": "./content/pages/data-engineering-ai.json"
     }
   ]
 }
