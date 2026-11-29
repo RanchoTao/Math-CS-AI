@@ -125,6 +125,12 @@
       "title": "计算机视觉",
       "aliases": [],
       "path": "./content/pages/computer-vision.json"
+    },
+    {
+      "slug": "information-extraction",
+      "title": "信息抽取",
+      "aliases": [],
+      "path": "./content/pages/information-extraction.json"
     }
   ]
 }
