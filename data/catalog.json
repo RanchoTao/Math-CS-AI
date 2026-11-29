@@ -766,7 +766,7 @@
    "cluster": "m-algebra",
    "stage": 3,
    "type": "course",
-   "summary": "抽象代数 II：环与域的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用环（ring）同时描述加法与乘法，构造理想（ideal）、商环和分式域（field of fractions）。在整数和多项式的例子中检验零因子、带余除法与不可约性，判断一个商何时是域。",
    "prerequisites": [
     "abstract-algebra-1"
    ],
