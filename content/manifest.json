@@ -104,6 +104,12 @@
       "title": "初等数论",
       "aliases": [],
       "path": "./content/pages/elementary-number-theory.json"
+    },
+    {
+      "slug": "combinatorics",
+      "title": "组合数学",
+      "aliases": [],
+      "path": "./content/pages/combinatorics.json"
     }
   ]
 }

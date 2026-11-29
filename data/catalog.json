@@ -1613,7 +1613,7 @@
    "cluster": "m-number-comb",
    "stage": 3,
    "type": "course",
-   "summary": "组合数学的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把有限结构的计数写成双射、递推或生成函数，并用恒等式核对答案。学完能计算受限分配数，推导区组参数并检验一个小型组合设计。",
    "prerequisites": [
     "elementary-combinatorics",
     "proof-methods"
