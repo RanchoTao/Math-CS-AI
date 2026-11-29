@@ -146,6 +146,12 @@
       "title": "软件架构",
       "aliases": [],
       "path": "./content/pages/software-architecture.json"
+    },
+    {
+      "slug": "type-systems",
+      "title": "类型系统",
+      "aliases": [],
+      "path": "./content/pages/type-systems.json"
     }
   ]
 }

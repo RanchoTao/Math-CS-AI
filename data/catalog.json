@@ -2847,7 +2847,7 @@
    "cluster": "c-pl",
    "stage": 4,
    "type": "course",
-   "summary": "类型系统的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用语法规则导出表达式的类型，并证明求值保留这些类型。学完能做小型类型检查，实现函数和记录的子类型判定，并用多态、依赖索引与线性约束表达不同的程序接口。",
    "prerequisites": [
     "programming-languages",
     "mathematical-logic"
