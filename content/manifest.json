@@ -116,6 +116,12 @@
       "title": "AI 数据工程",
       "aliases": [],
       "path": "./content/pages/data-engineering-ai.json"
+    },
+    {
+      "slug": "data-governance-ai",
+      "title": "数据治理与合规",
+      "aliases": [],
+      "path": "./content/pages/data-governance-ai.json"
     }
   ]
 }

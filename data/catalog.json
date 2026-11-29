@@ -3820,7 +3820,7 @@
    "cluster": "a-foundations",
    "stage": 2,
    "type": "practice",
-   "summary": "数据治理与合规的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "记录数据的来源、可用目的及责任人，沿数据谱系（data lineage）追溯合成产物的使用限制。用合成数据练习隐私（privacy）审查、最少字段、授权校验、到期处理与审计记录。",
    "prerequisites": [
     "data-engineering-ai"
    ],

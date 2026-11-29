@@ -1,0 +1,346 @@
+{
+  "schemaVersion": 2,
+  "slug": "data-governance-ai",
+  "title": "数据治理与合规",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "practice",
+  "summary": "记录数据的来源、可用目的及责任人，沿数据谱系（data lineage）追溯合成产物的使用限制。用合成数据练习隐私（privacy）审查、最少字段、授权校验、到期处理与审计记录。",
+  "why": "后续的 AI 治理需要把开放数据、供应商数据和内部采集的使用条件追到证据。本页用一项目的限制、内部访问规则和一张小型版本关系图练习审查，把组织和模型的治理留给后续专题。开始前，能为一张数据表记录原始版本与处理步骤，并在 Python 里比较两份字段清单。先读数据说明书和隐私框架所引位置，再做 DG-E01–E12 中对应的用例，手推后运行逐题脚本对照。习题和完成门槛是本项目编写的 draft，与所引课程的作业及评分标准各自独立。",
+  "lesson": {
+    "intuition": "两个社团借来了两箱活动记录。第一箱可以用来准备课堂展示，也可以在组内练习。第二箱只准在组内看，也可以发给事先指定的合作社团。现在有人把两箱抄到同一本练习册，打算拿去课堂展示。如果只看封面上最新的整理日期，看不出其中混入了哪箱的记录。要作决定，先找练习册的制作清单，再分别查两箱的约定和负责保管的人。如果有一箱找不到原来的约定，登记谁去补证，以及证据到齐前哪些操作暂停。交给同伴检查时，只提供需要的清单、限制和决定，不把原记录顺手附上。后来其中一箱的权限改变时，也可以沿清单找到所有受影响的练习册。",
+    "definitions": [
+      {
+        "term": "数据治理",
+        "english": "data governance",
+        "statement": "为数据的收集、使用、保留、共享与处置规定责任、流程及可核查的证据。一次治理决定应能追到对象、版本、目的和责任人。",
+        "cite": {
+          "source": "DG-T",
+          "at": "Module 1 – Data Governance Foundations 中的 lifecycle、roles 与 accountability"
+        }
+      },
+      {
+        "term": "数据谱系",
+        "english": "data lineage",
+        "statement": "用带方向的关系记录数据从哪些输入版本经过哪些处理生成某个输出版本。本页的每条边指向从输入产生的直接派生物。",
+        "cite": {
+          "source": "DG-S",
+          "at": "Session 3: Lineage, Governance, and Bias，谱系实现及 Lineage audit 项"
+        }
+      },
+      {
+        "term": "用途授权",
+        "english": "use authorization",
+        "statement": "这里指给定的持有人、数据版本、行为、用途以及期限内，有对应允许证据的一次项目判断。允许读取和允许把记录用于其他用途要分别核对。",
+        "cite": {
+          "source": "DG-N",
+          "at": "Appendix A，Table 2，ID.IM-P5、CT.DM-P7 与 PR.AC-P4"
+        }
+      },
+      {
+        "term": "数据最小化",
+        "english": "data minimization",
+        "statement": "在已确定的处理目的下，只采集、流转、保留所需数据。删除字段前要回到用途说明和所需证据，检查能否用更粗的量替代。",
+        "cite": {
+          "source": "DG-N",
+          "at": "Appendix A，Table 2，CT.DM-P 类别说明和 CT.DM-P8"
+        }
+      },
+      {
+        "term": "数据说明书",
+        "english": "datasheet for a dataset",
+        "statement": "记录一份数据集的动机、组成、收集、处理、用途、分发和维护的说明。证据未知项记录为未知并指定追问人。",
+        "cite": {
+          "source": "DG-D",
+          "at": "§3 Questions and Workflow，生命周期分类及 Unknown to the authors 的段落"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "合成产物如何继承原始版本的用途限制",
+      "claim": "在这道练习的内部政策下，若最终产物 D 仍含各源版本贡献且没有额外批准，D 的可用目的集是所有可追溯源版本允许目的集的交集。",
+      "assumptions": [
+        "每个源版本 r 有一份已经核对且在有效期内的用途白名单 U(r)，名单均用同一套目的名称。",
+        "关系图有限并按生成时间向前，每个派生版本记录了全部直接输入。政策要求每个源版本都对拟执行目的明确允许，且中间没有增加限制。"
+      ],
+      "steps": [
+        "对源版本 r，可回溯的源集合 R(r) 只有 r。因此满足政策的用途恰好属于 U(r)。",
+        "若 v 由 u₁,…,uₖ 生成，v 的任一个源都经这些输入之一到达 v。因此 R(v)=R(u₁)∪…∪R(uₖ)。",
+        "检查目的 p 时，政策要求对 R(v) 的每个 r 都有 p∈U(r)。若有一个源不允许，p 就不满足要求。",
+        "反过来，如果 p 同时属于这些 U(r)，每个源的要求都得到满足。按题设没有额外限制，所以 p 通过本规则。",
+        "有限且沿生成时间记录的关系允许逐层检查。一个源通过多个中间版本到达 v 时，只需核对同一源版本一次。"
+      ],
+      "conclusion": "保留全部来源关系后，逐源核对等价于求交集。证据未知时先挂起决定。题设中的集合规则只判断项目用途白名单。",
+      "cite": {
+        "source": "DG-D",
+        "at": "§3.5 Uses 与 §3.6 Distribution 中关于用途和分发条件的提问"
+      }
+    },
+    "example": {
+      "title": "两份输入的用途检查",
+      "problem": "虚构团队以 A-v1 生成清洗版 X-v1，再把 X-v1 与 B-v2 合成 C-v1。A-v1 允许组内评估和训练，B-v2 允许组内评估和对外发布。按本页内部政策，分别检查 C-v1 能否作三种用途，写出应回查的源版本。",
+      "steps": [
+        "从 C-v1 回看直接输入 X-v1 和 B-v2。X-v1 来自 A-v1，因此源版本为 A-v1、B-v2。",
+        "评估用途在两份名单中都有。训练只在 A-v1 白名单中，发布只在 B-v2 白名单中。",
+        "用途交集只有组内评估。训练和对外发布在当前条件下都不通过。",
+        "为评估申请记下 C-v1、两份源版本、对应证据标识和判断版本。更换 B 的版本时，重新核对 C 的输入指向。"
+      ],
+      "answer": "回查 2 个源版本 A-v1 与 B-v2。3 个给定用途只有组内评估通过，训练和对外发布不通过。",
+      "check": "由 C-v1 反向遍历到没有输入的版本，再对三个目的逐个画勾。只有两列都勾选的目的可以通过该练习规则。",
+      "cite": {
+        "source": "DG-N",
+        "at": "Appendix A，Table 2，ID.IM-P4 至 ID.IM-P8 的数据行动、目的、元素及关系盘点"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "能从公开网页下载，就有资格拿来训练和再分发。",
+        "right": "公开可见描述获取方式。还应核对数据说明、适用条款和可用目的，部分条款或经手证据缺失时先挂起。",
+        "cite": {
+          "source": "DG-D",
+          "at": "§3.5 Uses、§3.6 Distribution 中的分发方式、许可和使用限制问题"
+        }
+      },
+      {
+        "wrong": "把姓名删掉后，保留的行肯定无法再联系到个人。",
+        "right": "应用内部代号仍可能通过映射表关联。记录哪些人可查映射、其他字段能否连回个人，并检查这一步是否需要留在方案里。",
+        "cite": {
+          "source": "DG-N",
+          "at": "Appendix A，Table 2，CT.DP-P1 与 CT.DP-P2 的 linkability 和 identification"
+        }
+      },
+      {
+        "wrong": "当前有权限打开表，就能改变其中数据的用途。",
+        "right": "项目角色的读写权限和使用目的分别登记。读权限只满足某个动作检查，新的用途仍需核对它对应的许可范围。",
+        "cite": {
+          "source": "DG-N",
+          "at": "Appendix A，Table 2，ID.IM-P5、CT.DM-P7 与 PR.AC-P4"
+        }
+      },
+      {
+        "wrong": "日志越详细越好，完整个人数据也应一并记录。",
+        "right": "根据审计问题选必要字段。例如核对用的是哪个版本、什么目的、何时由谁决策和依据什么证据，可以用标识与规则编号，源内容保留在受控位置。",
+        "cite": {
+          "source": "DG-N",
+          "at": "Appendix A，Table 2，CT.DM-P8 的日志与最小化要求"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "填写一份合成数据的来源、版本、目的、责任人、保留期和证据状态。",
+    "根据给定处理目标选择必要字段，判断删除直接标识后仍可能形成的关联。",
+    "沿输入到派生数据的谱系计算受影响版本及其允许目的交集。",
+    "按角色、数据版本、用途、有效期与证据状态判断授权，并解释拒绝或挂起。",
+    "设计包含最少必要字段的审计事件，对照规则复算一次驳回与到期。",
+    "对比规则给出的许可与独立审查结果，定位错误放行并提出下一步取证。"
+  ],
+  "coreTopics": [
+    "数据责任与清单",
+    "用途证据",
+    "最少字段",
+    "标识与关联",
+    "访问与保留",
+    "版本谱系",
+    "数据说明书",
+    "控制审计"
+  ],
+  "syllabus": [
+    {
+      "title": "数据清单与责任",
+      "topics": [
+        "登记版本、来源、采集范围、维护人、处理动作和证据位置。将维护、批准和执行任务分给清楚的角色。",
+        "阅读 [DG-T] Module 1–2 和 [DG-N] Table 2 的 ID.IM-P2、ID.IM-P4–8，做 DG-E07、E11。"
+      ]
+    },
+    {
+      "title": "隐私与字段选择",
+      "topics": [
+        "说明为什么目的需要各字段，检查直接标识和可连接到个人的代号。面向统计的任务可先比较行级明细与聚合后的输出。",
+        "阅读 [DG-B] Week 5 的 Privacy 1 和 Privacy 2 课程安排，以及 [DG-N] CT.DP-P1–2，做 DG-E01、E02、E09。"
+      ]
+    },
+    {
+      "title": "限制、授权与到期",
+      "topics": [
+        "在本页策略中，按目的、角色、版本、动作和授权有效时间查证。保留期、共享许可和访问控制分别记证据，缺失时按策略挂起。",
+        "阅读 [DG-D] §3.3、§3.5–3.6 和 [DG-N] CT.PO-P2、CT.DM-P5、PR.AC-P4，做 DG-E03、E04、E06、E10。"
+      ]
+    },
+    {
+      "title": "谱系与用途交集",
+      "topics": [
+        "用有向边记录原始版本到派生版本。沿边逆向查祖先限制，沿边正向查影响范围，按题定规则对允许目的求交集。",
+        "阅读 [DG-S] Session 3 和 [DG-T] Module 2，做 DG-E05、E07。"
+      ]
+    },
+    {
+      "title": "说明书与变更",
+      "topics": [
+        "整理采集、处理、分发、维护和用途。未知信息明确留痕，新的授权证据要指向对应数据版本，记录生效区间。",
+        "阅读 [DG-D] §3 Questions and Workflow 与 §3.7 Maintenance，做 DG-E06、E11。"
+      ]
+    },
+    {
+      "title": "审计与异常处置",
+      "topics": [
+        "为允许、拒绝和挂起各记一条事件，用固定分母计算失败率。抽样回放时查错误放行和错误拒绝，复核涉及的有效版本。",
+        "阅读 [DG-N] Table 2 的 CT.DM-P8–9 和 [DG-S] Session 3 的 Lineage audit，做 DG-E08、E12。"
+      ]
+    },
+    {
+      "title": "节点边界",
+      "topics": [
+        "本页练习可查证的数据决定。面向组织、模型和部署的完整 AI 治理及监管要求留给后续专题。",
+        "阅读 [DG-T] Module 3 的主题说明，按 DG-E12 的格式交付一次有证据的模拟审查。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "公开课",
+      "title": "[DG-T] University of Trento · AI and Data Governance",
+      "institution": "University of Trento",
+      "url": "https://www.soi.unitn.it/ai-and-data-governance",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[DG-S] Stanford University IT · Clean Data, Smarter AI",
+      "institution": "Stanford University",
+      "url": "https://uit.stanford.edu/service/techtraining/class/clean-data-smarter-ai-build-validate-and-govern-ai-ready-data-pipelines",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[DG-B] Data C104 · Human Contexts and Ethics of Data",
+      "institution": "UC Berkeley",
+      "url": "https://data104.org/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[DG-D] Gebru 等 · Datasheets for Datasets",
+      "institution": "论文作者",
+      "url": "https://arxiv.org/pdf/1803.09010",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[DG-N] NIST Privacy Framework 1.0",
+      "institution": "NIST",
+      "url": "https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.01162020.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "DG-E01｜题目：数据表用随机代号 S17 替换姓名。另一个授权系统能按代号查回身份。判断“这两套信息组合后无法关联到个人”是否成立，给出应核对的两项信息。\n解析：主张不成立，S17 可与映射表配对。检查谁能读映射表及访问是否有记录，再查结果中其他字段是否足以建立可连接关系。\n掌握检查：指出身份关联所需的表和访问路径。"
+    },
+    {
+      "type": "综合题",
+      "description": "DG-E02｜题目：只需估算某日每种故障类别的件数。原表有日期、故障类别、通知邮箱、联系人姓名、精确事件分钟，已知每条行对应一件。给出最小可用输出字段和输出方式。\n解析：先按日期、故障类别聚合，输出日期、故障类别、计数三列。邮箱、姓名与分钟未参与计算，无需在输出带上。三列中的计数来自组内行数。\n掌握检查：能用输出回答目标问题，并解释为何排除每个其余字段。"
+    },
+    {
+      "type": "编程题",
+      "description": "DG-E03｜题目：策略允许分析员读取合成明细，汇总员只可读聚合表，外部角色无权读。输入（分析员,明细）、（汇总员,明细）、（汇总员,聚合）、（外部角色,聚合），实现检查并给输出。\n解析：查角色对应的允许对象集合，分别为 True、False、True、False。未知角色默认无已列出的对象。\n掌握检查：验证汇总员看到聚合时不会因此获得读取明细的权限。"
+    },
+    {
+      "type": "编程题",
+      "description": "DG-E04｜题目：授权于日号 2 开始，保留期 7 天。按区间 [起点,到期) 定义，输入日号 1、2、8、9，输出可保留状态。\n解析：到期日为 2+7=9。依次返回 False、True、True、False。清查主表、暂存表与备份等位置，分别记录处置证据及需要额外确认的副本。\n掌握检查：日号 9 必须到期，检查使用严格小于到期日。"
+    },
+    {
+      "type": "综合题",
+      "description": "DG-E05｜题目：A 允许 {训练,评估,发布}，B 允许 {训练,评估}，C 允许 {评估,发布}。三个版本全部参与同一输出，无额外限制。求允许集合。\n解析：先 A∩B={训练,评估}，再与 C 求交只得 {评估}。三项候选中通过一项。\n掌握检查：解释 C 排除训练、B 排除发布。"
+    },
+    {
+      "type": "综合题",
+      "description": "DG-E06｜题目：拟训练版本 X 同时依赖 A、B、C。A 有明确允许；B 的白名单未找到；C 在可核对的规则中明确禁止训练。分别写叶子状态和整体判断。假如另一个版本只依赖 A、B 呢？\n解析：三个状态依次为允许、待核验、禁止。整体有明确的禁止，拒绝 X，同时把 B 的证据缺失保留在记录中。只依赖 A、B 时没有明确禁止，也缺少完整许可，挂起。\n掌握检查：待核验与明确拒绝要分别编码，两者都不能触发放行。"
+    },
+    {
+      "type": "编程题",
+      "description": "DG-E07｜题目：A→X、A→Y、B→Y、X→M、Y→N，箭头是输入到派生版本。沿箭头查 A 证据撤回后需要复查的派生版本。\n解析：从 A 到 X、Y，再从 X 到 M、从 Y 到 N。复查集合为 {M,N,X,Y}。B 是 Y 的另一输入，不在 A 的下游。用队列和已访问集合实现。\n掌握检查：不能只检查直接子项，也不能把另一个无关源算进去。"
+    },
+    {
+      "type": "实验题",
+      "description": "DG-E08｜题目：5 次请求的处置是 [允许,拒绝,允许,拒绝,允许]。报告拒绝率，再设计能够核对审查依据的最少记录列。\n解析：拒绝 2 次，分母 5，比例为 40%。每次存请求 ID、时间、操作者角色标识、数据版本、动作与目的、证据或规则 ID、决定和简短原因；核对统计时先用请求 ID 去除重复写入。\n掌握检查：拒绝率用所有请求作分母，日志避免附上请求涉及的个人信息原文。"
+    },
+    {
+      "type": "综合题",
+      "description": "DG-E09｜题目：某团队规定分组件数不足 3 时不披露。两个合成分组分别为 2 件和 8 件。分别输出哪些分组？如果同时给总数 10，有什么问题？\n解析：按单组规则只发布 8 件组。若又公开两组总数 10，读者可做 10−8=2 恢复第一组件数。可不发总数或重新设计两项输出。\n掌握检查：检查所有公开统计能否绕过原阈值；本题只检查这一种差值。"
+    },
+    {
+      "type": "编程题",
+      "description": "DG-E10｜题目：版本 v1 评估证据日号 [2,5) 有效。v2 没有证据。实现查询，分别处理 (v1,2)、(v1,5)、(v2,3)、(v1,4)，只返回允许、已过期或待核验。\n解析：按版本索引证据后检查期间。依次得到允许、已过期、待核验、允许。此输入没有早于生效的情况，实现完整时可另记未生效。\n掌握检查：不能把 v1 的证据自动传给 v2；在到期日 5 不能返回允许。"
+    },
+    {
+      "type": "综合题",
+      "description": "DG-E11｜题目：说明书有两份。记录 R1 绑定 v1，字段表与数据指纹完整。R2 绑定 v2，字段表已更新但原始输入指纹未知。按“字段表和指纹都齐才进入复跑”的政策，确认通过数和应补的信息。\n解析：R1 满足条件，R2 缺少 v2 对应的原始输入指纹，因此通过 1 份，挂起 1 份。请保管人找回 v2 的原始快照后复算摘要，并加上来源证据。\n掌握检查：指纹随输入版本变化，直接复制 R1 信息无法证明 v2。"
+    },
+    {
+      "type": "实验题",
+      "description": "DG-E12｜题目：独立抽查 10 次，其中 6 次应允许、4 次应拒绝。程序放行了其中 5 次应允许请求，也放行了 1 次应拒绝请求。列出两类错误数和各自分母，并设计复测。\n解析：错误拒绝 1/6，错误放行 1/4。保留同一 10 次的审查结果，新增边界样例覆盖过期、版本错配、记录缺失，逐项记录预期和实际决定。先查错放请求对应的版本证据。\n掌握检查：分子都为 1，分母分别是应允许数和应拒绝数，别用总样本数代替。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "虚构数据包的用途审批记录",
+      "description": "构造至少 3 个源或派生版本，记录来源、用途白名单、负责人、有效期和证据编号。实现一次谱系回溯，并测试允许、明确禁止、证据缺失或过期。模拟一项源证据撤回，列出下游复查清单。",
+      "deliverable": "合成数据说明书、版本和关系表、可运行检查器、逐请求结果与一次复查记录。"
+    }
+  ],
+  "completion": {
+    "basic": "独立做完 DG-E01–E12 中至少 9 题，DG-E03、E05、E06、E07、E10 必须正确。",
+    "proficient": "完成 DG-E01–E12 与模拟项目。另加一份共享权限和训练权限不同的记录，先写预期再跑校验。",
+    "researchReady": "从新案例重做 DG-E06、E07、E12 的证据判断、影响计算及复测后，可在达到其他前置时进入 AI 治理。本页只能检验给定项目规则下的证据记录和决策。"
+  },
+  "sources": [
+    {
+      "id": "DG-T",
+      "sourceType": "大学课程",
+      "title": "[DG-T] University of Trento · AI and Data Governance",
+      "institution": "University of Trento",
+      "url": "https://www.soi.unitn.it/ai-and-data-governance",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DG-S",
+      "sourceType": "大学课程",
+      "title": "[DG-S] Stanford University IT · Clean Data, Smarter AI",
+      "institution": "Stanford University",
+      "url": "https://uit.stanford.edu/service/techtraining/class/clean-data-smarter-ai-build-validate-and-govern-ai-ready-data-pipelines",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DG-B",
+      "sourceType": "大学课程",
+      "title": "[DG-B] Data C104 · Human Contexts and Ethics of Data",
+      "institution": "UC Berkeley",
+      "url": "https://data104.org/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DG-D",
+      "sourceType": "其他",
+      "title": "[DG-D] Gebru 等 · Datasheets for Datasets",
+      "institution": "论文作者",
+      "url": "https://arxiv.org/pdf/1803.09010",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DG-N",
+      "sourceType": "官方文档",
+      "title": "[DG-N] NIST Privacy Framework 1.0",
+      "institution": "NIST",
+      "url": "https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.01162020.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}
