@@ -2444,7 +2444,7 @@
    "cluster": "c-systems",
    "stage": 4,
    "type": "course",
-   "summary": "分布式系统的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究多个节点通过消息协作时，怎样在延迟、崩溃和分区下复制状态、规定读写顺序与达成共识。学完能检查线性一致性和多数派证明，并编写可重放的故障用例。",
    "prerequisites": [
     "operating-systems",
     "computer-networks",

@@ -1,0 +1,362 @@
+{
+  "schemaVersion": 2,
+  "slug": "distributed-systems",
+  "title": "分布式系统",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "研究多个节点通过消息协作时，怎样在延迟、崩溃和分区下复制状态、规定读写顺序与达成共识。学完能检查线性一致性和多数派证明，并编写可重放的故障用例。",
+  "why": "云计算、分布式数据库与流处理系统需要解释部分节点失联后还能提供哪些服务和保证。本页用小型确定性日志和 Raft 规则介绍复制、一致性、共识（consensus）与崩溃容错。存储引擎、跨库事务与流式窗口在相邻节点分别展开。开课前应能说明进程崩溃后内存与持久数据的区别，并画出一次网络请求和响应丢失后客户端看到的时序。先读故障模型和日志规则，再写 DS-E01–E12 的事件或集合轨迹，运行脚本并对照解析。习题和完成门槛是本项目编写的 draft，与所引课程的作业和评分规则各自独立。",
+  "lesson": {
+    "intuition": "几个借用窗口各留一份设备登记册。若其中一个窗口关门，其他窗口还希望查到之前的借用记录。电话断掉时，打电话的人无法判断对方没接到请求，还是已经登记却没能回话，重打时就要带同一个单号。让窗口按同一个编号顺序记账，大家最终能算出相同的库存，但抄到不同页的时候读数仍会不同。要选负责排序的人，可以要求超过一半窗口签字，并约定同一轮只能签一个人。即使远处窗口消息延迟，两个获胜名单也会有同一个签字者，因此规则能排除本轮两人同时当选。",
+    "definitions": [
+      {
+        "term": "崩溃恢复",
+        "english": "crash-recovery",
+        "statement": "进程可以停止后重启，重启时从稳定存储恢复已持久化的数据。网络还可以单独发生丢包、延迟或分区。超时只说明在等待期内没收到消息。",
+        "cite": {
+          "source": "DS-C",
+          "at": "§2.3 Describing nodes and network behaviour 与 §2.4 Failure detectors"
+        }
+      },
+      {
+        "term": "严格多数法定集合",
+        "english": "majority quorum",
+        "statement": "在固定 n 个成员中选至少 ⌊n/2⌋+1 个成员组成法定集合。任意两个这样选出的集合至少重叠一个成员。",
+        "cite": {
+          "source": "DS-C",
+          "at": "§5.2 Quorums 的 majority quorum 与读写集合对照"
+        }
+      },
+      {
+        "term": "复制状态机",
+        "english": "replicated state machine",
+        "statement": "系统复制有顺序的命令日志。各副本由同一初态按同样的顺序执行同一批确定性操作，执行至同一日志前缀时得到同样状态。",
+        "cite": {
+          "source": "DS-M",
+          "at": "Lab 3 Introduction 的日志及按序应用段落"
+        }
+      },
+      {
+        "term": "线性一致性",
+        "english": "linearizability",
+        "statement": "对于所有调用都已完成的历史，要能为每个操作在调用与返回之间给出生效时点，使结果符合一个单副本顺序对象。互不重叠的操作保留实时先后。",
+        "cite": {
+          "source": "DS-C",
+          "at": "§6.2 Linearizability 的操作区间和单副本比较"
+        }
+      },
+      {
+        "term": "共识",
+        "english": "consensus",
+        "statement": "各参与者提出值并按协议决定一个值。安全性质要求决定来自已有提议且决定之间一致，终止还依赖声明的故障和通信假设。",
+        "cite": {
+          "source": "DS-C",
+          "at": "§7.1 Introduction to consensus 中的 agreement、validity 与 termination"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "证明固定成员下同任期的多数派选举至多有一位领导者",
+      "claim": "在固定 n≥1 个成员的同一任期，每个成员至多给一位候选人投票时，至多一位候选人能获得严格多数。",
+      "assumptions": [
+        "同一任期的有效成员集合 S 固定，候选人按成员唯一 ID 计票，每个成员的投票在重启后仍保留。",
+        "获得至少 q=⌊n/2⌋+1 张票才算当选。只考虑按规则运行的崩溃故障，重复传输不产生额外票。"
+      ],
+      "steps": [
+        "设两个不同候选人同一任期当选，其投票集合分别为 U、V，大小都至少 q。",
+        "U∪V 是 S 的子集，因此 |U∪V|≤n。",
+        "由容斥关系，|U∩V|=|U|+|V|−|U∪V|≥2q−n≥1。",
+        "交集中至少一名成员必须同任期为两个不同候选人投票，与投票规则冲突。",
+        "故同任期不能有两名当选者。这个矛盾论证允许任期内没有任何候选人获多数。"
+      ],
+      "conclusion": "交集和持久的一人一票给出任期内唯一性。日志在换任期后是否保留，还要凭日志一致性及候选限制证明。",
+      "cite": {
+        "source": "DS-R",
+        "at": "§5.2 Leader election 的多数和一票规则、Figure 3 Election Safety、Figure 2 的 persistent state"
+      }
+    },
+    "example": {
+      "title": "五个借用窗口的两份签字名单",
+      "problem": "固定五个副本 A、B、C、D、E，在任期 8，候选 A 已拿 A、B、C 三票。候选 D 先拿 D、E，再向 C 请求一票。C 在收到请求前重启且持久状态完好。谁能当选？",
+      "steps": [
+        "总成员数为 5，所以选举门槛 q=3。A 的三票来自三个成员，满足当选条件。",
+        "C 重启后读回任期 8 已投 A，拒绝给同一任期不同候选人 D 投票。",
+        "D 的实际票只有 D、E，共 2 张，与门槛差 1。",
+        "两份所需的名单 {A,B,C} 和 {C,D,E} 交于 C。若 C 错误地忘记原票，才可能让两个名单都够三票。"
+      ],
+      "answer": "任期 8 只有 A 当选，D 只有 2 票。C 的持久票阻止了第二份多数名单。",
+      "check": "按整个固定集群算多数，不能把某一边当前可连通的成员数当作母集。",
+      "cite": {
+        "source": "DS-R",
+        "at": "§5.2 Leader election 与 Figure 2 的 currentTerm、votedFor 持久状态"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "一次请求超时说明服务器没改过状态。",
+        "right": "请求和响应都可能丢失。用稳定请求标识及可恢复记录处理重试，并区分再次返回旧结果与再次应用请求。",
+        "cite": {
+          "source": "DS-R",
+          "at": "§8 Client interaction 的超时、重复序号及缓存响应"
+        }
+      },
+      {
+        "wrong": "只要一个旧任期日志项存到多数副本，当前领导者就可以凭这一条直接宣布提交。",
+        "right": "Raft 的多数计数直接提交当前任期日志；较早的日志项可随这个已提交前缀间接提交。",
+        "cite": {
+          "source": "DS-R",
+          "at": "§5.4.2 Committing entries from previous terms 与 Figure 8"
+        }
+      },
+      {
+        "wrong": "副本最终收敛就保证每次读都观察到先前已返回的写。",
+        "right": "最终一致性（eventual consistency）约束收敛条件。线性一致性还要求保留不重叠操作的实时顺序。",
+        "cite": {
+          "source": "DS-C",
+          "at": "§6.2 Linearizability 与 Chapter 8 Eventual consistency 开头"
+        }
+      },
+      {
+        "wrong": "只要多数派有交集，就能保证任何网络分区发生期间每台副本都可接受新决定。",
+        "right": "交集是一项安全条件。分区两侧未必各有足够投票，协议可能等待。进展要另查多数互通与时序条件。",
+        "cite": {
+          "source": "DS-R",
+          "at": "§5.2 的分票情形及 §5.6 Timing and availability"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "对一个本地事件与收发轨迹更新逻辑时钟，检查因果时序。",
+    "根据两种客户端重试轨迹区分请求执行、提交和响应。",
+    "为给定读写历史构造合法顺序，或指出实时顺序与读值冲突。",
+    "证明固定成员的一票多数派选举安全，枚举小集群的交集。",
+    "按任期与末条日志检查选票条件、提交前缀与应用顺序。",
+    "设计含崩溃恢复、分区和重复消息的模拟，分别检查安全和进展。"
+  ],
+  "coreTopics": [
+    "崩溃恢复与消息",
+    "RPC 重试和去重",
+    "逻辑时钟",
+    "复制状态机",
+    "法定集合",
+    "线性一致性",
+    "Raft 选举和日志",
+    "故障实验与可用性"
+  ],
+  "syllabus": [
+    {
+      "title": "故障和远程调用",
+      "topics": [
+        "远程过程调用（remote procedure call）跨进程发送消息。响应超时可能来源于请求丢失、服务器暂时失活或响应丢失，重试要按请求语义判断能否重复应用。",
+        "读 [DS-C] §1.4、§2.3–2.4 和 [DS-W] Project Mechanics 的 RPC 作业说明，做 DS-E02。"
+      ]
+    },
+    {
+      "title": "事件顺序与逻辑时间",
+      "topics": [
+        "两个不同进程的时钟不能天然提供同一事件顺序。Lamport 时钟（Lamport clock）通过收发更新构造保持因果边的标号，标号大小不足以证明因果边。",
+        "读 [DS-C] §3.3–3.4 与 [DS-U] Virtual Clocks 安排，做 DS-E01。"
+      ]
+    },
+    {
+      "title": "复制和一致性要求",
+      "topics": [
+        "有序日志令各副本按同一顺序应用确定性命令。线性一致性用请求与返回区间检验，读取策略还须满足实际时序。",
+        "读 [DS-M] Introduction 与 [DS-C] §5.3、§6.2，做 DS-E03、E09、E11。"
+      ]
+    },
+    {
+      "title": "法定集合、选举和故障",
+      "topics": [
+        "固定 n 名成员的严格多数至少 ⌊n/2⌋+1。多数集合相交，加上同一任期一票排除同轮两位成功候选。",
+        "读 [DS-C] §5.2、[DS-R] §5.2 与 [DS-M] Part 3A，做 DS-E04–E06。"
+      ]
+    },
+    {
+      "title": "日志匹配、提交与新任期",
+      "topics": [
+        "Raft 比较末条任期，任期相同再比较末条索引。当前任期条目多数复制时可令相应前缀提交，应用只推进至已知提交位置。",
+        "读 [DS-R] §5.3–5.4.2，做 DS-E07、E08，随后回看 DS-E09。"
+      ]
+    },
+    {
+      "title": "进展、分区和客户端语义",
+      "topics": [
+        "安全性说明禁止的坏状态，活性说明操作何时能推进。分区时检查是否有可达多数，客户端要保留同一个请求标识关联重试。",
+        "读 [DS-R] §5.6、§8 和 [DS-C] §5.1、Chapter 8，做 DS-E10、E12。"
+      ]
+    },
+    {
+      "title": "重放实验与节点边界",
+      "topics": [
+        "用明确的消息顺序和稳定状态模拟两次尝试，比较不同到达时间的故障日志。云端编排、分片事务和流式语义由相邻课程深化。",
+        "对照 [DS-W] Project Tools、[DS-S] 的 Raft Lab 安排，完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[DS-C] Cambridge · Distributed Systems, Michaelmas 2025/26",
+      "institution": "University of Cambridge",
+      "url": "https://www.cl.cam.ac.uk/teaching/2526/ConcDisSys/dist-sys-notes.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[DS-R] In Search of an Understandable Consensus Algorithm (Extended Version)",
+      "institution": "Ongaro and Ousterhout",
+      "url": "https://raft.github.io/raft.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[DS-M] MIT 6.5840 Spring 2026 · Lab 3: Raft",
+      "institution": "MIT",
+      "url": "https://pdos.csail.mit.edu/6.824/labs/lab-raft1.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[DS-S] MIT 6.5840 Spring 2026 · Schedule",
+      "institution": "MIT",
+      "url": "https://pdos.csail.mit.edu/6.824/schedule.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[DS-U] CSE 452 Spring 2026 · Schedule",
+      "institution": "University of Washington",
+      "url": "https://courses.cs.washington.edu/courses/cse452/26sp/calendar/calendar.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[DS-W] CSE 452 · Introduction to Distributed Systems lecture",
+      "institution": "University of Washington",
+      "url": "https://courses.cs.washington.edu/courses/cse452/22wi/lecture/L1/",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "DS-C",
+      "sourceType": "大学课程",
+      "title": "[DS-C] Cambridge · Distributed Systems, Michaelmas 2025/26",
+      "institution": "University of Cambridge",
+      "url": "https://www.cl.cam.ac.uk/teaching/2526/ConcDisSys/dist-sys-notes.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DS-R",
+      "sourceType": "其他",
+      "title": "[DS-R] In Search of an Understandable Consensus Algorithm (Extended Version)",
+      "institution": "Ongaro and Ousterhout",
+      "url": "https://raft.github.io/raft.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DS-M",
+      "sourceType": "大学课程",
+      "title": "[DS-M] MIT 6.5840 Spring 2026 · Lab 3: Raft",
+      "institution": "MIT",
+      "url": "https://pdos.csail.mit.edu/6.824/labs/lab-raft1.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DS-S",
+      "sourceType": "大学课程",
+      "title": "[DS-S] MIT 6.5840 Spring 2026 · Schedule",
+      "institution": "MIT",
+      "url": "https://pdos.csail.mit.edu/6.824/schedule.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DS-U",
+      "sourceType": "大学课程",
+      "title": "[DS-U] CSE 452 Spring 2026 · Schedule",
+      "institution": "University of Washington",
+      "url": "https://courses.cs.washington.edu/courses/cse452/26sp/calendar/calendar.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DS-W",
+      "sourceType": "教师讲义",
+      "title": "[DS-W] CSE 452 · Introduction to Distributed Systems lecture",
+      "institution": "University of Washington",
+      "url": "https://courses.cs.washington.edu/courses/cse452/22wi/lecture/L1/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "DS-E01｜题目：A、B 的 Lamport 计数初值 0。A 做两次本地事件，发消息 m，之后另做一次本地事件。B 在收 m 前做一次本地事件，收完又做一次本地事件，再发回复。A 最后收回复。写每端的四或五个时间标号。B 第一个事件是否因果先于 A 的第二个事件？\n解析：每个发端使用发消息时的标号，收端取本地和消息最大值再加 1。A 的五事件为 [1,2,3,4,7]，B 的四事件为 [1,4,5,6]。图中没有从 B 第一个事件到 A 第二个事件的因果路径，这两个事件并发，即便标号 1<2。\n掌握检查：输出两条局部序列，收 m 的 B 标号为 4。标号增大只给因果的必要条件。"
+    },
+    {
+      "type": "编程题",
+      "description": "DS-E02｜题目：一个登记条目的整数初值 4。分别模拟 SET(9) 与 ADD(2) 在响应丢失后重试一次。再给 ADD 加持久请求标识，重试同一标识返回先前结果。列最终值。\n解析：同一 SET 连续执行两次都设置为 9，最终 9。朴素 ADD 先变 6，重复应用后变 8。以请求标识原子保存更新与返回值，第一次后是 6，重试读取保存结果 6，最终仍 6。\n掌握检查：这次两次 SET 之间没有其他写入。去重用同一标识，不能把一个新业务请求当成重试。"
+    },
+    {
+      "type": "综合题",
+      "description": "DS-E03｜题目：寄存器初值 0，一次写 7 在时间 1 发起、2 返回成功。读在时间 3 开始、4 返回 0。该历史可线性化吗？若读改在时间 1.5 开始、仍在 4 返回 0，给一种合法顺序或反例。\n解析：第一组的写已完成再发起读，写必须排在读前，读 0 与顺序语义冲突。第二组两区间重叠，可让读在 1.6 生效而写在 1.8 生效，读先写后，返回 0 合法。\n掌握检查：读返回比写晚不自动决定顺序。要比较前一操作的完成和后一操作的起点。"
+    },
+    {
+      "type": "证明题",
+      "description": "DS-E04｜题目：固定五个副本。写集合大小 3，读集合大小 2 时，构造互不相交的集合。把读集合大小改为 3，证明至少重叠一个，给最小交集例。\n解析：用写 {A,B,C}、读 {D,E}，总和为 5，能够不交。两个集合都取 3 时，交集大小≥3+3−5=1。用写 {A,B,C}、读 {C,D,E} 实现交集正好为 {C}。\n掌握检查：这里证明的是集合性质。要实现读到正确值，还要比较版本和处理并发写。"
+    },
+    {
+      "type": "综合题",
+      "description": "DS-E05｜题目：同一任期七个固定成员 a–g。候选 a 已获 a、b、c、d。候选 e 有 e、f、g，且 a 宕机重启后恢复已投票记录。求 e 还能否当选。若看不到 a，本任期 e 需要几票？\n解析：集群门槛 ⌊7/2⌋+1=4，不按当前能看见的人数计算。a–d 已投给 a，不会给 e 计新票。e 可持有的至多是 e、f、g 三票，距 4 差一票。a 重启或未响应时结论相同。\n掌握检查：把“自己可联系的成员”和“固定成员全集”区分开。"
+    },
+    {
+      "type": "编程题",
+      "description": "DS-E06｜题目：枚举 7 个成员中的所有四元集合，每个作为一份最小多数名单。算集合数、有序名单对数与最小交集大小。名单对允许两份相同。\n解析：用组合枚举 C(7,4)=35 个集合，做有序乘积得 35²=1225 对。交集的最小大小为 1，例如 {1,2,3,4} 与 {4,5,6,7}。\n掌握检查：按题意包括相同集合，才能得到 1225。检查极小交集确实有见证。"
+    },
+    {
+      "type": "基础题",
+      "description": "DS-E07｜题目：投票者日志末项为 (索引 6,任期 3)。四个候选的末项是 (5,4)、(8,2)、(6,3)、(5,3)。只问各自通过日志足够新检查吗，任期与投票次数等其他条件均可满足。\n解析：比较键取 (末项任期,末项索引)。4 比 3 更新，所以第一个通过；第二个任期 2，尽管更长也不通过；第三个相同，通过；第四个同任期却更短，不通过。结果 [是,否,是,否]。\n掌握检查：比较的是日志末项任期，再比较索引。候选正在竞选的任期不等于最后日志项任期。"
+    },
+    {
+      "type": "综合题",
+      "description": "DS-E08｜题目：五副本中任期 4 的领导者 A 已知提交到索引 4。旧任期 3 的索引 5 已在 A、B、C。任期 4 的索引 6 起初只有 A、B，后来 C 确认同一日志前缀。每次现有证据可把提交索引推进到哪？\n解析：一开始不能仅凭索引 5 的多数存储直接推进，因为它来自旧任期，而索引 6 只有两份。仍得 4。C 确认后，索引 6 获得三个副本并属当前任期，可以推进到 6，索引 5 作为前缀随之提交。\n掌握检查：同时核对当前任期和副本数。前缀提交会覆盖中间已经匹配的日志项。"
+    },
+    {
+      "type": "编程题",
+      "description": "DS-E09｜题目：副本已应用到索引 2，状态整数 10。索引 3 加 5，索引 4 加 7。当前只知道提交到 3。模拟状态与应用指针原子保存，第一次推进后重启，再在获知索引 4 提交时继续。输出各阶段。\n解析：第一次只应用索引 3，持久保存 (状态 15,索引 3)。重启得到同一对，已应用的命令不能再加；索引 4 确认后保存 (22,4)。\n掌握检查：已存盘但未经提交的日志项属于缓存的候选操作。恢复时同时检查状态与应用指针。"
+    },
+    {
+      "type": "综合题",
+      "description": "DS-E10｜题目：五节点分为可通信的 {A,B} 与 {C,D,E}，无跨组消息。每个已确认的新写都要求当前任期领导者取得至少 3 个持久确认。哪边可能成功？客户端只接触另外一边时应怎样记录结果？\n解析：三节点区可在选出合格领导者且三者都确认后提交，两节点区凑不出门槛。只接触两节点的客户端应记录不能取得成功确认，例如超时或重试，不能假称写已生效。\n掌握检查：三节点互通提供数量条件。仍需要选举和日志规则，大小足够不能替代协议。"
+    },
+    {
+      "type": "编程题",
+      "description": "DS-E11｜题目：两个副本同从 0 出发，命令依次为加 3、乘 2、减 1。比较该顺序与误将前两项交换后的输出，给每步状态。\n解析：正确顺序从 0 变为 3、6、5。交换后从 0 变为 0、3、2。命令都是确定性的，但乘法与加法交换会改变输出。恢复后还须应用相同前缀及顺序。\n掌握检查：确认两个副本的初值和命令集合相同，再把不同终值归因到顺序。"
+    },
+    {
+      "type": "实验题",
+      "description": "DS-E12｜题目：在 5 个成员的离散实验中，四个请求轮次可访问的成员数为 [2,3,1,4]。假设可访问成员互通，已有合格领导者，且每轮都要得到三个确认才成功。与四轮都可访问 5 个成员的基线比较，并提出公平对照的指标。\n解析：有故障的四轮为 [失败,成功,失败,成功]，成功率 2/4。基线均成功，4/4。保持同样的请求 ID、大小和实验轮次，按唯一请求计完成，超时和延迟另记。检查任期内双当选是否从未出现，将它和成功率分列。\n掌握检查：此题刻意固定领导者条件，真实实验里要为选举等待和持久化时间建模。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "小集群的稳定投票与提交轨迹",
+      "description": "做一个纯 Python 事件模拟，输入节点 ID、消息到达、任期、重启、投票和日志确认。模拟同一任期持久的单票、固定多数与日志中按已提交索引推进的状态机。保存并重放正常、重启、分区和重复投递四类轨迹。逐状态断言没有同任期两次当选、应用未超过提交索引。再关掉持久投票，在同一个主例重放出双当选的反例作为失败检测自测。",
+      "deliverable": "本地模拟代码、固定事件轨迹、测试断言、失败自测及将已提交和已应用分别列出的结果表。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 DS-E01–E12 至少 9 道，DS-E02、E03、E04、E06、E07、E08 必须正确，并重建主例里的两份票表。",
+    "proficient": "完成 DS-E01–E12 和项目，另用新的消息顺序测试一次重启和一次分区，报告失败轨迹与安全断言。",
+    "researchReady": "换一个集群规模和跨任期历史重做 DS-E05、E07、E08、E12，区分正确性证明和有限测试。在满足其他前置后可以进入云计算、分布式数据库和流处理系统。本页覆盖崩溃故障与固定成员模型。"
+  }
+}

@@ -122,6 +122,12 @@
       "title": "云计算",
       "aliases": [],
       "path": "./content/pages/cloud-computing.json"
+    },
+    {
+      "slug": "distributed-systems",
+      "title": "分布式系统",
+      "aliases": [],
+      "path": "./content/pages/distributed-systems.json"
     }
   ]
 }
