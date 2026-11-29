@@ -146,6 +146,12 @@
       "title": "数据抽象与接口",
       "aliases": [],
       "path": "./content/pages/data-abstraction.json"
+    },
+    {
+      "slug": "debugging-testing",
+      "title": "调试与测试基础",
+      "aliases": [],
+      "path": "./content/pages/debugging-testing.json"
     }
   ]
 }

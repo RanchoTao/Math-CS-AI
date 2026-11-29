@@ -2063,7 +2063,7 @@
    "cluster": "c-foundations",
    "stage": 1,
    "type": "practice",
-   "summary": "调试与测试基础的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把程序异常变成可重复的失败，用输入、断点或少量日志检验原因假设。学完能从规格写出 Python 单元测试，用失败与修复的对照验证改动，并留下以后可以重跑的回归测试。",
    "prerequisites": [
     "programming-fundamentals"
    ],
