@@ -2805,7 +2805,7 @@
    "cluster": "c-pl",
    "stage": 3,
    "type": "course",
-   "summary": "编程语言原理的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用小语言的求值规则解释词法作用域（lexical scope）、闭包（closure）、严格求值与延迟求值（lazy evaluation），再用环境与存储区分名字和对象。学完能手推函数调用，在 Python 中实现一个最小求值器，并用可达性检查哪些对象可回收。",
    "prerequisites": [
     "functional-programming",
     "object-oriented-programming",
