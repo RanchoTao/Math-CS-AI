@@ -1407,7 +1407,7 @@
    "cluster": "m-probability",
    "stage": 2,
    "type": "course",
-   "summary": "常微分方程的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从给定状态和变化率建立常微分方程（ordinary differential equation），求一阶和二阶典型初值问题的解。用线性系统、相平面（phase plane）与数值步进比较长期方向和局部近似。",
    "prerequisites": [
     "calculus",
     "linear-algebra"

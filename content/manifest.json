@@ -104,6 +104,12 @@
       "title": "信息论",
       "aliases": [],
       "path": "./content/pages/information-theory.json"
+    },
+    {
+      "slug": "ode",
+      "title": "常微分方程",
+      "aliases": [],
+      "path": "./content/pages/ode.json"
     }
   ]
 }

@@ -1,0 +1,354 @@
+{
+  "schemaVersion": 2,
+  "slug": "ode",
+  "title": "常微分方程",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "从给定状态和变化率建立常微分方程（ordinary differential equation），求一阶和二阶典型初值问题的解。用线性系统、相平面（phase plane）与数值步进比较长期方向和局部近似。",
+  "why": "控制理论需要从输入与初态推演状态，动力系统需要用相图描述同一组方程的不同轨道，神经微分方程与随机微分方程也沿用初值与演化的语言。本页处理确定性的常微分方程、常系数线性系统和基础数值步进，后续专题再处理随机驱动和更复杂的相图。开始前，给定 F(t)=t²eᵗ 能求 F′(t)，并能检验一组向量是否为二阶矩阵的特征向量。先跟做教材的一阶初值例题，再按章节做 OD-E 练习，最后将结果代回方程和初值并运行复核。习题和完成门槛是本项目编写的 draft，与所引课程的作业和评分标准各自独立。",
+  "lesson": {
+    "intuition": "把一杯温水留在房间里，开始时它和环境相差很大，降温也快。靠近室温后，同样等一段时间，温度只变化一点。我们更容易描述每一刻该往哪边变，以及变化有多快，再沿着这些局部方向找整条温度曲线。若室温保持固定，两次测量从同样的温度开始，就希望规则给出同样的后续轨迹。若外部还在持续供热，可以先按自然冷却的程度给每一刻的温差换个刻度，抵消这一部分有规律的衰减，再把各时刻的供热贡献累起来。求出结果后，把起点与局部变化方向一一对回原来的刻度，能查出推算时漏掉的常数。",
+    "definitions": [
+      {
+        "term": "初值问题",
+        "english": "initial value problem",
+        "statement": "指定方程 y′=f(t,y) 和一个条件 y(t₀)=y₀。解是在包含 t₀ 的区间内可微、同时逐点满足方程和该条件的函数。",
+        "cite": {
+          "source": "OD-U",
+          "at": "§1.2.2 Existence and uniqueness，Theorem 1.2.1 所述初值问题"
+        }
+      },
+      {
+        "term": "局部存在唯一性",
+        "english": "local existence and uniqueness",
+        "statement": "若 f 及其对 y 的偏导在 (t₀,y₀) 附近连续，则该初值问题在 t₀ 附近有解，且任意两个解在足够近的共同区间上一致。",
+        "cite": {
+          "source": "OD-U",
+          "at": "Theorem 1.2.1. Picard’s theorem on existence and uniqueness"
+        }
+      },
+      {
+        "term": "积分因子",
+        "english": "integrating factor",
+        "statement": "对 y′+p(t)y=q(t)，取处处非零且满足 μ′=pμ 的 μ。乘上 μ 后左边变为积 μy 的导数。",
+        "cite": {
+          "source": "OD-I",
+          "at": "§1.4 的 (1.3) 后乘积导数推导"
+        }
+      },
+      {
+        "term": "相平面",
+        "english": "phase plane",
+        "statement": "把二维自治方程 x′=F(x) 的每个向量状态当成平面上一点，解随时间在其中描出有方向的轨道。F(x)=0 的状态给出常值轨道。",
+        "cite": {
+          "source": "OD-V",
+          "at": "§3.5 Two-dimensional systems and their vector fields，开头的向量场和轨道说明"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "归一化积分因子给出一阶线性初值问题的唯一解",
+      "claim": "设 y′+p(t)y=q(t)，且 y(t₀)=y₀。取 μ(t)=exp(∫_{t₀}^t p(s)ds)，则 y(t)=[y₀+∫_{t₀}^t μ(s)q(s)ds]/μ(t)。",
+      "assumptions": [
+        "p、q 在包含 t₀ 的开区间 I 内连续。",
+        "对任意 t∈I，积分区间从 t₀ 到 t，反向时按定积分的符号约定。"
+      ],
+      "steps": [
+        "微积分基本定理给出积分指数的导数为 p(t)，所以 μ′(t)=p(t)μ(t)，且 μ(t₀)=1。",
+        "将原式乘以 μ，左侧为 μy′+pμy。用刚得到的 μ′=pμ 代换第二项，得到 (μy)′=μq。",
+        "从 t₀ 到 t 积分，得到 μ(t)y(t)−μ(t₀)y(t₀)=∫_{t₀}^t μ(s)q(s)ds。",
+        "代入 μ(t₀)y(t₀)=y₀。指数函数始终大于零，除以 μ(t) 得到所称表达式。",
+        "把表达式代回，μy 的导数等于 μq，且在 t₀ 取 y₀，因此它确为解。任一解都必须满足同一个积分式，所以在 I 内唯一。"
+      ],
+      "conclusion": "积分因子化为一个可直接积分的乘积导数，连续系数且初值点在 I 时，表达式对整个 I 有效。",
+      "cite": {
+        "source": "OD-I",
+        "at": "§1.4 的公式 (1.4) 和 Remark 1.4.1"
+      }
+    },
+    "example": {
+      "title": "带衰减和指数输入的初值",
+      "problem": "求 y′+2y=e⁻ᵗ、y(0)=3 的解，计算 y(ln 2) 和 y′(0)。",
+      "steps": [
+        "取 μ(t)=e²ᵗ。相乘后是 (e²ᵗy)′=eᵗ。",
+        "从 0 到 t 积分。左侧是 e²ᵗy−3，右侧 eᵗ−1，所以 e²ᵗy=eᵗ+2。",
+        "除以 e²ᵗ 得 y=e⁻ᵗ+2e⁻²ᵗ。在 t=ln 2 的两项都是 1/2，总值 1。",
+        "求导得 y′=−e⁻ᵗ−4e⁻²ᵗ，因此 y′(0)=−5。加回 2y 后只剩 e⁻ᵗ，初值为 1+2=3。"
+      ],
+      "answer": "y=e⁻ᵗ+2e⁻²ᵗ，定义在实数轴上。y(ln 2)=1，y′(0)=−5。",
+      "check": "分别验证初值与微分方程。试着从原式直接在 t=0 求导数，结果也应为 1−2·3=−5。",
+      "cite": {
+        "source": "OD-I",
+        "at": "§1.4 Example 1.4.1 的乘因子、积分、定初值步骤"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "写出一个满足方程的函数，就解完了初值问题。",
+        "right": "同一方程常有一族解，还需用初值确定常数，并明确含初值点的区间。",
+        "cite": {
+          "source": "OD-I",
+          "at": "§1.4 Example 1.4.1 与 Remark 1.4.1"
+        }
+      },
+      {
+        "wrong": "定理说明局部唯一，所以解一定能延伸到任意时间。",
+        "right": "唯一性允许比较同一区间的行为。t 上的延伸还受奇点或有限时刻发散影响。可用 OD-E05 的非线性例子核验。",
+        "cite": {
+          "source": "OD-U",
+          "at": "§1.2.2 Theorem 1.2.1 之后的有限区间发散讨论"
+        }
+      },
+      {
+        "wrong": "如果 f 连续，就一定能用 Picard 定理证明唯一。",
+        "right": "本页使用的充分条件还要求 f 对 y 的偏导存在并在初值附近连续。条件未满足时必须另检查。",
+        "cite": {
+          "source": "OD-U",
+          "at": "Theorem 1.2.1 的连续性条件及其前非唯一例"
+        }
+      },
+      {
+        "wrong": "在相图上横轴就是时间。",
+        "right": "平面两轴都是状态坐标，箭头表示随时间的方向。用相图认出轨道后，还可另用解的参数式计算到达时刻。",
+        "cite": {
+          "source": "OD-V",
+          "at": "§3.5 的 Figure 3.5–3.7 与相邻的状态坐标说明"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "按最高导数、线性和齐次条件识别给定的微分方程。",
+    "求可分离或一阶线性初值问题的解，并代回验证方程、初值与区间。",
+    "判断给定初值能否应用局部存在唯一性条件，构造无全局解或非唯一的实例。",
+    "用特征根求常系数二阶初值问题，或将其改写成一阶系统。",
+    "对具有两个独立实特征向量的二阶系统算轨道，并判读平衡点附近方向。",
+    "实现前向欧拉步进，在同一终点比较两个步长与解析值。"
+  ],
+  "coreTopics": [
+    "初值问题",
+    "斜率场",
+    "存在唯一性",
+    "可分离方程",
+    "积分因子",
+    "自治与平衡",
+    "常系数二阶方程",
+    "线性系统与相平面",
+    "欧拉法"
+  ],
+  "syllabus": [
+    {
+      "title": "初值、阶数与斜率场",
+      "topics": [
+        "微分方程规定未知函数和导数之间的约束，初值选定一条待检验的曲线。斜率场（slope field）用每个点附近的一小段倾斜描述 y′=f(t,y)。",
+        "阅读 [OD-L] §0.2–0.3 和 [OD-U] §1.2.1，做 OD-E01。"
+      ]
+    },
+    {
+      "title": "分离变量与有效区间",
+      "topics": [
+        "在相除的因子处处非零的解段上分离并积分，事先检查使因子为零的常值解。解的区间必须包含给定初值点。",
+        "阅读 [OD-L] §1.3 和 [OD-U] §1.2.2，做 OD-E02、E05。"
+      ]
+    },
+    {
+      "title": "一阶线性方程",
+      "topics": [
+        "把方程整理为 y′+p(t)y=q(t)，用 μ′=pμ 令乘积满足 (μy)′=μq。积分边界可直接绑定给定初值。",
+        "阅读 [OD-I] §1.4 和 [OD-M] Unit I 的 Integrating Factors，做 OD-E03。"
+      ]
+    },
+    {
+      "title": "存在唯一性与平衡",
+      "topics": [
+        "局部存在唯一性（local existence and uniqueness）检查初值附近条件。解能否继续要另验。自治方程的变化率符号决定状态的增减方向。",
+        "阅读 [OD-U] Theorem 1.2.1 和 [OD-L] §1.6 Autonomous equations，做 OD-E04–E06。"
+      ]
+    },
+    {
+      "title": "二阶常系数方程",
+      "topics": [
+        "代入 y=eʳᵗ 导出特征方程。对两个不同实根有两支指数解，二重实根另有 teʳᵗ 项，正弦和余弦可以直接代回检验振动解。",
+        "阅读 [OD-M] Unit II 的 Characteristic Equation 和 [OD-L] §2.2，做 OD-E07、E08。"
+      ]
+    },
+    {
+      "title": "线性系统与相平面",
+      "topics": [
+        "令 x₁=y、x₂=y′ 可把二阶方程写成一阶向量方程。若 A 有一组实特征向量基，在 x′=Ax 中各坐标按相应特征值指数演化。",
+        "阅读 [OD-M] Unit IV 的 Matrix Methods 与 Phase Portraits、[OD-L] §3.4.2、[OD-V] §3.5，做 OD-E09–E11。"
+      ]
+    },
+    {
+      "title": "前向欧拉法与边界",
+      "topics": [
+        "前向欧拉法（forward Euler method）以 yₙ₊₁=yₙ+h f(tₙ,yₙ) 实现切线近似。用同终点精确解检查误差，逐步控制步长。",
+        "阅读 [OD-L] §1.7 和 [OD-P] 课程目录的 Euler’s Method，做 OD-E12。相图分类的一般理论及受随机输入的方程由后续节点处理。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "公开课",
+      "title": "[OD-M] MIT 18.03SC Differential Equations",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-03sc-differential-equations-fall-2011/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[OD-P] Paul Dawkins · Differential Equations",
+      "institution": "Paul’s Online Notes, Lamar University",
+      "url": "https://tutorial.math.lamar.edu/Classes/DE/DE.aspx",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[OD-L] Jiří Lebl · Notes on Diffy Qs",
+      "institution": "教材作者",
+      "url": "https://www.jirka.org/diffyqs/html/diffyqs.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[OD-I] Notes on Diffy Qs · §1.4 Linear equations and the integrating factor",
+      "institution": "教材作者",
+      "url": "https://www.jirka.org/diffyqs/html/intfactor_section.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[OD-U] Notes on Diffy Qs · §1.2 Slope fields",
+      "institution": "教材作者",
+      "url": "https://www.jirka.org/diffyqs/html/slopefields_section.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[OD-V] Notes on Diffy Qs · §3.5 Two-dimensional systems and their vector fields",
+      "institution": "教材作者",
+      "url": "https://www.jirka.org/diffyqs/html/sec_twodimaut.html",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "OD-E01｜题目：判别 (1+t²)y″−2y′+3y=sin t、y′=y²+t、2y″+y=0 的阶数、线性。对线性的再分齐次和非齐次。\n解析：最高导数分别是二阶、一阶、二阶。第一式线性非齐次，系数依赖 t 仍线性。第二式因平方 y² 非线性。第三式线性齐次。\n掌握检查：阶数取最高导数的阶，与 y 的幂无关。"
+    },
+    {
+      "type": "综合题",
+      "description": "OD-E02｜题目：解 y′=3ty，y(0)=2。令 t*=√(2 ln 2/3)，求 y(t*)，并查分离时除掉哪个解。\n解析：非零解满足 ln|y|=3t²/2+C。用初值选正支得 2 exp(3t²/2)，故 y(t*)=4。除以 y 之前还需检查 y≡0，它满足方程但初值不同。\n掌握检查：写明初值选择符号并说明常值零解。"
+    },
+    {
+      "type": "综合题",
+      "description": "OD-E03｜题目：在 t>0 上解 ty′+2y=t³、y(1)=1。求 y(2)。\n解析：除以 t 后取积分因子 t²。则 (t²y)′=t⁴，从 1 积分得到 t²y=1+(t⁵−1)/5，因此 y=t³/5+4/(5t²)。y(2)=9/5。\n掌握检查：将 t=1 代回，且乘积导数右边为 t⁴。"
+    },
+    {
+      "type": "证明题",
+      "description": "OD-E04｜题目：对 y′=3|y|²ᐟ³、y(0)=0，找两条在 0 附近不同的解，并解释是否违反本页唯一性定理。\n解析：y=0 给左右两侧均零。y=t³ 使 y′=3t²、右侧 3|t³|²ᐟ³=3t²，两条曲线取同一初值，在任意非零 t 不同。右侧对 y 的偏导在 0 不存在，所以不违反定理。\n掌握检查：在负 t 也利用绝对值检查等式。"
+    },
+    {
+      "type": "综合题",
+      "description": "OD-E05｜题目：解 y′=2y²、y(0)=1，找含 0 的最大解区间和 y(1/4)。\n解析：在 y≠0 时分离并积分得 −1/y=2t+C。初值给 C=−1，故 y=1/(1−2t)，在 t=1/2 发散。最大区间为 (−∞,1/2)，在 t=1/4 时等于 2。\n掌握检查：另一侧的表达式定义域不连通，不能用它跨过发散点延拓。"
+    },
+    {
+      "type": "综合题",
+      "description": "OD-E06｜题目：画 y′=y(3−y) 的相线，从左右两侧判别平衡点的方向。\n解析：平衡点为 0、3。区间 y<0、0<y<3、y>3 的导数符号为负、正、负。0 两侧都远离，3 两侧都指向它。局部唯一性使非平衡解不能穿过平衡解。3 附近的解有界且单调，极限只能是 3，因为其他附近点的变化率不为零。\n掌握检查：给出三个区间符号，平衡点自身的解为常数。"
+    },
+    {
+      "type": "综合题",
+      "description": "OD-E07｜题目：解 y″−y′−6y=0、y(0)=3、y′(0)=4，求 y(ln 2)。\n解析：特征方程 (r−3)(r+2)=0，写 y=Ae³ᵗ+Be⁻²ᵗ。由 A+B=3、3A−2B=4 得 A=2、B=1。在 ln 2 处值为 16+1/4=65/4。\n掌握检查：两个初值都检查，求导需乘上各自的指数系数。"
+    },
+    {
+      "type": "证明题",
+      "description": "OD-E08｜题目：对 y″+4y=0、y(0)=0、y′(0)=6，用正弦余弦求解，计算 y(π/4) 和相变量满足的等式。\n解析：写 y=A cos(2t)+B sin(2t)，二阶求导正好是 −4y。初值得 A=0、2B=6，所以 y=3 sin(2t)，在 π/4 取 3。由 y′=6 cos(2t) 得 4y²+(y′)²=36。\n掌握检查：把 2t 的链式求导系数包含在 y′ 中。"
+    },
+    {
+      "type": "基础题",
+      "description": "OD-E09｜题目：把 y″+3y′+2y=0 写成状态 (x,v)=(y,y′) 的一阶系统，求在 (2,−1) 处的速度向量。\n解析：令 x′=v，v′=−2x−3v。代入得 x′=−1、v′=−4+3=−1，即 (−1,−1)。\n掌握检查：在状态平面上速度两分量都负，箭头指向左下。"
+    },
+    {
+      "type": "综合题",
+      "description": "OD-E10｜题目：解 x′=Ax，A 的两行为 (0,1)、(2,−1)，x(0)=(3,0)。求 x(ln 2) 并判别原点局部方向。\n解析：特征根 1、−2 对应向量 (1,1)、(1,−2)。初值分解为 2(1,1)+(1,−2)，故 x=2eᵗ(1,1)+e⁻²ᵗ(1,−2)。在 ln 2 得 (17/4,7/2)。一条特征方向向外、另一条向内，原点是鞍点（saddle）。\n掌握检查：用 Av=λv 核对方向，不能将增长与衰减对应反了。"
+    },
+    {
+      "type": "证明题",
+      "description": "OD-E11｜题目：在系统 x′=−x、v′=−3v 中从 (1,2) 出发，求轨道关系、t=ln 2 的位置和方向。\n解析：分量解 x=e⁻ᵗ、v=2e⁻³ᵗ，所以 v=2x³。时间增加时两坐标都减小，轨道在第一象限向原点走。在 ln 2 时到 (1/2,1/4)。\n掌握检查：轨道方程还需给方向，同一关系本身看不出时间向哪边增加。"
+    },
+    {
+      "type": "编程题",
+      "description": "OD-E12｜题目：用前向欧拉法算 y′=−y、y(0)=1 在 t=1 的估值，分别取 h=1/2、1/4。比较精确解的绝对误差。\n解析：每步乘 1−h。两步给 (1/2)²=1/4，四步给 (3/4)⁴=81/256。精确值 e⁻¹≈0.367879，绝对误差约 0.117879 与 0.051473。此例较小步长更准。\n掌握检查：两次都算到 t=1，并用同一个解析终点核对。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "可复算的相轨迹和步长对照",
+      "description": "写一个小程序对 OD-E10 的二维系统按 t=0、ln 2、2 ln 2 采样解析轨道，标注方向并核对 (3,0) 初态。对 OD-E12 的标量系统再用 h=1/2、1/4、1/8、1/16 算到 t=1，保存结果、绝对误差和相邻步长的误差商。",
+      "deliverable": "可运行脚本、二维轨迹图或带时间的点表、步长与误差表、两句说明结果能支持的结论。"
+    }
+  ],
+  "completion": {
+    "basic": "独立做完 OD-E01–E12 至少 9 题，OD-E03、E04、E07、E10、E12 必须正确。",
+    "proficient": "完成 OD-E01–E12 与项目。给 OD-E03 和 OD-E10 分别换一组初值，代回验证总方程及初值。",
+    "researchReady": "能重做 OD-E05 的最大区间、OD-E10 的稳定方向和 OD-E12 的步长对照。可在达到其他前置后进入动力系统、控制理论、神经微分方程或随机微分方程。本页的有限时数值比较不能推出一般稳定性或误差界。"
+  },
+  "sources": [
+    {
+      "id": "OD-M",
+      "sourceType": "大学课程",
+      "title": "[OD-M] MIT 18.03SC Differential Equations",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-03sc-differential-equations-fall-2011/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OD-P",
+      "sourceType": "教师讲义",
+      "title": "[OD-P] Paul Dawkins · Differential Equations",
+      "institution": "Paul’s Online Notes, Lamar University",
+      "url": "https://tutorial.math.lamar.edu/Classes/DE/DE.aspx",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OD-L",
+      "sourceType": "教材",
+      "title": "[OD-L] Jiří Lebl · Notes on Diffy Qs",
+      "institution": "教材作者",
+      "url": "https://www.jirka.org/diffyqs/html/diffyqs.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OD-I",
+      "sourceType": "教材",
+      "title": "[OD-I] Notes on Diffy Qs · §1.4 Linear equations and the integrating factor",
+      "institution": "教材作者",
+      "url": "https://www.jirka.org/diffyqs/html/intfactor_section.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OD-U",
+      "sourceType": "教材",
+      "title": "[OD-U] Notes on Diffy Qs · §1.2 Slope fields",
+      "institution": "教材作者",
+      "url": "https://www.jirka.org/diffyqs/html/slopefields_section.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OD-V",
+      "sourceType": "教材",
+      "title": "[OD-V] Notes on Diffy Qs · §3.5 Two-dimensional systems and their vector fields",
+      "institution": "教材作者",
+      "url": "https://www.jirka.org/diffyqs/html/sec_twodimaut.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}
