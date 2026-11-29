@@ -3919,7 +3919,7 @@
    "cluster": "a-foundations",
    "stage": 3,
    "type": "course",
-   "summary": "概率建模的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把数据生成过程写成概率模型（probabilistic model），给观测值、潜变量与模型参数各自明确的角色。学完能构造似然、边缘化未观察状态，用简单模型计算预测不确定性，并在留出数据上检验建模假设。",
    "prerequisites": [
     "probability",
     "mathematical-statistics"

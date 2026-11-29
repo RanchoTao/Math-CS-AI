@@ -104,6 +104,12 @@
       "title": "机器学习优化",
       "aliases": [],
       "path": "./content/pages/optimization-for-ml.json"
+    },
+    {
+      "slug": "probabilistic-modeling",
+      "title": "概率建模",
+      "aliases": [],
+      "path": "./content/pages/probabilistic-modeling.json"
     }
   ]
 }
