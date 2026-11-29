@@ -2683,7 +2683,7 @@
    "cluster": "c-architecture",
    "stage": 4,
    "type": "course",
-   "summary": "计算机体系结构的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究处理器在保持指令集语义的条件下怎样重叠执行与访存。给定指令依赖、缓存与地址翻译事件，能追踪乱序发射和顺序提交，并用周期数、命中率及对照实验解释性能差异。",
    "prerequisites": [
     "instruction-set-architecture",
     "pipeline-cache",

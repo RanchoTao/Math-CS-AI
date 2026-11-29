@@ -122,6 +122,15 @@
       "title": "流水线与缓存",
       "aliases": [],
       "path": "./content/pages/pipeline-cache.json"
+    },
+    {
+      "slug": "computer-architecture",
+      "title": "计算机体系结构",
+      "aliases": [
+        "Computer Architecture",
+        "高级计算机体系结构"
+      ],
+      "path": "./content/pages/computer-architecture.json"
     }
   ]
 }
