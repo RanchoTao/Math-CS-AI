@@ -98,6 +98,12 @@
         "统计推断"
       ],
       "path": "./content/pages/mathematical-statistics.json"
+    },
+    {
+      "slug": "linguistics-for-nlp",
+      "title": "NLP 语言学基础",
+      "aliases": [],
+      "path": "./content/pages/linguistics-for-nlp.json"
     }
   ]
 }

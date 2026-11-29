@@ -4752,7 +4752,7 @@
    "cluster": "a-perception",
    "stage": 2,
    "type": "course",
-   "summary": "NLP 语言学基础的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用形态学（morphology）、句法（syntax）、语义（semantics）和语用（pragmatics）的基本工具分析文本。学完能区分语素与词元，给同一句写出可检验的句法分析和语境解读，并制定一份可以人工复核的标注约定。",
    "prerequisites": [
     "logic-basics"
    ],
