@@ -345,7 +345,7 @@
    "cluster": "m-foundations",
    "stage": 1,
    "type": "practice",
-   "summary": "数学写作的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把推导草稿写成同伴可以逐句检查的数学论证。明确命题中的对象与量词，交代每个符号的来源，并用假设、定义或已证结论支撑每一步。",
    "prerequisites": [
     "proof-methods"
    ],

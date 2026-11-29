@@ -152,6 +152,12 @@
       "title": "数学证明",
       "aliases": [],
       "path": "./content/pages/proof-methods.json"
+    },
+    {
+      "slug": "mathematical-writing",
+      "title": "数学写作",
+      "aliases": [],
+      "path": "./content/pages/mathematical-writing.json"
     }
   ]
 }
