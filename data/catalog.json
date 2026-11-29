@@ -462,7 +462,7 @@
    "cluster": "m-analysis",
    "stage": 3,
    "type": "course",
-   "summary": "实分析 I的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从实数完备性出发，严格证明数列极限、连续性、Riemann 积分与函数列一致收敛的性质。学完能构造误差界，也能用反例检验何时可以交换极限与积分。",
    "prerequisites": [
     "calculus",
     "proof-methods",

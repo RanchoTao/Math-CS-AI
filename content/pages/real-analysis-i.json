@@ -1,56 +1,209 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "slug": "real-analysis-i",
   "title": "实分析 I",
   "aliases": ["实分析", "实分析I"],
   "tier": "标准页",
   "status": "draft",
   "kind": "course",
-  "summary": "把微积分中的极限、连续、收敛与积分提升到严格证明层面，是现代分析训练的核心入口。",
-  "why": "实分析训练的是从直觉计算转向严格论证的能力。它为测度论、泛函分析、概率论严格基础、偏微分方程等方向提供共同语言。",
+  "summary": "从实数完备性出发，严格证明数列极限、连续性、Riemann 积分与函数列一致收敛的性质。学完能构造误差界，也能用反例检验何时可以交换极限与积分。",
+  "why": "复分析、实分析 II 和测度与积分都需要准确区分逐点和一致性质，数值分析也依赖可检验的近似误差界。微积分提供一元导数和积分的例子，本页证明这些运算成立的条件。讨论范围是实数、实直线上的区间和一元实函数。一般度量空间的紧致与连通由实分析 II 和点集拓扑展开，Lebesgue 积分另见测度与积分。开始前，应能用集合写出一段区间，并能计算一次函数值和简单定积分；还应能用反证法排除一个假设。先读 [RA1] 第 1–3 章的相关节并做数列和连续性题，再读 [RA2] 的积分及 [RA3] 的函数列章节，独立写出估计后对照解析。习题与完成门槛是本项目编写的草稿（draft），并非任何学校的作业或评分标准。",
+  "lesson": {
+    "intuition": "说一个近似值最终会够准，至少要交代误差允许多大，以及从第几步开始确实够准。只有一个数列时，这个步数根据误差选定即可。比较函数时，每个输入点都可能有自己的步数。如果要整段区间同时够准，就得找到一条对所有点适用的误差上界。有时最难控制的位置还会随着步数移动，逐个固定点检查就看不到它。积分也有类似的检验方式。把区间分成小段后，每段用最高和最低的函数值夹住面积。如果能让两种估计任意接近，就有办法证明面积的值，并判断换一条近似曲线时它最多会改变多少。",
+    "definitions": [
+      {
+        "term": "上确界与实数的完备性",
+        "english": "supremum and completeness of the real numbers",
+        "statement": "非空集合 A⊆ℝ 若有上界，则其最小上界 sup A 存在，这是实数完备性的一种表述。s=sup A 要求所有 a∈A 都满足 a≤s，并且对每个 ε>0 可找到 a∈A 使 s−ε<a。不要求 s∈A。",
+        "cite": { "source": "RA1", "at": "Lebl 6.3 Volume I §1.2 的 least-upper-bound property 与 §1.3 的上确界逼近" }
+      },
+      {
+        "term": "数列收敛与 Cauchy 列",
+        "english": "sequence convergence and Cauchy sequence",
+        "statement": "xₙ→x 表示任给 ε>0，存在整数 N，使每个 n≥N 都有 |xₙ−x|<ε。Cauchy 列的条件改为 |xₙ−xₘ|<ε 对全部 n,m≥N 成立。在实数中这两个性质等价，Cauchy 条件无需预先知道极限。",
+        "cite": { "source": "RA4", "at": "MIT 18.100A Lecture 7 的序列极限与 Lecture 10 Definition 106、Theorem 110" }
+      },
+      {
+        "term": "连续与一致连续",
+        "english": "continuity and uniform continuity",
+        "statement": "函数 f 在定义域中的点 x₀ 连续，表示每个 ε>0 都有 δ>0，使域内 |x−x₀|<δ 时 |f(x)−f(x₀)|<ε。若对每个 ε>0 有一个 δ>0，能同时保证全域中任意满足 |x−y|<δ 的两点都满足 |f(x)−f(y)|<ε，则 f 在该域一致连续。",
+        "cite": { "source": "RA1", "at": "Lebl 6.3 Volume I §3.2 Continuous functions、§3.4 Uniform continuity" }
+      },
+      {
+        "term": "Darboux 和与 Riemann 积分",
+        "english": "Darboux sums and Riemann integral",
+        "statement": "在 [a,b] 上对有界 f 取分割 P。每段上确界乘段长之和为 U(f,P)，下确界乘段长之和为 L(f,P)。若所有下和的上确界等于所有上和的下确界，f 就 Riemann 可积，公共值是积分。等价地，对每个 ε>0 可找 P 使 U(f,P)−L(f,P)<ε。",
+        "cite": { "source": "RA1", "at": "Lebl 6.3 Volume I §5.1 Definitions 5.1.1、5.1.3 和可积夹逼命题。另见 [RA2] §1.4 Theorem 1.14。" }
+      },
+      {
+        "term": "逐点收敛与一致收敛",
+        "english": "pointwise convergence and uniform convergence",
+        "statement": "fₙ 在 D 上逐点趋于 f 时，固定 x∈D 后对每个 ε>0 可以选择 N=N(ε,x)，使 n≥N 后 |fₙ(x)−f(x)|<ε。若对每个 ε 都能选择一个与 x 无关的 N，同时控制 D 的所有点，就是一致收敛。此时 supₓ∈D |fₙ(x)−f(x)|→0。",
+        "cite": { "source": "RA3", "at": "Hunter §9.1 Definition 9.1、§9.2 Definition 9.8 与 sup norm 的等价写法" }
+      }
+    ],
+    "derivation": {
+      "title": "用上、下和的误差证明一致极限可以通过积分",
+      "claim": "设 a<b，每个 fₙ 在 [a,b] 上 Riemann 可积，且 fₙ 一致收敛到 f。则 f 可积，且对充分大的 n 有 |∫ₐᵇf−∫ₐᵇfₙ|≤(b−a)supₓ∈[a,b]|f(x)−fₙ(x)|，故积分收敛。",
+      "assumptions": [
+        "记区间长度为 ℓ=b−a。可积的每个 fₙ 都有界。使用 Darboux 可积判据、积分单调性及加常数时的积分公式。",
+        "一致收敛给出全区间上适用的误差。把 δₙ=supₓ∈[a,b]|f(x)−fₙ(x)| 记作这一误差。"
+      ],
+      "steps": [
+        "由一致收敛取一个 n，使 |f−fₙ|≤1 在全区间成立。fₙ 有界，所以 f 也有界。于是可以写 f 的上、下和。",
+        "对任一子区间，f 的上确界至多比 fₙ 的上确界大 δₙ，下确界至少是 fₙ 的下确界减 δₙ。这由逐点不等式 fₙ−δₙ≤f≤fₙ+δₙ 得到。",
+        "两式乘各自段长再相加，得 U(f,P)−L(f,P)≤U(fₙ,P)−L(fₙ,P)+2ℓδₙ。",
+        "任给 ε>0，先选 n 使 δₙ<ε/(4ℓ)，再为这个 fₙ 选分割 P，使自己的上、下和差小于 ε/2。代入得 f 的上、下和差小于 ε，故 f 可积。",
+        "对三个已可积的函数 fₙ−δₙ、f、fₙ+δₙ 用积分单调性夹住 ∫ₐᵇf。上下界各与 ∫ₐᵇfₙ 相差 ℓδₙ，得到定量不等式。δₙ 趋零，所以积分收敛。"
+      ],
+      "conclusion": "积分误差最多是区间长度乘全区间函数误差。由于 δₙ→0，可以把函数列极限移到 Riemann 积分外。逐点收敛时不能直接使用这个全区间误差。",
+      "cite": { "source": "RA2", "at": "Hunter MATH 125B §1.9.1 Theorem 1.61。正文改用逐子区间的 Darboux 和误差估计。[RA6] Theorem 6.2.4 给同一结论。" }
+    },
+    "example": {
+      "title": "压低三角峰后的统一误差与积分",
+      "problem": "在 [0,2] 上令 fₙ(x)=max(0,1/n−2|x−1|)，其中 n≥1。求一致极限、积分和 n=5 时的数值，并比较积分误差的通用界与实际值。",
+      "steps": [
+        "对每个 x 都有 0≤fₙ(x)≤1/n，在 x=1 取到上界。任给 ε>0，取 N>1/ε 就对每个 n≥N 和每个 x 同时成立 |fₙ(x)|<ε。",
+        "峰的正值区间端点是 1−1/(2n) 与 1+1/(2n)。底边长 1/n，顶点高度 1/n，区间外为零。",
+        "按三角形面积，积分为 1/(2n²)。取 n=5 得峰高 1/5、积分 1/50。",
+        "证明给的通用积分误差界是 2/n，这里 n=5 时为 2/5。实际面积更小，因为函数只在长度 1/n 的一小段非零。"
+      ],
+      "answer": "一致极限为零，积分恰为 1/(2n²)。n=5 时一致误差 1/5、积分 1/50，通用误差界为 2/5。",
+      "check": "可按两个线性区间分别用端点平均乘区间长复算面积。全区间误差应在 x=1 检查。",
+      "cite": { "source": "RA6", "at": "Lebl §6.2 Theorem 6.2.4 的积分与一致极限。分段线性函数和数值为本项目编写。" }
+    },
+    "misconceptions": [
+      {
+        "wrong": "上确界是集合的上端，因此一定是集合中的最大值。",
+        "right": "上确界只保证可从下方任意接近。开区间 (0,1) 的上确界是 1，1 自己不在其中。",
+        "cite": { "source": "RA1", "at": "Lebl 6.3 Volume I §1.2–1.3 的上界及上确界定义" }
+      },
+      {
+        "wrong": "连续要求选中的 δ 同时适合区间里的所有点。",
+        "right": "逐点连续先固定 x₀，再选 δ。一致连续才要求 δ 一次适用于任意点对。RA-E06 的局部 δ 随 x₀ 变化，实际还能构造一个距离趋零的点对反例。",
+        "cite": { "source": "RA4", "at": "MIT 18.100A Lecture 17 Uniform Continuity and the Definition of the Derivative" }
+      },
+      {
+        "wrong": "每个固定点的误差都趋于零，所以最大的误差也会趋于零。",
+        "right": "每个固定点能各选 N，一致收敛需要同一个 N。若能找到随 n 改变的 xₙ，使误差总超过某个正阈值，就能排除一致收敛。",
+        "cite": { "source": "RA3", "at": "Hunter §9.2 Definition 9.8 和其后关于 N 依赖的说明" }
+      },
+      {
+        "wrong": "发现一个间断点，就能断定有界函数不 Riemann 可积。",
+        "right": "要看分割能否让上、下和任意接近。一个跳跃可以局限在一段很短的分割区间，RA-E09 给出具体的上界。",
+        "cite": { "source": "RA1", "at": "Lebl 6.3 Volume I §5.1 的可积判据和 §5.2.4 More on integrable functions" }
+      }
+    ]
+  },
   "learningObjectives": [
-    "能够使用严格的极限语言组织证明，而不是只依赖计算直觉。",
-    "能够判断并证明数列、函数列的收敛性质。",
-    "能够熟练使用紧致性、完备性、一致连续等基本概念。",
-    "能够独立阅读标准本科实分析教材中的定义、定理与证明。"
+    "根据给定集合写出上、下界和确界，并构造任意精度的逼近元素。",
+    "给单调数列证明有界与收敛，或用两条子列排除收敛。",
+    "写出 Cauchy 估计与明确的尾项阈值。",
+    "根据区间条件证明连续、一致连续或给出否定一致连续的两列点。",
+    "用导数界与中值定理推导函数差的上下界。",
+    "计算等距或特制分割的 Darboux 和，证明 Riemann 可积并求积分。",
+    "用全域误差或 M 判别法证明一致收敛，并判定能否交换极限与积分。"
   ],
   "coreTopics": [
-    "实数完备性",
-    "数列与函数极限",
-    "连续与一致连续",
-    "微分理论",
-    "Riemann 积分",
-    "函数项级数",
-    "一致收敛",
-    "度量空间初步"
+    "上确界与实数完备性",
+    "序列极限、单调收敛与 Cauchy 条件",
+    "子列与闭区间紧致性",
+    "连续、一致连续与量词次序",
+    "导数与中值定理",
+    "Darboux 和与 Riemann 积分",
+    "函数列的一致收敛与极限交换",
+    "函数项级数及 M 判别法"
   ],
   "syllabus": [
-    {"title": "实数系统与完备性", "topics": ["上确界性质", "确界", "Archimedes 性质"]},
-    {"title": "数列与极限", "topics": ["收敛", "Cauchy 列", "子列", "Bolzano–Weierstrass 思想"]},
-    {"title": "连续性", "topics": ["连续", "一致连续", "紧致集上的连续函数"]},
-    {"title": "微分理论", "topics": ["导数", "中值定理", "Taylor 思想"]},
-    {"title": "积分与级数", "topics": ["Riemann 积分", "函数项级数", "一致收敛"]},
-    {"title": "度量空间初步", "topics": ["度量", "开集", "完备性", "紧致性"]}
+    {
+      "title": "从最小上界开始写证明",
+      "topics": [
+        "证明 s 是上确界，需要先证它是上界，再给出超过 s−ε 的集合元素。实数完备性保证有界且非空时能找这种数。",
+        "Archimedes 性质（Archimedean property）用来选择足够大的整数，把 1/n 压到任何正阈值以下。读 [RA1] §1.2–1.3，做 RA-E01。"
+      ]
+    },
+    {
+      "title": "控制数列尾部并检查子列",
+      "topics": [
+        "单调有界实数列收敛。也可以用 Cauchy 条件控制尾部的任意两项，经实数完备性得到极限存在。",
+        "Bolzano–Weierstrass 定理（Bolzano–Weierstrass theorem）保证有界实数列有收敛子列。两条极限不同的子列可证原列不收敛。读 [RA1] §2.1、§2.3–2.4 和 [RA4] Lectures 9–10，做 RA-E02 至 RA-E04。单调数列也可对照 [RA5] §4.1。"
+      ]
+    },
+    {
+      "title": "检查连续性怎样依赖区间",
+      "topics": [
+        "连续性每次先固定点。闭有界实区间上，连续函数取到最大最小值，也一致连续；在开端点附近这些结论需要重新检查。",
+        "可以直接找全域差值界，也可以用距离趋零而输出始终分开的点对反证一致连续。读 [RA1] §3.2–3.4、[RA4] Lectures 16–17，做 RA-E05、RA-E06。"
+      ]
+    },
+    {
+      "title": "由局部导数得到整段差值界",
+      "topics": [
+        "中值定理（mean value theorem）要求函数在闭区间连续、内部可微，给出 f(y)−f(x)=f′(c)(y−x)，其中 c 在两点之间。",
+        "导数的符号或上、下界能推出单调性和变化幅度。中值定理不要求导函数连续。读 [RA4] Lecture 19 Theorem 218，做 RA-E07。"
+      ]
+    },
+    {
+      "title": "用分割判定 Riemann 可积",
+      "topics": [
+        "分割细化会提高下和、降低上和。控制每一段振荡与段长的乘积，就能构造上、下和差足够小的分割。",
+        "连续函数可积，某些有间断点的有界函数也可由分割证明可积。读 [RA1] §5.1–5.2、[RA2] §1.4，做 RA-E08、RA-E09。"
+      ]
+    },
+    {
+      "title": "比较固定点与全域的收敛",
+      "topics": [
+        "逐点收敛先固定 x，一致收敛用同一个 N 控制全域。用最大误差的上界可证一致收敛，用移动的高误差点可以排除它。",
+        "连续函数列的一致极限仍连续，一致收敛也允许在闭区间交换 Riemann 积分与极限。读 [RA3] §9.1–9.3、[RA6] Theorem 6.2.4，做 RA-E10、RA-E11。"
+      ]
+    },
+    {
+      "title": "用数项级数控制一整族函数项",
+      "topics": [
+        "函数项级数按部分和构成函数列。若 |gₙ(x)|≤Mₙ 对全域成立且 ΣMₙ 收敛，Weierstrass M 判别法给出一致收敛。",
+        "M 判别法给充分条件。应用时保留区间和尾项估计。读 [RA3] Theorem 9.22，做 RA-E12。"
+      ]
+    }
   ],
   "resources": [
-    {"type": "主教材", "title": "Understanding Analysis", "author": "Stephen Abbott", "verification": "待核验"},
-    {"type": "进阶教材", "title": "Principles of Mathematical Analysis", "author": "Walter Rudin", "verification": "待核验"},
-    {"type": "参考资料", "title": "Analysis I", "author": "Terence Tao", "verification": "待核验"}
+    { "type": "主教材", "title": "[RA1] Jiří Lebl，Basic Analysis I 6.3", "url": "https://jirka.org/ra/realanal.pdf", "verification": "已核验" },
+    { "type": "讲义", "title": "[RA2] John Hunter，MATH 125B Chapter 1: The Riemann Integral", "institution": "UC Davis", "url": "https://www.math.ucdavis.edu/~hunter/m125b/ch1.pdf", "verification": "已核验" },
+    { "type": "讲义", "title": "[RA3] John Hunter，Introduction to Analysis Chapter 9: Sequences and Series of Functions", "institution": "UC Davis", "url": "https://www.math.ucdavis.edu/~hunter/intro_analysis_pdf/ch9.pdf", "verification": "已核验" },
+    { "type": "讲义", "title": "[RA4] MIT 18.100A Fall 2020：完整讲义", "institution": "MIT", "url": "https://ocw.mit.edu/courses/18-100a-real-analysis-fall-2020/mit18_100af20_lec_full.pdf", "verification": "已核验" },
+    { "type": "主教材", "title": "[RA5] William F. Trench，Introduction to Real Analysis：实数列", "url": "https://math.libretexts.org/Bookshelves/Analysis/Introduction_to_Real_Analysis_(Trench)/04:_Infinite_Sequences_and_Series/4.00:_Sequences_of_Real_Numbers", "verification": "已核验" }
   ],
   "exercises": [
-    {"type": "证明题", "description": "使用严格定义证明极限、连续性与一致连续性。"},
-    {"type": "综合题", "description": "围绕紧致性、完备性和一致收敛组织多步论证。"}
+    { "type": "证明题", "description": "RA-E01｜题目：令 A={7−3/(n+1) ∣ n≥1}。求上下确界，判断哪一个取到。再找最小的整数 N，使 n≥N 时离上确界严格小于 1/10。\n解析：每项小于 7。任给 ε>0，取 n+1>3/ε，就有 7−ε<7−3/(n+1)，故上确界为 7 且不取到。序列随 n 增大而增，第一项 11/2 是下确界且取到。3/(n+1)<1/10 等价于 n+1>30，最小 N=30。\n掌握检查：n=29 给误差恰好 1/10，严格不等式尚未成立。证明上确界还要给任意 ε 的逼近。" },
+    { "type": "证明题", "description": "RA-E02｜题目：x₁=1，xₙ₊₁=(2xₙ+3)/4。证明单调且有界，求极限和最小 N 使 n≥N 时误差小于 1/100。\n解析：若 xₙ<3/2，则 xₙ₊₁<3/2 且 xₙ₊₁−xₙ=(3−2xₙ)/4>0。从初值归纳，序列严格增且有界。由单调收敛，极限满足 L=(2L+3)/4，得 L=3/2。误差满足 3/2−xₙ₊₁=(3/2−xₙ)/2，从首项推出 3/2−xₙ=2⁻ⁿ。1/128<1/100<1/64，故 N=7。\n掌握检查：解固定点方程前先保证极限存在。误差递推的首次指数对应 n=1。" },
+    { "type": "证明题", "description": "RA-E03｜题目：sₙ=Σₖ₌₁ⁿ 1/((2k+1)(2k+3))。用望远镜求和给出 Cauchy 估计、极限，以及一个对 ε=1/100 可用的 N。\n解析：每项等于 (1/2)(1/(2k+1)−1/(2k+3))，所以 sₙ=(1/2)(1/3−1/(2n+3))。若 m>n，则 0<sₘ−sₙ<1/(4n+6)。取 N 使 4N+6>1/ε，任意 m,n≥N 的误差符合要求。ε=1/100 时 N=24 可用。通式给极限 1/6。\n掌握检查：Cauchy 条件要同时处理任意大 m 与 n。只查相邻两项的差不够。" },
+    { "type": "证明题", "description": "RA-E04｜题目：xₙ=(−1)ⁿ(2−1/n)+1/(2n)。证明有界，判断是否收敛，并找出所有可能的子列极限。\n解析：偶数 n 的值是 2−1/(2n)，奇数 n 为 −2+3/(2n)，两式都在 [−2,2]，极限分别为 2 和 −2。因此原列不收敛。任一无限的收敛子列至少含无限多偶数项或无限多奇数项。再取这些项作子列，极限与其母子列相同，只能是 2 或 −2。两值都已由奇偶子列得到。\n掌握检查：Bolzano–Weierstrass 只保证能找收敛子列。要列全极限还须排除其他值。" },
+    { "type": "综合题", "description": "RA-E05｜题目：f(x)=3/(2+x)，x∈[0,3]。用一个适合任意点对的估计证明一致连续，求范围，并为 ε=1/10 给可用 δ。\n解析：差的绝对值为 3|x−y|/((2+x)(2+y))≤3|x−y|/4。取 δ=4ε/3，就有统一控制，ε=1/10 时可取 2/15。分母随 x 增大而增，故最大值 f(0)=3/2、最小值 f(3)=3/5。函数连续且由介值定理取到其间每个值，范围 [3/5,3/2]。\n掌握检查：δ 不能依赖先选 x 还是 y。明确最大、最小值分别在哪个端点取到。" },
+    { "type": "证明题", "description": "RA-E06｜题目：f(x)=x/(1−x)，x∈[0,1)。证明每点连续，但不一致连续。用 xₙ=1−1/(3n)、yₙ=1−1/(3n+1) 检验。\n解析：固定 x₀<1，若 |x−x₀|<(1−x₀)/2，则 1−x>(1−x₀)/2。由 |f(x)−f(x₀)|=|x−x₀|/((1−x)(1−x₀))，取 δ=min((1−x₀)/2, ε(1−x₀)²/2) 即证连续。给定两列点距离为 1/(3n(3n+1))→0，而 f(xₙ)=3n−1、f(yₙ)=3n，差恒为 1。取 ε=1/2 便否定存在统一 δ。\n掌握检查：两列点都在域内，未使用域外点 1 作为输入。" },
+    { "type": "综合题", "description": "RA-E07｜题目：f(x)=x³−x，x∈[−1/2,1/2]。证明当 x<y 时有 −(y−x)≤f(y)−f(x)≤−(y−x)/4，并求区间两端的割线斜率。\n解析：f′(t)=3t²−1，故 −1≤f′(t)≤−1/4。中值定理给 f(y)−f(x)=f′(c)(y−x)，乘正数 y−x 得两界。右端严格负，故 f 严格减。端点函数值为 3/8、−3/8，端点横距为 1，割线斜率 −3/4。\n掌握检查：要先说明闭区间连续且内部可微。斜率区间的上下界都为负。" },
+    { "type": "基础题", "description": "RA-E08｜题目：f(x)=2x+1，x∈[1,3]，把区间等分为 n 段。求 Darboux 上、下和与积分，再求最小 n 使两和严格相差小于 1/10。\n解析：步长为 2/n，函数单调增，每段右端值比左端值多 4/n。求和得下和 10−4/n，上和 10+4/n，差 8/n。两和都趋于 10，且可把差做得任意小，故积分为 10。严格 8/n<1/10 要 n>80，最少 81 段。\n掌握检查：每段极值差需乘段长才是面积差。n=80 恰达临界值，尚不满足严格不等式。" },
+    { "type": "证明题", "description": "RA-E09｜题目：在 [0,1] 上，x<1/3 时 f(x)=−1，x≥1/3 时 f(x)=3。证明 Riemann 可积并求值。\n解析：记 c=1/3，取分割 0,c−h,c,1，其中 0<h<c。仅 [c−h,c] 上同时出现两个值，所以 U−L=4h，可任意小。这个分割的下和是 −c+3(1−c)=5/3，上和为 5/3+4h。令 h 趋零，把积分夹在同一个值上。\n掌握检查：闭子区间 [c−h,c] 包括 c，故其上确界取 3。不能直接把该段当作常数。" },
+    { "type": "证明题", "description": "RA-E10｜题目：在 [0,1] 上令 gₙ(x)=nx/(1+n²x²)。证明逐点趋零，计算全区间最大误差并判断一致收敛。\n解析：在 x=0 时值恒零。固定 x>0 时，0≤gₙ(x)≤1/(nx)→0。对 t=nx≥0，(t−1)²≥0 给 2t≤1+t²，所以 gₙ(x)≤1/2。在 x=1/n 取等号，因此最大误差恒为 1/2，不一致收敛。\n掌握检查：用于否定一致收敛的 x=1/n 可以随 n 变。固定 x 时仍要按逐点定义分析。" },
+    { "type": "综合题", "description": "RA-E11｜题目：在 [0,2] 上令 m=n+1，hₙ(x)=m·max(0,min(mx,1,3−mx))，其中 n≥1。求逐点极限和每个积分，判定能否交换。\n解析：x=0 时 hₙ=0。固定 x>0，若 m>3/x，则 mx>3，函数也为零，故逐点极限是零。以 0、1/m、2/m、3/m 作分段端点，函数在三段的端点值依次为 0、m、m、0，余处为零。两端各是面积 1/2 的三角形，中间矩形面积 1，积分恒为 2。先积分的极限为 2，先取极限的积分为 0。峰高 m 也排除一致收敛。\n掌握检查：每个函数都连续可积。三段的长度虽都趋零，各段的平均高度会变大。" },
+    { "type": "综合题", "description": "RA-E12｜题目：在 [0,2] 上研究 Σₙ₌₁∞ (x−1)ⁿ/3ⁿ 的一致收敛。求和函数、x=0、1、2 时的值，并求让 M 判别尾项上界小于 1/1000 的最小截项数 N。\n解析：|x−1|≤1，每项绝对值不超过 3⁻ⁿ。几何级数 Σ3⁻ⁿ 收敛，故函数项级数一致收敛。令 r=(x−1)/3，和为 r/(1−r)=(x−1)/(4−x)，三点的值分别为 −1/4、0、1/2。取前 N 项后的余项统一不超过 从第 N+1 项开始的几何尾和，即 1/(2·3ᴺ)。要求 3ᴺ>500，因 3⁵=243、3⁶=729，最小 N=6。\n掌握检查：区别实际尾项和用正项级数得到的统一上界。这个阈值对应所给上界。" }
   ],
   "projects": [
-    {"title": "反例手册", "description": "整理实分析中常见命题的成立条件与反例。", "deliverable": "一份按主题分类的反例与证明笔记"}
+    {
+      "title": "制作一组极限与积分的可复查反例",
+      "description": "各构造一组一致趋零且积分趋零的分段线性函数和一组逐点趋零但积分不趋零的函数。在同一闭区间上推导最大误差与面积，用精确计算核对至少三个参数。额外给一个条件修改，使原反例不再破坏积分交换。",
+      "deliverable": "函数定义、逐点和一致收敛的完整量词或误差证明、两组积分计算、可运行的标准库脚本及一页反例条件说明。"
+    }
   ],
   "completion": {
-    "basic": "能够理解主要定义并完成标准证明题与计算题。",
-    "proficient": "能够独立处理多步证明，解释紧致性、完备性、一致收敛之间的作用关系。",
-    "researchReady": "能够顺利进入测度论、泛函分析或严格概率论课程，并阅读相应研究生教材。"
+    "basic": "独立完成 RA-E01 至 RA-E12 至少 9 题，且 RA-E02、RA-E03、RA-E06、RA-E08、RA-E10、RA-E11 正确。给出所用定理的条件与实际误差界。",
+    "proficient": "完成全部 12 题和反例项目。对一个新分段函数重做 RA-E09 的 Darboux 夹逼，再对另一函数列重做 RA-E10 的最大误差证明。",
+    "researchReady": "在新例上重做 RA-E03、RA-E08、RA-E11、RA-E12，区分完备性、分割和一致误差的作用。可进入实分析 II、测度与积分或复分析。一般度量空间与 Lebesgue 收敛定理留给后续课程。"
   },
   "sources": [
-    {"sourceType": "教材", "title": "Understanding Analysis", "verification": "待核验"},
-    {"sourceType": "教材", "title": "Principles of Mathematical Analysis", "verification": "待核验"}
+    { "id": "RA1", "sourceType": "教材", "title": "[RA1] Jiří Lebl，Basic Analysis: Introduction to Real Analysis，Volume I 6.3", "url": "https://jirka.org/ra/realanal.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "RA2", "sourceType": "教师讲义", "title": "[RA2] John K. Hunter，MATH 125B Chapter 1: The Riemann Integral", "institution": "UC Davis", "url": "https://www.math.ucdavis.edu/~hunter/m125b/ch1.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "RA3", "sourceType": "教师讲义", "title": "[RA3] John K. Hunter，Introduction to Analysis Chapter 9: Sequences and Series of Functions", "institution": "UC Davis", "url": "https://www.math.ucdavis.edu/~hunter/intro_analysis_pdf/ch9.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "RA4", "sourceType": "大学课程", "title": "[RA4] Casey Rodriguez，MIT 18.100A Fall 2020 Full Lecture Notes", "institution": "MIT", "url": "https://ocw.mit.edu/courses/18-100a-real-analysis-fall-2020/mit18_100af20_lec_full.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "RA5", "sourceType": "教材", "title": "[RA5] William F. Trench，Introduction to Real Analysis §4.1 Sequences of Real Numbers", "url": "https://math.libretexts.org/Bookshelves/Analysis/Introduction_to_Real_Analysis_(Trench)/04:_Infinite_Sequences_and_Series/4.00:_Sequences_of_Real_Numbers", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "RA6", "sourceType": "教材", "title": "[RA6] Jiří Lebl，Basic Analysis I §6.2 Interchange of limits", "url": "https://www.jirka.org/ra/html/sec_liminter.html", "verification": "已核验", "checkedAt": "2026-11-30" }
   ]
 }
