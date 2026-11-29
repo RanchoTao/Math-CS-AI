@@ -122,6 +122,15 @@
       "title": "计算机动画",
       "aliases": [],
       "path": "./content/pages/computer-animation.json"
+    },
+    {
+      "slug": "visual-analytics",
+      "title": "可视分析",
+      "aliases": [
+        "Visual Analytics",
+        "视觉分析"
+      ],
+      "path": "./content/pages/visual-analytics.json"
     }
   ]
 }

@@ -3371,7 +3371,7 @@
    "cluster": "c-graphics",
    "stage": 4,
    "type": "course",
-   "summary": "可视分析的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "可视分析把数据计算与交互视图用于逐步提问、校验和决策。学完后，你能追踪跨视图筛选如何改变样本、分母和排序，复现分析路径，并按任务验证发现是否经得起核查。",
    "prerequisites": [
     "data-visualization",
     "hci"
