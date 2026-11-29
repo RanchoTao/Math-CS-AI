@@ -1288,7 +1288,7 @@
    "cluster": "m-probability",
    "stage": 4,
    "type": "course",
-   "summary": "随机过程的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把随时间变化的随机量写成联合分布与样本路径。学完能计算有限状态链的转移、首次到达和平稳分布，辨别平稳性，并分析泊松计数和更新间隔。",
    "prerequisites": [
     "probability",
     "real-analysis-1"

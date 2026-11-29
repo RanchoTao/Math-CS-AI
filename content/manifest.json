@@ -131,6 +131,12 @@
         "Measure-Theoretic Probability"
       ],
       "path": "./content/pages/rigorous-probability.json"
+    },
+    {
+      "slug": "stochastic-processes",
+      "title": "随机过程",
+      "aliases": [],
+      "path": "./content/pages/stochastic-processes.json"
     }
   ]
 }
