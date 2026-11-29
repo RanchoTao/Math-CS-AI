@@ -1927,7 +1927,7 @@
    "cluster": "c-foundations",
    "stage": 1,
    "type": "course",
-   "summary": "面向对象程序设计的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用 Python 把数据和操作组织成对象，追踪多个实例各自的状态，设计能拒绝非法更新的公开接口，并让同一段代码调用一组行为符合约定的对象。",
    "prerequisites": [
     "programming-fundamentals"
    ],

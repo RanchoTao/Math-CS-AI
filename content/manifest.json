@@ -110,6 +110,12 @@
       "title": "函数式编程基础",
       "aliases": [],
       "path": "./content/pages/functional-programming.json"
+    },
+    {
+      "slug": "object-oriented-programming",
+      "title": "面向对象程序设计",
+      "aliases": [],
+      "path": "./content/pages/object-oriented-programming.json"
     }
   ]
 }
