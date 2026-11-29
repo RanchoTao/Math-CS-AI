@@ -4811,7 +4811,7 @@
    "cluster": "a-perception",
    "stage": 4,
    "type": "course",
-   "summary": "机器翻译的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "机器翻译（machine translation, MT）根据源句预测目标语言中的译文。能计算条件序列的训练损失、解释词元软对齐、比较贪心与束搜索，并用重合指标和人工检查评估译文。",
    "prerequisites": [
     "nlp",
     "attention-mechanisms"

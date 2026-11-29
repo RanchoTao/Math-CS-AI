@@ -131,6 +131,16 @@
       "title": "信息抽取",
       "aliases": [],
       "path": "./content/pages/information-extraction.json"
+    },
+    {
+      "slug": "machine-translation",
+      "title": "机器翻译",
+      "aliases": [
+        "Machine Translation",
+        "MT",
+        "Neural Machine Translation"
+      ],
+      "path": "./content/pages/machine-translation.json"
     }
   ]
 }

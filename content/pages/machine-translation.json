@@ -1,0 +1,380 @@
+{
+  "schemaVersion": 2,
+  "slug": "machine-translation",
+  "title": "机器翻译",
+  "aliases": [
+    "Machine Translation",
+    "MT",
+    "Neural Machine Translation"
+  ],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "机器翻译（machine translation, MT）根据源句预测目标语言中的译文。能计算条件序列的训练损失、解释词元软对齐、比较贪心与束搜索，并用重合指标和人工检查评估译文。",
+  "why": "机器翻译把自然语言处理中的分词、语料和序列预测接到跨语言任务上。翻译的词序与长度都可能变化，因此要检查模型怎样依赖源句、怎样结束译文、以及有没有保留关键意义。注意力机制解释如何计算跨序列权重，Transformer 节点负责具体网络。本页聚焦平行数据、译文解码和评价。入门自检时，为一个短文本写出分词后的序列，并用一行归一化权重算源表示的加权和。先读条件序列和解码部分，手算主例，再做 MT-E04–MT-E09，最后对照解析和程序。练习和完成门槛是本项目编写的 draft，供学习者自行检验，不采用任何学校的作业或评分标准。",
+  "lesson": {
+    "intuition": "一句话换成另一种语言时，意思要尽量保留，但词序、词的数量以及单词间的对应方式都可能变化。模型开口选了第一个词之后，这个选择会影响它接下来说什么。单看眼前最有把握的词，可能走进后续选择都不合适的一条路线。保留几条有希望的半句可以减少这种情况，仍要考虑什么时候停。输出之后还要重新核对意义。一个候选和参考句共享很多词，也可能恰好漏掉否定、数字或日期。搜索分数和译文质量因此要分别检查。",
+    "definitions": [
+      {
+        "term": "条件序列与结束词元",
+        "english": "conditional sequence and end-of-sequence token",
+        "statement": "给定源序列 x，把以结束词元（end-of-sequence token, EOS）收尾的目标 y 写成 (y₁,…,y_L)。自回归条件模型把 p(y|x) 分解为从 t=1 到 L 的条件概率乘积，第 t 项是 p(yₜ|y₁,…,yₜ₋₁,x)。本页计算目标概率与损失时排除批次整理用的填充词元（padding token, PAD）。",
+        "cite": {
+          "source": "MT2",
+          "at": "§12.2.1 式 (12.2.1) 的条件概率连乘及其后的 EOS 说明。PAD 的统计口径见本文。"
+        }
+      },
+      {
+        "term": "教师强制",
+        "english": "teacher forcing",
+        "statement": "有监督训练中，预测第 t 个目标词元时用参考译文的前缀作输入，最小化各真实目标词元的负对数概率。按词元平均时，分母只计真实目标位置，含 EOS。解码时此前缀来自模型已经生成的候选。",
+        "cite": {
+          "source": "MT2",
+          "at": "§12.2.1 式 (12.2.1) 后的教师强制和结束词元段落。均值采用本文的有效位置口径。"
+        }
+      },
+      {
+        "term": "源端软对齐",
+        "english": "soft alignment",
+        "statement": "第 t 个目标位置对可见源位置给出一行归一化权重 αₜᵢ，满足 Σᵢαₜᵢ=1，并得到上下文向量 cₜ=Σᵢαₜᵢhᵢ。权重描述该模型这一步怎样汇聚源信息。人工词对齐是另行定义或标注的词间对应。",
+        "cite": {
+          "source": "MT5",
+          "at": "§3.1 Decoder: General Description 的式 (5) 上下文与式 (6) 对齐权重"
+        }
+      },
+      {
+        "term": "束搜索",
+        "english": "beam search",
+        "statement": "在本文的约定下，每步延长待搜索的候选，按分数筛出最多 B 个。筛中后带 EOS 的候选进入完成列表，不再扩展，其余留下供下一步。B=1 时每步只取最可能的延伸。有限束宽可能剪掉最终分数最高的路径。",
+        "cite": {
+          "source": "MT1",
+          "at": "§13.4 The solution: beam search、图 13.8 及其前面的逐词贪心式 (13.14)"
+        }
+      },
+      {
+        "term": "语料级 BLEU",
+        "english": "corpus-level BLEU",
+        "statement": "对每阶 n 元组（n-gram），先把候选出现次数按该句各参考译文中的最大次数截断，再跨句累加匹配数和候选总数得 pₙ。给定阶数 N、候选总长度 c>0 时，本文用 BP×exp((Σₙln pₙ)/N)，其中 BP=min(1,exp(1−r/c))。每句选长度最接近候选的参考，本文约定等距时取较短参考，把所选长度相加得到 r。本页练习用等权、无平滑且各阶分母为正的情况。有某阶 pₙ=0 时分数为零。",
+        "cite": {
+          "source": "MT4",
+          "at": "§2.1 Modified n-gram precision、§2.2.2 Sentence brevity penalty 及 §2.3 BLEU"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用原始前缀概率给剩余译文划上界",
+      "claim": "固定源句、有限词表、最大输出长度与原始条件概率。若一条已完成译文的概率不小于任何待扩展前缀的概率，且所有未完成探索的合法译文仍从这些前缀可达，这条译文的概率已达到全局最大。",
+      "assumptions": [
+        "完整译文以 EOS 结束，EOS 之后没有词元。最大长度包含 EOS，合法候选集合非空。",
+        "当前搜索保留完整搜索边界。任何尚未评估的合法译文都延伸自至少一个待扩展前缀。目标使用未经长度重打分的序列概率。"
+      ],
+      "steps": [
+        "把每个搜索状态写成一个目标前缀 u。它的分数 s(u) 是迄今每一步条件概率的乘积，空前缀分数为 1。",
+        "若完整译文 y 由 u 延伸出来，按链式分解，s(y)=s(u) 乘所有后续词元的条件概率。每个因子落在 [0,1]，所以 s(y)≤s(u)。",
+        "令 f 是目前得分最高的已完成译文。已经完成的其他译文在定义上分数都不超过 s(f)。",
+        "取任意尚未评估的合法完整译文 y。由完整搜索边界，它从某个待扩展 u 延伸，因此 s(y)≤s(u)。若每个这样的 u 都满足 s(u)≤s(f)，就得到 s(y)≤s(f)。",
+        "两组候选都覆盖了。可返回 f，即使分数有并列也达到最大值。若有限束宽已丢掉其他前缀，上界结论只覆盖仍保留下来的搜索树。"
+      ],
+      "conclusion": "原始前缀概率给出可验证的停止条件。若用长度归一化，扩展可能提高归一化分数，原始概率的单调性需要换成适合新目标的上界。",
+      "cite": {
+        "source": "MT6",
+        "at": "§3 Optimal Beam Search 的停止条件和 Theorem 1。本文的全局结论另假定保留完整边界。"
+      }
+    },
+    "example": {
+      "title": "从“晨雾散了”的两种开头追到完整候选",
+      "problem": "设玩具模型在空前缀下给 mist 3/5、fog 2/5。在 mist 后给 fades 11/20、stays 9/20。在 fog 后给 lifts 9/10、rests 1/10。两词之后 EOS 概率都为 1，其他选项概率为零。比较逐步贪心、宽度 2 的束搜索和完整搜索。",
+      "steps": [
+        "贪心第一步因 3/5>2/5 取 mist，第二步取 fades。完成译文 mist fades 的概率为 (3/5)×(11/20)=33/100。",
+        "列出两词前缀的四个分数。mist stays 为 27/100，fog lifts 为 36/100，fog rests 为 4/100。结束词元的因子为 1。",
+        "宽度 2 的束在第一步保留 mist、fog，第二步保留最高的 fog lifts 和 mist fades。完整搜索核对全部四叶，最大值也是 36/100。"
+      ],
+      "answer": "贪心返回 mist fades，分数 33/100。束宽 2 和这次完整搜索都得到 fog lifts，分数 36/100。这只是给定概率表上的搜索结果。",
+      "check": "核对两条第一步前缀的分支质量分别合计 3/5、2/5，四个完整分数之和为 1。按全部候选的分数独立排序。",
+      "cite": {
+        "source": "MT1",
+        "at": "§13.4 的贪心和束搜索模型、图 13.7–13.8。句子及概率表均为自编。"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "每一步都拿最可能的词，整句必定最可能。",
+        "right": "不同开头会改变以后的位置分布，最大化当前一项未必最大化连乘。主例可给出四个完整候选直接比较。",
+        "cite": {
+          "source": "MT1",
+          "at": "§13.4 The solution: beam search、图 13.8 及其前面的逐词贪心式 (13.14)"
+        }
+      },
+      {
+        "wrong": "束搜索找出一个已完成候选就能立即停止。",
+        "right": "其他前缀可能仍延伸成更好的候选。原始概率下先比较最高已完成分数与剩余前缀上界。有限束剪枝过的路径需另看。",
+        "cite": {
+          "source": "MT6",
+          "at": "§3 Optimal Beam Search 的停止条件和 Theorem 1。本文的全局结论另假定保留完整边界。"
+        }
+      },
+      {
+        "wrong": "注意力权重最大的词必然是人工对齐。",
+        "right": "权重是模型计算上下文的软分配，词序与词元切分均会影响它。人工对齐应单独按标注定义检验。",
+        "cite": {
+          "source": "MT5",
+          "at": "§3.1 Decoder: General Description 的式 (5) 上下文与式 (6) 对齐权重"
+        }
+      },
+      {
+        "wrong": "参考词几乎都重合，意思就一定保留了。",
+        "right": "词重合度可以帮助比较体系，否定、时间或数量也可能在高重合候选中出错。需另外对照源句逐项检查。",
+        "cite": {
+          "source": "MT3",
+          "at": "第 23 讲 Evaluating MT 中列出 Fluency 与 Fidelity/adequacy 的幻灯片"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给定平行句对，构造教师强制的目标前缀、有效词元掩码与负对数损失。",
+    "计算一行源端软对齐权重得到的上下文，区分模型分配与人工对应。",
+    "证明原始前缀分数的上界，比较贪心、有限束和完整搜索的候选结果。",
+    "实现有限词表的束搜索并验证特殊词元 EOS、束宽与长度重打分。",
+    "对小语料计算截断 n 元组精度、长度惩罚和无平滑 BLEU，并记录实际统计口径。",
+    "在给定短句和参考中标记遗漏或误译，并设计按同一测试样本配对的分层对照。"
+  ],
+  "coreTopics": [
+    "平行句对和词元",
+    "条件序列和教师强制",
+    "源端软对齐",
+    "贪心与束搜索",
+    "结束词元和长度评分",
+    "截断 n 元组和语料 BLEU",
+    "源句准确性与人工复核",
+    "分组切分与配对实验"
+  ],
+  "syllabus": [
+    {
+      "title": "建立平行语料和验证集",
+      "topics": [
+        "平行语料（parallel corpus）里的每条样本把源语句和目标语句配成一对，分词后两边长度可不等。句级对齐和词或子词级对应是不同粒度。",
+        "切分时先归并同一来源的句子及其近重复变体，再分到训练、验证和测试。检查评测参照与源句是否对齐。",
+        "阅读 [MT1] §13.2.2 的 Sentence alignment 与 [MT3] 第 23 讲的 MT in Practice，完成 MT-E12。"
+      ]
+    },
+    {
+      "title": "条件序列训练与目标移位",
+      "topics": [
+        "翻译模型按源句和此前目标词元预测下一项。教师强制使用参考前缀，按有效位置计算负对数似然（negative log-likelihood, NLL）。",
+        "真实结束词元 EOS 也是预测目标。填充词元 PAD 用于批次对齐，不进入损失分母或分子。",
+        "阅读 [MT2] §12.2.1 式 (12.2.1) 后的训练说明与 [MT1] 式 (13.13) 后的教师强制段落，完成 MT-E01、MT-E02。"
+      ]
+    },
+    {
+      "title": "对齐、源端注意力与检查",
+      "topics": [
+        "译文给定位置可以对源端多个位置分配权重，汇总出的上下文随后参与该位置预测。词元边界可与人工所标的词边界不同。",
+        "高权重反映模型一次加权汇聚。对词汇、否定和姓名等人工核验时，应以源句和评价定义作为依据。",
+        "阅读 [MT5] §3.1 式 (5)–(6)，参照 [MT1] §13.3 图 13.5 中的源端输入，完成 MT-E03、MT-E10。"
+      ]
+    },
+    {
+      "title": "从局部贪心到候选束",
+      "topics": [
+        "搜索时以模型已经生成的前缀为条件。贪心每次取最可能的延伸，束搜索同时比较多个前缀的累积概率。",
+        "候选词的分数要乘上此前缀的分数。先给定停止符、最大长度、同分处理和束宽，才能复现具体输出。",
+        "阅读 [MT1] §13.4 的贪心、束搜索和图 13.8，完成主例、MT-E04、MT-E06。"
+      ]
+    },
+    {
+      "title": "搜索完成条件与长度评分",
+      "topics": [
+        "原始概率每延伸一步都乘不大于 1 的数，因此上界可以用当前前缀分数。完成探索的结论依赖待展开边界的覆盖范围。",
+        "使用长度归一化前，明确长度是否包含 EOS、评分何时计算。改用长度评分可能逆转候选次序，也会改变适用的停止上界。",
+        "阅读 [MT6] §3 与 [MT1] §13.4 的长度归一化段落，完成 MT-E04、MT-E05。"
+      ]
+    },
+    {
+      "title": "修正重合计数及语料统计",
+      "topics": [
+        "BLEU 对每阶 n 元组先按参考最大次数截断候选计数，然后跨句累加匹配数和总数。每阶语料精度汇总后取几何平均，再乘语料级长度惩罚。",
+        "BLEU 的值随分词、大小写、参考数量、阶数和平滑策略改变。本文练习固定词元与等权 BLEU-2，无平滑。",
+        "阅读 [MT4] §2.1–2.3，完成 MT-E07–MT-E09。"
+      ]
+    },
+    {
+      "title": "准确传意和人工核对",
+      "topics": [
+        "人工评价可以分开看充分性（adequacy）与流畅性（fluency）。先核对源句中的否定、实体、数量和时间，再评估译文自然程度。",
+        "保留分层样本的结果。比较解码设置时固定模型、测试集和评价口径，对同一输入配对观察。",
+        "阅读 [MT3] 第 23 讲 Evaluating MT 中列出 Fluency 与 Fidelity/adequacy 的幻灯片，完成 MT-E10、MT-E11。"
+      ]
+    },
+    {
+      "title": "小型系统验收与节点边界",
+      "topics": [
+        "按同一概率表重放解码，用独立穷举核对搜索。再对固定语料并列记录候选、参考、指标与意义遗漏。",
+        "本页只使用编解码器提供的条件序列接口。网络的自注意力、位置结构与并行训练由 Transformer 页面展开。",
+        "回看 [MT1] §13.4 与 [MT4] §2.3，完成项目并复核 MT-E06、MT-E09、MT-E12。"
+      ]
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "MT-E01｜题目：给定源句“灯亮了”，参考是 [lamp, glows, EOS]。模型在三个正确前缀下分别给对应目标词元 4/5、3/4、9/10。算序列概率、总 NLL 和每词元均值。\n解析：相乘为 (4/5)(3/4)(9/10)=27/50。总 NLL 是 −ln(27/50)，约 0.616186。三个有效目标取平均得约 0.205395。\n掌握检查：结束词元也要乘入概率和计入平均分母。"
+    },
+    {
+      "type": "综合题",
+      "description": "MT-E02｜题目：并入同一批的两句目标分别为 [rain, EOS, PAD] 和 [small, boats, EOS]。两行真值词元概率依次为 (1/2,3/4,1/100) 与 (4/5,1/2,1/4)。求有效词元损失之和及均值。\n解析：第一个句子的最后一项是填充。剩余五项的乘积为 (1/2)(3/4)(4/5)(1/2)(1/4)=3/80，总 NLL 为 ln(80/3)≈3.283414，均值约 0.656683。\n掌握检查：改变 PAD 的预测概率后，损失和分母应同时保持。分母是 5。"
+    },
+    {
+      "type": "基础题",
+      "description": "MT-E03｜题目：三个实际源位置的标量表示为 (2,5,8)，末尾还有一个 PAD 位置值 50。在两个目标位置归一化权重分别为 (3/4,1/4,0,0) 与 (0,1/3,2/3,0)。算上下文，并指出两行的最大权重位置。\n解析：第一行得到 2×3/4+5×1/4=11/4，第二行得到 5/3+16/3=7。最大权重在第 1、3 个实际位置。填充值虽大，但权重为零。\n掌握检查：两行按各自目标位置核对和为 1。最大权重位置可作为模型软分配的观察结果。"
+    },
+    {
+      "type": "证明题",
+      "description": "MT-E04｜题目：原始概率模型在空前缀给 pale 3/4、calm 1/4。在 pale 后给 EOS 1/5、light 4/5，在 calm 和 pale light 后给 EOS 1。如果最先找到 calm EOS，能否停止？列出所有候选并解释。\n解析：calm EOS 为 1/4，而待扩展的 pale 是 3/4，不能通过上界测试。展开后，pale EOS 为 3/20，pale light 的前缀为 3/5。其后 EOS 因子为 1，因此完整的 pale light EOS 以 3/5 获胜。三条完整路径分数相加为 1。\n掌握检查：不要用一条完成路径的分数与单步词元概率直接比较。比较的是同一起点的累积分数。"
+    },
+    {
+      "type": "综合题",
+      "description": "MT-E05｜题目：完整候选 A 含 EOS 共 2 项，概率 1/5。候选 B 含 EOS 共 3 项，概率 1/8。比较原始概率和每词元平均对数概率 ln p/L 的排序。\n解析：原始概率上 A 较大。按每词元计，A 为 ln(1/5)/2≈−0.804719，B 为 ln(1/8)/3≈−0.693147，B 较大。归一化除数会随长度变化。\n掌握检查：两个对数都是负值，较接近零者分数较高。说明 EOS 已计入长度。"
+    },
+    {
+      "type": "编程题",
+      "description": "MT-E06｜题目：为固定源句自造解码表。空前缀给 red 11/20、gray 9/20。red 后给 dawn 6/11、rain 5/11，gray 后给 dawn 1/9、sky 8/9。两词后 EOS 概率均为 1。实现束宽 1、2 的解码，最多生成 3 项，同分按词元顺序选。\n解析：四条两词前缀依次得 6/20、5/20、1/20、8/20。束宽 1 只保留 red，返回 red dawn EOS，分数 3/10。束宽 2 一开始保留两者，返回 gray sky EOS，分数 2/5。EOS 后移入完成列表。\n掌握检查：用有理数或足够精度乘出各候选的累计分数。逐项断言结果含 EOS 且 EOS 之后无 token。"
+    },
+    {
+      "type": "综合题",
+      "description": "MT-E07｜题目：候选 [blue,blue,blue,kite]。参考 R₁=[blue,kite,rises]，R₂=[blue,blue,kite,slowly,drifts]。求截断一元、二元精度。长度距离相同按本文约定选较短参考，求有效参考长度。\n解析：一元 blue 最多匹配 2 次，kite 匹配 1 次，得 3/4。二元 blue blue 出现 2 次、最多匹配 1 次，blue kite 匹配 1 次，得 2/3。参考长度 3 和 5 距候选的 4 一样远，本题的有效长度为 3。\n掌握检查：每个 n 元组取参考中的最大次数。对 blue 不用把多个参考的次数累加。"
+    },
+    {
+      "type": "编程题",
+      "description": "MT-E08｜题目：用 Python 计算单句小语料的等权无平滑 BLEU-2。分词以空格为界，候选 “we carry red box”，参考 “we carry the red box”。给出两阶精度、长度惩罚和分数，使用 0 到 1 的尺度。\n解析：一元全部命中，p₁=1。三组候选二元命中 we carry 和 red box，p₂=2/3。候选长 4，参考长 5，BP=exp(−1/4)≈0.778801。分数 BP×√(2/3)≈0.635888。\n掌握检查：核对 carry red 没有命中，长度惩罚不是候选长度直接除以参考长度。"
+    },
+    {
+      "type": "综合题",
+      "description": "MT-E09｜题目：两条候选和各自参考分别为 “warm day” 对 “warm day”、 “small owl under roof” 对 “small bird under the roof”。用同样的空格分词和无平滑 BLEU-2 比较语料得分与两句得分的简单平均。\n解析：第一句命中一元 2、二元 1。第二句命中一元 3、二元 0。语料精度 p₁=5/6、p₂=1/4，长度 6、7，BLEU-2=exp(−1/6)√(5/24)≈0.386364。单句得分为 1、0，其平均为 1/2。\n掌握检查：必须先汇总各阶的匹配数和候选数。第二句二元分母是 3，命中为 0。"
+    },
+    {
+      "type": "实验题",
+      "description": "MT-E10｜题目：源句是“她周二没有寄出蓝色包裹”。参考为 “she did not mail the blue parcel on tuesday”。甲译文为 “she did mail the blue parcel on tuesday”，乙为 “on tuesday she did not send the blue package”。按给定小写词元求截断一元精度，再逐项检查否定、时间与对象。\n解析：甲的 8 个词都命中，精度 1，但遗漏否定，翻转了事件意义。乙 9 个词中有 7 个命中，send 与 package 在句中保留原动作与对象，否定、周二和蓝色包裹仍保留。这个指标排序与这三个意义条件不一致。\n掌握检查：先在不看重合度的情况下圈出源句关键项，再逐项对照。"
+    },
+    {
+      "type": "实验题",
+      "description": "MT-E11｜题目：设计对同一测试集比较束宽 1 和 4 的人工检查。假设 6 条短句、4 条长句，按关键事实全保留判对。宽度 1 的短、长正确数是 5、2，宽度 4 是 4、4。计算各分层和总体率，说明还要固定什么。\n解析：宽度 1 得短 5/6、长 1/2、总 7/10。宽度 4 得短 2/3、长 1、总 4/5。总体差 1/10，但短句分层方向不同。保持模型、同一输入与参考、长度评分和人工规则一致，只改束宽，保留逐句的配对判定。\n掌握检查：分层结果不可不加权直接平均成总体结果。用少量题设观测描述变化，不作普遍外推。"
+    },
+    {
+      "type": "实验题",
+      "description": "MT-E12｜题目：小语料有来源集 A={a1,a2,a3}、B={b1,b2}、C={c1}，每个集合中的句子是同一原句的近重复。原切分是训练 [a1,b1,c1]、验证 [a2]、测试 [a3,b2]。求测试中与训练同来源的比例，并实现一次按来源组切分。\n解析：测试 a3 与训练 a1 同组，b2 与训练 b1 同组，比例 2/2。可把 A 整组给训练，B 给验证，C 给测试，成为 3、2、1 个样本且组交集为空。\n掌握检查：检查组交集，不能只对不同的句子 ID 断言无重复。记录切分规则再跑实验。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "复现解码与翻译评估",
+      "description": "实现有理概率的玩具束搜索，并对 MT-E06 与一个自造的短句候选表穷举对照。实现截断计数与语料级 BLEU-2，在 MT-E08–MT-E10 复算后，对每条译文另记录意义遗漏或改写。保存束宽、分词、长度和切分规则。",
+      "deliverable": "标准库 Python 脚本、分数与序列记录、语料计数表及意义复核说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 MT-E01–MT-E12 至少 9 题，且 MT-E02、MT-E03、MT-E06、MT-E08 必须正确，能逐步核对目标词元和累积分数。",
+    "proficient": "完成 MT-E01–MT-E12 和项目。为 MT-E05 加做一次前缀延伸提高归一化分数的数值例子，按原始概率与新分数各排一次序。",
+    "researchReady": "用 MT-E04、MT-E09、MT-E11、MT-E12 把搜索条件、评价粒度与数据切分写成可重现实验。可与同群的信息抽取对照，比较翻译前后实体和时间能否一致提取。本文的有限例题无法给出开放域译文质量的结论。"
+  },
+  "sources": [
+    {
+      "id": "MT1",
+      "sourceType": "教材",
+      "title": "Jurafsky 与 Martin：Speech and Language Processing 第 13 章 Machine Translation",
+      "institution": "斯坦福大学作者页面",
+      "url": "https://web.stanford.edu/~jurafsky/slp3/13.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MT2",
+      "sourceType": "教材",
+      "title": "Dive into Deep Learning §12.2 Sequence-to-Sequence Learning",
+      "institution": "Dive into Deep Learning 作者网站",
+      "url": "https://d2l.ai/chapter_recurrent-modern/seq2seq.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MT3",
+      "sourceType": "教师讲义",
+      "title": "Greg Durrett 第 23 讲：Machine Translation",
+      "institution": "得克萨斯大学奥斯汀分校",
+      "url": "https://www.cs.utexas.edu/~gdurrett/courses/fa2024/lectures/lec23-4pp.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MT4",
+      "sourceType": "其他",
+      "title": "Papineni 等：BLEU: a Method for Automatic Evaluation of Machine Translation",
+      "institution": "ACL Anthology",
+      "url": "https://aclanthology.org/P02-1040.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MT5",
+      "sourceType": "其他",
+      "title": "Bahdanau、Cho 与 Bengio：Neural Machine Translation by Jointly Learning to Align and Translate",
+      "institution": "arXiv 作者版本",
+      "url": "https://arxiv.org/pdf/1409.0473",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MT6",
+      "sourceType": "其他",
+      "title": "Huang、Zhao 与 Ma：When to Finish? Optimal Beam Search for Neural Text Generation",
+      "institution": "ACL Anthology",
+      "url": "https://aclanthology.org/D17-1227.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[MT1] Jurafsky 与 Martin：Speech and Language Processing 第 13 章 Machine Translation",
+      "institution": "斯坦福大学作者页面",
+      "url": "https://web.stanford.edu/~jurafsky/slp3/13.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[MT2] Dive into Deep Learning §12.2 Sequence-to-Sequence Learning",
+      "institution": "Dive into Deep Learning 作者网站",
+      "url": "https://d2l.ai/chapter_recurrent-modern/seq2seq.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[MT3] Greg Durrett 第 23 讲：Machine Translation",
+      "institution": "得克萨斯大学奥斯汀分校",
+      "url": "https://www.cs.utexas.edu/~gdurrett/courses/fa2024/lectures/lec23-4pp.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MT4] Papineni 等：BLEU: a Method for Automatic Evaluation of Machine Translation",
+      "institution": "ACL Anthology",
+      "url": "https://aclanthology.org/P02-1040.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MT5] Bahdanau、Cho 与 Bengio：Neural Machine Translation by Jointly Learning to Align and Translate",
+      "institution": "arXiv 作者版本",
+      "url": "https://arxiv.org/pdf/1409.0473",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MT6] Huang、Zhao 与 Ma：When to Finish? Optimal Beam Search for Neural Text Generation",
+      "institution": "ACL Anthology",
+      "url": "https://aclanthology.org/D17-1227.pdf",
+      "verification": "已核验"
+    }
+  ]
+}
