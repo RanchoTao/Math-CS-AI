@@ -1,0 +1,371 @@
+{
+  "schemaVersion": 2,
+  "slug": "information-theory",
+  "title": "信息论",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用有限概率表计算熵、互信息与 KL 散度，证明二进制前缀码的平均长度下界，再比较无损压缩、带噪信道与允许失真的表示分别受什么限制。",
+  "why": "编码理论需要区分源本身的不确定性和信道携带信息的上限，通信复杂性、信息论学习视角与表示学习会利用信息量来研究交互、模型与表示。本页只用有限字母表（finite alphabet），讲熵（entropy）、互信息（mutual information）、KL 散度（KL divergence）、无损编码、离散信道容量和二元率失真（rate-distortion）例子。具体纠错码、一般连续模型和渐近编码定理分留给后续课程。开始前，先从一张联合概率表算一组边缘与条件概率，再用导数解释 ln u≤u−1 对 u>0 成立。阅读 [IT1]、[IT2] 的定义，再读 [IT3] 的码长界，完成 IT-E01–IT-E12 后对照解析与复算。习题和完成门槛是本项目编写的 draft，各学校的作业和评分标准另见各自课程。",
+  "lesson": {
+    "intuition": "每天传一张天气卡片，接收者只需知道是哪一种。若晴天很常见，可以给它一个短记号，把较稀少的情形留给长记号。即使记号长度各异，接收者也得知道何时结束当前记号，才能接着读下一张。设计得好时，平均需要的记号数取决于天气怎样出现。若接收者已经能看到部分天空，仍须收到多少消息又会改变。信道传输会偶尔把记号弄错，而有损记录允许把几个相似情形当成同一类。分别说清信息从哪来、已经知道什么、允许错到什么程度，才谈得上哪一种代价能够省掉。",
+    "definitions": [
+      {
+        "term": "香农熵",
+        "english": "Shannon entropy",
+        "statement": "有限概率表 p 的熵为 H(P)=−Σₓ p(x) log₂ p(x)，约定 0 log₂ 0=0。每个正概率结果的自信息（self-information）为 −log₂ p(x)，熵是其期望。以 2 为底的单位是比特（bit），以 e 为底是奈特（nat），Hₙₐₜ=ln 2·Hᵦᵢₜ。",
+        "cite": {
+          "source": "IT1",
+          "at": "§1.1 Definition 1.1 及 Note 的零项与对数底段落"
+        }
+      },
+      {
+        "term": "条件熵",
+        "english": "conditional entropy",
+        "statement": "对有限联合分布，H(X|Y) 是 给定 Y=y 后的熵 H(X|Y=y) 按 pᵧ(y) 的加权平均，只对 pᵧ(y)>0 的 y 取条件分布。链式法则给出 H(X,Y)=H(Y)+H(X|Y)。",
+        "cite": {
+          "source": "IT1",
+          "at": "§1.1 Definition 1.3 及 Theorem 1.1 第 5 项 Small chain rule"
+        }
+      },
+      {
+        "term": "相对熵",
+        "english": "relative entropy",
+        "statement": "对同一有限字母表的 P,Q，若存在 p(x)>0 而 q(x)=0 的符号，则 D(P∥Q)=+∞。否则 D(P∥Q)=Σₓ:p(x)>0 p(x) log₂(p(x)/q(x))，p(x)=0 的项一律作 0。D(P∥Q)≥0，且等号当且仅当 P=Q。 非负性和等号条件见 [IT2] §2.1 Theorem 2.1。",
+        "cite": {
+          "source": "IT1",
+          "at": "§1.2 Definition 1.4 的有限离散定义与零项约定"
+        }
+      },
+      {
+        "term": "互信息",
+        "english": "mutual information",
+        "statement": "对有限 X,Y，把边缘的乘积 PₓPᵧ 与联合 Pₓᵧ 放在同一笛卡儿积字母表上。I(X;Y)=D(Pₓᵧ∥PₓPᵧ)=H(X)+H(Y)−H(X,Y)。它对称，且独立时为零，反过来也成立。",
+        "cite": {
+          "source": "IT2",
+          "at": "§2.3 Definition 2.3、Theorem 2.3 与 Theorem 2.4"
+        }
+      },
+      {
+        "term": "二进制前缀码",
+        "english": "binary prefix code",
+        "statement": "给每个正概率符号指派不同的有限二进制串，且任一码字都不是另一不同码字的前缀。每个符号 x 码长为 ℓ(x)，平均码长 L=Σₓp(x)ℓ(x)，单位是比特每符号。",
+        "cite": {
+          "source": "IT3",
+          "at": "2018-01-25 Lecture 6 §2 Kraft–McMillan Inequality 与平均码长式 (18)"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用编码树与 KL 散度推出平均码长下界",
+      "claim": "对有限正支持上的任意二进制前缀码，L≥H(P)。等号成立当且仅当每个正概率 p(x) 等于 2⁻ˡ⁽ˣ⁾。",
+      "assumptions": [
+        "P 的支持集（support）由所有正概率符号组成，有限且至少有两个符号。只在支持集上分配码字，p(x) 的总和为 1。",
+        "各码字二进制且前缀无冲突，最大码长 M 有限。H 与 D 都用以 2 为底的对数。"
+      ],
+      "steps": [
+        "把每个 ℓ(x) 位的码字延伸至长度 M，有 2ᴹ⁻ˡ⁽ˣ⁾ 种延伸。",
+        "任意两个不同码字的延伸集合不交。若同一 M 位串以二者开头，则较短码字必为另一者前缀。",
+        "延伸总数至多 2ᴹ，所以 K=Σₓ2⁻ˡ⁽ˣ⁾≤1，这是前缀码的 Kraft 和界。",
+        "定义 q(x)=2⁻ˡ⁽ˣ⁾/K。其和为 1，且 −log₂ q(x)=ℓ(x)+log₂ K。",
+        "代入 D(P∥Q)=Σₓp(x) log₂ p(x)−Σₓp(x) log₂ q(x)，得到 D(P∥Q)=−H(P)+L+log₂ K。",
+        "由 ln u≤u−1，代入 u=q(x)/p(x)，乘 p(x) 后求和，得 −ln 2·D(P∥Q)≤Σₓ(q(x)−p(x))=0。等号要求每个比值为 1。",
+        "因此 L−H(P)=D(P∥Q)−log₂ K≥0。差为零须两个非负项均为零，即 K=1 且 P=Q，等价于 p(x)=2⁻ˡ⁽ˣ⁾。"
+      ],
+      "conclusion": "Kraft 和不满产生 −log₂ K 的开销，归一化码长与真实概率不合产生 D(P∥Q) 的开销。两者都可核算。",
+      "cite": {
+        "source": "IT3",
+        "at": "2018-01-25 Lecture 6 §2 的 Kraft–McMillan 与式 (18)–(24)"
+      }
+    },
+    "example": {
+      "title": "概率为三分之一的符号如何影响码长",
+      "problem": "三个消息的概率依次为 1/2、1/3、1/6，码字分别为 0、10、11。求 Kraft 和、平均码长、熵及其差，并用归一化码长的 Q 核对。",
+      "steps": [
+        "三个码字互无前缀冲突，长度为 1、2、2，故 K=1/2+1/4+1/4=1。",
+        "按概率加权，L=(1/2)·1+(1/3)·2+(1/6)·2=3/2。",
+        "按定义，H=1/2+(1/3) log₂ 3+(1/6) log₂ 6=2/3+(1/2) log₂ 3。",
+        "因为 K=1，Q=(1/2,1/4,1/4)。相应 D=(1/3) log₂(4/3)+(1/6) log₂(2/3)=5/6−(1/2) log₂ 3。"
+      ],
+      "answer": "K=1，L=1.5 比特每符号，H≈1.459148 比特。差约 0.040852 比特，等于 D(P∥Q)。",
+      "check": "把两项的精确表达式相加等于 3/2，再用脚本分别按 p、q 表计算。仅换算成奈特时，同时把 H 与 D 乘 ln 2。",
+      "cite": {
+        "source": "IT3",
+        "at": "2018-01-25 Lecture 6 式 (19)–(24) 归一化码长与相对熵的关系"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "零概率直接代进去算对数，最后乘零就好。",
+        "right": "熵中按连续性把 0 log 0 定为 0。KL 必须先检查 P 为正而 Q 为零的格子，存在该格时结果为 +∞。",
+        "cite": {
+          "source": "IT1",
+          "at": "§1.1 的 0 log 0 注和 §1.2 Definition 1.4"
+        }
+      },
+      {
+        "wrong": "KL 就是两个概率表之间的距离，颠倒次序没影响。",
+        "right": "方向由加权的 P 和对照的 Q 决定。IT-E02 给出 D(P∥R) 有限而 D(R∥P) 无穷的反例。",
+        "cite": {
+          "source": "IT6",
+          "at": "§28.2.1 Lemma 361 后关于非对称与三角不等式的段落"
+        }
+      },
+      {
+        "wrong": "Kraft 和小于或等于一，手中的码字就一定是前缀码。",
+        "right": "Kraft 条件保证指定码长可以构造某个前缀码。IT-E07 的两套码字有完全相同的码长，其中一套却存在前缀冲突。",
+        "cite": {
+          "source": "IT3",
+          "at": "2018-01-25 Lecture 6 §2 Kraft–McMillan Inequality 及其构造注记"
+        }
+      },
+      {
+        "wrong": "只算出一次联合分布的互信息，就写成了信道容量。",
+        "right": "有限无记忆信道的单字母信息容量还须对输入分布取最大。二元对称信道在均匀输入时达到最大值，固定输入时互信息可以为零。",
+        "cite": {
+          "source": "IT4",
+          "at": "2018-02-01 Lecture 8 §1 Channel Capacity 与 §1.1 Example I"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "从有限分布或联合表计算熵、条件熵与互信息，统一比特和奈特单位。",
+    "在概率表含零时判断 KL 是否有限，并计算交叉熵与熵的差。",
+    "用延伸二进制串与归一化写出前缀码平均长度下界的证明及等号条件。",
+    "对给定符号分布构造小型前缀码，比较单符号码与独立分组平均码长。",
+    "从二元对称信道的噪声概率推导最大互信息，给出达到最大值的输入分布。",
+    "对公平二元信源和 Hamming 失真推导率失真函数在指定 D 的值。"
+  ],
+  "coreTopics": [
+    "自信息与香农熵",
+    "联合与条件熵",
+    "KL 散度与交叉熵",
+    "互信息与数据处理",
+    "Kraft 和与前缀码",
+    "无损码长界与分组",
+    "二元信道信息容量",
+    "二元率失真"
+  ],
+  "syllabus": [
+    {
+      "title": "有限信源、自信息和单位",
+      "topics": [
+        "对概率 p>0 的结果，自信息为 −log₂ p，比特为单位，平均得到 H(P)。均匀正支持大小为 m 时熵为 log₂ m。",
+        "零概率符号不贡献熵。自然对数所得值是比特表达式乘 ln 2，概率与事件信息量要分别写。",
+        "阅读 [IT1] §1.1 Definition 1.1 及其 Note，再做 IT-E01。"
+      ]
+    },
+    {
+      "title": "联合表、条件表与链式法则",
+      "topics": [
+        "将联合概率按任一维求和得到边缘，按条件行的边缘划分后求条件熵。H(X,Y)=H(X)+H(Y|X)。",
+        "零质量的行不需要构造条件概率。已知一个变量后熵不增，指的是按该变量分布平均后的条件熵。",
+        "阅读 [IT1] §1.1 Definition 1.2–1.3 与 [IT6] §28.1 式 (28.2)–(28.4)，完成 IT-E03、IT-E05。"
+      ]
+    },
+    {
+      "title": "KL、交叉熵与分布失配",
+      "topics": [
+        "同一底数下，交叉熵（cross-entropy）H(P,Q)=−Σₓp(x) log₂ q(x)=H(P)+D(P∥Q)。若 Q 漏掉 P 的正质量点，交叉熵和 KL 都为无穷。",
+        "交换 P 与 Q 可能由有限变成无穷。比较估计量或预测模型时，明确哪一张表用于期望。",
+        "阅读 [IT1] §1.2 Definition 1.4 及 [IT6] §28.2.1 Definition 365、Lemma 367，完成 IT-E02、IT-E11。"
+      ]
+    },
+    {
+      "title": "互信息与数据处理",
+      "topics": [
+        "I(X;Y)=H(X)−H(X|Y)，也等于联合分布与边缘乘积的 KL。若 Z 由 Y 确定，则数据处理不等式（data-processing inequality）给出 I(X;Z)≤I(X;Y)。",
+        "互信息为零等价于独立，协方差（covariance）为零只说明一个线性条件。",
+        "阅读 [IT2] §2.3 Theorems 2.3–2.4 和 §2.4 Theorem 2.5，完成 IT-E03、IT-E04、IT-E10。"
+      ]
+    },
+    {
+      "title": "前缀码、熵界和分组",
+      "topics": [
+        "二进制前缀码的长度满足 Σₓ2⁻ˡ⁽ˣ⁾≤1，平均长度 L≥H(P)。选择 ℓ(x)=⌈−log₂ p(x)⌉ 可经 Kraft 存在性给出 L<H(P)+1。",
+        "Huffman 编码（Huffman coding）反复合并最小权重，目标是离散码长下的最短平均前缀码。把独立样本按块编码后再比较每个源符号平均位数。",
+        "阅读 [IT3] 2018-01-25 第 6 讲 §1–§3，重点核对式 (18)–(24)，完成 IT-E07–IT-E09。"
+      ]
+    },
+    {
+      "title": "离散信道的最大互信息",
+      "topics": [
+        "离散无记忆信道（discrete memoryless channel）每次按相同条件表 W(y|x) 传输，给定输入序列时各次输出按该表独立。信息容量是 C=maxₚ I(X;Y)，以每次使用的比特数计。",
+        "固定输入的互信息是一个值，容量还需要优化输入分布。编码定理与具体纠错码另有条件与证明。",
+        "阅读 [IT4] 2018-02-01 第 8 讲 §1 和 §1.1 Example I，完成 IT-E12。"
+      ]
+    },
+    {
+      "title": "失真约束下的可表示性",
+      "topics": [
+        "给定源分布、重构值 X̂ 和失真 d(x,x̂)，信息率失真函数 R(D)=min I(X;X̂)，最小化遍历 E[d(X,X̂)]≤D 的重构条件表。",
+        "信道容量固定传输条件、优化输入。率失真固定信源和距离、优化重构条件。连续字母表与一般渐近编码结论留作后续。",
+        "阅读 [IT5] 2018-02-15 第 12 讲 Definition 6 式 (8) 与 §3.2 Example I，完成 IT-E06 与小项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[IT1] MIT 6.441 — Chapter 1: Information Measures: Entropy and Divergence",
+      "url": "https://ocw.mit.edu/courses/6-441-information-theory-spring-2016/2243edffb30f57181ed97dcb77691580_MIT6_441S16_chapter_1.pdf",
+      "verification": "已核验",
+      "institution": "MIT OpenCourseWare"
+    },
+    {
+      "type": "讲义",
+      "title": "[IT2] MIT 6.441 — Chapter 2: Information Measures: Mutual Information",
+      "url": "https://ocw.mit.edu/courses/6-441-information-theory-spring-2016/184197ca5d5418da2415d37e929860b9_MIT6_441S16_chapter_2.pdf",
+      "verification": "已核验",
+      "institution": "MIT OpenCourseWare"
+    },
+    {
+      "type": "讲义",
+      "title": "[IT3] Stanford EE376A — Lecture 6: Kraft–McMillan Inequality and Huffman Coding",
+      "url": "https://web.stanford.edu/class/ee376a/files/2017-18/lecture_6.pdf",
+      "verification": "已核验",
+      "institution": "Stanford University"
+    },
+    {
+      "type": "讲义",
+      "title": "[IT4] Stanford EE376A — Lecture 8: Channel Capacity, Continuous Random Variables",
+      "url": "https://web.stanford.edu/class/ee376a/files/2017-18/lecture_8.pdf",
+      "verification": "已核验",
+      "institution": "Stanford University"
+    },
+    {
+      "type": "讲义",
+      "title": "[IT5] Stanford EE376A — Lecture 12: Lossy Compression and Rate Distortion Theory",
+      "url": "https://web.stanford.edu/class/ee376a/files/2017-18/lecture_12.pdf",
+      "verification": "已核验",
+      "institution": "Stanford University"
+    },
+    {
+      "type": "讲义",
+      "title": "[IT6] Cosma Shalizi — Chapter 28: Shannon Entropy and Kullback-Leibler Divergence",
+      "url": "https://www.stat.cmu.edu/~cshalizi/754/2006/notes/lecture-28.pdf",
+      "verification": "已核验",
+      "institution": "Carnegie Mellon University"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "IT-E01｜题目：七格概率为 (1/2,1/8,1/8,1/8,1/16,1/16,0)。列出正概率点的自信息，算熵的比特与奈特值，并说明移去零格的效果。\n解析：正概率点的自信息依次为 1、3、3、3、4、4 比特。加权结果为 1/2+9/8+1/2=17/8 比特，换底是 (17/8) ln 2 奈特。零格的贡献按约定为 0，移去它不影响求和。\n掌握检查：先加权再相加，符号平均和概率加权平均一般不同。奈特转换要乘 ln 2。"
+    },
+    {
+      "type": "基础题",
+      "description": "IT-E02｜题目：给 P=(1/2,1/2,0)、Q=(1/2,0,1/2)、R=(1/2,1/4,1/4)。求 D(P∥Q)、D(P∥R)、D(R∥P) 与 D(P∥P)。\n解析：第二格 P 为正、Q 为零，所以第一项 KL 值整体为 +∞。D(P∥R) 的第一格贡献 0，第二格贡献 (1/2) log₂ 2=1/2，第三格按 0 处理。R 的第三格找不到 P 的正概率，因此 D(R∥P)=+∞。P 的正格比值均为 1，故 D(P∥P)=0。\n掌握检查：检查无限值以前先明确谁是加权分布。两张表同为零的格子也不会计算 0/0。"
+    },
+    {
+      "type": "基础题",
+      "description": "IT-E03｜题目：X、Y 均取 0 或 1，联合表按 X 行是 (5/12,1/12)、(1/12,5/12)。从条件熵和从乘积边缘两条路求 I(X;Y)。\n解析：两边边缘都均匀。每行正规化后较小项为 1/6，所以 H(Y|X)=h₂(1/6)，其中 h₂(t)=−t log₂ t−(1−t) log₂(1−t)。互信息等于 1−h₂(1/6)。独立乘积表四格均 1/4，联合表的高格比值 5/3、低格 1/3，故 KL 为 (5/6) log₂(5/3)+(1/6) log₂(1/3)，化为同一值。\n掌握检查：用行和 1/2 归一化，不把 1/12 当作条件错误率。两种算法应一致。"
+    },
+    {
+      "type": "证明题",
+      "description": "IT-E04｜题目：X 取 −2、0、2，概率依次 1/4、1/2、1/4。令 Y=X²，按 Cov(X,Y)=E[XY]−E[X]E[Y] 计算协方差，并求 I(X;Y)。\n解析：正负对称得 E[X]=0 和 E[XY]=E[X³]=0，故协方差为 0。Y 只取 0 或 4，各以 1/2 出现，H(Y)=1。给定 X 已知 Y，H(Y|X)=0，因此 I(X;Y)=1 比特。\n掌握检查：写出一个非独立的具体事件，例如 Y=0 已确定 X=0。零协方差不能替代独立判断。"
+    },
+    {
+      "type": "证明题",
+      "description": "IT-E05｜题目：X=0、1、2 的联合概率行（Y=0、1）依次为 (1/2,0)、(1/8,3/8)、(0,0)。计算 H(X)、H(Y|X)、H(X,Y)，并在一般有限表上说明该链式关系。\n解析：X 的边缘为 (1/2,1/2,0)，熵 1。第一行条件分布确定，第二行条件概率 (1/4,3/4)，第三行无须构造，所以条件熵是 h₂(1/4)/2。由三格正概率直接相加得联合熵 1/2+3/8+(3/8) log₂(8/3)=1+h₂(1/4)/2。一般正质量格满足 p(x,y)=p(x)p(y|x)，将负对数拆为两项并按联合概率求期望，即得 H(X,Y)=H(X)+H(Y|X)。\n掌握检查：第三行不能除以零。证明中只对正质量格取对数，最后按边缘汇总。"
+    },
+    {
+      "type": "证明题",
+      "description": "IT-E06｜题目：X 是公平二元符号，重构 X̂ 也为二元，失真是 Hamming 失真（Hamming distortion），即不同记 1。求信息率失真函数在 D=0、1/5、1/2 的值。\n解析：令 E 表示是否重构错，e=P(E=1)≤D。给定 X̂，E 和 X 一一对应，所以 H(X|X̂)=H(E|X̂)≤h₂(e)。在 (0,1/2] 上 h₂′(t)=log₂((1−t)/t)≥0，且在零处连续。对 0≤e≤D≤1/2，有 h₂(e)≤h₂(D)，因此 I(X;X̂)≥1−h₂(D)。令 X̂ 为 X 独立以概率 D 翻转后的结果，X 公平使 X̂ 公平且独立于翻转标记，达到下界。三个值为 1、1−h₂(1/5)=13/5−log₂ 5≈0.278072、0 比特每符号。\n掌握检查：下界适用于所有合条件的重构表，最后给出可达到下界的表。不要把平均失真当作固定每个编码块的误差数。"
+    },
+    {
+      "type": "基础题",
+      "description": "IT-E07｜题目：符号 A、B、C 分别有两组码字 (0,01,10) 与 (0,10,11)。比较 Kraft 和、是否是前缀码。第一组能否唯一解出 010？第二组如何解出 01011？\n解析：两组长度都是 (1,2,2)，K=1。第一组的 0 是 01 的前缀，串 010 可拆成 01|0 或 0|10，即 BA 或 AC。第二组无前缀冲突，逐遇合法码字即切开，01011=0|10|11，译为 ABC。\n掌握检查：逐对比真正的码字，Kraft 和与特定码表的规范性是两个检验。"
+    },
+    {
+      "type": "综合题",
+      "description": "IT-E08｜题目：源符号 A、B、C、D 的概率为 (7,5,3,1)/16。列出 Huffman 合并权重、一个前缀码和平均位数，再比较按向上取整自信息选出的码长。\n解析：以十六分之一为单位依次合并 1+3=4、4+5=9、9+7=16。一个码表是 A→0、B→10、C→110、D→111，长度为 1、2、3、3，平均为 (7+10+9+3)/16=29/16。向上取整 −log₂ p 得长度 2、2、3、4，平均 37/16，Kraft 和 11/16。\n掌握检查：树中每次用剩下最小的两个权重。不同码字的标签分配可能不唯一，按概率加权的长度是比较对象。"
+    },
+    {
+      "type": "综合题",
+      "description": "IT-E09｜题目：独立二元源 P(1)=1/8。比较固定的一位单符号码和对两符号块用 Huffman 的效率。给出配对概率、平均位数和归一化结果。\n解析：00、01、10、11 的权重分别是 (49,7,7,1)/64。合并 1+7=8，再合并 7+8=15，最后 15+49=64。码长为 1、2、3、3，两个权重为 7 的块可互换。平均位数 (49+14+21+3)/64=87/64，每个源符号为 87/128，比单符号 1 位少。下界仍是 h₂(1/8)，因为独立块的熵为 2 h₂(1/8)。\n掌握检查：先按块加权求平均，再除以块内源符号数。码长整数限制在分组后只按块施加。"
+    },
+    {
+      "type": "证明题",
+      "description": "IT-E10｜题目：令 X、B 为独立公平比特，令 Y=(X,B)，再令 Z 取 Y 的第二坐标。计算 I(X;Y) 与 I(X;Z)，并给出一般有限 Y 与 Z=g(Y) 时互信息不能增加的理由。\n解析：Y 含原来的 X，所以 H(X|Y)=0，I(X;Y)=1。Z=B 与 X 独立，I(X;Z)=0。一般情形下 Y 确定 Z，因此 H(X|Y,Z)=H(X|Y)。对每个正概率 z，条件联合与条件边缘乘积的 KL 非负，按 z 求平均即得 H(X|Z)−H(X|Y,Z)≥0。用 H(X) 分别减去两个条件熵即可。\n掌握检查：在构造例里验证丢失的是哪一坐标。一般论证要按 z 条件平均。"
+    },
+    {
+      "type": "综合题",
+      "description": "IT-E11｜题目：真实二元概率 P=(3/4,1/4)，模型 Q=(1/2,1/2)，对比模型 Q′=P。分别求两个模型的交叉熵和 KL，并换算 Q 的交叉熵为奈特。\n解析：Q 给两种结果的负对数都是 1，所以 H(P,Q)=1 比特，D(P∥Q)=1−h₂(1/4)。Q′ 给真实概率，因此 H(P,Q′)=h₂(1/4)，D(P∥Q′)=0。第一模型的交叉熵用自然对数计算为 ln 2 奈特。\n掌握检查：每次都由 P 加权。换底时同一公式内所有对数要用相同底数。"
+    },
+    {
+      "type": "证明题",
+      "description": "IT-E12｜题目：一个二元信道每次用独立概率 1/8 翻转输入，比特 0、1 均可发。求容量并证明所选输入达最大。另给出总发送 0 的互信息。\n解析：对于任一输入分布，给定输入后输出不确定性由噪声决定，H(Y|X)=h₂(1/8)。二元输出熵至多 1，均匀输入使输出也均匀，因此 C=1−h₂(1/8)=(7/8) log₂ 7−2≈0.456436 比特每次。若总发 0，输出熵也是 h₂(1/8)，I(X;Y)=0。\n掌握检查：上界和达到上界的输入两步都要给出，并区分信道本身和选定输入策略。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "给小字母表构造并审计无损码",
+      "description": "给 A、B、C、D 编写一个 Python 前缀编码器和解码器。分别用等概率表和 IT-E08 的偏斜概率表构造 Huffman 树，约定同权时的稳定顺序。两种表的平均长度应分别为 2、29/16。遍历全部长度 0–4 的符号串检查往返，从正概率写出 Kraft 和、H、L−H，并用由码长生成的 Q 独立验算。",
+      "deliverable": "标准库实现、概率表和码表、一份带对数底与单位的结果表，以及记录往返失败和未知符号处理规则的测试。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 IT-E01–IT-E12 至少 9 题，IT-E02、IT-E03、IT-E07、IT-E12 必须正确，并手推一次 Kraft 与熵的下界。",
+    "proficient": "完成并订正 IT-E01–IT-E12，交付前缀码项目及有限往返测试。能沿 IT-E08 与 IT-E09 的计算解释整数码长、概率和分组的作用。",
+    "researchReady": "通过前两级后，按 IT-E06、IT-E10、IT-E12 分别写出失真约束、数据处理和信道输入优化的假设，可进入编码理论、信息论学习视角、表示学习或通信复杂性。本页的有限例子无法证明通用编码定理或任意学习系统的信息估计有效。"
+  },
+  "sources": [
+    {
+      "id": "IT1",
+      "sourceType": "教师讲义",
+      "title": "[IT1] MIT 6.441 — Chapter 1: Information Measures: Entropy and Divergence",
+      "url": "https://ocw.mit.edu/courses/6-441-information-theory-spring-2016/2243edffb30f57181ed97dcb77691580_MIT6_441S16_chapter_1.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30",
+      "institution": "MIT OpenCourseWare"
+    },
+    {
+      "id": "IT2",
+      "sourceType": "教师讲义",
+      "title": "[IT2] MIT 6.441 — Chapter 2: Information Measures: Mutual Information",
+      "url": "https://ocw.mit.edu/courses/6-441-information-theory-spring-2016/184197ca5d5418da2415d37e929860b9_MIT6_441S16_chapter_2.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30",
+      "institution": "MIT OpenCourseWare"
+    },
+    {
+      "id": "IT3",
+      "sourceType": "教师讲义",
+      "title": "[IT3] Stanford EE376A — Lecture 6: Kraft–McMillan Inequality and Huffman Coding",
+      "url": "https://web.stanford.edu/class/ee376a/files/2017-18/lecture_6.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30",
+      "institution": "Stanford University"
+    },
+    {
+      "id": "IT4",
+      "sourceType": "教师讲义",
+      "title": "[IT4] Stanford EE376A — Lecture 8: Channel Capacity, Continuous Random Variables",
+      "url": "https://web.stanford.edu/class/ee376a/files/2017-18/lecture_8.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30",
+      "institution": "Stanford University"
+    },
+    {
+      "id": "IT5",
+      "sourceType": "教师讲义",
+      "title": "[IT5] Stanford EE376A — Lecture 12: Lossy Compression and Rate Distortion Theory",
+      "url": "https://web.stanford.edu/class/ee376a/files/2017-18/lecture_12.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30",
+      "institution": "Stanford University"
+    },
+    {
+      "id": "IT6",
+      "sourceType": "教师讲义",
+      "title": "[IT6] Cosma Shalizi — Chapter 28: Shannon Entropy and Kullback-Leibler Divergence",
+      "url": "https://www.stat.cmu.edu/~cshalizi/754/2006/notes/lecture-28.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30",
+      "institution": "Carnegie Mellon University"
+    }
+  ]
+}

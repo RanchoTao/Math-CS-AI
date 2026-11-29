@@ -3939,7 +3939,7 @@
    "cluster": "m-probability",
    "stage": 3,
    "type": "course",
-   "summary": "信息论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用有限概率表计算熵、互信息与 KL 散度，证明二进制前缀码的平均长度下界，再比较无损压缩、带噪信道与允许失真的表示分别受什么限制。",
    "prerequisites": [
     "probability",
     "calculus"
