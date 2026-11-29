@@ -110,6 +110,12 @@
       "title": "聚类",
       "aliases": [],
       "path": "./content/pages/clustering.json"
+    },
+    {
+      "slug": "linear-models",
+      "title": "线性模型",
+      "aliases": [],
+      "path": "./content/pages/linear-models.json"
     }
   ]
 }
