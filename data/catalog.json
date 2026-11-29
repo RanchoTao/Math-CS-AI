@@ -5259,7 +5259,7 @@
    "cluster": "a-generative",
    "stage": 5,
    "type": "course",
-   "summary": "基础模型的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "基础模型（foundation model）先在广泛数据上做大规模预训练（pretraining），再复用于多项任务。本页练习按预算配置参数和训练数据，用冻结、低秩或全量适配（adaptation）建立基线，并用独立评测判断迁移收益。",
    "prerequisites": [
     "self-supervised-learning",
     "transformer",
