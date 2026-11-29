@@ -5609,7 +5609,7 @@
    "cluster": "a-agents",
    "stage": 4,
    "type": "course",
-   "summary": "进化计算的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用候选群体、随机变异和选择搜索离散或连续目标。学完能手算遗传算法和进化策略的一轮更新，推导局部改进概率，并按相同评估预算比较搜索过程。",
    "prerequisites": [
     "optimization",
     "probability"

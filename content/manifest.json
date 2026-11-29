@@ -98,6 +98,12 @@
         "统计推断"
       ],
       "path": "./content/pages/mathematical-statistics.json"
+    },
+    {
+      "slug": "evolutionary-computation",
+      "title": "进化计算",
+      "aliases": [],
+      "path": "./content/pages/evolutionary-computation.json"
     }
   ]
 }
