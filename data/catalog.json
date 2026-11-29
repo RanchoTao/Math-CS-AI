@@ -4588,7 +4588,7 @@
    "cluster": "a-deep",
    "stage": 4,
    "type": "course",
-   "summary": "度量学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用成对或相对相似性约束改变嵌入空间的距离。学完能手算三元组梯度，实现样本选择与距离学习，并用独立查询检查近邻结果。",
    "prerequisites": [
     "representation-learning",
     "optimization"

@@ -126,6 +126,12 @@
         "图深度学习"
       ],
       "path": "./content/pages/graph-neural-networks.json"
+    },
+    {
+      "slug": "metric-learning",
+      "title": "度量学习",
+      "aliases": [],
+      "path": "./content/pages/metric-learning.json"
     }
   ]
 }
