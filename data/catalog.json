@@ -1633,7 +1633,7 @@
    "cluster": "m-number-comb",
    "stage": 3,
    "type": "course",
-   "summary": "图论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用有限图表达对象之间的关系，证明路径、连通分量、树、匹配和染色的性质。学完能给出可行构造，也能找出割点、邻集瓶颈和染色下界来证明限制。",
    "prerequisites": [
     "discrete-structures",
     "proof-methods"

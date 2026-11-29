@@ -110,6 +110,12 @@
       "title": "组合数学",
       "aliases": [],
       "path": "./content/pages/combinatorics.json"
+    },
+    {
+      "slug": "graph-theory",
+      "title": "图论",
+      "aliases": [],
+      "path": "./content/pages/graph-theory.json"
     }
   ]
 }
