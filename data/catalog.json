@@ -483,7 +483,7 @@
    "cluster": "m-analysis",
    "stage": 3,
    "type": "course",
-   "summary": "实分析 II的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把实数上的极限和连续性推广到度量空间（metric space），用完备、紧致和连通证明整体结论，再用收缩映射（contraction mapping）及隐函数定理分析局部解。学完能检验定理条件、构造反例并给出隐式分支的导数和迭代误差界。",
    "prerequisites": [
     "real-analysis-1",
     "multivariable-calculus"

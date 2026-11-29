@@ -125,6 +125,12 @@
       "title": "数值分析",
       "aliases": [],
       "path": "./content/pages/numerical-analysis.json"
+    },
+    {
+      "slug": "real-analysis-2",
+      "title": "实分析 II",
+      "aliases": [],
+      "path": "./content/pages/real-analysis-2.json"
     }
   ]
 }
