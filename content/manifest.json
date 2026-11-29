@@ -116,6 +116,12 @@
       "title": "API 与接口设计",
       "aliases": [],
       "path": "./content/pages/api-design.json"
+    },
+    {
+      "slug": "compilers",
+      "title": "编译原理",
+      "aliases": [],
+      "path": "./content/pages/compilers.json"
     }
   ]
 }

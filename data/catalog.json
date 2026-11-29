@@ -2826,7 +2826,7 @@
    "cluster": "c-pl",
    "stage": 3,
    "type": "course",
-   "summary": "编译原理的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把源程序变成可执行表示，依次核对词法、语法、语义与中间表示（intermediate representation）。为小表达式生成栈指令，用独立解释器检查结果，并界定保持行为的局部优化。",
    "prerequisites": [
     "data-structures",
     "automata-formal-languages",
