@@ -110,6 +110,15 @@
       "title": "自然语言处理",
       "aliases": [],
       "path": "./content/pages/nlp.json"
+    },
+    {
+      "slug": "image-processing",
+      "title": "图像处理",
+      "aliases": [
+        "数字图像处理",
+        "Image Processing"
+      ],
+      "path": "./content/pages/image-processing.json"
     }
   ]
 }

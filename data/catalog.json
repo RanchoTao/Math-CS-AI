@@ -4671,7 +4671,7 @@
    "cluster": "a-perception",
    "stage": 3,
    "type": "course",
-   "summary": "图像处理的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把数字灰度图像看成二维采样阵列，学习空间滤波、边缘定位与二维频域滤波。学完能实现卷积，解释填充、噪声和采样对图像的影响，并用直接计算与离散傅里叶变换核对同一个滤波结果。",
    "prerequisites": [
     "linear-algebra",
     "multivariable-calculus"
