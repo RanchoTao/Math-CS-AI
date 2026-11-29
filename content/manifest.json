@@ -134,6 +134,12 @@
       "title": "初等组合计数",
       "aliases": [],
       "path": "./content/pages/elementary-combinatorics.json"
+    },
+    {
+      "slug": "set-maps",
+      "title": "集合与映射",
+      "aliases": [],
+      "path": "./content/pages/set-maps.json"
     }
   ]
 }

@@ -290,7 +290,7 @@
    "cluster": "m-foundations",
    "stage": 1,
    "type": "course",
-   "summary": "集合与映射的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用集合（set）记录属于同一范围的对象，用关系（relation）说明哪些对象成对，用映射（function）为每个输入指定唯一输出。通过逐元素核查集合等式、等价类和反函数，判断规则能否合并或逆转。",
    "prerequisites": [],
    "recommended": [],
    "topics": [
