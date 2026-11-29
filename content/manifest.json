@@ -98,6 +98,12 @@
         "统计推断"
       ],
       "path": "./content/pages/mathematical-statistics.json"
+    },
+    {
+      "slug": "elementary-algebra",
+      "title": "初等代数",
+      "aliases": [],
+      "path": "./content/pages/elementary-algebra.json"
     }
   ]
 }

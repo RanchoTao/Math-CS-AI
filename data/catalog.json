@@ -218,7 +218,7 @@
    "cluster": "m-foundations",
    "stage": 0,
    "type": "course",
-   "summary": "初等代数的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用变量把数量关系写成方程（equation）、不等式（inequality）和函数（function）。学完能保持解集地改写表达式，解一元一次和二次方程，并从多项式的不同写法读出零点、最值和取值限制。",
    "prerequisites": [],
    "recommended": [],
    "topics": [
