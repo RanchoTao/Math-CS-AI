@@ -2664,7 +2664,7 @@
    "cluster": "c-architecture",
    "stage": 3,
    "type": "course",
-   "summary": "流水线与缓存的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "追踪指令在流水线（pipeline）中的重叠执行，以及缓存（cache）怎样按块复用内存数据。学完能画停顿时序、逐次判定缓存命中，并在给定访存模型下估算平均耗时。",
    "prerequisites": [
     "computer-organization"
    ],

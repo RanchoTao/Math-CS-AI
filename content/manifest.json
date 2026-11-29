@@ -116,6 +116,12 @@
       "title": "指令集体系结构",
       "aliases": [],
       "path": "./content/pages/instruction-set-architecture.json"
+    },
+    {
+      "slug": "pipeline-cache",
+      "title": "流水线与缓存",
+      "aliases": [],
+      "path": "./content/pages/pipeline-cache.json"
     }
   ]
 }
