@@ -119,6 +119,12 @@
         "Complex Analysis"
       ],
       "path": "./content/pages/complex-analysis.json"
+    },
+    {
+      "slug": "numerical-analysis",
+      "title": "数值分析",
+      "aliases": [],
+      "path": "./content/pages/numerical-analysis.json"
     }
   ]
 }

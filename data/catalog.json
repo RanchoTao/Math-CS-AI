@@ -3635,7 +3635,7 @@
    "cluster": "m-analysis",
    "stage": 3,
    "type": "course",
-   "summary": "数值分析的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "区分输入敏感性、算法稳定性（stability）与近似误差。实现二分和 Newton 迭代，计算插值、求积与有限差分，并用明确假设核对误差界。",
    "prerequisites": [
     "calculus",
     "linear-algebra",
