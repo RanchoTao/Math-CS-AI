@@ -2082,7 +2082,7 @@
    "cluster": "c-foundations",
    "stage": 1,
    "type": "tool",
-   "summary": "命令行与 Git的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用 Bash 命令组织文件、参数与输入输出，再用 Git 记录可检查的改动。学完能区分工作区、暂存区和提交，选出要提交的内容，在本地分支上合并并核验结果，再用新提交撤销一个已经记录的错误。",
    "prerequisites": [
     "programming-fundamentals"
    ],

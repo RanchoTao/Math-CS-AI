@@ -1,57 +1,216 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "slug": "command-line-git",
   "title": "命令行与 Git",
   "aliases": ["命令行与Git", "Git"],
   "tier": "标准页",
   "status": "draft",
   "kind": "tool",
-  "summary": "掌握命令行环境、文件与进程操作、版本控制和协作工作流，是科研与工程开发的基础工具能力。",
-  "why": "大量开发、实验、部署和科研工作发生在终端环境中。Git 则承担代码历史、分支、协作和可追溯性管理。二者共同构成现代工程工作流的基本基础设施。",
+  "summary": "用 Bash 命令组织文件、参数与输入输出，再用 Git 记录可检查的改动。学完能区分工作区、暂存区和提交，选出要提交的内容，在本地分支上合并并核验结果，再用新提交撤销一个已经记录的错误。",
+  "why": "软件工程中的审查、调试和交付依赖可复现的操作与可读的变更记录。本页用 Bash 演示路径、引用（quoting）、命令输入输出与退出状态，用练习仓库走一遍 Git 的查改、提交、分支与协作。示例使用 Bash 语法，可在 Linux、安装了 Bash 的 macOS 或 Git for Windows 的 Git Bash 中运行。代码审查制度、部署和公共历史的高级整理留给后续实践。开读前，先试着运行一个已知脚本，找出它读入的参数和打印的结果。先读 [CG1] 和 [CG2]，完成 CG-E01–CG-E12，再用解析中的文件内容、差异或提交顺序核对。习题和完成门槛是本项目编写的草稿（draft），并非任何学校的作业或评分标准。",
+  "lesson": {
+    "intuition": "执行一次命令前，可以先想两件事。第一，程序将收到几项参数。同一个文件名里有空格，分成两项就会让程序去找两个文件。第二，程序输出将去哪里。屏幕上看见的一行文字，可以来自正常结果，也可以来自报错，把它们分开就容易继续处理。Git 也有几个需要分清的位置。手上正在改的是工作区，准备记进下一次历史的是暂存区。把审阅好的内容放进暂存区以后，仍然可以在工作区试验另一版。提交时先核对暂存内容，就能知道哪一版会写进历史。提交以后，再用日志和差异验证这一点，未提交的试验也有地方可查。",
+    "definitions": [
+      {
+        "term": "命令参数与引用",
+        "english": "command arguments, quoting",
+        "statement": "Shell 解释命令行后向要调用的命令传递有序参数。Bash 中用双引号包住普通变量的展开，如 \"$name\"，可以保留值中的空格和星号为同一参数内的字符；无引号展开可能触发词拆分（word splitting）和路径名展开（pathname expansion）。",
+        "cite": { "source": "CG6", "at": "QUOTING、EXPANSION 下的 Word Splitting 与 Pathname Expansion" }
+      },
+      {
+        "term": "标准流、管道与重定向",
+        "english": "standard streams, pipeline, redirection",
+        "statement": "程序通常有标准输入（stdin）、标准输出（stdout）和标准错误（stderr），对应 0、1、2。管道 `a | b` 将 a 的标准输出接到 b 的标准输入。重定向（redirection）改变选定的流去处，例如 `> out.txt` 将标准输出写入文件，`2> err.txt` 将标准错误写入另一个文件。",
+        "cite": { "source": "CG6", "at": "SHELL GRAMMAR 的 Pipelines 与 REDIRECTION 下的 Redirecting Output" }
+      },
+      {
+        "term": "工作区、暂存区与提交",
+        "english": "working tree, staging area or index, commit",
+        "statement": "工作区是当前可打开和修改的文件。暂存区记录下一次普通提交准备采用的版本，`git add -- 路径` 将指定路径的当前内容放入其中。普通 `git commit -m` 将当前暂存快照写成新的提交；线性历史上，旧的 HEAD 是这次提交的父节点。",
+        "cite": { "source": "CG2", "at": "Staging Modified Files 与 Committing Your Changes" }
+      },
+      {
+        "term": "分支与快进",
+        "english": "branch, fast-forward",
+        "statement": "本地分支名指向一条开发线上的某个提交。当前分支指向目标提交的祖先时，可用快进更新分支指针至目标提交。`git merge --ff-only 分支名` 只允许快进或已包含目标提交的情形。另有分支各自产生新提交时，快进通常不成立。",
+        "cite": { "source": "CG11", "at": "DESCRIPTION、OPTIONS 的 --ff-only 与 FAST-FORWARD MERGE" }
+      }
+    ],
+    "derivation": {
+      "title": "提交会保存暂存的哪一版",
+      "claim": "文件已存在于当前提交，修改后暂存再继续编辑，只执行 `git commit -m …` 时录入的是第一次暂存的内容。提交后仍可以在工作区看到后来的改动。",
+      "assumptions": [
+        "在已有首个提交的普通 Git 工作树中操作。当前没有进行中的合并，文件和暂存区最初都与 HEAD 相同。",
+        "提交使用普通 `git commit -m`，没有自动暂存选项或额外路径，也没有钩子修改文件。示例只改动一个普通文本文件。"
+      ],
+      "steps": [
+        "将当前提交的文件内容记作 A。起点时，HEAD、暂存区及工作区内该路径的版本均为 A。",
+        "把工作区文件改成 B，先得到三处版本 (A,A,B)。",
+        "对这个路径执行 `git add`，把 B 记录进暂存区。此时三处版本变成 (A,B,B)。",
+        "继续只编辑工作区文件，得到 C，三处版本变成 (A,B,C)。",
+        "普通提交读取暂存内容 B，将新提交变成当前 HEAD。三处版本遂为 (B,B,C)。",
+        "提交后比较两处：HEAD 与暂存区均为 B，故无待提交差异；暂存区与工作区分别为 B、C，故仍有未暂存差异。"
+      ],
+      "conclusion": "将一次操作理解为从一个位置读取、更新另一个位置，就能按步判断要提交和还未提交的内容。提交前以 `git diff --cached` 看预计提交差异，以 `git diff` 看工作区尚未暂存的差异。",
+      "cite": { "source": "CG2", "at": "Staging Modified Files 中暂存后再次编辑的例子，及 Committing Your Changes" }
+    },
+    "example": {
+      "title": "同时保留审阅稿和试验稿",
+      "problem": "在练习仓库中，已有提交保存了文件 notes draft.txt，首行为 base。把首行改为 reviewed 后暂存，再换成 experiment，最后做一次普通提交。预测提交前后两个差异命令及提交里的实际文件内容。",
+      "steps": [
+        "初始三处都是 `base`。写入 `reviewed` 后执行 `git add -- 'notes draft.txt'`，文件名作为一个参数传递。",
+        "工作区再写入 `experiment`。此时 `git diff --cached -- 'notes draft.txt'` 显示 `base` 到 `reviewed`，`git diff -- 'notes draft.txt'` 显示 `reviewed` 到 `experiment`。",
+        "执行 `git commit -m 'record reviewed draft'`，新提交录入了暂存稿。",
+        "用 `git show 'HEAD:notes draft.txt'` 读提交内的值，再用 `cat -- 'notes draft.txt'` 读工作区文件，两命令分别得到 `reviewed` 和 `experiment`。"
+      ],
+      "answer": "提交内是 reviewed，工作区保留 experiment。提交后 `git diff --cached` 没有输出，`git diff` 仍显示 reviewed 到 experiment 的变化。",
+      "check": "提交前后运行 `git status --short`。这个文件先显示 `MM`，后只在状态的第二列显示 `M`。核对两处文件的内容，确认审阅稿真正进入历史。",
+      "cite": { "source": "CG2", "at": "Staging Modified Files、Short Status、Viewing Your Staged and Unstaged Changes（文件和数据为本页原创）" }
+    },
+    "misconceptions": [
+      {
+        "wrong": "给变量套双引号和加 `--` 是同一件事。",
+        "right": "双引号帮助 Bash 保持参数边界，`--` 在支持该约定的命令中结束选项。在 `cat -- \"$name\"` 里，文件名即使有空格且以短横线开头，仍能作为一个路径传给 cat。",
+        "cite": { "source": "CG6", "at": "QUOTING 与 EXPANSION 的 Word Splitting" }
+      },
+      {
+        "wrong": "管道最后看到一个数字，就说明整条管道都成功了。",
+        "right": "Bash 默认取最后一项的退出状态，前项可能返回非零而后项仍输出结果。开启 `pipefail` 时，有非零状态就采用最右侧的非零状态，全部成功才返回 0。",
+        "cite": { "source": "CG6", "at": "SHELL GRAMMAR 的 Pipelines 段" }
+      },
+      {
+        "wrong": "一个文件只能在‘待提交’和‘未暂存’中出现一次。",
+        "right": "如果先暂存一版、又继续修改工作区，HEAD 到暂存区和暂存区到工作区都存在差异。同一路径可以在短状态中显示 `MM`。",
+        "cite": { "source": "CG2", "at": "Staging Modified Files 与 Short Status 的双重修改示例" }
+      },
+      {
+        "wrong": "执行 `git fetch origin` 后，本地分支文件就是服务器上的新版本。",
+        "right": "在常规克隆配置里，`fetch` 下载对象并更新远程跟踪引用，例如 `origin/main`。当前本地分支仍指向原提交，之后可以检查差异并显式合并。",
+        "cite": { "source": "CG5", "at": "Fetching and Pulling from Your Remotes" }
+      }
+    ]
+  },
   "learningObjectives": [
-    "能够在命令行中完成文件、目录、进程和常见文本处理任务。",
-    "理解工作区、暂存区、提交和分支的基本模型。",
-    "能够独立完成提交、回退、分支、合并和冲突处理。",
-    "能够阅读 Git 历史并使用版本控制定位问题。",
-    "建立小步提交、可回滚和清晰提交信息的工程习惯。"
+    "给定当前目录与文件名，选择相对或绝对路径，并用引用和选项边界向命令传递准确的参数。",
+    "在已知输入上组装管道、分别捕获输出与错误，解释末项成功时为何仍需检查退出状态。",
+    "对一个经过暂存又继续编辑的路径，预测两种差异和下一次提交保存的内容。",
+    "通过提交日志定位指定路径的变化，并在两种历史分支形状下判断能否快进。",
+    "在练习仓库重现并解决一个同一行冲突，核对合并结果及父提交。",
+    "在两个本地克隆间复现抓取与合并，分别使用撤销暂存或逆向提交处理尚未提交和已经提交的改动。"
   ],
   "coreTopics": [
-    "Shell 与命令行",
-    "文件与目录操作",
-    "管道与重定向",
-    "Git 工作区与暂存区",
-    "提交历史",
-    "分支与合并",
-    "冲突处理",
-    "远程仓库",
-    "回退与恢复"
+    "工作目录、相对路径与命令参数",
+    "引号、环境变量与退出状态",
+    "标准流、管道和重定向",
+    "工作区、暂存区与提交快照",
+    "差异、路径过滤与历史",
+    "分支、快进、合并与冲突",
+    "远程跟踪、抓取与协作证据",
+    "撤销暂存与逆向提交"
   ],
   "syllabus": [
-    {"title": "命令行环境", "topics": ["路径", "文件操作", "环境变量", "权限", "进程"]},
-    {"title": "组合命令", "topics": ["标准输入输出", "管道", "重定向", "文本处理"]},
-    {"title": "Git 基本模型", "topics": ["工作区", "暂存区", "提交", "对象与引用的直觉"]},
-    {"title": "分支工作流", "topics": ["分支", "合并", "变基", "冲突处理"]},
-    {"title": "历史与恢复", "topics": ["日志", "diff", "restore", "reset", "revert", "bisect 思想"]},
-    {"title": "协作规范", "topics": ["远程仓库", "拉取请求", "小步提交", "提交信息"]}
+    {
+      "title": "解释器、目录与路径",
+      "topics": [
+        "用 `pwd` 和 `cd` 确定命令从哪里解析相对路径，先说清命令、选项和数据参数。绝对路径从文件系统根开始，具体表示方式随平台而异。",
+        "Bash 中的引号影响参数个数。选项终止标记 `--` 的含义由被调用命令决定，需要对相应命令确认。",
+        "读 [CG1] 的 Using the shell、Navigating in the shell 和 [CG6] 的 QUOTING，完成 CG-E01、CG-E02。"
+      ]
+    },
+    {
+      "title": "流、进程与可检查的输出",
+      "topics": [
+        "管道连接相邻程序的标准输出与标准输入。`>` 写入并截断既有文件，`>>` 追加，可以另用 `2>` 保存错误输出。",
+        "进程通过退出状态（exit status）传递执行结果，Bash 的 `$?` 应在下一条命令覆盖状态前读取。命令前的 `KEY=value` 可以给这次执行的外部程序单独设置环境变量（environment variable）。",
+        "读 [CG3] 的 Piping Commands Together 和 [CG6] 的 Pipelines、SIMPLE COMMAND EXPANSION，完成 CG-E03–CG-E05。"
+      ]
+    },
+    {
+      "title": "暂存边界和可读提交",
+      "topics": [
+        "用 `git status` 看涉及的路径，以 `git diff` 比较工作区与暂存区，用 `git diff --cached` 比较暂存区与当前提交。只暂存目前要审查的改动。",
+        "提交记录快照与父提交关系。提交信息说明该次改动的意图，复核历史中的文件可用 `git show 提交:路径`。",
+        "读 [CG2] 的 Staging Modified Files、Short Status 与 Committing Your Changes，再对照 [CG10] 的 Tracking Changes，完成 CG-E06。"
+      ]
+    },
+    {
+      "title": "查历史与分支快进",
+      "topics": [
+        "用 `git log` 查看提交历史和主题，用 `-- 路径` 将历史查询限到指定文件。在没有路径重命名的简单练习里，可以据此核对哪些提交触及该文件。",
+        "创建分支时，新分支和原分支可指向同一提交。只在一边继续提交时，较旧的分支可以快进到新提交。",
+        "读 [CG7] 的 Git’s data model 和 Git command-line interface 部分，配合 [CG4] 的 Basic Branching、[CG11] 的 FAST-FORWARD MERGE，完成 CG-E07、CG-E08。"
+      ]
+    },
+    {
+      "title": "分叉、合并和冲突判断",
+      "topics": [
+        "分叉历史需要比较共同祖先与两边的改动。在本页的普通文本例中，两边以不同方式改同一行会出现冲突。",
+        "检查状态和文件，把冲突区域编辑成所需的最终内容，再 `git add`；核对暂存差异后完成合并提交。验证功能结果，也验证提交与两条开发线的连接。",
+        "读 [CG4] 的 Basic Merge Conflicts 与 [CG11] 的 HOW CONFLICTS ARE PRESENTED，完成 CG-E09。"
+      ]
+    },
+    {
+      "title": "本地协作模型与远程跟踪",
+      "topics": [
+        "远程仓库（remote repository）是按名称保存的另一份仓库位置，可以是本地路径。`git fetch` 同步对象与远程跟踪引用（remote-tracking reference），之后再比较本地和对方的提交。",
+        "从已知祖先快进时可把抓取和合并分两步执行。真实协作中的拉取请求应随分支记录提交意图、测试和可核查差异。",
+        "读 [CG5] 的 Fetching and Pulling from Your Remotes 与 Pushing to Your Remotes，完成 CG-E11。"
+      ]
+    },
+    {
+      "title": "有记录地撤销改动",
+      "topics": [
+        "已有 HEAD 时，`git restore --staged -- 路径` 默认将 HEAD 的该路径恢复到暂存区，工作区文件仍可继续编辑。",
+        "使用 `git revert` 可以将指定提交的逆向变更记录成新提交。先核对工作区和历史，再验完整文件与新的日志。高级历史改写由后续协作实践介绍。",
+        "读 [CG8] 的 DESCRIPTION、OPTIONS 与 [CG9] 的 DESCRIPTION，完成 CG-E10、CG-E12 和项目。"
+      ]
+    }
   ],
   "resources": [
-    {"type": "主教材", "title": "Pro Git", "author": "Scott Chacon, Ben Straub", "verification": "待核验"},
-    {"type": "官方文档", "title": "Git 官方文档", "verification": "待核验"}
+    { "type": "讲义", "title": "[CG1] MIT Missing Semester 2020：Course Overview + The Shell", "institution": "MIT", "url": "https://missing.csail.mit.edu/2020/course-shell/", "verification": "已核验" },
+    { "type": "主教材", "title": "[CG2] Pro Git 第 2 版：Recording Changes to the Repository", "url": "https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository", "verification": "已核验" },
+    { "type": "讲义", "title": "[CG3] Software Carpentry：Pipes and Filters", "url": "https://swcarpentry.github.io/shell-novice/04-pipefilter.html", "verification": "已核验" },
+    { "type": "主教材", "title": "[CG4] Pro Git 第 2 版：Basic Branching and Merging", "url": "https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging", "verification": "已核验" },
+    { "type": "主教材", "title": "[CG5] Pro Git 第 2 版：Working with Remotes", "url": "https://git-scm.com/book/en/v2/Git-Basics-Working-with-Remotes", "verification": "已核验" },
+    { "type": "官方文档", "title": "[CG6] Debian Manpages：bash(1)", "institution": "Debian", "url": "https://manpages.debian.org/trixie/bash/bash.1.en.html", "verification": "已核验" }
   ],
   "exercises": [
-    {"type": "实验题", "description": "在本地仓库中练习提交、分支、合并、冲突解决和回退。"},
-    {"type": "综合题", "description": "根据一个错误提交历史选择合适的恢复方法并解释原因。"}
+    { "type": "实验题", "description": "CG-E01｜题目：练习目录内有一个名为 -draft note.txt 的文件，内容只有 ready 一行。在 Bash 设置 `name='-draft note.txt'`，写一条读它的命令。再用函数 `show_args() { printf '<%s>\\n' \"$@\"; }` 分别比较带引号和未带引号的变量展开。\n解析：用 `cat -- \"$name\"` 读取，输出 ready。`show_args \"$name\"` 输出一行 `<-draft note.txt>`。默认词拆分下，`show_args $name` 输出两行 `<-draft>` 和 `<note.txt>`。`--` 用于结束 cat 的选项，双引号用于保持 Bash 参数边界。\n掌握检查：既能解释一个带空格参数为何得到 1 行，又能指出参数拆分发生在运行 cat 之前。" },
+    { "type": "实验题", "description": "CG-E02｜题目：在一个空练习目录从相对路径创建 `runs/day one`，进入它并创建 `result preview.txt`，先写 `samples=3`，再追加 `errors=1`。给出命令和从原目录定位输出的相对路径。\n解析：先运行 `mkdir -p 'runs/day one'`，再运行 `cd 'runs/day one'`。用 `printf '%s\\n' 'samples=3' > 'result preview.txt'` 写第一行，用 `printf '%s\\n' 'errors=1' >> 'result preview.txt'` 追加第二行。从原目录读其路径 `runs/day one/result preview.txt`。\n掌握检查：用 `pwd` 核对最后一级目录，再数文件恰有两行，顺序是 samples=3、errors=1。若写第二行时用了 `>`，首行会被截断掉。" },
+    { "type": "实验题", "description": "CG-E03｜题目：events.txt 五行依次为 retry、ok、retried、retry、error。用一条管道统计恰等于 retry 的行数。再改为查找不存在的 absent，比较由 Bash 默认设置和 `set -o pipefail` 得到的状态。\n解析：可运行 `grep -xF -- 'retry' events.txt | wc -l`，得到 2，`-x` 要求匹配整行，`-F` 按固定字符串解释。改为 absent 后两个设置下行数都是 0。grep 无匹配返回 1，wc 成功返回 0，因此默认管道状态是 0，打开 pipefail 后是 1。\n掌握检查：命令的 stdout 行数与退出状态是不同的结果。可在每次管道后立即保存 `$?` 后再打印。" },
+    { "type": "实验题", "description": "CG-E04｜题目：定义 Bash 函数 `probe() { printf '%s\\n' data; printf '%s\\n' warn >&2; }`。执行一次，使 data 写入 normal.txt，warn 写入 warnings.txt。再说明不加 `2>` 会看到什么。\n解析：运行 `probe > normal.txt 2> warnings.txt`。文件 normal.txt 只含 data，warnings.txt 只含 warn。若只写 `probe > normal.txt`，data 仍写文件，warn 沿继承的标准错误流输出，交互终端中通常显示在屏幕。\n掌握检查：两份文件各一行，用 `cat -- normal.txt warnings.txt` 可依次看见 data、warn。" },
+    { "type": "实验题", "description": "CG-E05｜题目：在 Bash 设 `MODE=slow`。接着运行 `MODE=fast bash -c 'printf \"%s\\n\" \"$MODE\"; exit 7'`。下一行用 `rc=$?` 保存状态，然后 `printf '%s %s\\n' \"$MODE\" \"$rc\"`。写出两行输出。\n解析：外部 bash 命令收到这次专用的 MODE=fast，所以第一行是 fast。子进程退出后，父 Shell 的 MODE 仍是 slow，紧接着保存的状态为 7，第二行是 `slow 7`。\n掌握检查：`rc=$?` 必须紧接子进程命令。引用包住了 `bash -c` 的整个命令串，使其中的 `$MODE` 在子进程解释。" },
+    { "type": "实验题", "description": "CG-E06｜题目：已有提交包含 config.txt，内容为 jobs=2。把它改为 jobs=3，执行 `git add -- config.txt`，再改成 jobs=5。给出 `git status --short`、`git diff --cached -- config.txt` 与 `git diff -- config.txt` 中对应的变化。\n解析：短状态为 `MM config.txt`。暂存差异是 jobs=2 到 jobs=3，工作区差异是 jobs=3 到 jobs=5。若现在以普通 `git commit -m` 提交，提交版首行为 jobs=3。\n掌握检查：两道差异的共同版本是暂存区的 jobs=3。用 `git show HEAD:config.txt` 可验证提交后实际保存了哪个值。" },
+    { "type": "综合题", "description": "CG-E07｜题目：练习仓库从旧到新有三个提交。`add readings` 新建 readings.txt，`add instructions` 只新增 README.md，`correct temperature` 修改 readings.txt。预测 `git log --format=%s -- readings.txt` 的输出，并给出核查最后一次文件变化的命令。\n解析：输出从新到旧依次是 `correct temperature`、`add readings`。中间提交未触及所查询的路径。可用 `git diff HEAD^ HEAD -- readings.txt` 对比当前提交及其父提交的该文件。\n掌握检查：查询该路径有两条结果，全仓库日志有三条，避免把后一次修改之前的另一条提交误认成文件变更。" },
+    { "type": "实验题", "description": "CG-E08｜题目：main 只有首个提交。执行 `git switch -c topic`，在 topic 新增一个文件并提交，然后 `git switch main`、`git merge --ff-only topic`。合并前后 main 各有几条可到达提交？创建了合并提交吗？\n解析：切回 main 时它仍只指向首个提交，且未包含 topic 的新文件。因为首个提交是 topic 顶端的祖先，可以快进。main 指向 topic 最新的提交后，从 main 可到达 2 个提交，未增加一个有两个父节点的合并提交。\n掌握检查：用 `git rev-list --count HEAD` 计数，再比较 `git rev-parse main topic` 两行是否一致。" },
+    { "type": "实验题", "description": "CG-E09｜题目：在隔离仓库，prefs.txt 从 `theme=light` 开始。main 提交 `theme=dark`，从共同祖先分出的 topic 提交 `theme=auto`。在干净的 main 合并 topic，预计出现什么？按团队约定保留 auto，给出解决与校验步骤。\n解析：两个分支分别修改同一行，以 `git merge topic` 合并会停在冲突，短状态显示 `UU prefs.txt`。核对两边内容，将文件编辑成只有一行 `theme=auto`，执行 `git add -- prefs.txt`，检查暂存结果，再 `git commit -m 'resolve theme choice'`。\n掌握检查：读取最终文件内容，确认冲突标记已清除。新的合并提交有 2 个父提交，`git status --short` 应无输出。" },
+    { "type": "实验题", "description": "CG-E10｜题目：实验仓库中 report.txt 原来已提交，内容 count=1。编辑为 count=2 并暂存后，你决定这次不提交它，但仍要保留工作区的 count=2。给出命令及两类差异的结果。\n解析：运行 `git restore --staged -- report.txt`，将暂存区对应版本改回 HEAD 的 count=1。`git diff --cached -- report.txt` 无输出，`git diff -- report.txt` 显示 count=1 到 count=2。\n掌握检查：用短状态确认只有第二列是 `M`，并实际读取工作区文件。" },
+    { "type": "实验题", "description": "CG-E11｜题目：同一个沙盒内已有两个克隆 A、B，共用本地裸仓库作为 origin，分支均为 main。A 新增一个提交 `record reading`，修改 shared.txt 为 reading=19 并推送。B 执行抓取，接着快进。写出中间如何核对，并预测两阶段读到的内容。初始文件是 reading=17。\n解析：B 先 `git fetch origin`，用 `git log --format=%s HEAD..origin/main` 得到一行 `record reading`。此时 B 的工作区仍是 reading=17。执行 `git merge --ff-only origin/main` 后，工作区变成 reading=19。两个克隆的 origin 始终指向沙盒内的本地裸仓库。\n掌握检查：在抓取后分别执行 `git show HEAD:shared.txt` 和 `git show origin/main:shared.txt`；只有快进后两个引用才读到同一文件版本。" },
+    { "type": "实验题", "description": "CG-E12｜题目：从旧到新有两条提交，`add defaults` 记录 limits.txt 为 limit=4，`set wrong limit` 将它改成 limit=9。现在工作区干净。怎样保留已有提交并将文件恢复成 limit=4？给出检查。\n解析：在此线性历史上运行 `git revert --no-edit HEAD`，创建一个抵消第二次改动的新提交。`git show HEAD:limits.txt` 返回 limit=4。历史从旧到新是 `add defaults`、`set wrong limit`、`Revert \"set wrong limit\"`。\n掌握检查：验证新、旧提交均可查询、文件值恢复且工作区干净。总提交数从 2 增到 3。" }
   ],
   "projects": [
-    {"title": "可追溯开发练习", "description": "完成一个小项目，要求每个功能点独立提交，并通过分支完成一次功能开发与合并。", "deliverable": "Git 仓库、提交历史和工作流说明"}
+    {
+      "title": "交付一份可追溯的变更",
+      "description": "在一个新建练习仓库记录小脚本和有空格的测试数据路径。建两个分支，分别提交功能修改和说明文件，从干净分支合并。保存一条能够复现预期输出的 Bash 命令，并记录 Git 日志、合并提交的父节点与终态文件。任选一条已合并的普通提交，做一次可验证的逆向提交，再以同一组数据复查行为。",
+      "deliverable": "练习仓库、预期输出与复现命令、带分支关系的提交日志，以及说明撤销了什么的短记录。"
+    }
   ],
   "completion": {
-    "basic": "能够独立完成常见命令行操作和 Git 提交、拉取、分支、合并。",
-    "proficient": "能够处理冲突、回退错误提交、整理历史并为项目设计清晰的版本控制流程。",
-    "researchReady": "能够在多人科研或工程项目中稳定使用 Git 管理实验代码、版本、协作和可复现记录。"
+    "basic": "独立完成 CG-E01–CG-E12 中至少 9 道，CG-E01、CG-E03、CG-E06、CG-E08 必须正确。能从参数个数、退出状态、暂存差异和日志给出对应证据。",
+    "proficient": "完成 CG-E01–CG-E12 并在练习仓库复现 CG-E09、CG-E10、CG-E11、CG-E12，保存每个练习的关键终态与期望输出。额外构造一个查找无匹配的管道输入，输出其 Bash 退出状态。",
+    "researchReady": "完成项目，按 CG-E07、CG-E09、CG-E11、CG-E12 留存可复查历史、合并结果、抓取分支和逆向提交后，可进入软件工程。本页验证的是小仓库的实际工作流，团队权限、审查策略和交付流程需在项目中另行确认。"
   },
   "sources": [
-    {"sourceType": "官方文档", "title": "Git 官方文档", "verification": "待核验"},
-    {"sourceType": "教材", "title": "Pro Git", "verification": "待核验"}
+    { "id": "CG1", "sourceType": "教师讲义", "title": "[CG1] MIT Missing Semester 2020：Course Overview + The Shell", "institution": "MIT", "url": "https://missing.csail.mit.edu/2020/course-shell/", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "CG2", "sourceType": "教材", "title": "[CG2] Pro Git 第 2 版：Recording Changes to the Repository", "url": "https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "CG3", "sourceType": "教师讲义", "title": "[CG3] Software Carpentry：The Unix Shell, Pipes and Filters", "url": "https://swcarpentry.github.io/shell-novice/04-pipefilter.html", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "CG4", "sourceType": "教材", "title": "[CG4] Pro Git 第 2 版：Basic Branching and Merging", "url": "https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "CG5", "sourceType": "教材", "title": "[CG5] Pro Git 第 2 版：Working with Remotes", "url": "https://git-scm.com/book/en/v2/Git-Basics-Working-with-Remotes", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "CG6", "sourceType": "官方文档", "title": "[CG6] Debian Manpages：bash(1)", "institution": "Debian", "url": "https://manpages.debian.org/trixie/bash/bash.1.en.html", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "CG7", "sourceType": "教师讲义", "title": "[CG7] MIT Missing Semester 2020：Version Control (Git)", "institution": "MIT", "url": "https://missing.csail.mit.edu/2020/version-control/", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "CG8", "sourceType": "官方文档", "title": "[CG8] Git 官方命令手册：git-restore", "url": "https://git-scm.com/docs/git-restore", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "CG9", "sourceType": "官方文档", "title": "[CG9] Git 官方命令手册：git-revert", "url": "https://git-scm.com/docs/git-revert", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "CG10", "sourceType": "教师讲义", "title": "[CG10] Software Carpentry：Version Control with Git, Tracking Changes", "url": "https://swcarpentry.github.io/git-novice/04-changes.html", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "CG11", "sourceType": "官方文档", "title": "[CG11] Git 官方命令手册：git-merge", "url": "https://git-scm.com/docs/git-merge", "verification": "已核验", "checkedAt": "2026-11-30" }
   ]
 }
