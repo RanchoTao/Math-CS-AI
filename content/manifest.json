@@ -131,6 +131,12 @@
         "高级计算机体系结构"
       ],
       "path": "./content/pages/computer-architecture.json"
+    },
+    {
+      "slug": "embedded-systems",
+      "title": "嵌入式系统",
+      "aliases": [],
+      "path": "./content/pages/embedded-systems.json"
     }
   ]
 }

@@ -5916,7 +5916,7 @@
    "cluster": "c-architecture",
    "stage": 4,
    "type": "course",
-   "summary": "嵌入式系统的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "围绕一个微控制器（microcontroller）采样器组织传感器接口、计时、并发与资源预算。学完能算出采样周期和缓冲容量，检查事件的响应与截止期，并用可运行的合成模型复现溢出和调度失约。",
    "prerequisites": [
     "computer-organization",
     "operating-systems"
