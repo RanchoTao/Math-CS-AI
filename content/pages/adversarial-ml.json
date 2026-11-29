@@ -1,0 +1,371 @@
+{
+  "schemaVersion": 2,
+  "slug": "adversarial-ml",
+  "title": "对抗机器学习",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "按学习阶段界定对抗风险与防御假设。学完能证明合成分类分数在指定噪声区间内保持标签，并在固定样本上分别报告已证、已知失败及未知。",
+  "why": "鲁棒机器学习从分布变化、稳定性与优化建模出发，网络空间安全基础提供保护目标与信任边界。本页把这两项前置用于防御性对照，固定生命周期阶段、允许变化范围、证据口径，再对合成得分证明和复算。对抗样本（adversarial example）属于输入完整性风险，数据投毒（data poisoning）属于训练数据完整性风险。可解释性、隐私机器学习与可信人工智能另有各自的目标与度量。开始前应能从一个线性分数算出两类分差，并区分训练数据和推断输入的信任条件。先读 [AM1] 的阶段分类和 [AM2] 的分差证明，做 AM-E01 至 AM-E06，再按 [AM3] 至 [AM7] 对照证书、数据记录和评测题。题目和完成门槛由本项目以草稿（draft）编写，与学校作业和评分标准无关。",
+  "lesson": {
+    "intuition": "设展馆用两个读数决定一件教学模型该贴什么标签，每个读数都带有已知的测量浮动。先在参考点算出第一名领先多少，再估计在整个允许范围内，这个领先量最多会减少多少。如果分差始终为正，可以把整个区间的结论写成证书。有时区间算得宽，证据不足，便把这项留待核对。评测时还要单列参考点本来就错的样本，以及在固定的正常对照中确实发现分歧的样本。训练材料的来源也需要核对，但那是另一批证据。输入范围内的证明不能替代训练数据的来源记录。",
+    "definitions": [
+      {
+        "term": "威胁模型与防御假设",
+        "english": "threat model and defensive assumptions",
+        "statement": "先写出需保护的性质、学习阶段、可变化的对象与范围、固定的对象和可用证据。输入范围 U(x) 包含参考点 x，并应说明物理单位与标签在该范围内是否保留含义。训练完整性的评估须明确数据版本、来源和信任边界。",
+        "cite": {
+          "source": "AM1",
+          "at": "§2.1 Attack Classification，尤其 §2.1.1 Stages of Learning 的阶段，及 §2.1.2–2.1.4 的目标、能力与知识维度。"
+        }
+      },
+      {
+        "term": "类别分差和鲁棒性证书",
+        "english": "class margin and robustness certificate",
+        "statement": "对参考标签 y 及竞争类别 j，分差为 gⱼ(x)=sᵧ(x)−sⱼ(x)。若能证明对所有 u∈U(x) 和 j≠y 有 gⱼ(u)>0，则整个范围的最高分标签都为 y。用一族随半径增大的范围表达时，可认证半径给出这项保证的有效范围。",
+        "cite": {
+          "source": "AM2",
+          "at": "§3 的 guarded area 与 §4.1 的分差、Lipschitz 常数及命题 1–2。"
+        }
+      },
+      {
+        "term": "区间界传播",
+        "english": "interval bound propagation",
+        "statement": "从一组输入区间出发，为每层输出保守计算能包含其全部可能值的区间。仿射层分别相加各项经符号变换后的区间，逐点单调函数将区间端点映到新的端点，例如整流函数（rectified linear unit，ReLU）max(0,z)。忽略中间分量的相关关系会使所得盒子更宽。",
+        "cite": {
+          "source": "AM3",
+          "at": "§3 Interval bound propagation 段，图 2 与式 (5)–(8) 的包围盒、仿射和单调非线性。"
+        }
+      },
+      {
+        "term": "鲁棒误差与证书正确率",
+        "english": "robust error and certified accuracy",
+        "statement": "在固定带标签样本中，鲁棒错误指允许范围内并非每一点都保持正确。因参考点属于范围，鲁棒错误可拆为参考点本身的错误和参考点正确但范围中确有分类错误的样本。证书正确率以全部样本为分母，分子是参考标签正确且获证的样本数，是鲁棒正确率的下界。",
+        "cite": {
+          "source": "AM3",
+          "at": "§3 的验证判据及 §4 的 nominal 与 verified error 对照。[AM4] Measure 2.1 的评测集和指标记录。"
+        }
+      },
+      {
+        "term": "拒判覆盖率与选择性风险",
+        "english": "coverage and selective risk",
+        "statement": "系统可以拒判（abstain）并把样本交给其他处理流程。覆盖率是接受输出的样本数除以全部样本数。选择性风险是在确实接受的样本上计算错误比例，接受集合为空时该比例未定义。",
+        "cite": {
+          "source": "AM7",
+          "at": "§2 Problem Setting 的 coverage 定义与式 (1) selective risk。"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从各坐标的误差上界推出类别保持半径",
+      "claim": "设固定合成分数 sⱼ 为仿射函数，参考标签 y 在点 x 的所有分差 mⱼ 都大于零。输入波动满足 |δᵢ|≤ρσᵢ，σᵢ≥0。令 cⱼ 为 y 与 j 的权重差，Dⱼ=Σᵢσᵢ|cⱼᵢ|。若所有正 Dⱼ 都满足 ρ<mⱼ/Dⱼ，则允许范围内 y 始终唯一领先。",
+      "assumptions": [
+        "分数、参考标签及坐标尺度均固定。只对在已声明范围内仍用同一参考标签的输入作这项判断。",
+        "证书要求严格领先，遇到可能平分时标为未证。证书的数值界只使用模型系数与测量范围。"
+      ],
+      "steps": [
+        "对每个竞争类别 j，把参考分差记为 mⱼ=sᵧ(x)−sⱼ(x)。由于两个得分均为仿射函数，输入变为 x+δ 时分差是 mⱼ+cⱼ·δ。",
+        "对线性变化应用三角不等式，有 |cⱼ·δ|≤Σᵢ|cⱼᵢ||δᵢ|。",
+        "把逐维范围 |δᵢ|≤ρσᵢ 代入，得到 |cⱼ·δ|≤ρDⱼ，因此实际分差至少为 mⱼ−ρDⱼ。",
+        "若 Dⱼ=0，分差在该范围不变，为 mⱼ。若 Dⱼ>0，由 ρ<mⱼ/Dⱼ 得分差下界严格为正。",
+        "取所有正 Dⱼ 的比值的最小值 R。只要 0≤ρ<R，每个竞争类别的下界都为正，故 y 唯一领先。若没有正 Dⱼ，这个推导没有额外的有限半径要求。",
+        "在 ρ=R 时本判据可能只给某个下界等于零。把这种结果记为未证并保留原有范围与比较规则；任何结论都限于声明的输入和分数。"
+      ],
+      "conclusion": "证书把参考点的分差和每个坐标的测量宽度连起来。类别多于两个时，逐一核对所有竞争类别，再用最紧的正界限制半径。",
+      "cite": {
+        "source": "AM2",
+        "at": "§4.1 Proposition 1–2 的分差与变化界；[AM3] §3 式 (6) 的仿射区间宽度。加权合成盒及逐类三角不等式推导为本项目编写。"
+      }
+    },
+    "example": {
+      "title": "两个展品读数的三类证书",
+      "problem": "只考虑三条合成分数 s_A=1+u−v、s_B=3u/2+1/4、s_C=v/2+5/8。参考点为 (u,v)=(1/2,1/4)，参考标签 A。测量范围为 |δ_u|≤ρ、|δ_v|≤ρ/2。求该证书半径开区间的端点及 ρ=1/5 的两个分差下界。",
+      "steps": [
+        "代入参考值得 s_A=5/4、s_B=1、s_C=3/4，参考分差为 m_B=1/4、m_C=1/2。",
+        "A 对 B 的权重差为 (−1/2,−1)，D_B=1/2+1/2=1。A 对 C 的权重差为 (1,−3/2)，D_C=1+3/4=7/4。",
+        "两个比值分别为 1/4、2/7，故用 ρ<1/4 给出保证。ρ=1/5 时，下界依序为 1/4−1/5=1/20 和 1/2−7/20=3/20。"
+      ],
+      "answer": "在本模型下，任意 0≤ρ<1/4 保持参考标签 A。ρ=1/5 时全部类别分差都严格为正，界分别为 1/20、3/20。",
+      "check": "分别用两项绝对权重及对应量纲重算变化额度。切勿只对一个竞争类别检查，也不能用负的下界推断一定存在错误。",
+      "cite": {
+        "source": "AM2",
+        "at": "§4.1 的分差条件，及 [AM3] §3 的仿射宽度计算。三类分数、参考点和数值为本项目构造。"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "中心标签正确，就可以报告整个允许区域内正确。",
+        "right": "把中心正确与范围正确分别计数。范围证书要求逐类分差下界在指定集合上为正。",
+        "cite": {
+          "source": "AM2",
+          "at": "§3 的 guarded area 定义与 §4.1 的命题 1–2。"
+        }
+      },
+      {
+        "wrong": "给出的分差下界小于零，就已经知道区间里有错误。",
+        "right": "区间是外包络，变量间实际相关关系可能使该界很松。AM-E05 中单独传播两项得到负下界，原式仍为正的常量。",
+        "cite": {
+          "source": "AM3",
+          "at": "§3 Interval bound propagation 段和图 2 的外包盒。"
+        }
+      },
+      {
+        "wrong": "每次都输出稳定标签就足够，分类是否正确不影响证书指标。",
+        "right": "稳定性要结合独立参考标签。稳定地给出同一个错标签仍算错，拒判覆盖和被接受样本上的错误率也要分别统计。",
+        "cite": {
+          "source": "AM3",
+          "at": "§3 的验证判据按目标类比较，[AM7] §2 Problem Setting 的风险与覆盖。"
+        }
+      },
+      {
+        "wrong": "通过合成噪声认证就能证明训练来源可信。",
+        "right": "输入证书对应推断时对分数和输入范围的承诺。训练材料需要核对批次、版本、来源与审批记录。",
+        "cite": {
+          "source": "AM1",
+          "at": "§2.1.1 的训练和部署阶段，[AM5] Source reliable data and track data provenance。"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "把训练来源风险和推断输入风险写成有保护对象、时间阶段、单位和固定条件的评估范围。",
+    "推导仿射分类的逐类分差下界，判断指定半径能否作严格证书。",
+    "实现合成得分的区间传播，解释相关性造成的界松弛。",
+    "分拆参考错误、已知范围失败及证据不足，并计算证书正确率下界。",
+    "在同一固定合成样本上比较两个防御方案的认证结果、分组覆盖和拒判风险。",
+    "对照确定性证书与基于概率界的平滑证书，记录模型和证据适用的边界。"
+  ],
+  "coreTopics": [
+    "阶段与防御假设",
+    "参考标签与单位范围",
+    "类别分差和证书半径",
+    "区间界传播与松弛",
+    "已证、已知失败和未知",
+    "拒判覆盖与选择性风险",
+    "来源完整性与数据记录",
+    "固定对照与分组评测"
+  ],
+  "syllabus": [
+    {
+      "title": "从防御目标建立威胁模型",
+      "topics": [
+        "分别写出训练数据完整性和推断正确性目标。对抗样本、数据投毒及模型完整性问题在这里用于标注风险所处阶段；每项判断按声明的资产和范围建立。",
+        "阅读 [AM1] §2.1 与 [AM4] Measure 2.1、2.7，完成 AM-E01。"
+      ]
+    },
+    {
+      "title": "分差、量纲与确定性半径",
+      "topics": [
+        "把原始测量范围转到模型坐标，然后逐竞争类计算可能的分差下降。严格正界保证标签保持，平分或证据不足另行标记。",
+        "阅读 [AM2] §§3、4.1，完成 AM-E02、AM-E03、AM-E12。"
+      ]
+    },
+    {
+      "title": "用区间传播检查多层分数",
+      "topics": [
+        "仿射变换使用有符号区间相加，ReLU 等单调函数将两端映射成新的包围区间。相关项分开传播可能扩宽包围盒，需区分无法证明与已观察错误。",
+        "阅读 [AM3] §3 的 Interval bound propagation 和最后一层说明，完成 AM-E04、AM-E05。"
+      ]
+    },
+    {
+      "title": "数据来源和标签的完整性",
+      "topics": [
+        "为训练批次保存来源、版本、核验结果和关系记录。把待补证据放到单独的状态栏，评测参考标签应由独立的既定规则给出。",
+        "阅读 [AM5] Source reliable data and track data provenance、Verify and maintain data integrity during storage and transport，做 AM-E10。"
+      ]
+    },
+    {
+      "title": "概率证书、拒判和分母",
+      "topics": [
+        "高斯随机平滑（Gaussian randomized smoothing）用给定概率界产生 L₂ 半径，适用模型是平滑后的分类规则。拒判可以改变覆盖率和条件错误率，概率覆盖与样本占比需要分别写。",
+        "阅读 [AM6] §3.1 定理 1 与式 (3)、[AM7] §2 的覆盖率与式 (1)，完成 AM-E07、AM-E09。"
+      ]
+    },
+    {
+      "title": "固定数据上的防御评测",
+      "topics": [
+        "固定样本、参照标签、预算和比较口径，报告参考正确率、证书正确率、分组分母及未证数。由已规定的正常样本观察得到的失败证据只约束所声明的范围。",
+        "阅读 [AM4] Measure 2.1、2.3、2.7 与 [AM3] §4 指标对照，完成 AM-E06、AM-E08、AM-E11。"
+      ]
+    },
+    {
+      "title": "证据的适用边界",
+      "topics": [
+        "输入范围改变就需重算证书，模型或训练数据版本改变就需重新核对证据。分布偏移、隐私和系统侧安全分别记录，本课只在所给合成模型与数据上作判断。",
+        "回看 [AM4] Measure 2.5 及 [AM6] §3.1，说明 AM-E08、AM-E10、AM-E12 各自覆盖什么。"
+      ]
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "AM-E01｜题目：评估表有 6 条合成记录。D1 训练批次来源缺失，D2 训练标签独立核对通过，D3 训练批次版本待确认；S1、S2 是推断读数且单位和浮动范围可核对，S3 推断读数单位不明。按阶段划分，统计可直接写入各自证据表和须补证的条数。\n解析：训练类 D1、D2、D3 共 3 条，当前只有 D2 符合独立标签佐证，D1、D3 待补。推断类 S1、S2、S3 共 3 条，S1、S2 可填范围证据，S3 待补单位。合计 3 条有题设要求的现有证据，3 条须补。\n掌握检查：注明这些是证据状态。来源待核不能直接认定训练数据被修改，范围明确也只是证书计算的输入。"
+    },
+    {
+      "type": "综合题",
+      "description": "AM-E02｜题目：两个合成传感器读数分别用 u=u_raw/100 和 v=(v_raw−20)/8 归一化。原单位的最大读数误差依次是 6 和 2。某仿射分差按 u、v 的绝对系数为 3、2，参考分差是 3/4。求归一化宽度及分差下界。\n解析：宽度分别为 6/100=3/50、2/8=1/4。第二个变换中的常数不影响宽度。分差最多减少 3×3/50+2×1/4=17/25，下界 3/4−17/25=7/100。这个指定范围可证明严格领先。\n掌握检查：分差系数与区间宽度必须使用同一单位。宽度取允许绝对变化的上限。"
+    },
+    {
+      "type": "综合题",
+      "description": "AM-E03｜题目：三条合成分差的参考值是 (3/8,1/4,1/10)，变化界系数 D 是 (3/2,1/2,0)。求证书给出的开区间端点，以及半径 1/8、1/4 的下界和判定。\n解析：两个有效比值为 1/4 和 1/2，第三条分差恒为 1/10，端点 R=1/4。ρ=1/8 的下界是 (3/16,3/16,1/10)，通过。ρ=1/4 的下界是 (0,1/8,1/10)，按严格正规则记为未证。\n掌握检查：D=0 单独处理，勿做除零。等号处只陈述证据结果。"
+    },
+    {
+      "type": "编程题",
+      "description": "AM-E04｜题目：只用 Python 区间运算。x₁∈[−1/4,1/2]、x₂∈[1/2,3/4]，h₁=max(0,x₁+2x₂−1/2)，h₂=max(0,x₂−x₁−1/4)，分差 g=1/2+h₁−h₂/2。输出两层的界和严格正判定。\n解析：仿射层的两个区间是 [1/4,3/2]、[−1/4,3/4]，ReLU 后得到 [1/4,3/2]、[0,3/4]。乘以 −1/2 时第二项的端点次序反转，最后 g∈[3/8,2]。下界超过零，故通过。\n掌握检查：令函数返回界和布尔值。负系数需交换两端，区间程序只使用题给的合成参数。"
+    },
+    {
+      "type": "证明题",
+      "description": "AM-E05｜题目：对于 x∈[−1,1]，合成分差 g(x)=1/5+max(0,x)−max(0,x)。分别传播两项时会得到什么区间？再用代数证明实际分差范围。\n解析：把两项当成独立区间 [0,1]，相减为 [−1,1]，加 1/5 得 [−4/5,6/5]。实际两个 max 对同一 x 完全相同，差恰为零，g 恒为 1/5，整个区间可认证。\n掌握检查：保守界可包含从未同时出现的值。可独立重写表达式后再推导证书。"
+    },
+    {
+      "type": "综合题",
+      "description": "AM-E06｜题目：固定 12 条合成样本，参考点分类正确 9 条。其中 5 条已证整个范围正确，另 2 条在预先给定的正常观察用例中已知出现错误，其余 2 条未知。求参考错误率、证书正确率及真实范围错误率的上下界。\n解析：参考错误 3/12。已证正确 5/12；参考点属于允许范围，3 条参考错和那 2 条已知范围失败都计入范围错误。余下 2 条最多再提供 2 个错误，因此范围错误率在 [5/12,7/12]。\n掌握检查：核对三类参考正确者人数相加为 9。未知可以增大上界，但不能作为已知错误报告。"
+    },
+    {
+      "type": "综合题",
+      "description": "AM-E07｜题目：六条合成记录的参考点正确性为 (是,是,否,是,是,否)。规则 A 接受第 1、4 条；规则 B 接受第 1、2、3、4 条。计算两者的覆盖率、接受集错误率和全体中正确且被接受的比例。\n解析：A 覆盖 2/6，接受错误 0/2，正确且接受 2/6。B 覆盖 4/6，接受错误 1/4，正确且接受 3/6。B 多接纳正确项，也接纳了一条参考错误项。\n掌握检查：接受集错误分母随规则变化。若没有任何样本被接受，该条件错误率未定义。"
+    },
+    {
+      "type": "实验题",
+      "description": "AM-E08｜题目：六条固定带标签合成样本，用正确类相对另一类的有符号分差 m 与变化系数 D。方案甲 m=(3/4,1/4,1/2,−1/4,2/5,1/10)，D=(1,1,1/2,1,2,1/2)；方案乙 m=(1/2,1/4,3/8,1/16,−1/10,1/8)，D=(1/2,1/2,1/2,1/4,1/2,1/4)。统一取 ρ=1/4，m>0 计参考正确，m−ρD>0 计获证。列出两个率及获证编号。\n解析：甲参考正确为 1、2、3、5、6，乙为 1、2、3、4、6，均为 5/6。逐项减去 ρD 后，甲只有 1、3 为正，证书率 2/6；乙的 1、2、3、6 为正，证书率 4/6。甲的 2、乙的 4 恰等于零，应记未证。\n掌握检查：固定两种方案比较的样本、预算和判定。相同的参考正确率可能对应不同样本和不同证书结果。"
+    },
+    {
+      "type": "综合题",
+      "description": "AM-E09｜题目：只对理想高斯平滑规则作纸面计算。给一个合成概率表，首类概率有下界 3/4，任一次类概率有上界 1/4，噪声标准差 σ=1/2。按 [AM6] 式 (3) 算开球证书半径，若两类概率界都为 1/2，又得到什么结论？\n解析：标准正态分布函数 Φ 的反函数满足 Φ⁻¹(1/4)=−Φ⁻¹(3/4)。半径 R=(σ/2)[Φ⁻¹(3/4)−Φ⁻¹(1/4)]=(1/2)Φ⁻¹(3/4)，约 0.337245，适用于指定平滑规则的 L₂ 开球。两界同为 1/2 时分位数差为零，证不出正半径。\n掌握检查：使用的是已经可靠给定的概率上下界，有限样本频率应先按所需置信水平转换成界。"
+    },
+    {
+      "type": "编程题",
+      "description": "AM-E10｜题目：五个虚构训练批次按 (来源记录,版本一致,独立核对) 三项判定，所有项均真才确认。A=(真,真,真)，B=(真,假,真)，C=(真,真,未知)，D=(未知,真,真)，E=(真,真,真)。用 Python 汇总确定通过、明确不符和待补证三个集合。\n解析：A、E 三项全真，确定通过 2 条。B 版本不一致，明确不符 1 条。C、D 各缺一项，待补证 2 条。分别记录版本、来源和核对状态，再决定是否用于约定的训练计划。\n掌握检查：明确不符与缺材料是两种状态。判断只读取元数据，在这里未知不能当成成功。"
+    },
+    {
+      "type": "实验题",
+      "description": "AM-E11｜题目：沿用 AM-E08，将编号 1–3 定为组 G，4–6 定为组 H。评测前规定每组证书正确率均达到 1/2 才通过。计算两方案逐组和整体的证书正确率，判断是否任一方案通过。\n解析：甲的 G 为 2/3、H 为 0/3、整体 2/6。乙的 G 为 3/3、H 为 1/3、整体 4/6。乙整体更高，但组 H 对两者都未达 1/2，因此都不通过。保留组的原始分母。\n掌握检查：阈值在评测前固定，别在看到测试集后换组或改门槛。每组只有三条，外推需要更多独立证据。"
+    },
+    {
+      "type": "证明题",
+      "description": "AM-E12｜题目：五条参考正确的合成样本，严格证书的开区间端点分别 1/8、1/4、1/2、3/4、∞。按半径从小到大取 1/8、1/4、1/2、3/4 求获证条数。证明随着允许区间变大，真实范围正确率不可能上升。\n解析：规则 ρ<R 得条数依次 4、3、2、1。较小半径的允许区间是较大范围的子集。若在大范围内处处正确，就在小范围内也处处正确。因此大范围的正确样本集合包含于小范围的正确集合，固定总分母后范围正确率不升。\n掌握检查：严格端点处不计获证。计数结论针对给出的证书，集合包含给出真实范围正确率的另一个性质。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "人工测量区间的证书对照",
+      "description": "定义两组只含人工系数的分数和一份固定参考样本，先写明尺度、标签与评估分组。用 Python 返回逐类分差下界与通过标记，分别汇总基准与改进的参考正确率、证书正确率和组覆盖。另做一个缩放或相关性反算，记录证据不足的样本数。",
+      "deliverable": "合成表、公式、可运行的区间计算器、评测报告和证书适用范围。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 AM-E01 至 AM-E12 至少 9 题，其中 AM-E02、AM-E03、AM-E04、AM-E06、AM-E08 正确。说明单位、分差界和分母。",
+    "proficient": "完成全部 12 题与人工区间项目，换一组合成输入重复 AM-E04、AM-E08，复查 AM-E05 的相关性判断和 AM-E11 的组口径。",
+    "researchReady": "用 AM-E03、AM-E06、AM-E09、AM-E10、AM-E11、AM-E12 审核一份新的防御评测契约，写出阶段、假设、证书与独立证据。可将流程用于可信学习的评测设计，具体系统与未声明的变化范围需各自验证。"
+  },
+  "resources": [
+    {
+      "type": "官方文档",
+      "title": "[AM1] NIST AI 100-2e2025，Adversarial Machine Learning 术语与分类",
+      "institution": "NIST",
+      "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-2e2025.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[AM2] Tsuzuku、Sato、Sugiyama，Lipschitz-Margin Training",
+      "institution": "NeurIPS 2018",
+      "url": "https://proceedings.neurips.cc/paper/2018/file/485843481a7edacbfce101ecb1e4d2a8-Paper.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[AM3] Gowal 等，Scalable Verified Training for Provably Robust Image Classification",
+      "institution": "ICCV 2019",
+      "url": "https://openaccess.thecvf.com/content_ICCV_2019/papers/Gowal_Scalable_Verified_Training_for_Provably_Robust_Image_Classification_ICCV_2019_paper.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[AM4] NIST AI Risk Management Framework Core，Measure",
+      "institution": "NIST AIRC",
+      "url": "https://airc.nist.gov/airmf-resources/airmf/5-sec-core/",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[AM5] 联合指南 AI Data Security，数据来源和版本核验",
+      "institution": "NSA、CISA 等联合发布",
+      "url": "https://media.defense.gov/2025/May/22/2003720601/-1/-1/0/CSI_AI_DATA_SECURITY.PDF",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[AM6] Cohen、Rosenfeld、Kolter，Certified Adversarial Robustness via Randomized Smoothing",
+      "institution": "ICML 2019",
+      "url": "https://proceedings.mlr.press/v97/cohen19c/cohen19c.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "AM1",
+      "sourceType": "官方文档",
+      "title": "[AM1] NIST AI 100-2e2025，Adversarial Machine Learning 术语与分类",
+      "institution": "NIST",
+      "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-2e2025.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "AM2",
+      "sourceType": "其他",
+      "title": "[AM2] Tsuzuku、Sato、Sugiyama，Lipschitz-Margin Training",
+      "institution": "NeurIPS 2018",
+      "url": "https://proceedings.neurips.cc/paper/2018/file/485843481a7edacbfce101ecb1e4d2a8-Paper.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "AM3",
+      "sourceType": "其他",
+      "title": "[AM3] Gowal 等，Scalable Verified Training for Provably Robust Image Classification",
+      "institution": "ICCV 2019",
+      "url": "https://openaccess.thecvf.com/content_ICCV_2019/papers/Gowal_Scalable_Verified_Training_for_Provably_Robust_Image_Classification_ICCV_2019_paper.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "AM4",
+      "sourceType": "官方文档",
+      "title": "[AM4] NIST AI Risk Management Framework Core，Measure",
+      "institution": "NIST AIRC",
+      "url": "https://airc.nist.gov/airmf-resources/airmf/5-sec-core/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "AM5",
+      "sourceType": "官方文档",
+      "title": "[AM5] 联合指南 AI Data Security，数据来源和版本核验",
+      "institution": "NSA、CISA 等联合发布",
+      "url": "https://media.defense.gov/2025/May/22/2003720601/-1/-1/0/CSI_AI_DATA_SECURITY.PDF",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "AM6",
+      "sourceType": "其他",
+      "title": "[AM6] Cohen、Rosenfeld、Kolter，Certified Adversarial Robustness via Randomized Smoothing",
+      "institution": "ICML 2019",
+      "url": "https://proceedings.mlr.press/v97/cohen19c/cohen19c.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "AM7",
+      "sourceType": "其他",
+      "title": "[AM7] Geifman、El-Yaniv，Selective Classification for Deep Neural Networks",
+      "institution": "NeurIPS 2017",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2017/file/4a8423d5e91fda00bb7e46540e2b0cf1-Paper.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}

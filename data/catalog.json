@@ -6016,7 +6016,7 @@
    "cluster": "a-safety",
    "stage": 5,
    "type": "course",
-   "summary": "对抗机器学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "按学习阶段界定对抗风险与防御假设。学完能证明合成分类分数在指定噪声区间内保持标签，并在固定样本上分别报告已证、已知失败及未知。",
    "prerequisites": [
     "robustness",
     "cybersecurity-foundations"
