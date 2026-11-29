@@ -3029,7 +3029,7 @@
    "cluster": "c-pl",
    "stage": 3,
    "type": "course",
-   "summary": "API 与接口设计的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把应用程序接口（application programming interface）的输入、结果、失败与副作用写成可测试的契约（contract）。用旧客户端的行为检查变更兼容性，设计清楚的版本、迁移与重试方式。",
    "prerequisites": [
     "data-abstraction",
     "software-engineering"

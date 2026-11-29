@@ -110,6 +110,12 @@
       "title": "软件工程",
       "aliases": [],
       "path": "./content/pages/software-engineering.json"
+    },
+    {
+      "slug": "api-design",
+      "title": "API 与接口设计",
+      "aliases": [],
+      "path": "./content/pages/api-design.json"
     }
   ]
 }
