@@ -116,6 +116,12 @@
       "title": "域论",
       "aliases": [],
       "path": "./content/pages/field-theory.json"
+    },
+    {
+      "slug": "galois-theory",
+      "title": "Galois 理论",
+      "aliases": [],
+      "path": "./content/pages/galois-theory.json"
     }
   ]
 }
