@@ -4001,7 +4001,7 @@
    "cluster": "a-classic",
    "stage": 3,
    "type": "course",
-   "summary": "约束满足的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把有限取值的排程与配对规则写成约束，借助回溯、前向检查和弧一致性找出可行赋值。学完也能把小问题编码为 SAT，并用单元传播和分支检验可满足性。",
    "prerequisites": [
     "search-ai",
     "logic-basics"
