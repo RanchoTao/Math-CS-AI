@@ -137,6 +137,15 @@
       "title": "查询处理与优化",
       "aliases": [],
       "path": "./content/pages/query-processing.json"
+    },
+    {
+      "slug": "stream-processing",
+      "title": "流处理系统",
+      "aliases": [
+        "Stream Processing",
+        "流式处理"
+      ],
+      "path": "./content/pages/stream-processing.json"
     }
   ]
 }

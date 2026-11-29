@@ -3147,7 +3147,7 @@
    "cluster": "c-data",
    "stage": 4,
    "type": "course",
-   "summary": "流处理系统的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "流处理系统持续处理可能乱序、迟到且可重放的事件。学完后，你能按事件时间分配窗口，推算水位线和迟到修正，并通过故障重放检验算子状态与外部写入各自的交付保证。",
    "prerequisites": [
     "distributed-systems",
     "database-systems"
