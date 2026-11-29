@@ -326,7 +326,7 @@
    "cluster": "m-foundations",
    "stage": 1,
    "type": "course",
-   "summary": "从计算型学习转向现代数学的关键节点，训练严谨证明与反例意识。",
+   "summary": "从命题的假设和结论出发，练习直接证明（direct proof）、逆否（contraposition）、反证（contradiction）、归纳（induction）与构造。学完能按量词选择起点，逐步写出推理依据，并用反例或缺失条件检查论证。",
    "prerequisites": [
     "logic-basics"
    ],

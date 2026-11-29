@@ -1,0 +1,335 @@
+{
+  "schemaVersion": 2,
+  "slug": "proof-methods",
+  "title": "数学证明",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "从命题的假设和结论出发，练习直接证明（direct proof）、逆否（contraposition）、反证（contradiction）、归纳（induction）与构造。学完能按量词选择起点，逐步写出推理依据，并用反例或缺失条件检查论证。",
+  "why": "实分析、群论和数论用证明建立一般结论，递归和算法设计也要证明规则在所有输入尺度上成立。本页从初等整数例子学习选证明方法和核对推理，数理逻辑基础提供命题与量词，数学写作继续练习如何组织和陈述长证明。入门先写出 P⇒Q 的逆否式，再把“每个 x 都有某个 y 满足 R(x,y)”否定成带量词的句子。每章读指定的证明模板，独立完成 PM-E 题并逐行对照所用假设。习题和完成门槛是本项目编写的 draft，来源课程各有自己的作业和评分标准。",
+  "lesson": {
+    "intuition": "仓库有两种固定包装，一种装六件，另一种装十一件。要说明从某个件数起，每张订单都能恰好装满，列出几张做得出的订单还不够，必须说明后面的订单为何也能做。在已经装好的订单上再添一盒六件包装，可以解决多六件的新订单。这个办法保留了一条路线，也会跨过中间五个数。如果起初只处理一种件数，以后一直添同一种包装，就只覆盖同一路线。先证明一排相邻的起点，再保证超过起点后每个订单都能退回到某个已处理的较小订单，这才把任意大的件数接入论证。写证明时分别交代起点、后退时选择哪个值，以及添加后为何仍满足约束，别人便能检查有没有漏掉某条路线。",
+    "definitions": [
+      {
+        "term": "直接证明",
+        "english": "direct proof",
+        "statement": "要证明 P⇒Q，先假设 P，在同一论域内用定义、已知结论及推理规则导出 Q。若有全称量词，先取论域中的任意对象，推理过程只用该对象满足的假设。",
+        "cite": {
+          "source": "PM-D",
+          "at": "§1.5.1 Method #1 的证明规则"
+        }
+      },
+      {
+        "term": "反例",
+        "english": "counterexample",
+        "statement": "要否定全称命题“对所有 x∈D，P(x)⇒Q(x)”，找到一个 x∈D 使 P(x) 成立而 Q(x) 失败。对无独立前件的全称命题，提供一个在论域中不满足结论的对象即可。",
+        "cite": {
+          "source": "PM-H",
+          "at": "§9.1 Disproving Universal Statements: Counterexamples"
+        }
+      },
+      {
+        "term": "强归纳",
+        "english": "strong induction",
+        "statement": "设 P(n) 是整数 n≥m 的命题，先证初始值。要证明下一个值时，可以假定从 m 到它前一项的所有命题都成立，再推导新一项。可以把多个连续初始值单独证明，再从其后开始应用归纳步骤。",
+        "cite": {
+          "source": "PM-I",
+          "at": "§5.2.1 A Rule for Strong Induction；§5.2.3 Making Change"
+        }
+      },
+      {
+        "term": "反证法",
+        "english": "proof by contradiction",
+        "statement": "在既定假设下证明 Q 时，临时假定 ¬Q，从这些前提导出不可同时成立的结论，然后解除 ¬Q 的临时假设。对 P⇒Q，反证时保留 P 并加入 ¬Q。",
+        "cite": {
+          "source": "PM-H",
+          "at": "§6.1 Outline for Proof by Contradiction；§6.2 的条件命题证明框架"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "跨固定步长的强归纳",
+      "claim": "设 m 为整数，s 为正整数。若 P(m),…,P(m+s−1) 都成立，且对每个 n≥m 有 P(n)⇒P(n+s)，则 P(n) 对每个 n≥m 成立。",
+      "assumptions": [
+        "P(n) 在所有整数 n≥m 上定义，s≥1。",
+        "已单独验证连续 s 个初始值，跨步推论的假设覆盖每个 n≥m。"
+      ],
+      "steps": [
+        "从强归纳出发，把需要证明的值记为任意整数 t≥m。",
+        "若 t≤m+s−1，则 t 落在已验证的起点中，P(t) 成立。",
+        "若 t≥m+s，假设 P(m),…,P(t−1) 都成立。取索引 k=t−s。",
+        "因 t≥m+s 且 s≥1，有 m≤k≤t−1，所以当步的归纳假设确实给出 P(k)。",
+        "对 k 使用跨步推论，得到 P(k+s)=P(t)。两种情况覆盖全部 t≥m。"
+      ],
+      "conclusion": "强归纳给出对任意 t≥m 的结论。只检查一个起点时，反复加 s 只能沿该起点的步长序列推进。要覆盖全部整数，需证明每条所需路线都有起点或有其他合法的到达方式。",
+      "cite": {
+        "source": "PM-I",
+        "at": "§5.2.1 Strong Induction Rule；§5.2.3 Making Change 的多个初始值"
+      }
+    },
+    "example": {
+      "title": "用六件装和十一件装凑订单",
+      "problem": "每盒装 6 件或 11 件，盒数可为零。证明每个整数 n≥50 都能恰好凑出，并判断 49 能否凑出。",
+      "steps": [
+        "令 P(n) 表示存在非负整数 a,b 使 n=6a+11b。P(n) 成立时多加一盒六件装，得到 6(a+1)+11b=n+6，所以 P(n)⇒P(n+6)。",
+        "给出六个连续起点的 (a,b)。50、51、52、53、54、55 依次用 (1,4)、(3,3)、(5,2)、(7,1)、(9,0)、(0,5)。逐个代入都得到相应件数。",
+        "对任意 n≥56，n−6≥50 且较小。以六个起点加上跨步强归纳，就得到所有 n≥50。",
+        "对 n=49，b≥5 已至少贡献 55。b=0、1、2、3、4 时，扣掉十一件装后的件数是 49、38、27、16、5，没有一个是 6 的倍数。"
+      ],
+      "answer": "所有 n≥50 都能恰好凑成，49 不能。50 是连续覆盖成立的最小起点。",
+      "check": "对 56 由 50 多加一盒六件装，得到 6·2+11·4=56。也可枚举每个 n 的 b 从 0 到 n÷11 的整数商，看剩余件数能否被 6 整除，核对一段数据。",
+      "cite": {
+        "source": "PM-I",
+        "at": "§5.2.3 Making Change 的证明组织方式，包装数据和题目由本项目编写"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "前二十项都对，归纳就算完成。",
+        "right": "有限检查只验证了这些项。归纳还要对任意后续索引写出从已有命题得到新命题的推理，注明哪些先前项可用。",
+        "cite": {
+          "source": "PM-I",
+          "at": "§5.2.1 A Rule for Strong Induction"
+        }
+      },
+      {
+        "wrong": "P⇒Q 可逆，因此可假设 Q 去推 P。",
+        "right": "从 Q 推 P 得到的是逆命题。逆否从 ¬Q 推到 ¬P，例如已经知道 n 能被 6 整除则 n 能被 3 整除，不能据此由 n=9 能被 3 整除推出它能被 6 整除。",
+        "cite": {
+          "source": "PM-D",
+          "at": "§1.5.2 Method #2 – Prove the Contrapositive"
+        }
+      },
+      {
+        "wrong": "只要找到一个 Q 不成立的数，就反驳了 P⇒Q。",
+        "right": "反例必须让前件 P 成立。要否定“所有 6 的倍数都是偶数”，选 9 虽然结论失败，但前件不成立，无法用它否定该命题。",
+        "cite": {
+          "source": "PM-H",
+          "at": "§9.1 中否定全称条件命题的段落"
+        }
+      },
+      {
+        "wrong": "给出一个对象便证明了有且只有一个。",
+        "right": "一个满足条件的对象证明存在。还需要任取两个满足条件的对象并推出相等，或证明约束迫使它等于唯一候选。",
+        "cite": {
+          "source": "PM-H",
+          "at": "§7.3 Existence Proofs; Existence and Uniqueness Proofs"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "把带全称和存在量词的整数命题写成假设、结论与否定，列出反例必须满足的条件。",
+    "给一个含整除条件的命题写直接证明，并在另一题中分别写逆否或反证起点。",
+    "用显式整数式构造存在见证，再用等式或反证说明何时只能有一个见证。",
+    "对含首项和后继指标的等式写普通归纳，正确处理初始值和增加的新项。",
+    "对至少依赖较早索引的命题列足初始值，给出跨步强归纳的索引界。",
+    "检查一段声称适用于所有整数的论证，找出逆命题、缺少的初值或量词范围错误。"
+  ],
+  "coreTopics": [
+    "假设、结论与量词",
+    "直接证明与分类讨论",
+    "逆否与反证",
+    "反例与反驳",
+    "构造、存在与唯一性",
+    "普通归纳",
+    "强归纳与初值覆盖"
+  ],
+  "syllabus": [
+    {
+      "title": "从命题看论证目标",
+      "topics": [
+        "把陈述拆成论域、假设、结论。否定“对每个 x 都有某个 y”时，两层量词依次改变并否定最内层条件。",
+        "对全称条件命题，反例同时需要前件成立、后件失败。只让后件失败不足以反驳。",
+        "阅读 [PM-H] §2.7–2.10、§9.1，完成 PM-E01、E05。"
+      ]
+    },
+    {
+      "title": "直接证明与分类",
+      "topics": [
+        "从任意满足条件的对象开始，按定义将整除 d∣n 写为 n=dk，k 为整数。用代数得到结论所需的整数乘数。",
+        "分类证明要覆盖所有情况，且每一类都能独立给出目标结论，例如按偶数和奇数处理。",
+        "阅读 [PM-D] §1.5.1 与 [PM-H] §4.3，完成 PM-E02、E12 的直接部分。"
+      ]
+    },
+    {
+      "title": "逆否与反证",
+      "topics": [
+        "逆否将 P⇒Q 改成等价的 ¬Q⇒¬P。反证证明 P⇒Q 时，从 P 与 ¬Q 同时出发，定位它们推导出的矛盾。",
+        "证明 Q⇒P 只是证明逆命题。反证中的矛盾也必须来自合法前提，不能把要证的 Q 直接当成已知。",
+        "阅读 [PM-D] §1.5.2 与 [PM-H] §6.1–6.2，完成 PM-E03、E04、E12。"
+      ]
+    },
+    {
+      "title": "构造与反例",
+      "topics": [
+        "存在结论可以给出一个能代入核对的见证（witness）。对于“给每个输入一个见证”的命题，构造可依赖这一输入。",
+        "唯一性要另证。否定全称时只找一个反例，否定唯一时可找两个不同的见证，而否定存在需要排除论域内全部候选。",
+        "阅读 [PM-H] §7.3–7.4、§9.1–9.2，完成 PM-E05–E07、E11。"
+      ]
+    },
+    {
+      "title": "普通归纳",
+      "topics": [
+        "把目标写成 P(n)，先核对最早的 n，再假设任意允许的 P(k) 并推出 P(k+1)。",
+        "归纳假设只在证明该步时使用。处理求和时把和的前 k 项和新增的第 k+1 项分开。",
+        "阅读 [PM-I] §5.1 与 [PM-H] §10.1，完成 PM-E08。"
+      ]
+    },
+    {
+      "title": "强归纳、覆盖与边界",
+      "topics": [
+        "强归纳可以使用多个较早索引，必须检查每个索引都落在假设范围内。若递推步跨过多个索引，先为这些路线提供适当起点。",
+        "本页用短论证练习选方法和核查推理。复杂证明的组织与表述留给数学写作，相关的程序问题留给递归与分治。",
+        "阅读 [PM-I] §5.2.1、§5.2.3 与 [PM-H] §10.2，完成 PM-E09、E10。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[PM-H] Richard Hammack《Book of Proof》：证明方法与归纳",
+      "institution": "Richard Hammack",
+      "url": "https://richardhammack.github.io/BookOfProof/Main.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[PM-M] MIT 6.042J（2015 年春）Mathematics for Computer Science：Unit 1 阅读安排",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/pages/readings/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[PM-D] MIT 6.042J Intro to Proofs：§1.5–1.6",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/mit6_042js15_session1.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[PM-I] MIT 6.042J Induction：§5.1–5.3",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/mit6_042js15_session8.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[PM-S] Ted Sundstrom《Mathematical Reasoning Writing and Proof》第 3 版：目录与教学目标",
+      "institution": "Grand Valley State University",
+      "url": "https://scholarworks.gvsu.edu/books/24/",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "PM-E01｜题目：否定“每一行都存在两个不同位置，值相同”。在两行 (2,1,2) 与 (4,7,6) 中判断哪一行是反例。\n解析：否定为“存在一行，使该行每对不同位置的值都不同”。第一行位置 1 与 3 同为 2，因此它满足原条件。第二行三值互异，所以它是反例。\n掌握检查：逐层翻转量词，且保留“不同位置”这一条件。"
+    },
+    {
+      "type": "证明题",
+      "description": "PM-E02｜题目：设整数 a=4u+1、b=4v+3，其中 u,v 为整数。直接证明 4∣(a+b) 且 4∣(ab+1)。\n解析：a+b=4(u+v+1)，第一个乘数是整数。ab+1=16uv+12u+4v+4=4(4uv+3u+v+1)，第二个括号也为整数。分别按整除定义得到结论。\n掌握检查：写出两个乘数并核对第二个结论加的是 1。"
+    },
+    {
+      "type": "证明题",
+      "description": "PM-E03｜题目：用逆否证明若 3n+2 是偶数，则整数 n 是偶数。\n解析：假设 n 不是偶数，即 n=2k+1，其中 k 为整数。于是 3n+2=6k+5=2(3k+2)+1，是奇数，故前件“3n+2 是偶数”不成立。逆否与原命题等价。\n掌握检查：推导起点是 n 为奇数，结论是 3n+2 为奇数。"
+    },
+    {
+      "type": "证明题",
+      "description": "PM-E04｜题目：用反证证明不存在整数 n，使 n 与 n+2 都能被 5 整除。\n解析：假设存在。写 n=5a、n+2=5b，于是相减得 2=5(b−a)，将 2 写成 5 的整数倍。这与 2 除以 5 的余数是 2 矛盾，所以这样的 n 不存在。\n掌握检查：写出哪个临时前提被解除，并指出等式 2=5(b−a) 为何不可能。"
+    },
+    {
+      "type": "基础题",
+      "description": "PM-E05｜题目：“两个整数都是 6 的倍数，则其和是 6 的倍数”。证明该说法，并给出逆命题的反例。\n解析：两数可写为 6u、6v，其和为 6(u+v)。逆命题从“和是 6 的倍数”推出“两数都是 6 的倍数”。取 1 与 5，和为 6，但两数都不能被 6 整除。\n掌握检查：说明反例的前件是关于和的命题。"
+    },
+    {
+      "type": "证明题",
+      "description": "PM-E06｜题目：给定任意整数 m，构造两个相差 2 的奇整数 u,v，使 u²−v²=8m。计算 m=−3 时的一组见证。\n解析：取 u=2m+1、v=2m−1，都为奇数且 u−v=2。由平方差，u²−v²=(u−v)(u+v)=2·4m=8m。m=−3 时 (u,v)=(−5,−7)，平方差 25−49=−24。\n掌握检查：在构造式上核对顺序和负整数情形。"
+    },
+    {
+      "type": "证明题",
+      "description": "PM-E07｜题目：证明每个非负整数 n 都有唯一的非负整数对 (a,b)，满足 n=2a+b 且 b∈{0,1}。再求 n=37 的数对。\n解析：n 偶时写成 2a 并取 b=0，n 奇时写成 2a+1 并取 b=1，非负性保证 a≥0。若另有 (a′,b′)，则 2(a−a′)=b′−b。右边只能是 −1、0、1，唯一的偶数是 0，所以 a=a′、b=b′。37 的数对是 (18,1)。\n掌握检查：分别标出存在和唯一两段，唯一部分检查右边的取值集合。"
+    },
+    {
+      "type": "证明题",
+      "description": "PM-E08｜题目：对 n≥0 用普通归纳证明 Σ 从 k=1 到 n 的 (3k+2)=n(3n+7)/2，并算 n=5 时的和。\n解析：n=0 的空和为 0，右边也为 0。假设 n 的公式成立，则下一项增 3(n+1)+2，合并得 [n(3n+7)+6n+10]/2=(n+1)(3n+10)/2，即 n+1 的式子。归纳成立。n=5 时为 55。\n掌握检查：检验代 n=0 时的约定，并核对右侧新因子 3(n+1)+7。"
+    },
+    {
+      "type": "证明题",
+      "description": "PM-E09｜题目：证明每个整数 n≥14 可写作 n=4a+5b，a,b 为非负整数。写出覆盖的初值与 n=18 的一个见证。\n解析：14、15、16、17 分别为 4+5·2、5·3、4·4、4·3+5。对 n≥18，用较小整数 n−4 的见证后加一个 4，得到新见证。因此强归纳覆盖全部 n≥14；18 可取 a=2、b=2。\n掌握检查：检查起点恰好覆盖四个连续值，并证明对 n≥18 有 14≤n−4<n。"
+    },
+    {
+      "type": "综合题",
+      "description": "PM-E10｜题目：有人说“已知 0 能被 4 整除，若 n 能被 4 整除则 n+4 也能，所以每个非负整数都能被 4 整除”。哪一步无效？给出实际能推出的集合和一个遗漏值。\n解析：起点与跨步推论只允许从 0 反复加 4，能推出 {4k｜k 是非负整数} 上的结论。没有连接 1、2、3 的路线，更无法用这条规则推出从这些值出发的项。1 已是遗漏值且不能被 4 整除。\n掌握检查：逐项写出从 0 可达的前四个值，再检查 1 是否属于其中一条路线。"
+    },
+    {
+      "type": "综合题",
+      "description": "PM-E11｜题目：对非负整数 u,v，判断“每个非负 u≤7 都存在 v 使 u+v=7”与“存在同一个 v，使所有这样的 u 都有 u+v=7”。判断和为 7 的数对是否唯一。\n解析：第一句对每个 u 取 v=7−u，保证非负。第二句若有同一个 v，取 u=0 得 v=7，取 u=1 得 v=6，矛盾。和为 7 的数对不唯一，(0,7) 和 (1,6) 都满足。\n掌握检查：说明第一个 v 可以随 u 改变，第二个 v 要在观察 u 前固定。"
+    },
+    {
+      "type": "证明题",
+      "description": "PM-E12｜题目：分别用直接法和逆否法证明，对任意整数 n，若 5∣3n，则 5∣n。可以使用除法的余数表示。\n解析：直接法令 3n=5k，用恒等式 n=2(3n)−5n=5(2k−n) 得结论。逆否若 n=5q+r，r∈{1,2,3,4}，则 3r 除以 5 的余数依次为 3、1、4、2，3n 不能被 5 整除。两种证明均可。\n掌握检查：分别把起点写成 5∣3n 与 5∤n，不在两种推导之间交换假设。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "为包装方案提供构造与反例",
+      "description": "取每盒 5 件或 8 件，先枚举 0 到 60 找到一个候选覆盖起点，写出判据并记录首次达到连续五个可表示值的位置。证明该起点之后全可表示，再证明它的前一个值无法表示。检查程序只能提供有限证据，整体覆盖由证明给出。",
+      "deliverable": "带起点候选、五个见证、跨步覆盖证明和边界反例的说明，以及一份可运行的枚举脚本。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 PM-E01–E12 中至少九题。PM-E03、E04、E07、E09 必须正确，并能逐题指出临时假设和解除位置。",
+    "proficient": "写完并修订 PM-E01–E12，完成包装项目。对照 [PM-H] §10.1 或 §10.2 自选两题未见题，保留初稿、订正和遗漏初值或量词的自检。",
+    "researchReady": "写出 PM-E12 的两种方法和 PM-E09 的索引边界，能在陌生证明里核对假设和结论是否一致。结合图谱前置可进入数学写作、递归与分治思维或初等数论。几种短证明不能替代各学科的定义、定理和证明工具。"
+  },
+  "sources": [
+    {
+      "id": "PM-H",
+      "sourceType": "教材",
+      "title": "[PM-H] Richard Hammack《Book of Proof》：证明方法与归纳",
+      "institution": "Richard Hammack",
+      "url": "https://richardhammack.github.io/BookOfProof/Main.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "PM-M",
+      "sourceType": "大学课程",
+      "title": "[PM-M] MIT 6.042J（2015 年春）Mathematics for Computer Science：Unit 1 阅读安排",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/pages/readings/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "PM-D",
+      "sourceType": "大学课程",
+      "title": "[PM-D] MIT 6.042J Intro to Proofs：§1.5–1.6",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/mit6_042js15_session1.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "PM-I",
+      "sourceType": "大学课程",
+      "title": "[PM-I] MIT 6.042J Induction：§5.1–5.3",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/mit6_042js15_session8.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "PM-S",
+      "sourceType": "教材",
+      "title": "[PM-S] Ted Sundstrom《Mathematical Reasoning Writing and Proof》第 3 版：目录与教学目标",
+      "institution": "Grand Valley State University",
+      "url": "https://scholarworks.gvsu.edu/books/24/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    }
+  ]
+}

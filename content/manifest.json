@@ -146,6 +146,12 @@
       "title": "数理逻辑基础",
       "aliases": [],
       "path": "./content/pages/logic-basics.json"
+    },
+    {
+      "slug": "proof-methods",
+      "title": "数学证明",
+      "aliases": [],
+      "path": "./content/pages/proof-methods.json"
     }
   ]
 }
