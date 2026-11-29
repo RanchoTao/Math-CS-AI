@@ -141,6 +141,12 @@
         "Neural Machine Translation"
       ],
       "path": "./content/pages/machine-translation.json"
+    },
+    {
+      "slug": "speech-audio",
+      "title": "语音与音频智能",
+      "aliases": [],
+      "path": "./content/pages/speech-audio.json"
     }
   ]
 }
