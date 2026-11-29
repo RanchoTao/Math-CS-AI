@@ -104,6 +104,12 @@
       "title": "NLP 语言学基础",
       "aliases": [],
       "path": "./content/pages/linguistics-for-nlp.json"
+    },
+    {
+      "slug": "nlp",
+      "title": "自然语言处理",
+      "aliases": [],
+      "path": "./content/pages/nlp.json"
     }
   ]
 }

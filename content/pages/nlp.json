@@ -1,0 +1,366 @@
+{
+  "schemaVersion": 2,
+  "slug": "nlp",
+  "title": "自然语言处理",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把自然语言处理（natural language processing, NLP）的输入组织为可预测的序列或可标注的文本。练习语言模型、文本分类（text classification）、序列标注（sequence labeling）和文本生成，并在固定留出集核对不同任务的错误。",
+  "why": "信息抽取依赖可对齐的词元和实体边界，机器翻译依赖条件生成和解码，信息检索也需要文本的表示与评价。本页用小概率模型、神经模型的输入输出接口与独立评测练习共同流程，语言学的结构分析、专门抽取与翻译和大模型工程各有独立节点。开始前，试着把短句标出词元和词类，再用一个一阶序列模型写出两步状态的联合概率。每章先读材料，独立算 NLP-E 或运行小例子，最后对照解析中的切分、概率和评测单位。习题和完成门槛为本项目编写的 draft，各来源使用自己的作业和评分标准。",
+  "lesson": {
+    "intuition": "同一个词在不同句子里可以承担不同工作。如果只看它自己，可能很难判断它是动作、名词还是某个实体的一部分。把左右邻接关系也算进去，就能区分几条表面上都说得通的分析。序列标注寻找的是整条标签路径，每个词元都有一个可能的标签，换标签也有相应代价。逐个词选择当下得分最高的标签，有时会让后面只能接很差的标签。为了不枚举所有路径，可以在每个位置按最后一个标签分组。同一组的路径对未来具有相同的可选连接，只需保存这一组当前得分最高的路径。记下它从哪个标签来，在句末选出赢家后向前回溯，便能找回整句标签。",
+    "definitions": [
+      {
+        "term": "序列标注",
+        "english": "sequence labeling",
+        "statement": "输入词元序列 x₁,…,xₜ，输出每个位置的标签。词性标注标签对应词类；用于命名实体识别的 BIO 标签中，B 标明某个实体的开始，I 延续同一实体类型，O 表示不在实体中。",
+        "cite": {
+          "source": "NLP-L",
+          "at": "第 18 章 Figure 18.7 及其前的 BIO 定义"
+        }
+      },
+      {
+        "term": "隐马尔可夫模型",
+        "english": "hidden Markov model, HMM",
+        "statement": "一阶模型给出隐状态初始分布 π、状态转移概率 aᵢⱼ，以及各状态的观测概率 eⱼ(x)。给定前一隐状态后，当前状态的分布不再直接依赖更早状态。给定当前状态后，本步观测分布由该状态决定。",
+        "cite": {
+          "source": "NLP-H",
+          "at": "附录 A §A.2 The Hidden Markov Model，式 (A.4)、(A.5)"
+        }
+      },
+      {
+        "term": "维特比状态分数",
+        "english": "Viterbi state score",
+        "statement": "对到时间 t 且最后状态为 j 的所有路径，δₜ(j) 是这段观测与最优状态前缀的联合概率。它是一个最大值。前向概率把同一状态最终对应的前缀联合概率相加，语义有所不同。",
+        "cite": {
+          "source": "NLP-H",
+          "at": "§A.3 式 (A.11)、(A.12)；§A.4 Figure A.8 和式 (A.14)"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从路径分解推导维特比递推",
+      "claim": "给定有限状态、T≥1 和一阶 HMM，可用 δ₁(j)=πⱼeⱼ(x₁)、δₜ(j)=eⱼ(xₜ) maxᵢ[δₜ₋₁(i)aᵢⱼ] 计算概率最大的状态路径。",
+      "assumptions": [
+        "状态和词元观测都按离散分布。当前隐状态决定该位置的观测，前一隐状态决定转移。",
+        "观测序列已固定且有正概率。没有额外终止概率；若加入终止边，最后比较时应乘相应概率。"
+      ],
+      "steps": [
+        "第一项只能从初始分布取状态 j，于是该前缀的联合概率是 πⱼeⱼ(x₁)。",
+        "固定第 t 项状态 j。任一到达 j 的长度 t 路径，可以分成一条末状态为 i 的长度 t−1 前缀，以及连接 i→j 并发出 xₜ 的最后一步。",
+        "一阶转移和观测假设给出最后一步的因子 aᵢⱼeⱼ(xₜ)，它对所有同样以 i 结尾的前缀相同。",
+        "这项因子非负。固定 i,j 后，最大可能乘积可由该组最大前缀 δₜ₋₁(i) 实现。再对 i 取最大，得到 δₜ(j)；同时记录达到最大值的一个 i。",
+        "在最后一列选择 δₜ 最大的一格，沿记录的前驱向左回溯。每一步经过保留的最优前缀，复原达到该分数的整条路径。"
+      ],
+      "conclusion": "每步按末状态保存一条最优前缀即可。给定观测后，所有路径的联合概率除以同一个正观测似然，最大路径不变。实现需明确平分时的决策规则。",
+      "cite": {
+        "source": "NLP-H",
+        "at": "§A.4 Decoding: The Viterbi Algorithm，式 (A.14)、Figure A.9 与 Figure A.10"
+      }
+    },
+    "example": {
+      "title": "给三个观测寻找整条标签路径",
+      "problem": "状态 A、B 初始概率 (3/5,2/5)，转移两行 (1/5,4/5)、(1/2,1/2)。A 发出 x、y 的概率 (3/4,1/4)，B 为 (1/4,3/4)。观测为 x,y,x，求最优路径和联合概率。",
+      "steps": [
+        "第一列 A 和 B 分别是 (3/5)(3/4)=9/20、(2/5)(1/4)=1/10。",
+        "第二列乘 y 的发出概率。到 A 比较 9/20·1/5 和 1/10·1/2，得 9/400，前驱 A。到 B 比较 9/20·4/5 和 1/10·1/2，得 27/100，前驱 A。",
+        "第三列发出 x。到 A 用 B 前驱，得到 (27/100)(1/2)(3/4)=81/800。到 B 同样用 B 前驱，得到 (27/100)(1/2)(1/4)=27/800。",
+        "最后 A 分数较大，沿前驱 A←B←A 回溯，反转后为 A,B,A。"
+      ],
+      "answer": "最优标签路径是 A,B,A，联合概率是 81/800。",
+      "check": "枚举两状态的 2³=8 条路径，逐条乘初始、两次转移、三个发出概率。核对最大分数和路径与动态规划一致。",
+      "cite": {
+        "source": "NLP-H",
+        "at": "§A.4 的 Figure A.8 动态表及 Figure A.10 回溯；例题参数自编"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "每一步选得分最大的标签，就能得到全句的最高分路径。",
+        "right": "未来允许的高分接续会随当前标签变化。应给每个末状态分别保存最佳前缀，NLP-E05 给出局部最优错过全局最优的具体数字。",
+        "cite": {
+          "source": "NLP-H",
+          "at": "§A.4 中 Figure A.8 之后对每一格的定义"
+        }
+      },
+      {
+        "wrong": "维特比分数就是把所有标签路径求和得到的观测似然。",
+        "right": "前向算法使用求和，维特比使用最大值，再通过前驱表找到路径。多个不同的非零路径会同时计入观测似然。",
+        "cite": {
+          "source": "NLP-H",
+          "at": "§A.3 式 (A.12) 与 §A.4 式 (A.14)"
+        }
+      },
+      {
+        "wrong": "实体的一部分标对了，严格实体识别就应计为正确。",
+        "right": "按严格跨度评价，要同时匹配起点、终点、类型。NLP-E07 的短一字 LOC 即使与正确实体重叠，仍无法计作严格命中。",
+        "cite": {
+          "source": "NLP-L",
+          "at": "§18.6 Evaluation of Named Entity Recognition，Figure 18.16 后的截短例子"
+        }
+      },
+      {
+        "wrong": "用更细的词元划分后，困惑度低就说明同一文本预测得更准。",
+        "right": "困惑度按词元数归一。不同切分的计量单位会变化，要固定切分、预测位置和边界，或改用共同的单位另行比较。",
+        "cite": {
+          "source": "NLP-3",
+          "at": "第 3 章式 (3.14) 及其前的词元数归一说明"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "为给定文本建立词元序列、半开字符偏移与标签对应，判断切分改变后哪些评测指标需重算。",
+    "用词元计数估计加一平滑的二元模型概率，以独立样本计算每词元负对数似然和困惑度。",
+    "用朴素贝叶斯计算两类文本的得分，并在留出样本用混淆矩阵比较类别 F1。",
+    "推导维特比递推并实现回溯，在长度三的例子上穷举全部路径核对。",
+    "实现 BIO 标注到实体跨度的确定规则，比较严格实体匹配和词元匹配。",
+    "设计文本抽取或生成评测并报告数据分组、可比的度量、失败样例和一项结果边界。"
+  ],
+  "coreTopics": [
+    "词元化、规范化与字符偏移",
+    "统计和神经语言模型",
+    "文本分类和类别不平衡",
+    "序列标注与维特比解码",
+    "BIO 实体标签和跨度指标",
+    "条件生成、终止及搜索",
+    "数据划分与错误分析"
+  ],
+  "syllabus": [
+    {
+      "title": "把原文映到模型输入",
+      "topics": [
+        "词元化（tokenization）要保留文本与模型单位之间的偏移映射。词、子词和字符的切分粒度都可能不同。",
+        "标注的字符边界应能从词元还原。规范化若改动大小写、空白或字符长度，需记录对应关系。",
+        "阅读 [NLP-S] 第 2 章与 [NLP-C] 公开主题表 Words and Tokens，完成 NLP-E01。"
+      ]
+    },
+    {
+      "title": "语言模型与序列分数",
+      "topics": [
+        "自回归模型把序列概率写成条件概率乘积，n 元模型（n-gram model）把条件限制在最近 n−1 个词元。平滑给训练没见过的合法后继留出概率。",
+        "困惑度（perplexity）是每个被计分词元负对数似然取指数，比较时需相同分词、单位和预测位置。",
+        "阅读 [NLP-3] 第 3 章的 n 元计数和困惑度，以及 [NLP-M] 第 3 讲入口，完成 NLP-E02、E03。"
+      ]
+    },
+    {
+      "title": "文本分类与独立评价",
+      "topics": [
+        "朴素贝叶斯（naive Bayes）将类先验与给定类的词元似然相乘，逻辑回归则直接估计类别条件概率。",
+        "类别不平衡时把各类的精确率、召回率与 F1 分开报告，避免单独用总体准确率评估稀有类。",
+        "阅读 [NLP-B] 附录 B 的分类与评价内容，以及 [NLP-C] Naive Bayes and Text Classification 与 Logistic Regression and Text Classification 条目，完成 NLP-E04、E08。"
+      ]
+    },
+    {
+      "title": "序列标注与动态规划解码",
+      "topics": [
+        "先区分词元局部得分与整条路径的得分，再按末标签保留最佳前缀。神经编码器也可提供位置分数，是否联合解码取决于用的序列目标。",
+        "最大路径的递推用 max，计算观测似然的前向算法用 sum。",
+        "阅读 [NLP-H] §A.3–A.4 与 [NLP-M] 第 10 讲，完成 NLP-E05、E06。"
+      ]
+    },
+    {
+      "title": "从标签到信息抽取",
+      "topics": [
+        "命名实体识别（named entity recognition, NER）预测实体跨度与类型，BIO 是一种逐词元编码。关系或事件抽取还要读出实体之间的结构。",
+        "严格实体指标只计范围和类型都匹配的实体。查错时进一步区分遗漏、截短、类型不符。",
+        "阅读 [NLP-L] 的 BIO 表和 [NLP-C] Sequence Labelling 题目入口，完成 NLP-E07、E12。"
+      ]
+    },
+    {
+      "title": "条件文本生成与停止",
+      "topics": [
+        "给定输入 x 时，条件文本生成按 P(y|x)=∏ₜ P(yₜ|y₁,…,yₜ₋₁,x) 评分。比较完成的输出时也要计入停止词元的概率。",
+        "贪心搜索只延伸一个前缀，束搜索（beam search）保留若干。参考字符串匹配与输出是否满足输入约束需分开考核。",
+        "阅读 [NLP-N] Language Models and RNNs 讲次及 [NLP-S] 第 13 章机器翻译的条件生成入口，完成 NLP-E09、E11。"
+      ]
+    },
+    {
+      "title": "评测设计与后续分工",
+      "topics": [
+        "测试集按来源文档或重复族分组，避免近重复的内容同时进入训练与测试。先约定评价单位和切片，再对照模型差异。",
+        "本页以通用流程引入文本分类、抽取和生成。专门检索、抽取、翻译及大语言模型在对应节点展开。",
+        "阅读 [NLP-N] Benchmarking and Evaluation 讲次与 [NLP-L] §18.6 的实体度量，完成 NLP-E10、E12。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "公开课",
+      "title": "[NLP-C] CMU 11-411/611 Natural Language Processing：课程目标与公开主题表",
+      "institution": "Carnegie Mellon University",
+      "url": "https://www.cs.cmu.edu/~ehn/11-611/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[NLP-M] MIT OCW 6.864 Advanced Natural Language Processing（2005 年秋）：讲义安排",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-864-advanced-natural-language-processing-fall-2005/pages/lecture-notes/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[NLP-N] Stanford CS224N Natural Language Processing with Deep Learning：课程日程",
+      "institution": "Stanford University",
+      "url": "https://web.stanford.edu/class/cs224n/",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[NLP-S] Jurafsky 与 Martin《Speech and Language Processing》第 3 版（2026 年 8 月版）：章节目录",
+      "institution": "作者教材",
+      "url": "https://web.stanford.edu/~jurafsky/slp3/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[NLP-H] 《Speech and Language Processing》附录 A：Hidden Markov Models",
+      "institution": "作者教材",
+      "url": "https://web.stanford.edu/~jurafsky/slp3/A.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[NLP-L] 《Speech and Language Processing》第 18 章：Sequence Labeling for Parts of Speech and Named Entities",
+      "institution": "作者教材",
+      "url": "https://web.stanford.edu/~jurafsky/slp3/18.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "编程题",
+      "description": "NLP-E01｜题目：按字符下标为字符串 \"青线站 7号\" 建立半开区间。词元顺序为 [\"青线\",\"站\",\"7\",\"号\"]，空格跳过。输出四个区间并检查回切。\n解析：下标 0、1 是青线，2 是站，3 是空格，4、5 分别是 7 和号。四个区间为 [0,2)、[2,3)、[4,5)、[5,6)。程序按顺序查找匹配，每次顺着未处理位置最多跳过空格，最后逐区间切原字符串。\n掌握检查：四个区间只在原文上计数，别把字符下标当作 UTF-8 字节下标。"
+    },
+    {
+      "type": "综合题",
+      "description": "NLP-E02｜题目：二元模型预测词表为 {A,B,EOS}。前词 A 的后继计数 (1,2,0)，前词 B 的计数 (0,0,2)。做加一平滑，求从已给 A 开始接 B、EOS 的两步概率。\n解析：A 的三种平滑概率为 2/6、3/6、1/6。B 的三种为 1/5、1/5、3/5。需要 P(B|A)P(EOS|B)=(3/6)(3/5)=3/10。\n掌握检查：每行都用本行总数加 3，EOS 也占词表位置。"
+    },
+    {
+      "type": "综合题",
+      "description": "NLP-E03｜题目：某留出序列的三个被计分词元，条件概率依次为 1/4、1/2、1/8。求整体概率、每词元的比特平均负对数以及困惑度。\n解析：三项相乘得 1/64。负对数的比特数是 2、1、3，均值 6/3=2 比特，困惑度 2²=4。若改用自然对数，要用 e 的相应指数得到同一个困惑度。\n掌握检查：平均在对数损失上做，分母为三个被计分词元。"
+    },
+    {
+      "type": "综合题",
+      "description": "NLP-E04｜题目：两类先验都是 1/2。给类甲时词 A、B 的概率为 (3/4,1/4)，给类乙是 (1/4,3/4)。用多项式朴素贝叶斯比较序列 A,B,A 两类分数，再归一成后验。\n解析：同类的词条件概率相乘。甲分数 (1/2)(3/4)²(1/4)=9/128，乙分数 (1/2)(1/4)²(3/4)=3/128。归一得到 3/4、1/4，预测甲。若用固定词袋计数概率，相同计数组合系数对两类抵消。\n掌握检查：A 出现两次，所以乘两次，先验只乘一次。"
+    },
+    {
+      "type": "证明题",
+      "description": "NLP-E05｜题目：构造贪心失败的演算。A、B 初值 (3/5,2/5)，A 的转移行 (1/2,1/2)，B 是 (1/20,19/20)，两状态对 x,y 都各发出 1/2。观测 x,y，比较先选局部最佳状态和全局模型。\n解析：首步 A 联合分数 3/10、B 为 1/5，贪心先选 A。A 的两条延伸各为 (3/10)(1/2)(1/2)=3/40。B→A 的分数为 1/200，B→B 以 (1/5)(19/20)(1/2)=19/200 获胜，高于 3/40。\n掌握检查：固定 π、转移和观测，列全四条路径，才能证明全局结果。"
+    },
+    {
+      "type": "编程题",
+      "description": "NLP-E06｜题目：实现两状态的维特比。输入为正文的 π、转移和发出概率、序列 x,y,x，输出最佳路径、分数与每一列的前驱。平分时选择字母序首状态。\n解析：每个 t 按目的状态 j 对前一列的两个状态计算候选乘积，选择最大并记录前驱，再乘发出概率。最后挑 A，反向读 B 再 A。对应分数 81/800，第二列前驱 (A,A)，第三列 (B,B)。用 Fraction 可避免浮点误差，枚举验证。\n掌握检查：补测序列长度为 1 时不读前驱表。"
+    },
+    {
+      "type": "编程题",
+      "description": "NLP-E07｜题目：对 [\"青\",\"城\",\"站\",\"向\",\"北\",\"队\"]，金标为 [B-LOC,I-LOC,I-LOC,O,B-ORG,I-ORG]，预测为 [B-LOC,I-LOC,O,O,B-ORG,I-ORG]。写程序得到两套半开实体跨度，并求严格实体精确率、召回率和 F1。\n解析：金标有 (0,3,LOC)、(4,6,ORG)，预测有 (0,2,LOC)、(4,6,ORG)。只有 ORG 严格匹配。两边均两项，精确率、召回率和 F1 都是 1/2。程序见 B 建跨度，见同类 I 延长，见 O 或下一个 B 结算。\n掌握检查：不要按相交计为命中。若遇到边界非法的 I，声明拒绝或修复规则，勿混用。"
+    },
+    {
+      "type": "综合题",
+      "description": "NLP-E08｜题目：八条分类数据金标 [S,N,S,N,N,N,N,N]，预测 [S,S,N,N,N,N,N,N]。计算准确率、以 S 和 N 为正类分别计算 F1，再给宏平均。\n解析：S 的 TP、FP、FN 为 1、1、1，F1=2/(2+1+1)=1/2。N 的 TP、FP、FN 为 5、1、1，F1=10/12=5/6。准确率 (1+5)/8=3/4，宏平均 (1/2+5/6)/2=2/3。\n掌握检查：对 N 重数正负定义。宏平均给两个类相同权重。"
+    },
+    {
+      "type": "综合题",
+      "description": "NLP-E09｜题目：给固定输入，首词 A、B 的概率是 3/5、2/5，词表还含停止词元 EOS。在 A 后直接停止的概率为 9/20，在 B 后为 9/10。合法输出只能是 A,EOS 或 B,EOS，哪个得分高？\n解析：比较完整序列，A,EOS 的条件概率为 (3/5)(9/20)=27/100，B,EOS 为 (2/5)(9/10)=9/25。首步概率较低的 B 在计停止概率后胜出。\n掌握检查：比较使用原始条件概率，题目没有在合法前缀上另作重新归一。"
+    },
+    {
+      "type": "实验题",
+      "description": "NLP-E10｜题目：文档族 g1 有 R1、R2，g2 有 R3，g3 有 R4、R5。当前训练用 R1、R3，测试用 R2、R4、R5。写程序发现泄漏并改成以族划分。\n解析：训练族为 g1、g2，测试的 R2 属于 g1，和训练重合一行。以族先划时可用 g1、g2 作训练，共三行，g3 作测试，共两行，没有交叉族。分词词表和模型也只用训练拟合。\n掌握检查：检查的对象是族标识，不能只检测不重复的行 ID。"
+    },
+    {
+      "type": "实验题",
+      "description": "NLP-E11｜题目：参考输出为 \"青舟 今天 抵港\"。候选 X 为 \"青舟 今日 抵港\"，候选 Y 为 \"青舟 明日 抵港\"。在玩具评测中将三个词各当一列，日期规范化只规定 今日=今天。比较原文全匹配与逐列得分。\n解析：两候选的原文全匹配都为 0。按日期映射后 X 的三列都相符，得分 1；Y 只有船和动作两列相符，得分 2/3。该规则只覆盖已经定义的字段与别名。\n掌握检查：先固定规范化规则再评测，不能事后把 明日 合并为 今天。"
+    },
+    {
+      "type": "实验题",
+      "description": "NLP-E12｜题目：两模型在同一组实体识别样本上评测，每个样本恰有一项金标。常见切片 40 项，未见切片 10 项。严格匹配数 A=(36,2)，B=(34,6)。设计切片对照并算整体命中率和切片等权平均。\n解析：固定同一测试输入和严格的范围/类型规则，用训练集中是否出现的标准先划切片。A 整体 38/50=0.76，两个比例 (0.90,0.20)，等权平均 0.55。B 为 40/50=0.80，比例 (0.85,0.60)，等权平均 0.725。B 在未见组领先，A 在常见组领先；这里是金标命中率，若还有额外预测需另测精确率。\n掌握检查：不要选择性省略常见组的退步。保留每组分母和划分证据。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "两种词元或标签管线的留出对照",
+      "description": "用自建的至少 12 条短句，给词元维护字符跨度，标出两类实体并以文档族分组。实现一个简单局部规则与一个序列模型接口，在同一测试上输出跨度、混淆表和至少三例误差。固定边界，不在测试数据上改词表或标签规则。",
+      "deliverable": "标注 JSON 或 TSV、分组与切分方法、可运行的两条管线、逐条预测、严格指标和错误分析。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 NLP-E01–E12 中至少 9 题，且 NLP-E02、E06、E07、E10 必须正确。",
+    "proficient": "完成 NLP-E01–E12 与实体评测项目，补测两条新文本，并复核跨度、类型和划分泄漏。",
+    "researchReady": "复写 NLP-E06 的最优前缀依据，运行 NLP-E12 的切片比较。与图谱前置一起即可进入信息抽取、机器翻译或大语言模型节点。小语料的结果不足以判断其他语域、大规模模型或部署质量。"
+  },
+  "sources": [
+    {
+      "id": "NLP-C",
+      "sourceType": "大学课程",
+      "title": "[NLP-C] CMU 11-411/611 Natural Language Processing：课程目标与公开主题表",
+      "institution": "Carnegie Mellon University",
+      "url": "https://www.cs.cmu.edu/~ehn/11-611/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NLP-M",
+      "sourceType": "大学课程",
+      "title": "[NLP-M] MIT OCW 6.864 Advanced Natural Language Processing（2005 年秋）：讲义安排",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-864-advanced-natural-language-processing-fall-2005/pages/lecture-notes/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NLP-N",
+      "sourceType": "大学课程",
+      "title": "[NLP-N] Stanford CS224N Natural Language Processing with Deep Learning：课程日程",
+      "institution": "Stanford University",
+      "url": "https://web.stanford.edu/class/cs224n/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NLP-S",
+      "sourceType": "教材",
+      "title": "[NLP-S] Jurafsky 与 Martin《Speech and Language Processing》第 3 版（2026 年 8 月版）：章节目录",
+      "institution": "作者教材",
+      "url": "https://web.stanford.edu/~jurafsky/slp3/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NLP-H",
+      "sourceType": "教材",
+      "title": "[NLP-H] 《Speech and Language Processing》附录 A：Hidden Markov Models",
+      "institution": "作者教材",
+      "url": "https://web.stanford.edu/~jurafsky/slp3/A.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NLP-L",
+      "sourceType": "教材",
+      "title": "[NLP-L] 《Speech and Language Processing》第 18 章：Sequence Labeling for Parts of Speech and Named Entities",
+      "institution": "作者教材",
+      "url": "https://web.stanford.edu/~jurafsky/slp3/18.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NLP-3",
+      "sourceType": "教材",
+      "title": "[NLP-3] SLP 第 3 章 N-gram Language Models",
+      "url": "https://web.stanford.edu/~jurafsky/slp3/3.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NLP-B",
+      "sourceType": "教材",
+      "title": "[NLP-B] SLP 附录 B Naive Bayes Classification",
+      "url": "https://web.stanford.edu/~jurafsky/slp3/B.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}

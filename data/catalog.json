@@ -4771,7 +4771,7 @@
    "cluster": "a-perception",
    "stage": 4,
    "type": "course",
-   "summary": "自然语言处理的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把自然语言处理（natural language processing, NLP）的输入组织为可预测的序列或可标注的文本。练习语言模型、文本分类（text classification）、序列标注（sequence labeling）和文本生成，并在固定留出集核对不同任务的错误。",
    "prerequisites": [
     "sequence-models",
     "probabilistic-modeling",
