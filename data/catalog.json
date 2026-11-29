@@ -1489,7 +1489,7 @@
    "cluster": "m-number-comb",
    "stage": 2,
    "type": "course",
-   "summary": "初等数论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究整数的整除、素数和同余。用欧几里得算法写出整数线性组合，判断同余方程何时有解，合并多个余数条件，并检验奇素数模下哪些数有平方根。",
    "prerequisites": [
     "proof-methods",
     "elementary-algebra"

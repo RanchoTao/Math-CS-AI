@@ -98,6 +98,12 @@
         "统计推断"
       ],
       "path": "./content/pages/mathematical-statistics.json"
+    },
+    {
+      "slug": "elementary-number-theory",
+      "title": "初等数论",
+      "aliases": [],
+      "path": "./content/pages/elementary-number-theory.json"
     }
   ]
 }
