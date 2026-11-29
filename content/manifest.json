@@ -137,6 +137,14 @@
       "title": "降维与流形学习",
       "aliases": [],
       "path": "./content/pages/dimensionality-reduction.json"
+    },
+    {
+      "slug": "game-playing",
+      "title": "博弈智能",
+      "aliases": [
+        "对弈搜索"
+      ],
+      "path": "./content/pages/game-playing.json"
     }
   ]
 }
