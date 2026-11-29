@@ -110,6 +110,14 @@
       "title": "AI 治理",
       "aliases": [],
       "path": "./content/pages/ai-governance.json"
+    },
+    {
+      "slug": "ai-safety",
+      "title": "AI 安全",
+      "aliases": [
+        "AI Safety"
+      ],
+      "path": "./content/pages/ai-safety.json"
     }
   ]
 }

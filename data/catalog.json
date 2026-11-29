@@ -5936,7 +5936,7 @@
    "cluster": "a-safety",
    "stage": 5,
    "type": "course",
-   "summary": "AI 安全的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从模型输出到实际动作，识别失效模式并用频率、严重度和覆盖范围描述风险。学完能核算人工复核与暂缓后的残余风险，验证保护措施的代价，并为变化中的系统设计监测和回退。",
    "prerequisites": [
     "machine-learning",
     "ai-evaluation"
