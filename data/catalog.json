@@ -2024,7 +2024,7 @@
    "cluster": "c-foundations",
    "stage": 1,
    "type": "course",
-   "summary": "算法思维的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把任务拆成可执行的算法（algorithm），用输入输出、伪代码（pseudocode）和状态轨迹检查过程。练习枚举、顺序搜索（linear search）、贪心（greedy）与小型动态规划（dynamic programming），并用反例检查选择规则。",
    "prerequisites": [
     "programming-fundamentals"
    ],

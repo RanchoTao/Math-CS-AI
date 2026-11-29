@@ -134,6 +134,12 @@
       "title": "复杂度分析",
       "aliases": [],
       "path": "./content/pages/complexity-analysis.json"
+    },
+    {
+      "slug": "algorithmic-thinking",
+      "title": "算法思维",
+      "aliases": [],
+      "path": "./content/pages/algorithmic-thinking.json"
     }
   ]
 }
