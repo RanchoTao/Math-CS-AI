@@ -4916,7 +4916,7 @@
    "cluster": "a-decision",
    "stage": 4,
    "type": "course",
-   "summary": "无模型强化学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "直接用交互样本估计价值和改进策略，比较蒙特卡洛（Monte Carlo）、时序差分（temporal difference）、SARSA 与 Q-learning。学完能推导不同目标、实现表格更新，并用冻结策略评估探索、覆盖及经验回放的影响。",
    "prerequisites": [
     "reinforcement-learning"
    ],

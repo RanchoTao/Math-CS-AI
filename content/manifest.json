@@ -119,6 +119,12 @@
       "title": "模仿学习",
       "aliases": [],
       "path": "./content/pages/imitation-learning.json"
+    },
+    {
+      "slug": "model-free-rl",
+      "title": "无模型强化学习",
+      "aliases": [],
+      "path": "./content/pages/model-free-rl.json"
     }
   ]
 }
