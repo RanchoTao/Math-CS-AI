@@ -2724,7 +2724,7 @@
    "cluster": "c-architecture",
    "stage": 4,
    "type": "course",
-   "summary": "GPU 体系结构的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从硬件角度解释一组 GPU 线程怎样执行指令与访问存储。学完能推导访存段数，手算发射、分体冲突和驻留上界，并判断哪些结论需要实机数据。",
    "prerequisites": [
     "computer-architecture",
     "parallel-computing"

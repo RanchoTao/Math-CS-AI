@@ -137,6 +137,12 @@
       "title": "嵌入式系统",
       "aliases": [],
       "path": "./content/pages/embedded-systems.json"
+    },
+    {
+      "slug": "gpu-architecture",
+      "title": "GPU 体系结构",
+      "aliases": [],
+      "path": "./content/pages/gpu-architecture.json"
     }
   ]
 }
