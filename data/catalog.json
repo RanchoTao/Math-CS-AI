@@ -307,7 +307,7 @@
    "cluster": "m-foundations",
    "stage": 1,
    "type": "course",
-   "summary": "数理逻辑基础的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用命题逻辑（propositional logic）检验由联结词组成的句子，用谓词逻辑（predicate logic）写清对象、范围和量词。学完后能翻译数学陈述、用真值表或小反例检验推理，并逐层否定含多个量词的断言。",
    "prerequisites": [
     "set-maps"
    ],

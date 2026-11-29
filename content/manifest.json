@@ -140,6 +140,12 @@
       "title": "集合与映射",
       "aliases": [],
       "path": "./content/pages/set-maps.json"
+    },
+    {
+      "slug": "logic-basics",
+      "title": "数理逻辑基础",
+      "aliases": [],
+      "path": "./content/pages/logic-basics.json"
     }
   ]
 }
