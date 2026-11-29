@@ -984,7 +984,7 @@
    "cluster": "m-geometry",
    "stage": 3,
    "type": "course",
-   "summary": "点集拓扑的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用开集定义空间和连续映射，再通过开覆盖与开集分离研究紧致和连通。学完能构造子空间、有限积和商空间，证明连续映射保持哪些性质，并判断何时一个连续双射是同胚。",
    "prerequisites": [
     "set-maps",
     "real-analysis-1"
