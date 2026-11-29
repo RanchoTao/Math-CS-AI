@@ -140,6 +140,12 @@
       "title": "可靠性与可观测性",
       "aliases": [],
       "path": "./content/pages/reliability-observability.json"
+    },
+    {
+      "slug": "storage-systems",
+      "title": "存储系统",
+      "aliases": [],
+      "path": "./content/pages/storage-systems.json"
     }
   ]
 }

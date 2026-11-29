@@ -2465,7 +2465,7 @@
    "cluster": "c-systems",
    "stage": 4,
    "type": "course",
-   "summary": "存储系统的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把文件的路径和字节范围映射到持久存储，处理崩溃恢复和多副本读取。学完能证明一个块级日志协议的恢复结果，核算日志结构清理写入量，并按故障域检验分块副本的可用性。",
    "prerequisites": [
     "operating-systems",
     "database-systems"
