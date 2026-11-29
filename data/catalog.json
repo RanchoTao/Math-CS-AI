@@ -2344,7 +2344,7 @@
    "cluster": "c-theory",
    "stage": 4,
    "type": "course",
-   "summary": "计算几何的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把平面点、线段和矩形上的问题写成可检查的算法。学完能求凸包（convex hull）、推导 Voronoi 单元的边界，并用预处理、包围盒和精确判定进行几何查询。",
    "prerequisites": [
     "algorithm-design",
     "analytic-geometry"
