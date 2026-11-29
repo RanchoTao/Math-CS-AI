@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 2,
+  "slug": "sequences-recursion",
+  "title": "数列与递推",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把数列（sequence）看成按整数位置排列的函数值。用初值（initial condition）和递推关系（recurrence relation）逐项生成，用通项公式（explicit formula）直接查项，并比较等差（arithmetic）与等比（geometric）模型的增长和有限总量。",
+  "why": "初等组合计数会把较大规模的计数归结到较小规模，复杂度分析会区分操作数每步增加固定量和乘上固定倍数的情形。本页处理数列的下标、递推、等差等比模型和有限项求和。极限、无限级数和程序的递归调用交给相应节点。入门自检是能解 3x+5=17，能区分 2³ 与 2×3。先读 [SR1] 的记号与 [SR4] 的两类模型，再作答 SR-E01 到 SR-E12，最后用解析核对下标、初值、计算和适用条件。习题与完成门槛是本项目编写的草稿（draft），并非任何学校的作业或评分标准。",
+  "lesson": {
+    "intuition": "想象两个寄件柜每天公布当天能接收的包裹数。第一个柜子每天在前一天的基础上多收固定件数，第二个每天按同一比例扩大容量。要知道下一天的容量，只需记住当天的数和更新办法。要查较远一天，可以先数从第一天到那天经过几次更新，再把这些增加量相加，或把这些倍数相乘。若问题改成一周能接收多少，就需要把一周每一天的容量都算进去。某天首次超过对方，和累计总量首次超过对方，可以发生在不同的日子。每天记录的顺序、第一天的容量和统计口径都会影响结论。",
+    "definitions": [
+      {
+        "term": "数列",
+        "english": "sequence",
+        "statement": "数列是以一串连续整数为定义域的函数，每个允许的下标 n 对应一个确定的项 aₙ。本页除非另说明，首项记为 a₁，下标从 1 开始。有限数列有指定末项，项值可以重复。",
+        "cite": { "source": "SR1", "at": "§9.1 Sequences and Their Notations，小节 Sequence" }
+      },
+      {
+        "term": "递推关系与初值",
+        "english": "recurrence relation and initial conditions",
+        "statement": "递推关系给出指定下标范围内怎样用先前的项计算当前项。递推定义还须规定从哪一项开始及计算所需的初值（initial condition）。若规则在每一步只产生一个实数且已知项足够计算下一项，规则与初值共同确定数列。",
+        "cite": { "source": "SR1", "at": "§9.1 小节 Recursive Formula 与其后关于初值数的问答" }
+      },
+      {
+        "term": "等差数列与等比数列",
+        "english": "arithmetic sequence and geometric sequence",
+        "statement": "若每对相邻项满足 aₙ=aₙ₋₁+d，则数列等差，固定实数 d 是公差（common difference）。本页在首项与公比（common ratio）r 都非零时，用 aₙ=r·aₙ₋₁ 定义等比数列。两式均从 n=2 开始，且只对下标范围内的项适用。",
+        "cite": { "source": "SR4", "at": "第 3 课 Summary of Arithmetic and Geometric Sequences 表中 Recursion Formula 与 General Term 两行" }
+      }
+    ],
+    "derivation": {
+      "title": "等差数列倒序配对求和",
+      "claim": "等差数列前 n 项的和 Sₙ=n(a₁+aₙ)/2。",
+      "assumptions": [
+        "n 是正整数，a₁ 到 aₙ 共 n 项。",
+        "项为实数，相邻两项的差均为 d。"
+      ],
+      "steps": [
+        "设 Sₙ=a₁+a₂+⋯+aₙ。",
+        "将和按倒序重写为 Sₙ=aₙ+aₙ₋₁+⋯+a₁。",
+        "在同一位置 j 配对两式的项。由于 aⱼ=a₁+(j−1)d，且 aₙ₊₁₋ⱼ=aₙ−(j−1)d，每对的和都为 a₁+aₙ。",
+        "将两式逐项相加，得到 2Sₙ=n(a₁+aₙ)。",
+        "两边同除以 2，得到 Sₙ=n(a₁+aₙ)/2。"
+      ],
+      "conclusion": "无论 n 是奇数还是偶数，两行都各有 n 项，因此都能用 n 乘首末项的平均值。",
+      "cite": { "source": "SR3", "at": "§9.4 小节 Using the Formula for Arithmetic Series 中正序、倒序两式的推导" }
+    },
+    "example": {
+      "title": "固定增量与固定比例何时交叉",
+      "problem": "甲寄件柜第 1 天收 28 件，以后每天比前一天多收 7 件。乙第 1 天的容量是 16 件，以后每天是前一天的 3/2 倍。以模型给出的数直接比较，乙首次超过甲发生在哪一天？",
+      "steps": [
+        "甲每天加 7，通项为 aₙ=28+7(n−1)。",
+        "乙每天乘 3/2，通项为 bₙ=16·(3/2)^(n−1)。",
+        "计算第 1 到第 4 天的甲乙对应值，依次为 (28,16)、(35,24)、(42,36)、(49,54)。",
+        "前三对中乙都较小，第四对中 54＞49。"
+      ],
+      "answer": "第 4 天首次超过。甲为 49，乙为 54，乙多 5。",
+      "check": "从两种初值逐日只做一次加 7 或乘 3/2，核对差 bₙ−aₙ 依次为 −12、−11、−6、5。",
+      "cite": { "source": "SR4", "at": "第 3 课 Summary of Arithmetic and Geometric Sequences 表中 Recursion Formula 与 General Term 两行（方法，数据为本项目原创）" }
+    },
+    "misconceptions": [
+      {
+        "wrong": "第 n 项就是把更新做 n 次。",
+        "right": "首项已是第 1 项，从第 1 项到第 n 项只更新 n−1 次。首项为 10、每步加 4 时，第 3 项是 18。",
+        "cite": { "source": "SR2", "at": "§9.2 小节 Explicit Formula for an Arithmetic Sequence" }
+      },
+      {
+        "wrong": "知道递推式就能继续算，首项可随意取。",
+        "right": "同一更新规则会因初值而产生不同数列。每步加 2 时，首项为 1 和 7 分别产生第二项 3 和 9。",
+        "cite": { "source": "SR1", "at": "§9.1 小节 Recursive Formula 与其后关于初值数的问答" }
+      },
+      {
+        "wrong": "前几项都加 3，后面必然继续加 3。",
+        "right": "这只能说明该前缀符合某个等差模型。若未给定生成规则，仍可构造另一公式与前缀一致而在下一项分开，见 SR-E10。"
+      },
+      {
+        "wrong": "求前 n 项的总量，算出第 n 项就够了。",
+        "right": "末项只计一次。第 1 到第 3 天分别收 4、6、8 件，第三天收 8 件，三天合计 18 件。",
+        "cite": { "source": "SR3", "at": "§9.4 小节 Using Summation Notation 与 Using the Formula for Arithmetic Series" }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给定数列的下标起点与通项，代入并计算指定项，并对同一有序数据改写下标起点。",
+    "给定初值及一阶或二阶递推，逐项算出指定前缀，判断缺少哪些初值时无法唯一生成。",
+    "对指定相邻项计算差与比，筛选等差或等比模型，并在已知该类型时从部分项反求参数。",
+    "用倒序配对推导等差有限项和，用乘公比相减求等比有限项和并处理 r=1。",
+    "用差、比与有限范围的比较，判断两种增长模型各自何时首次超过对方。",
+    "用初值和代数恒等式检验候选通项是否满足递推，并构造同前缀但下一项不同的例子。"
+  ],
+  "coreTopics": [
+    "整数下标、项值与图表",
+    "递推定义、初值与逐项计算",
+    "通项公式与等差模型",
+    "公比、等比变化与百分比",
+    "有限项和与两种求和推导",
+    "有限区间的增长比较",
+    "代数验证与有限前缀反例"
+  ],
+  "syllabus": [
+    {
+      "title": "整数下标、项值与通项",
+      "topics": [
+        "通项公式（explicit formula）从下标直接算出该项。表格的两列分别记录下标和项值，画图时只在允许的整数下标处标点。",
+        "同一组有序值可以改用不同下标起点，公式必须相应平移。",
+        "读 [SR1] §9.1 的 Sequence 与 Writing the Terms of a Sequence Defined by an Explicit Formula，完成 SR-E01。"
+      ]
+    },
+    {
+      "title": "从初值执行递推",
+      "topics": [
+        "先列出已有项，再把规则需要的前一项或前两项代入。首次能用规则的下标由规则及初值决定。",
+        "相同更新规则与不同初值会产生不同序列。应分别核对初值和规则，不能只核对后续若干项。",
+        "读 [SR1] §9.1 的 Recursive Formula 与例 5、6，或 [SR5] §4.1.2 的递推与通项部分，完成 SR-E02。"
+      ]
+    },
+    {
+      "title": "等差数列与固定增量",
+      "topics": [
+        "固定增量 d 对应 aₙ=a₁+(n−1)d。已知位置 p＜q 上的项值 a(p)、a(q) 时，公差可由 (a(q)−a(p))/(q−p) 求出。",
+        "若 d＜0，项值随下标增加而变小。给出的两个位置之间经过 q−p 次更新，间隔数需要单独核对。",
+        "读 [SR2] §9.2 的 Recursive Formula for an Arithmetic Sequence 与 Explicit Formula for an Arithmetic Sequence，完成 SR-E03、SR-E04。"
+      ]
+    },
+    {
+      "title": "等比数列与固定比例",
+      "topics": [
+        "固定公比 r 对应 aₙ=a₁·r^(n−1)。当项为正、r＞0 时，乘 r 等于相对上一步变化 r−1，其中乘 1.2 表示增加 20%。",
+        "只有前项非零才能用相邻项相除。r＜0 时符号交替，此时不能套用正数值的百分比增长解释。",
+        "读 [SR4] 第 3 课 The General Term 与全课对照表、[SR6] §4.2.3，完成 SR-E04、SR-E05。"
+      ]
+    },
+    {
+      "title": "有限项求和与末项核查",
+      "topics": [
+        "前 n 项和（partial sum）Sₙ 是 n 个项值的和，等差情形可倒序相加得到 n(a₁+aₙ)/2。",
+        "等比情形可把和乘 r 后与原和相减，得到 Sₙ=a₁(1−r^n)/(1−r)（r≠1）。r=1 时直接累加 n 个相同的值。",
+        "读 [SR3] §9.4 的 Using the Formula for Arithmetic Series 与 Using the Formula for Geometric Series，完成 SR-E06、SR-E07。"
+      ]
+    },
+    {
+      "title": "比较增长与累计量",
+      "topics": [
+        "固定增量保留相邻项的差，固定比例保留相邻项的比。可在同一单位、同一时间起点下比较绝对变化与相对变化。",
+        "找首次超过时，要把所问指标写在列标题上，并比较从起点到首次超过的每个整数时刻。",
+        "读 [SR4] 第 3 课 Summary of Arithmetic and Geometric Sequences，或 [SR6] §4.2.2–4.2.3，完成 SR-E08、SR-E12。"
+      ]
+    },
+    {
+      "title": "验证生成规则及节点边界",
+      "topics": [
+        "检查通项时，要验证它代入初值和一般下标的递推式都成立。已给规则的代数检验与根据有限前缀猜规则是两项不同的工作。",
+        "本页止于指定下标和有限区间内的计算。无限过程与形式化证明方法将在对应节点展开。",
+        "读 [SR5] §4.1.2 中区分递推与通项的段落和 §4.1 中核对初值的例子，完成 SR-E09、SR-E10、SR-E11。"
+      ]
+    }
+  ],
+  "resources": [
+    { "type": "主教材", "title": "[SR1] OpenStax College Algebra 2e：§9.1 数列记号、通项与递推", "author": "Jay Abramson", "institution": "OpenStax", "url": "https://openstax.org/books/college-algebra-2e/pages/9-1-sequences-and-their-notations", "verification": "已核验" },
+    { "type": "主教材", "title": "[SR2] OpenStax College Algebra 2e：§9.2 等差数列", "author": "Jay Abramson", "institution": "OpenStax", "url": "https://openstax.org/books/college-algebra-2e/pages/9-2-arithmetic-sequences", "verification": "已核验" },
+    { "type": "主教材", "title": "[SR3] OpenStax College Algebra 2e：§9.4 的有限项求和部分", "author": "Jay Abramson", "institution": "OpenStax", "url": "https://openstax.org/books/college-algebra-2e/pages/9-4-series-and-their-notations", "verification": "已核验" },
+    { "type": "公开课", "title": "[SR4] Waterloo CEMC 第 3 课：等比数列与等差对照", "institution": "University of Waterloo", "url": "https://courseware.cemc.uwaterloo.ca/45/assignments/1216/2", "verification": "已核验" },
+    { "type": "参考资料", "title": "[SR5] Levin《Discrete Mathematics: An Open Introduction》第 4 版 §4.1：描述数列", "author": "Oscar Levin", "url": "https://discrete.openmathbooks.org/dmoi4/sec_seq_intro.html", "verification": "已核验" },
+    { "type": "参考资料", "title": "[SR6] Levin《Discrete Mathematics: An Open Introduction》第 4 版 §4.2：增长率", "author": "Oscar Levin", "url": "https://discrete.openmathbooks.org/dmoi4/sec_seq-growth.html", "verification": "已核验" }
+  ],
+  "exercises": [
+    { "type": "基础题", "description": "SR-E01｜题目：设 uₙ=3n²−2，从 n=0 开始。写出前四项，再用 b₁ 开始的下标重记同一组有序值，写出 bₙ。\n解析：将 0、1、2、3 依次代入得到 −2、1、10、25。新的第 n 项对应原下标 n−1，故 bₙ=3(n−1)²−2，对 n≥1 成立。\n掌握检查：用 b₁=−2、b₄=25 核对平移方向，保证重记下标时项的顺序不变。" },
+    { "type": "基础题", "description": "SR-E02｜题目：a₁=7、a₂=−1，且 n≥3 时 aₙ=aₙ₋₁+2aₙ₋₂。求 a₃ 到 a₆。若只告知首项，举例说明第三项能否确定。\n解析：a₃=−1+2×7=13，a₄=13+2×(−1)=11，a₅=11+2×13=37，a₆=37+2×11=59。若 a₂ 换成 0，第三项就是 14，故首项相同仍可以得到不同第三项。\n掌握检查：每次只用前两项，并将系数 2 乘在更早的一项上。" },
+    { "type": "综合题", "description": "SR-E03｜题目：已知某等差数列 a₄=15、a₉=−5，求首项、公差和首个负项的下标。\n解析：从第 4 项到第 9 项过了 5 次更新，故 5d=−5−15=−20，d=−4。于是 a₁=15−3d=27，通项为 aₙ=31−4n。a₇=3，a₈=−1；各项逐步减少，故第 8 项是首个负项。\n掌握检查：代回 n=4、9 分别得到 15、−5，并核对首个负项前一项的符号。" },
+    { "type": "基础题", "description": "SR-E04｜题目：把下列三组当作有限数列，判断它们是等差、等比、两者都是，还是两者都不是。甲 (9,6,3,0,−3)，乙 (54,−18,6,−2,2/3)，丙 (2,3,5,8)。\n解析：甲每步差为 −3，且前两步的比 2/3 与 1/2 不同，因此只等差；也无须除以 0。乙每步比为 −1/3，头两次差为 −72、24，因此只等比。丙的差为 1、2、3，前两步的比 3/2、5/3 已不同，因此两者都不是。\n掌握检查：对等差或等比的肯定判断要核对有限数列的每对相邻项。" },
+    { "type": "综合题", "description": "SR-E05｜题目：等比数列 a₂=−20、a₃=50。求公比、首项与第五项。\n解析：相邻项的比是 50/(−20)=−5/2，故首项为 (−20)/(−5/2)=8。a₄=50×(−5/2)=−125，a₅=−125×(−5/2)=625/2。\n掌握检查：将首项代回通项核对 a₂、a₃，解释为什么 a₄ 为负而 a₅ 为正。" },
+    { "type": "综合题", "description": "SR-E06｜题目：活动场地有 17 排座位，首排 26 座，每往后一排多 3 座。问末排容量与总座位数，并用倒序配对解释为什么奇数排也可用公式。\n解析：末排为 26+16×3=74。分别按正序与倒序写总和，纵向每对为 100，总共 17 对，其中正中间也对应相同的和。两行合计 1700，原总量是 850。\n掌握检查：能说明 17 对来自两行重写，正确把结果除以 2。" },
+    { "type": "证明题", "description": "SR-E07｜题目：令 a₁=48，后项等于前项乘 3/4。先用乘公比相减推出有限和，再求前 5 项和。如果公比换为 1，前 5 项和是多少？\n解析：将 Sₙ=a₁+a₁r+⋯+a₁r^(n−1) 乘 r 得 rSₙ=a₁r+⋯+a₁r^n。相减后中间项消去，得到 (1−r)Sₙ=a₁(1−r^n)。本题 r=3/4，五项为 48、36、27、81/4、243/16，求和为 2343/16。若 r=1，原和有 5 个 48，合计 240。\n掌握检查：等式右端保留最后的 r^n。遇 r=1 时避免用 1−r 作分母。" },
+    { "type": "综合题", "description": "SR-E08｜题目：两个正数列 uₙ=18+6(n−1)、vₙ=18·(4/3)^(n−1)。分别求从第 3 项到第 4 项的绝对增量及以第 3 项为基准的相对增量。\n解析：u₃=30、u₄=36，绝对增量 6，相对增量 6/30=1/5。v₃=32、v₄=128/3，绝对增量 32/3，相对增量 (32/3)/32=1/3。\n掌握检查：相对增量以变化前的值为分母，核对两个末项都等于原值乘 (1+相对增量)。" },
+    { "type": "证明题", "description": "SR-E09｜题目：有人猜 aₙ=3n²+2n−4 是 a₁=1、aₙ=aₙ₋₁+6n−1（n≥2）的通项。用代数对所有允许的下标检验，并算 a₅。\n解析：代入 1 得 3+2−4=1，符合初值。一般地，相邻项之差为 3[n²−(n−1)²]+2[n−(n−1)]=3(2n−1)+2=6n−1，故满足递推。由于初值确定且每次更新唯一，通项正确。a₅=75+10−4=81。\n掌握检查：既验证 n=1，也保留任意 n≥2 的差式。只算到第 5 项不能替代一般验证。" },
+    { "type": "证明题", "description": "SR-E10｜题目：已知前四项是 4、7、10、13。构造两个显式规则，使它们都符合这四项而在第五项取值不同。\n解析：取 f(n)=3n+1 及 g(n)=3n+1+(n−1)(n−2)(n−3)(n−4)。n=1、2、3、4 时附加乘积都含零因子。n=5 时该乘积为 4×3×2×1=24，因此第五项分别为 16 与 40。\n掌握检查：逐一指出四个零因子的下标，并说明额外给定数列类型会怎样改变题意。" },
+    { "type": "证明题", "description": "SR-E11｜题目：证明同时等差和等比、且至少有三项的正数列必为常数列。另给出只有两项时正且不同、但两种模型都适用的例子。\n解析：若前三项是 a−d、a、a+d，且等比，则相邻两项之比相同，交叉相乘得 a²=(a−d)(a+d)=a²−d²，故 d=0。公差为零时整个等差数列为常数。两项 (3,6) 同时满足公差 3 和公比 2。\n掌握检查：三项保证比值可比较两次，正数条件保证两个分母都非零。" },
+    { "type": "综合题", "description": "SR-E12｜题目：两种按周统计的方案从第 1 周开始。甲首周为 35、每周加 5；乙首周为 20、每周乘 3/2。不取整，在第 1 到第 5 周内，找出乙单周值及累计值首次严格超过甲的两周。\n解析：甲单周依次为 35、40、45、50、55，累计为 35、75、120、170、225。乙单周依次为 20、30、45、135/2、405/4，累计为 20、50、95、325/2、1055/4。第 3 周单周相等，第 4 周乙单周首次超过。乙第 4 周累计仍为 162.5，小于 170，第 5 周累计为 263.75，大于 225，故累计首次超过发生在第 5 周。\n掌握检查：表格分列单周与累计，不把等于当成严格超过。可分别用等差和等比有限和复核第 5 周的累计值。" }
+  ],
+  "projects": [
+    {
+      "title": "单期与累计交叉表",
+      "description": "用电子表格或纸笔建立一张至少含 8 个整数时刻的模型表。先输入 SR-E12 的参数，再设计一组不同参数。每组列出两种模型的单期值、累计值、首次严格超过的下标，或者记下在所查范围内未发生。用通项和逐项递推核对两列单期值，用直接求和与有限和公式各算一次末期累计值。若用电子表格，改变参数后公式应能重新计算。",
+      "deliverable": "带单位和下标起点的两张逐期表、用来核对两个模型的通项及和式、对单期和累计结论的简短说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 SR-E01 到 SR-E12 中至少 9 题，且 SR-E02、SR-E03、SR-E05、SR-E07、SR-E12 正确，能说明不同初值、更新步数和求和分母的作用。",
+    "proficient": "独立完成 SR-E01 到 SR-E12 全部练习，并实现项目中可替换输入参数、自动重算的电子表格。用 SR-E12 核对第 4、第 5 周的两个首次超过结论。",
+    "researchReady": "用 SR-E09 写出通项的初值与一般步核对证据，再用 SR-E10 写清观测前缀与生成机制之间的区别。做到后可进入初等组合计数，并在满足该节点其余前置后进入复杂度分析。本页的有限范围比较不能判断无限级数是否收敛，也不能证明算法的渐近操作数界。"
+  },
+  "sources": [
+    { "id": "SR1", "sourceType": "教材", "title": "[SR1] OpenStax College Algebra 2e §9.1 Sequences and Their Notations", "institution": "OpenStax", "url": "https://openstax.org/books/college-algebra-2e/pages/9-1-sequences-and-their-notations", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "SR2", "sourceType": "教材", "title": "[SR2] OpenStax College Algebra 2e §9.2 Arithmetic Sequences", "institution": "OpenStax", "url": "https://openstax.org/books/college-algebra-2e/pages/9-2-arithmetic-sequences", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "SR3", "sourceType": "教材", "title": "[SR3] OpenStax College Algebra 2e §9.4 Series and Their Notations（有限部分）", "institution": "OpenStax", "url": "https://openstax.org/books/college-algebra-2e/pages/9-4-series-and-their-notations", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "SR4", "sourceType": "大学课程", "title": "[SR4] Waterloo CEMC Lesson 3: Geometric Sequences", "institution": "University of Waterloo", "url": "https://courseware.cemc.uwaterloo.ca/45/assignments/1216/2", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "SR5", "sourceType": "教材", "title": "[SR5] Levin 第 4 版 §4.1 Describing Sequences", "url": "https://discrete.openmathbooks.org/dmoi4/sec_seq_intro.html", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "SR6", "sourceType": "教材", "title": "[SR6] Levin 第 4 版 §4.2 Rate of Growth", "url": "https://discrete.openmathbooks.org/dmoi4/sec_seq-growth.html", "verification": "已核验", "checkedAt": "2026-11-29" }
+  ]
+}

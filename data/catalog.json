@@ -271,7 +271,7 @@
    "cluster": "m-foundations",
    "stage": 0,
    "type": "course",
-   "summary": "数列与递推的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把数列（sequence）看成按整数位置排列的函数值。用初值（initial condition）和递推关系（recurrence relation）逐项生成，用通项公式（explicit formula）直接查项，并比较等差（arithmetic）与等比（geometric）模型的增长和有限总量。",
    "prerequisites": [
     "elementary-algebra"
    ],

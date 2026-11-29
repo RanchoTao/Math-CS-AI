@@ -110,6 +110,12 @@
       "title": "初等几何",
       "aliases": [],
       "path": "./content/pages/elementary-geometry.json"
+    },
+    {
+      "slug": "sequences-recursion",
+      "title": "数列与递推",
+      "aliases": [],
+      "path": "./content/pages/sequences-recursion.json"
     }
   ]
 }
