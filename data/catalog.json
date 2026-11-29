@@ -2043,7 +2043,7 @@
    "cluster": "c-foundations",
    "stage": 2,
    "type": "course",
-   "summary": "复杂度分析的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "先确定输入规模、计费操作和分析的情形，再用渐近界说明时间与空间怎样增长。练习数循环次数、展开递推，并用总量与势能分析一串代价不均的操作。",
    "prerequisites": [
     "proof-methods",
     "sequences-recursion"
