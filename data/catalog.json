@@ -1891,7 +1891,7 @@
    "cluster": "c-foundations",
    "stage": 0,
    "type": "course",
-   "summary": "程序设计基础的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用 Python 3 把明确的规则写成可运行的小程序。学完后能追踪变量（variable）和控制流（control flow），用函数（function）与模块（module）拆分任务，并用给定输入复核输出。",
    "prerequisites": [],
    "recommended": [],
    "topics": [
