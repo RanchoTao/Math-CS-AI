@@ -110,6 +110,12 @@
       "title": "抽象代数 II：环与域",
       "aliases": [],
       "path": "./content/pages/abstract-algebra-2.json"
+    },
+    {
+      "slug": "field-theory",
+      "title": "域论",
+      "aliases": [],
+      "path": "./content/pages/field-theory.json"
     }
   ]
 }

@@ -785,7 +785,7 @@
    "cluster": "m-algebra",
    "stage": 4,
    "type": "course",
-   "summary": "域论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究向一个域添加元素后得到的新域。学完能用最小多项式给扩张选基，证明扩张次数的关系，构造分裂域和小型有限域，并检查根的重数。",
    "prerequisites": [
     "abstract-algebra-2"
    ],
