@@ -98,6 +98,15 @@
         "统计推断"
       ],
       "path": "./content/pages/mathematical-statistics.json"
+    },
+    {
+      "slug": "mdp",
+      "title": "Markov 决策过程",
+      "aliases": [
+        "马尔可夫决策过程",
+        "MDP"
+      ],
+      "path": "./content/pages/mdp.json"
     }
   ]
 }

@@ -4874,7 +4874,7 @@
    "cluster": "a-decision",
    "stage": 3,
    "type": "course",
-   "summary": "Markov 决策过程的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用状态、动作、转移概率和奖励建立马尔可夫决策过程（Markov decision process，MDP）。学完能按给定策略计算期望回报，推导贝尔曼（Bellman）方程，用有限步递推或折扣价值迭代比较行动，并检验策略对模型假设的敏感性。",
    "prerequisites": [
     "probability"
    ],
