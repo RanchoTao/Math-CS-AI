@@ -2907,7 +2907,7 @@
    "cluster": "c-pl",
    "stage": 4,
    "type": "course",
-   "summary": "动态程序分析的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用程序执行时的事件、覆盖率和性能数据检查实际行为。能为本地程序设计插桩、验证事件顺序，比较逐事件记录与采样分析，并说明结论受输入、观测范围和测量误差怎样限制。",
    "prerequisites": [
     "systems-programming",
     "software-testing"

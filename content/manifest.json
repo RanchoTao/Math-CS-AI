@@ -131,6 +131,15 @@
         "系统化测试"
       ],
       "path": "./content/pages/software-testing.json"
+    },
+    {
+      "slug": "dynamic-analysis",
+      "title": "动态程序分析",
+      "aliases": [
+        "Dynamic Program Analysis",
+        "Dynamic Analysis"
+      ],
+      "path": "./content/pages/dynamic-analysis.json"
     }
   ]
 }
