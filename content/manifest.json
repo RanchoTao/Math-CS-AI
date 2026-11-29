@@ -119,6 +119,12 @@
         "Image Processing"
       ],
       "path": "./content/pages/image-processing.json"
+    },
+    {
+      "slug": "computer-vision",
+      "title": "计算机视觉",
+      "aliases": [],
+      "path": "./content/pages/computer-vision.json"
     }
   ]
 }

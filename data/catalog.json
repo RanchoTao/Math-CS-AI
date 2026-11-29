@@ -4691,7 +4691,7 @@
    "cluster": "a-perception",
    "stage": 4,
    "type": "course",
-   "summary": "计算机视觉的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从图像或短视频中预测类别、物体位置与像素标签。学完能为不同任务选择特征和标注，手算框匹配与分割指标，并用受控实验区分定位、重复预测和数据偏差。",
    "prerequisites": [
     "convolutional-networks",
     "image-processing"
