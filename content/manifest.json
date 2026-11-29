@@ -146,6 +146,12 @@
         "流式处理"
       ],
       "path": "./content/pages/stream-processing.json"
+    },
+    {
+      "slug": "transaction-systems",
+      "title": "事务处理",
+      "aliases": [],
+      "path": "./content/pages/transaction-systems.json"
     }
   ]
 }

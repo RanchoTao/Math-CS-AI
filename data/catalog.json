@@ -3088,7 +3088,7 @@
    "cluster": "c-data",
    "stage": 4,
    "type": "course",
-   "summary": "事务处理的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "以事务为单位分析并发读写与崩溃恢复。学完能检查冲突可串行化和死锁，解释不同快照的读值，并用数据库预写日志推导重启结果。",
    "prerequisites": [
     "database-systems",
     "operating-systems"
