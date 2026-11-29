@@ -116,6 +116,16 @@
       "title": "卷积神经网络",
       "aliases": [],
       "path": "./content/pages/convolutional-networks.json"
+    },
+    {
+      "slug": "graph-neural-networks",
+      "title": "图神经网络",
+      "aliases": [
+        "Graph Neural Networks",
+        "GNN",
+        "图深度学习"
+      ],
+      "path": "./content/pages/graph-neural-networks.json"
     }
   ]
 }

@@ -4608,7 +4608,7 @@
    "cluster": "a-deep",
    "stage": 4,
    "type": "course",
-   "summary": "图神经网络的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "图神经网络（graph neural network, GNN）沿边交换信息，为节点、边或整图生成表示。能计算图卷积和图注意力，证明节点重编号下的等变性，并用合成图检查训练与读出。",
    "prerequisites": [
     "graph-theory",
     "deep-learning",
