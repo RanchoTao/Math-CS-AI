@@ -746,7 +746,7 @@
    "cluster": "m-algebra",
    "stage": 3,
    "type": "course",
-   "summary": "抽象代数 I：群论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从矩阵、置换和模加法出发，用同一套群公理组织对称性。学完能构造商群、计算同态与轨道，并用 Sylow 定理约束有限群的子群。",
    "prerequisites": [
     "linear-algebra",
     "proof-methods"
