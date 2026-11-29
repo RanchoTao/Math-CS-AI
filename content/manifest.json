@@ -131,6 +131,12 @@
       "title": "信息检索",
       "aliases": [],
       "path": "./content/pages/information-retrieval.json"
+    },
+    {
+      "slug": "query-processing",
+      "title": "查询处理与优化",
+      "aliases": [],
+      "path": "./content/pages/query-processing.json"
     }
   ]
 }
