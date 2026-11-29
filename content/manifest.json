@@ -104,6 +104,12 @@
       "title": "机器学习系统",
       "aliases": [],
       "path": "./content/pages/ml-systems.json"
+    },
+    {
+      "slug": "data-pipelines-ai",
+      "title": "大规模数据流水线",
+      "aliases": [],
+      "path": "./content/pages/data-pipelines-ai.json"
     }
   ]
 }
