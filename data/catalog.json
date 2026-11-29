@@ -3291,7 +3291,7 @@
    "cluster": "c-graphics",
    "stage": 4,
    "type": "course",
-   "summary": "计算机动画的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用关键帧、骨骼关节和物理状态生成随时间变化的姿态。学完能插值、计算双连杆的两类运动学、用骨骼权重变形顶点，并量化离散模拟的误差。",
    "prerequisites": [
     "computer-graphics",
     "dynamical-systems"

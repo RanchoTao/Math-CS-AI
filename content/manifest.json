@@ -116,6 +116,12 @@
       "title": "交互设计",
       "aliases": [],
       "path": "./content/pages/interaction-design.json"
+    },
+    {
+      "slug": "computer-animation",
+      "title": "计算机动画",
+      "aliases": [],
+      "path": "./content/pages/computer-animation.json"
     }
   ]
 }

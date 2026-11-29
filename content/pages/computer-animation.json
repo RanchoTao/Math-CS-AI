@@ -1,0 +1,379 @@
+{
+  "schemaVersion": 2,
+  "slug": "computer-animation",
+  "title": "计算机动画",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用关键帧、骨骼关节和物理状态生成随时间变化的姿态。学完能插值、计算双连杆的两类运动学、用骨骼权重变形顶点，并量化离散模拟的误差。",
+  "why": "图形学给出如何画一帧，动画还要解释每一帧的姿态从何而来。这里从关键帧（keyframe）、骨骼动画（skeletal animation）、正逆运动学写到简单物理动画。同群的物理仿真深入求解器与连续体，渲染处理从给定姿态到像素。开始前应能顺序应用一个旋转和一个平移，并从已给的位置、速度和微分方程写出时间步更新。先读讲义的骨骼示意和时间积分，再做 AN-E01–E12，最后用模拟轨迹与解析逐项核对。习题和完成门槛是本项目编写的 draft，与所引学校的作业及评分规则各自独立。",
+  "lesson": {
+    "intuition": "要给一只桌面木偶做三秒短片，可以先在几个时刻摆好姿态，计算机负责填入中间帧。手掌的位置由肩和肘共同决定。给定肩和肘很好算出手掌在哪，反过来只说手掌要摸到哪个按钮，肘往上或往下都可能够到。把薄布绑到骨架上时，袖口的一个点可能随两根骨头一起动，权重决定各自影响。若放开一个悬挂的摆球，后面的帧则来自速度和受力。帧间间隔较大时，摆球可能在模拟中异常加速，所以也要查看时间步和能量记录。",
+    "definitions": [
+      {
+        "term": "关键帧插值",
+        "english": "keyframe interpolation",
+        "statement": "在已给的时刻和姿态之间选择随时间的曲线，用于计算中间帧。位置可以用线性或高次曲线，旋转还需处理周向或四元数的表示。",
+        "cite": {
+          "source": "AN-K",
+          "at": "Animation Homework 页的时间标记与插值要求，以及 Bezier Curves 部分"
+        }
+      },
+      {
+        "term": "正向运动学",
+        "english": "forward kinematics",
+        "statement": "给定各关节的局部变换，沿层级从根向末端组合，算出关节或控制端的世界位置。",
+        "cite": {
+          "source": "AN-S",
+          "at": "Forward kinematics 的双连杆与组合变换图"
+        }
+      },
+      {
+        "term": "逆向运动学",
+        "english": "inverse kinematics",
+        "statement": "给定末端位置或姿态目标，反求满足它的关节配置。可达目标可能有多个关节解，目标也可能超出运动范围。",
+        "cite": {
+          "source": "AN-R",
+          "at": "2R manipulator 的 Figure 2 及三类余弦值讨论"
+        }
+      },
+      {
+        "term": "线性混合蒙皮",
+        "english": "linear blend skinning",
+        "statement": "对绑定姿势的顶点，分别用各骨骼从绑定到当前姿态的矩阵变换，再按通常非负且和为 1 的权重线性合成。",
+        "cite": {
+          "source": "AN-S",
+          "at": "Linear blend skinning equation 中的 v′ᵢ 与 wᵢⱼ"
+        }
+      },
+      {
+        "term": "辛欧拉积分",
+        "english": "symplectic Euler integration",
+        "statement": "这里采用先按旧位置更新速度，再以新速度更新位置的时间步。当加速度只依赖位置时，vₙ₊₁=vₙ+h·a(xₙ)，xₙ₊₁=xₙ+h·vₙ₊₁。",
+        "cite": {
+          "source": "AN-D",
+          "at": "Symplectic Euler 页的两条更新次序"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用末端半径求平面双连杆的肘角",
+      "claim": "两根长度 L₁,L₂>0 的平面连杆，不设关节限位时，目标距离 d 可达的充要条件是 |L₁−L₂|≤d≤L₁+L₂。一般内部点可有两种肘角。",
+      "assumptions": [
+        "根在原点，关节角 θ₁ 从 x 轴逆时针测量。肘角 θ₂ 是第二段相对第一段的转角。",
+        "只匹配末端位置，不约束末端朝向、自碰撞或障碍。旋转角按整圈取等价。"
+      ],
+      "steps": [
+        "先在 θ₁=0 时写末端坐标 w=(L₁+L₂cosθ₂,L₂sinθ₂)。任意 θ₁ 只把 w 整体旋转，长度不变。",
+        "展开平方，‖w‖²=L₁²+L₂²+2L₁L₂cosθ₂。要达到距离 d，必须令 cosθ₂=(d²−L₁²−L₂²)/(2L₁L₂)。",
+        "余弦在 [−1,1] 中，将上下界乘回并整理为 (L₁−L₂)²≤d²≤(L₁+L₂)²。取非负平方根得到必要条件。",
+        "满足条件时选符合余弦的肘角，距离就等于 d。若 d>0，令 θ₁=atan2(y,x)−atan2(wᵧ,wₓ)，把 w 转到目标 (x,y)，所以条件也充分。",
+        "余弦严格介于两端点时有 ±arccos 两类肘角。端点为折叠或伸直，正负角在模整圈下相同。d=0 只在两长度相等并折叠时可达，此时肩角任意。"
+      ],
+      "conclusion": "先做可达检验，再分别解两种肘角，并用正向运动学把肩角和肘角代回末端。选择哪种姿态还要考虑相邻帧的连续性。",
+      "cite": {
+        "source": "AN-R",
+        "at": "2R manipulator，Figure 2、长度平方公式、余弦分支和 q₁ 对准方向段"
+      }
+    },
+    "example": {
+      "title": "让两段木偶手臂够到同一个按钮",
+      "problem": "L₁=4、L₂=3，目标 (4,3)，根在原点。从 x 轴测肩角，肘角是相对角，不限位。求两组角并核对肘和末端。",
+      "steps": [
+        "d=5，cosθ₂=(25−16−9)/24=0，故 θ₂=+90° 或 −90°。",
+        "取 +90°，未旋转末端就是 (4,3)，肩角 θ₁=0°。肘在 (4,0)，最后一段是 (0,3)。",
+        "取 −90°，未旋转末端为 (4,−3)。目标方向是 atan2(3,4)，肩要转过它的两倍，约 73.7398°。",
+        "利用二倍角得到该肩角余弦 7/25、正弦 24/25，所以肘为 (28/25,96/25)。相对转角 −90° 的末段位移 (72/25,−21/25)，相加回到 (4,3)。"
+      ],
+      "answer": "两组 (θ₁,θ₂) 分别是 (0°,90°) 与 (约 73.7398°,−90°)，末端均为 (4,3)。",
+      "check": "检查两个肘到根的距离都是 4，到按钮都是 3。第二解的前臂角为肩角减去 90°。",
+      "cite": {
+        "source": "AN-R",
+        "at": "2R manipulator 的 Figure 2、两种肘角和 q₁ 的 atan2 公式"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "每个关节局部角都能直接当作世界角。",
+        "right": "子关节的全局角要包含父骨骼的转动。两段在同一平面时，第二段的绝对方向为 θ₁+θ₂。",
+        "cite": {
+          "source": "AN-S",
+          "at": "Forward kinematics 中使用 θ₁+θ₂ 的双连杆示意"
+        }
+      },
+      {
+        "wrong": "四元数 q 和 −q 表示相反的旋转，取平均能得到中间旋转。",
+        "right": "二者表示同一个旋转。直接平均得零，无法归一为单位四元数。先选符号再插值。",
+        "cite": {
+          "source": "AN-Q",
+          "at": "§5 Relationship with axis-angle 与 §6 Slerp 的 sign-picking qlerp"
+        }
+      },
+      {
+        "wrong": "绑定姿势的顶点只须乘各关节当前世界矩阵。",
+        "right": "同一原顶点要先通过对应骨骼的逆绑定变换进入骨骼坐标，再施用当前变换，混合前统一输出坐标系。",
+        "cite": {
+          "source": "AN-B",
+          "at": "The skin 及 The joint matrices 中逆绑定与当前全局变换的两步"
+        }
+      },
+      {
+        "wrong": "只要加速度来自无阻尼模型，每个数值时间步就保持能量。",
+        "right": "积分方式和步长都会影响离散轨迹。可以同初始能量和不同步长比较，辨别积分引入的漂移。",
+        "cite": {
+          "source": "AN-D",
+          "at": "Forward Euler 的摆能量演示与 Symplectic Euler 对照"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "对给定时刻求线性和缓动插值，检查位置与速度边界。",
+    "对同一旋转的四元数表示做符号统一，再处理代表角度的周期。",
+    "沿骨骼树组合局部姿态，计算平面双连杆的世界位置。",
+    "推导双连杆可达区、求两个肘角并用正向值校验当前位置。",
+    "给定两根骨骼变换后的顶点及权重，计算蒙皮结果。",
+    "实现两种欧拉更新，比较步长、误差、碰撞边界与能量。"
+  ],
+  "coreTopics": [
+    "关键帧和时间参数",
+    "缓动与旋转插值",
+    "骨骼层级",
+    "正向和逆向运动学",
+    "线性混合蒙皮",
+    "动力学时间步",
+    "接触与误差复核"
+  ],
+  "syllabus": [
+    {
+      "title": "关键帧、时间与曲线",
+      "topics": [
+        "先在固定时间指定可验证姿态，时间归一化成 u∈[0,1] 后做线性插值。三次缓动可保持端点位置同时设置端点速度。",
+        "读 [AN-C] Keyframing 与 [AN-K] Animation Homework、Bezier Curves，做 AN-E01、E02。"
+      ]
+    },
+    {
+      "title": "旋转的表示与插值",
+      "topics": [
+        "平面角可以跨过 ±180° 的表示接缝。四元数（quaternion）q 和 −q 是同向旋转的两种编码，可在插值前按内积调整符号。",
+        "读 [AN-Q] §5–6，再完成 AN-E03、E04。"
+      ]
+    },
+    {
+      "title": "骨骼层级与正向运动学",
+      "topics": [
+        "局部的旋转和平移在相应父坐标中定义。沿链累积变换，把第二段局部角加上肩角后才得到末段世界朝向。",
+        "读 [AN-S] Forward kinematics，做 AN-E05。"
+      ]
+    },
+    {
+      "title": "逆运动学中的可达、分支与连续性",
+      "topics": [
+        "双连杆先按 d² 确定相对肘角，再转肩使末端到目标方向。更换肘角分支可能让连续动作跳变，选解时同时记录前帧。",
+        "读 [AN-R] 2R manipulator，做 AN-E06、E07 并重算主例。"
+      ]
+    },
+    {
+      "title": "从骨骼姿态到顶点",
+      "topics": [
+        "逆绑定矩阵把原顶点送到相应骨骼坐标，当前姿态矩阵将它送到统一输出空间。最终顶点是各变换点的加权和。",
+        "读 [AN-S] Linear blend skinning equation 和 [AN-B] The joint matrices，做 AN-E08。"
+      ]
+    },
+    {
+      "title": "受力、接触与时间步",
+      "topics": [
+        "给定加速度更新速度，区分旧速度与新速度用于位置更新。遇到接触要另设约束，不能将穿过地面的位置直接保留。",
+        "读 [AN-D] Forward Euler、Symplectic Euler 和 [AN-U] Schedule 的 simulation 内容，做 AN-E09–E12。"
+      ]
+    },
+    {
+      "title": "动画结果及节点边界",
+      "topics": [
+        "在相同初始和终止时间对照关键帧、解算误差与物理积分。动作捕捉（motion capture）可以提供姿态轨迹，复杂软体、流体和高精度接触求解留给物理仿真。",
+        "回读 [AN-U] Course Summary 与 [AN-C] 的 Keyframing 和 Motion Capture 对照，完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "公开课",
+      "title": "[AN-C] CMU 15-464 Spring 2019 · Intro to Animation",
+      "institution": "Carnegie Mellon University",
+      "url": "https://graphics.cs.cmu.edu/nsp/course/15464-s19/www/lectures/lec02IntroAnimation.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[AN-D] CMU 15-462/662 · Dynamics and Time Integration",
+      "institution": "Carnegie Mellon University",
+      "url": "https://15462.courses.cs.cmu.edu/spring2023content/lectures/21_dynamics/21_dynamics_slides.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[AN-S] Stanford CS248 Spring 2018 · Kinematics and Skinning",
+      "institution": "Stanford University",
+      "url": "https://graphics.stanford.edu/courses/cs248-18-spring-content/lectures/13_kinematics/13_kinematics_slides.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[AN-K] Stanford CS248 · Animation Curves and Splines",
+      "institution": "Stanford University",
+      "url": "https://web.stanford.edu/class/cs248/pdf/class_05_animation_curves_and_splines.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[AN-R] Robotic Systems · Inverse Kinematics",
+      "institution": "University of Illinois Urbana-Champaign",
+      "url": "https://motion.cs.illinois.edu/RoboticSystems/InverseKinematics.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[AN-Q] Illinois CS 418 Fall 2025 · Quaternions",
+      "institution": "University of Illinois Urbana-Champaign",
+      "url": "https://courses.grainger.illinois.edu/cs418/fa2025/text/quaternions.html",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "AN-C",
+      "sourceType": "大学课程",
+      "title": "[AN-C] CMU 15-464 Spring 2019 · Intro to Animation",
+      "institution": "Carnegie Mellon University",
+      "url": "https://graphics.cs.cmu.edu/nsp/course/15464-s19/www/lectures/lec02IntroAnimation.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "AN-D",
+      "sourceType": "大学课程",
+      "title": "[AN-D] CMU 15-462/662 · Dynamics and Time Integration",
+      "institution": "Carnegie Mellon University",
+      "url": "https://15462.courses.cs.cmu.edu/spring2023content/lectures/21_dynamics/21_dynamics_slides.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "AN-S",
+      "sourceType": "大学课程",
+      "title": "[AN-S] Stanford CS248 Spring 2018 · Kinematics and Skinning",
+      "institution": "Stanford University",
+      "url": "https://graphics.stanford.edu/courses/cs248-18-spring-content/lectures/13_kinematics/13_kinematics_slides.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "AN-K",
+      "sourceType": "大学课程",
+      "title": "[AN-K] Stanford CS248 · Animation Curves and Splines",
+      "institution": "Stanford University",
+      "url": "https://web.stanford.edu/class/cs248/pdf/class_05_animation_curves_and_splines.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "AN-U",
+      "sourceType": "大学课程",
+      "title": "[AN-U] UC Riverside CS 231 Spring 2026 · Computer Animation",
+      "institution": "University of California, Riverside",
+      "url": "https://www.cs.ucr.edu/~craigs/courses/2026-spring-cs-231/index.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "AN-R",
+      "sourceType": "教材",
+      "title": "[AN-R] Robotic Systems · Inverse Kinematics",
+      "institution": "University of Illinois Urbana-Champaign",
+      "url": "https://motion.cs.illinois.edu/RoboticSystems/InverseKinematics.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "AN-Q",
+      "sourceType": "大学课程",
+      "title": "[AN-Q] Illinois CS 418 Fall 2025 · Quaternions",
+      "institution": "University of Illinois Urbana-Champaign",
+      "url": "https://courses.grainger.illinois.edu/cs418/fa2025/text/quaternions.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "AN-B",
+      "sourceType": "官方文档",
+      "title": "[AN-B] glTF Tutorials · Skins",
+      "institution": "Khronos Group",
+      "url": "https://github.khronos.org/glTF-Tutorials/gltfTutorial/gltfTutorial_020_Skins.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "AN-E01｜题目：在 t=1 s 关键帧坐标 y=2，在 t=5 s 坐标 y=10。线性插值求 t=2.5 s、t=5 s 的坐标。\n解析：归一化参数 u=(t−1)/4。第一个 u=3/8，y=2+8×3/8=5；第二个 u=1，y=10。\n掌握检查：除的是两关键帧间隔，起点是 1 s。两个关键帧都应准确经过。"
+    },
+    {
+      "type": "基础题",
+      "description": "AN-E02｜题目：在 1 s 内从位置 0 移到 8，用缓动 p(u)=8(3u²−2u³)，u=t/1 s。求四分之一时的 p 及两端速度，与线性版本比较。\n解析：s(1/4)=3/16−2/64=5/32，故 p=5/4。速度表达式数值为 48u(1−u) 单位每秒，在两端为 0。线性位置是 8u，四分之一时为 2，两端速度均为 8。\n掌握检查：缓动降低了起终速度。这里秒数正好等于归一化参数的数值，别沿用于其他时长。"
+    },
+    {
+      "type": "基础题",
+      "description": "AN-E03｜题目：平面局部角从 170° 到 −170°。按较短转向插值，求转过的有向角和中间的方向，与直接算术平均比较。\n解析：终点 −170° 与 190° 同向。沿 +20° 旋转，因此中点 180°，也可写作 −180°。直接将 170° 与 −170° 平均得到 0°，沿的是较长旋转。\n掌握检查：先化有向差到 [−180°,180°)，到最终角再决定显示的范围。"
+    },
+    {
+      "type": "编程题",
+      "description": "AN-E04｜题目：以四元数顺序 (w,x,y,z) 表示，输入 q=(0,0,0,1)、r=(0,0,0,−1)。写按点积选符号的中点插值，报告普通平均、点积及调整后的单位四元数。\n解析：q 与 r 表示绕 z 轴同一个半圈。普通平均为零向量，点积为 −1。先将 r 取负，再平均，得 (0,0,0,1)，长度 1，可直接使用。\n掌握检查：零四元数没有可归一化的方向。调整其中一端的符号，不会改变它代表的姿态。"
+    },
+    {
+      "type": "基础题",
+      "description": "AN-E05｜题目：双连杆长度 2、1，肩角 +90°、局部肘角 −90°，根在原点。给肘及末端世界坐标。\n解析：第一段方向沿 y 正轴到 (0,2)。第二段绝对角为 90°−90°=0°，沿 x 正轴 1 单位，所以末端 (1,2)。\n掌握检查：若第二段直接取 −90° 就忽略了父旋转，算出的 x 会出错。"
+    },
+    {
+      "type": "基础题",
+      "description": "AN-E06｜题目：双连杆长度 3、1，无关节限位。判断目标 (0,0)、(2,0)、(0,4)、(3,3) 是否可达。对可达边界给出肘角。\n解析：距离范围 [2,4]，四个目标平方距离是 0、4、16、18。第 2 个在内边界，可达且肘折到 180°；第 3 个在外边界，可达且肘角 0°。其他超出边界。\n掌握检查：长度不等时原点不可达。角度折叠后的最短距离为长度之差。"
+    },
+    {
+      "type": "编程题",
+      "description": "AN-E07｜题目：对两根长度都为 1 的连杆，写逆向求解和正向核验，目标 (1,1)。输出两组肩肘角和肘位，并测试目标 (3,0) 不可达。\n解析：d²=2，余弦为 0。肘角 +90° 时未整体旋转的末端已为 (1,1)，肩角 0，肘 (1,0)。肘角 −90° 的未旋转末端为 (1,−1)，肩加 +90°，肘 (0,1)。两解回代末端都为 (1,1)。3>2，较远目标拒绝。\n掌握检查：验证的是 θ₁ 和相对 θ₂ 的组合。先做可达判断再调用反余弦。"
+    },
+    {
+      "type": "基础题",
+      "description": "AN-E08｜题目：同一原顶点经两骨骼变换，得到 (2,3) 和 (6,1)。权重为 3/4 和 1/4。给混合结果并说明权重和的作用。\n解析：横坐标为 3/4×2+1/4×6=3，纵坐标 3/4×3+1/4×1=5/2。结果位于两候选点连线，若让两者同移一个向量，权重和为 1 保证结果同移该向量。\n掌握检查：分量对同一组权重求和。全给第一骨权时要能还原 (2,3)。"
+    },
+    {
+      "type": "基础题",
+      "description": "AN-E09｜题目：质量 1，弹力 F=−4x，初始 x=1、v=0，步长 1/4。分别用显式欧拉和辛欧拉更新一次，给 x、v 和机械能 E=v²/2+2x²。\n解析：二者新速度都是 −1。显式用旧速度算位置，x=1，E=5/2。辛欧拉用新速度，x=3/4，E=1/2+2·9/16=13/8。初始 E=2，两种方法在此步都改变了它。\n掌握检查：位移更新使用的是哪个速度必须标出来。单步结果不能推出长期误差方向。"
+    },
+    {
+      "type": "编程题",
+      "description": "AN-E10｜题目：无碰撞竖直运动 y₀=0、v₀=5、a=−10，秒为单位。用 h=0.1 做三步辛欧拉，输出速度序列、位置序列和 t=0.3 时的精确解误差。\n解析：先更新速度得到 [4,3,2]，再按每步新速度乘 0.1 累加，位置 [0.4,0.7,0.9]。解析位置 5×0.3−5×0.3²=1.05，数值减解析为 −0.15。\n掌握检查：先后次序影响位置，最终速度在常加速度下恰好等于解析速度。"
+    },
+    {
+      "type": "综合题",
+      "description": "AN-E11｜题目：一轴玩具接触测试，向上为正，起点 y=0.04，速度 −1，步长 0.1，忽略重力。若试探穿过地板就将位置设为 0，并以恢复系数 1/2 反转速度。给更新值和反弹前后动能比。\n解析：自由步试探 y=0.04−0.1=−0.06，触发投影。状态变为 y=0、v=+0.5。质量不变，动能比为 (0.5/1)²=1/4。\n掌握检查：先确认法向速度指向地板。此规则把位置投影到地板，时间步结束处不再补算途中接触的剩余时间。"
+    },
+    {
+      "type": "实验题",
+      "description": "AN-E12｜题目：将 AN-E10 改为相同终止时间、步长 0.05，再与原来 0.1 比较位置误差。给两种误差之比，并列出对照控制项。\n解析：六步的新速度为 4.5、4、3.5、3、2.5、2，位移和为 0.05×19.5=0.975。精确位置 1.05，绝对误差 0.075，粗步长误差 0.15，是细步的 2 倍。固定起点、加速度、积分顺序和总时间，避免把多跑几步当作更准。\n掌握检查：报告同一时刻的差。二倍关系在这题成立，换受力和接触模型要重新验证。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "木偶触点与弹簧轨迹检查",
+      "description": "生成一个双连杆从两个可达姿态移动到同一触点的二维动画，再独立模拟单轴弹簧和落地后的反弹。对轨迹中的每个目标测末端误差、报告分支连续性，遇到不可达点要在日志中标记。设定两个积分步长，在同一总时间报告位置和能量，同时保留无碰撞解析算例做校验。",
+      "deliverable": "可运行的 Python 程序、二维逐帧坐标或动画、包含可达与不可达动作的输入、位置误差表及能量对照图。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 AN-E01–E12 中至少 9 道，AN-E03、E05、E06、E07、E09、E10 必须正确，并用正向运动学检验主例两解。",
+    "proficient": "完成 AN-E01–E12 与项目，另设一个折叠边界和一条会触地的轨迹，逐帧记录关节与速度以验证边界。",
+    "researchReady": "换一批时刻与目标重做 AN-E02、E07、E09、E12，分别报告姿态误差和积分误差。本节点没有直接后续，骨骼动画与离散更新可与同群物理仿真结合，复杂接触与材料行为需要再学相应模型。"
+  }
+}
