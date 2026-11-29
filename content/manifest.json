@@ -98,6 +98,12 @@
         "统计推断"
       ],
       "path": "./content/pages/mathematical-statistics.json"
+    },
+    {
+      "slug": "systems-programming",
+      "title": "系统程序设计",
+      "aliases": [],
+      "path": "./content/pages/systems-programming.json"
     }
   ]
 }

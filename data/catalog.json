@@ -2385,7 +2385,7 @@
    "cluster": "c-systems",
    "stage": 2,
    "type": "course",
-   "summary": "系统程序设计的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从 C 程序的字节表示、内存生存期和链接（linking）出发，练习用系统调用（system call）管理文件、进程和通信。学完能追踪共享文件偏移，写出处理短读写的循环，并找出并发交错下的错误结果。",
    "prerequisites": [
     "programming-fundamentals",
     "computer-organization"
