@@ -140,6 +140,12 @@
       "title": "算法思维",
       "aliases": [],
       "path": "./content/pages/algorithmic-thinking.json"
+    },
+    {
+      "slug": "data-abstraction",
+      "title": "数据抽象与接口",
+      "aliases": [],
+      "path": "./content/pages/data-abstraction.json"
     }
   ]
 }

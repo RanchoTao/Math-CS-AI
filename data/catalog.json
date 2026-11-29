@@ -1965,7 +1965,7 @@
    "cluster": "c-foundations",
    "stage": 1,
    "type": "course",
-   "summary": "数据抽象与接口的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "先按可见行为定义抽象数据类型（abstract data type，ADT），再用抽象函数和表示不变量说明具体数据如何实现它。学完能编写操作契约、替换内部表示，并用同一套客户端测试检验两种实现是否满足公开约定。",
    "prerequisites": [
     "programming-fundamentals"
    ],
