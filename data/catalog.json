@@ -2405,7 +2405,7 @@
    "cluster": "c-systems",
    "stage": 3,
    "type": "course",
-   "summary": "操作系统的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用进程（process）、线程（thread）、虚拟内存（virtual memory）和文件系统（file system）解释操作系统怎样管理计算机资源。学完能追踪调度与地址翻译，分析同步和崩溃恢复，并用小程序复现关键状态。",
    "prerequisites": [
     "systems-programming",
     "computer-organization"
