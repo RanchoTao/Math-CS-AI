@@ -104,6 +104,12 @@
       "title": "计算机图形学",
       "aliases": [],
       "path": "./content/pages/computer-graphics.json"
+    },
+    {
+      "slug": "hci",
+      "title": "人机交互",
+      "aliases": [],
+      "path": "./content/pages/hci.json"
     }
   ]
 }

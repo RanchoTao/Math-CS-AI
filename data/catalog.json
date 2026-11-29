@@ -3332,7 +3332,7 @@
    "cluster": "c-graphics",
    "stage": 3,
    "type": "course",
-   "summary": "人机交互的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从用户任务发现需求，借认知模型（cognitive model）分析操作和反馈，再以原型和可用性测试（usability testing）检查设计。记录任务成功率与耗时，用次序平衡比较两个方案。",
    "prerequisites": [
     "software-engineering",
     "mathematical-statistics"
