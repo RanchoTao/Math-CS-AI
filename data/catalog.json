@@ -5158,7 +5158,7 @@
    "cluster": "a-generative",
    "stage": 4,
    "type": "course",
-   "summary": "生成对抗网络的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "生成对抗网络（generative adversarial network, GAN）用判别反馈训练一个可采样的生成器。能推导固定生成分布时的最优判别器，计算两类生成损失的梯度，并在合成分布上诊断模式坍塌与评估误差。",
    "prerequisites": [
     "generative-models",
     "game-playing"

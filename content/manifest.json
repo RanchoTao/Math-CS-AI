@@ -110,6 +110,15 @@
       "title": "大语言模型",
       "aliases": [],
       "path": "./content/pages/large-language-models.json"
+    },
+    {
+      "slug": "gans",
+      "title": "生成对抗网络",
+      "aliases": [
+        "GAN",
+        "Generative Adversarial Networks"
+      ],
+      "path": "./content/pages/gans.json"
     }
   ]
 }
