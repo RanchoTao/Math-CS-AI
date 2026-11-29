@@ -110,6 +110,12 @@
       "title": "表示学习",
       "aliases": [],
       "path": "./content/pages/representation-learning.json"
+    },
+    {
+      "slug": "convolutional-networks",
+      "title": "卷积神经网络",
+      "aliases": [],
+      "path": "./content/pages/convolutional-networks.json"
     }
   ]
 }

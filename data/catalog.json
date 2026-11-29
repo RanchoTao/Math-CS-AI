@@ -4469,7 +4469,7 @@
    "cluster": "a-deep",
    "stage": 3,
    "type": "course",
-   "summary": "卷积神经网络的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用共享卷积核提取局部模式，逐层计算特征图尺寸、参数量和感受野（receptive field）。实现小型前向与梯度校验，并用残差块（residual block）对齐不同分支的形状。",
    "prerequisites": [
     "deep-learning"
    ],
