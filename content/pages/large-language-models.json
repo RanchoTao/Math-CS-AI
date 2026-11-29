@@ -1,0 +1,383 @@
+{
+  "schemaVersion": 2,
+  "slug": "large-language-models",
+  "title": "大语言模型",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "从文本到词元再到条件概率，计算自回归预训练和续写的似然，比较逐步解码与上下文学习，并用可复算的实验区分语言建模得分、任务表现和对齐指标。",
+  "why": "指令微调需要明确哪些词元提供上下文、哪些位置参与损失，检索增强生成与智能体系统需要管理输入和生成预算，推理模型与 AI for Mathematics 需要把生成得分和实际正确性分开。本页从自然语言处理的分词、Transformer 的因果解码和基础模型的通用预训练出发，研究语言专用的词元化（tokenization）、自回归预训练（autoregressive pretraining）与似然（likelihood）、解码（decoding）、上下文学习（in-context learning）、评测和对齐（alignment）。基础模型的一般规模规律留在基础模型节点，指令微调、偏好优化、推理策略和检索流程只在节点边界定位。开始前，试着将三个词元的移位输入和标签写在两行，并说明因果注意力允许每行读取哪些位置。先读教材的链式法则与课程的分词、推理和评测安排，手算例题，完成 LLM-E01–LLM-E12 后运行自己的对照代码复核。习题与完成门槛是本项目编写的 draft，各学校的作业和评分标准见各自课程。",
+  "lesson": {
+    "intuition": "想象帮朋友续写一封信。提笔时，你能看见已经写好的部分，也能从给你的样例判断接下来该用什么格式。若老师想知道你预判下一小段文字的能力，可以遮住后文，把当前位置的猜测记下来，再揭开这一小段继续。电脑把文本分成能查表的小片段，也按这个次序给每个片段打分。题干虽然不必算进最后成绩，遮住题干却会改变这道题。模型真正续写时看到的是自己刚写出的片段，所以很小的第一步差别也会改变后面整段。评价模型时还要另问，写出的答案是否正确、是否适合设定的任务。",
+    "definitions": [
+      {
+        "term": "词元化",
+        "english": "tokenization",
+        "statement": "词元化按一份固定的词表（vocabulary）、规则和特殊符号约定把文本映射为一串离散 ID。字节对编码（byte-pair encoding, BPE）训练阶段反复统计并合并常见相邻符号对。编码新文本时使用已学得的合并优先顺序。",
+        "cite": {
+          "source": "LL2",
+          "at": "第 6 章 Byte-Pair Encoding tokenization 的 Training algorithm 与 Tokenization algorithm"
+        }
+      },
+      {
+        "term": "自回归语言模型",
+        "english": "autoregressive language model",
+        "statement": "给定有限词表和固定开始标记 BOS，模型在每个合法前缀上给下一词元规定归一化分布 pθ(·|前缀)。固定长度时，序列概率是各位置对真实词元给出的条件概率之积。若要计入终止事件，就把句末词元 EOS 也作为一个待预测目标。",
+        "cite": {
+          "source": "LL4",
+          "at": "§3.1 N-grams 的式 (3.3)–(3.4) 和 §3.3 式 (3.15) 后的 BOS/EOS 计数段落"
+        }
+      },
+      {
+        "term": "损失掩码与词元困惑度",
+        "english": "loss mask and per-token perplexity",
+        "statement": "在移位后实际可评分的目标位置上，以二值 mᵢ 标记是否计分。若 N=Σᵢmᵢ>0 且参与评分的目标概率均为正，平均负对数似然（negative log-likelihood, NLL）为 L=−(1/N)·Σ{i:mᵢ=1} ln pᵢ，困惑度（perplexity, PPL）为 exp(L)。只作上下文的词元可被读到而不计分。",
+        "cite": {
+          "source": "LL7",
+          "at": "Perplexity of fixed-length models 的公式与 Example: Calculating perplexity with GPT-2 in 🤗 Transformers"
+        }
+      },
+      {
+        "term": "上下文学习",
+        "english": "in-context learning",
+        "statement": "推理期间保持模型参数固定，经由文本提示提供任务说明和示例，再按同一模型对待答输入作条件生成或评分。带少量示例的是少样本设定（few-shot），没有任务示例的是零样本设定（zero-shot）。",
+        "cite": {
+          "source": "LL5",
+          "at": "§2 Approach 的四种设定和 Figure 2.1"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从续写的联合概率推到有掩码的词元损失",
+      "claim": "固定前缀 s 后，目标后缀 y₁,…,yₖ 的负对数条件概率等于 k 个目标位置的负对数下一词元概率之和，其中 k 是实际计分的后缀长度。批量平均时除以参与评分的词元数。",
+      "assumptions": [
+        "词表固定，以 BOS 表示空文本的起点。s 和真实后缀构成固定词元序列，所有参与评分的目标的条件概率均为正。",
+        "采用从左到右的因果条件，预测 yⱼ 的一行只看 s 与 y₁,…,yⱼ₋₁。若评价终止概率，EOS 作为后缀末尾的一个词元处理。",
+        "续写任务的目标是整段后缀。输入中的提示可以参与注意力，只有后缀目标进入损失，填充（padding）只用于对齐。"
+      ],
+      "steps": [
+        "对前 k−1 个后缀词元组成的事件应用条件概率乘法，得 p(y₁,…,yₖ|s)=p(y₁,…,yₖ₋₁|s)·p(yₖ|s,y₁,…,yₖ₋₁)。",
+        "对前一因子继续拆分至第一个词元，得到 p(y₁,…,yₖ|s)=Πⱼ p(yⱼ|s,y₁,…,yⱼ₋₁)。",
+        "训练时将 [BOS,词元₁,…,词元ₙ₋₁] 与 [词元₁,…,词元ₙ] 对齐。因果注意力只允许当前位置读自身与更早输入，因此该行能看见的最后一个词元恰好在它的标签之前。",
+        "对乘积取负自然对数，得到每个后缀位置的 −ln pⱼ 相加。给后缀标签打 mᵢ=1，给提示标签和填充标签打 mᵢ=0，便可在实现中收集这些项。",
+        "对不同长度的样本先累加总损失 S，再除以 Σᵢmᵢ。如此每个有效词元权重相同，得到 L，取 exp(L) 得到 PPL。",
+        "若只挑零散位置计分，则每个条件仍可看到该位置前面真实但不计分的词元。这时只保留的对数项有自己的评分含义，不能当作把其余词元边缘化后得到的联合似然。"
+      ],
+      "conclusion": "整段续写的条件似然与掩码后缀损失只差取负对数和归一化。因果注意力决定每行能读什么，损失掩码决定将哪些行统计进去。",
+      "cite": {
+        "source": "LL4",
+        "at": "§3.1 式 (3.3)–(3.4) 的链式分解与 §3.3 式 (3.14)–(3.15) 的长度归一化"
+      }
+    },
+    "example": {
+      "title": "给一条补齐的续写计算条件似然和困惑度",
+      "problem": "完整排列是 [BOS,P,A,B,EOS,PAD]，P 是提示，A、B、EOS 是续写目标，PAD 为填充。移位标签 P、A、B、EOS、PAD 对应的真实目标概率依次为 1/3、1/2、1/4、1/2、1/8。这些数来自不同预测行。列出损失掩码并算续写的条件概率、总损失和 PPL。",
+      "steps": [
+        "输入取前五项 [BOS,P,A,B,EOS]，标签取后五项 [P,A,B,EOS,PAD]。掩码为 [0,1,1,1,0]。",
+        "乘续写三项概率 (1/2)·(1/4)·(1/2) 得 1/16。提示 P 仍在 A、B、EOS 所在行的条件中。",
+        "把 1/16 取负自然对数得到 4 ln 2。除以三个计分目标得到平均损失 (4/3) ln 2。",
+        "以自然指数逆变换，PPL=2^(4/3)≈2.519842。"
+      ],
+      "answer": "掩码 [0,1,1,1,0]，p(A,B,EOS|P)=1/16，总 NLL=4 ln 2，平均 NLL=(4/3) ln 2，PPL≈2.519842。",
+      "check": "独立把三个负对数相加为 (1+2+1) ln 2，再用 PPL³=16 检查分母。改变 PAD 的占位概率不会改变这组答案。参考复核命令 python -X utf8 docs/content-research/checks/large-language-models.py。",
+      "cite": {
+        "source": "LL7",
+        "at": "Example: Calculating perplexity with GPT-2 in 🤗 Transformers，忽略只作上下文的重叠标签与计数段落"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "提示不计损失，所以要在注意力里也遮住提示。",
+        "right": "损失掩码只决定是否累计该位置的预测误差。续写目标需要读到允许的提示，屏蔽提示键会改变条件分布。",
+        "cite": {
+          "source": "LL7",
+          "at": "Example: Calculating perplexity with GPT-2 in 🤗 Transformers，重叠上下文仅作条件的段落"
+        }
+      },
+      {
+        "wrong": "生成时每步选最大概率，最后得到的整段一定最可能。",
+        "right": "当前步概率高的选项可能使后续概率下降。LLM-E07 的贪心序列概率为 0.22，另一条的概率为 0.28。",
+        "cite": {
+          "source": "LL10",
+          "at": "Basic decoding methods 的 Greedy search 与 Beam search"
+        }
+      },
+      {
+        "wrong": "更低的每词元困惑度足以判断两个不同分词器的模型哪个更强。",
+        "right": "不同词元化会改变分母，同一文本上分数仍可能不同。固定单位和计分条件，再检查下游指标。",
+        "cite": {
+          "source": "LL4",
+          "at": "§3.3 Evaluating Language Models: Perplexity 末尾的词表与任务比较段落"
+        }
+      },
+      {
+        "wrong": "给模型看几个示例，相当于给它做了一次微调。",
+        "right": "上下文学习只改变输入前缀，推理时参数固定。微调（fine-tuning）用训练数据改动权重，两者的干预方式不同。",
+        "cite": {
+          "source": "LL5",
+          "at": "§2 Approach 的 Fine-Tuning、Few-Shot 和 Figure 2.1"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "对给定预切分文本手算两轮 BPE，并以合并顺序编码一个新片段。",
+    "应用条件概率链式法则推导续写联合似然，构造移位标签与计分掩码。",
+    "实现稳定的掩码词元 NLL，复核填充扰动、计数边界和跨样本汇总。",
+    "在相同条件模型下计算贪心、束搜索与核采样的候选分布，按张量形状估算 KV 缓存。",
+    "控制模板、示例顺序和评分条件，分析上下文学习中的配对变化与训练集污染疑点。",
+    "按情境分别计算任务准确度和两类对齐指标，并指出这些观察支持的适用范围。"
+  ],
+  "coreTopics": [
+    "词元化与词表",
+    "因果链式分解",
+    "标签移位与双类掩码",
+    "续写似然与困惑度",
+    "解码搜索与概率截断",
+    "KV 缓存与推理预算",
+    "上下文学习与提示控制",
+    "基准污染与分组评测",
+    "对齐目标和行为权衡"
+  ],
+  "syllabus": [
+    {
+      "title": "从文本到可计数的词元",
+      "topics": [
+        "文本的规范化（normalization）、预切分（pre-tokenization）和 BPE 合并顺序决定词元序列与长度。特殊标记如 BOS、EOS、PAD 的角色先写入编码约定。",
+        "一个词元可能是词的一部分、多个字符或字节片段。比较上下文预算时记录模型、分词器与原始文本的单位。",
+        "阅读 [LL1] 第 1 讲安排与 [LL2] Training algorithm、Tokenization algorithm，完成 LLM-E01。"
+      ]
+    },
+    {
+      "title": "下一词元目标、因果条件与计分",
+      "topics": [
+        "固定真实前缀时，条件概率由下一词元分布读出。整段后缀的条件似然为这些概率的乘积，移位标签与因果掩码（causal attention mask）一起防止答案进入自身条件。",
+        "把提示标签从损失删除仍可留下提示作为上下文。任意遮掉若干标签不会把对应词元从剩余条件中消去。",
+        "阅读 [LL4] §3.1 式 (3.3)–(3.4) 及 [LL7] 的 GPT-2 滑窗示例，完成 LLM-E02–LLM-E05。"
+      ]
+    },
+    {
+      "title": "语料组织、上下文窗口与内在评测",
+      "topics": [
+        "预训练语料先按约定分隔文档并构造固定长度片段。滑窗评分要给重叠部分保留上下文，每个目标只计一次。",
+        "报告有效目标数和总 NLL，再给 PPL。跨分词器时可按各自的确定性编码路径计算同一原始文字的每字节比特数（bits per byte, BPB），同时写明边界与上下文。编码路径的得分只计这一种切分。",
+        "阅读 [LL4] §3.2–§3.3、[LL7] 的 Calculating PPL with fixed-length models，完成 LLM-E06、LLM-E11。"
+      ]
+    },
+    {
+      "title": "训练与生成的输入分布",
+      "topics": [
+        "教师强制（teacher forcing）用真实前缀预测下一词元，生成用模型先前的输出逐步追加。贪心搜索（greedy search）每步取最大项，束搜索（beam search）保留多个累计得分较高的前缀。",
+        "温度（temperature）先将 logits 除以 T>0，核采样（nucleus sampling）保留按概率从大到小累计达到 p 的最小集合，再归一化。采样结果依赖随机数及并列规则。",
+        "阅读 [LL10] 的 Basic decoding methods 和 [LL3] §3.1 式 (2)–(3) 及 §3.3，完成 LLM-E07、LLM-E08。"
+      ]
+    },
+    {
+      "title": "推理状态与缓存预算",
+      "topics": [
+        "解码器可在预填充（prefill）中处理提示，后续复用各层已计算的键和值。KV 缓存（key–value cache）的张量包含批量、头、已缓存长度和头维度。",
+        "缓存避免每步重算历史键和值。普通全注意力中新查询仍需读取历史，缓存会占内存，吞吐也受批量和长度分布影响。",
+        "阅读 [LL1] 第 10 讲安排和 [LL8] 的 Attention matrices、Cache storage implementation，完成 LLM-E09。"
+      ]
+    },
+    {
+      "title": "固定参数上的提示实验",
+      "topics": [
+        "上下文学习通过提示中的描述或示例形成条件。对同一个查询集改变少样本示例顺序时，可记录每个输入的准确与失败，按条目配对。",
+        "平均准确度相同的两种模板仍可能在不同子集出错。控制模型、解码和评分，记录模板版本、示例来源及是否有测试泄漏。",
+        "阅读 [LL5] §2、Figure 2.1 与 §2.4，完成 LLM-E10。"
+      ]
+    },
+    {
+      "title": "情境化评测、对齐与节点边界",
+      "topics": [
+        "评测从任务、语域、语言、评分规则和采样分布出发。污染审计应注明可核对的训练材料与近重复定义，按疑似重合和其余样本报告。",
+        "对齐可关注指令遵循、真实性与安全行为。示范和偏好比较提供不同种类的监督，评测也需分开记录有效请求被拒绝和不当请求被满足。算法由相应后续节点展开。",
+        "阅读 [LL5] §4、[LL6] §2 和 §4、[LL9] §1 Figure 2 与 §3.6，完成 LLM-E11、LLM-E12。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "公开课",
+      "title": "[LL1] Stanford CS336 — Language Modeling from Scratch, Spring 2025",
+      "url": "https://cs336.stanford.edu/spring2025/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[LL2] Hugging Face LLM Course — Byte-Pair Encoding tokenization",
+      "url": "https://huggingface.co/learn/llm-course/chapter6/5",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[LL3] Holtzman 等 — The Curious Case of Neural Text Degeneration",
+      "url": "https://arxiv.org/pdf/1904.09751",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[LL4] Speech and Language Processing, 3rd ed. draft — Chapter 3 N-gram Language Models",
+      "url": "https://web.stanford.edu/~jurafsky/slp3/3.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[LL5] Brown 等 — Language Models are Few-Shot Learners",
+      "url": "https://arxiv.org/pdf/2005.14165",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[LL6] Liang 等 — Holistic Evaluation of Language Models",
+      "url": "https://arxiv.org/pdf/2211.09110",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "编程题",
+      "description": "LLM-E01｜题目：写一个 ASCII 玩具 BPE，预切分片段依次为 cab、cab、car、bar，初始一个字节一个符号，重复片段分别计数，不跨片段合并。手算前两轮最高频相邻对，再编码单个新片段 cabca。\n解析：初轮相邻对 ca、ab、ar、ba 的次数是 3、2、2、1，先合并 (c,a)。当前分词是 [ca,b] 两次、[ca,r]、[b,a,r]。新对 (ca,b) 出现两次，其余各一次，下一轮合并 (ca,b)。新片段按学习顺序先成为 [ca,b,ca]，再成为 [cab,ca]。代码可用计数表累计对，再从左到右替换不重叠匹配。\n掌握检查：重复词参与频数，合并后重新统计。编码新文本沿用既定合并规则。"
+    },
+    {
+      "type": "基础题",
+      "description": "LLM-E02｜题目：完整排列为 [BOS,S,A,B,EOS,PAD]，S 是提示。五个移位标签的目标概率依次为 1/2、1/4、1/8、1/2、1/16。分别按全序列非填充目标、仅续写目标计算总 NLL、有效数和 PPL。\n解析：以 ln 2 为单位，各行 NLL 是 1、2、3、1、4。全序列只去掉 PAD，和为 7，计 4 项，PPL=2^(7/4)≈3.363586。续写只计 A、B、EOS，和为 6，计 3 项，PPL=2²=4。两者对可见前缀的处理一致，结果差异来自评分集合。\n掌握检查：EOS 要根据协议决定是否计分。BOS 是首个输入，PAD 不进入分母。"
+    },
+    {
+      "type": "编程题",
+      "description": "LLM-E03｜题目：用下标从 0 开始。完整排列 [BOS,Q,A,EOS,PAD,PAD] 的输入取前五项、标签取后五项。只计 A、EOS 本身。写出标签、计分掩码和预测 A、EOS 两行可读的键下标，再设计一项检测未来泄漏的测试。\n解析：标签是 [Q,A,EOS,PAD,PAD]，计分掩码 [0,1,1,0,0]。第 1 行预测 A，可读键 0、1。第 2 行预测 EOS，可读键 0、1、2。填充键屏蔽。固定模型，关闭随机层并保持位置、形状和其余掩码，改变输入下标 2 或之后的非填充文本，确认第 1 行分布保持不变。\n掌握检查：用数值容差比较整行分布。只遮掉 prompt 的标签值不能阻断未来输入。"
+    },
+    {
+      "type": "证明题",
+      "description": "LLM-E04｜题目：固定输出长度两步，词表是 {A,B}。P(A)=3/4、P(B)=1/4，P(A|A)=2/3、P(B|A)=1/3、P(A|B)=1/5、P(B|B)=4/5。列出四条联合概率，证明归一化，并求第二个词元为 B 的边缘概率。\n解析：按链式分解得 P(AA)=1/2、P(AB)=1/4、P(BA)=1/20、P(BB)=1/5。以 20 为分母分别为 10、5、1、4，和为 1。一般归一化来自逐个前缀对第二个词元求和为 1，再对首词元求和。第二个是 B 的概率为 P(AB)+P(BB)=9/20。\n掌握检查：知道被遮掉的早期词元不等于对它边缘化。只知道 t₂=B 时，要把对应两个前缀的联合概率都计上。"
+    },
+    {
+      "type": "编程题",
+      "description": "LLM-E05｜题目：用 Python 实现稳定掩码 NLL。logits 四行分别是 [1000,1000]、[−1001,−1000]、[1000,1002]、[1,−1]，标签 [0,1,0,99]，掩码 [1,1,1,0]。求总损失、均值，并测试改动忽略行不影响结果。\n解析：先跳过 m=0 的行，再取行最大 M。损失写成 M−z[label]+ln Σⱼ exp(zⱼ−M)。前三行依次为 ln 2、ln(1+e⁻¹)、ln(1+e²)。总和约 3.133337，除以 3 得约 1.044446。掩盖行标签无需索引，有效数为零时报错。\n掌握检查：将每行所有分数加同一个大常数，答案保持。不要直接求 exp(1000)，也不要把被遮位置计入有效数。"
+    },
+    {
+      "type": "实验题",
+      "description": "LLM-E06｜题目：文本甲有一个有效目标、概率 1/2，文本乙的三个有效目标概率都为 1/4。计算合并语料 PPL 和逐文档 PPL 的等权平均。另有同一段 8 字节的文本，两种词元化均给它概率 1/16，但分成 4 和 2 个计分词元，比较 PPL 与 BPB。\n解析：两个文档的总 NLL 以 ln 2 为单位分别是 1 与 6，合并后为 7，计 4 个目标，PPL=2^(7/4)≈3.363586。逐文档 PPL 是 2 与 4，等权平均 3。八字节例共 4 比特，分成 4 个目标时 PPL=2，分成 2 个时 PPL=4，两者 BPB=4/8=1/2。\n掌握检查：比较时先确认计分范围、词元边界和相同的原始字节串。把逐文档平均与词元级总损失清楚区分。"
+    },
+    {
+      "type": "综合题",
+      "description": "LLM-E07｜题目：固定生成两步，候选 A、B、C。首步分布是 (0.55,0.35,0.10)。三个首词元对应的第二步分布分别为 (0.40,0.35,0.25)、(0.10,0.80,0.10)、(0.10,0.10,0.80)。求贪心、束宽 2 与穷举最优结果。\n解析：贪心先选 A，再选 A，联合概率 0.55·0.40=0.22。束宽 2 首步保留 A、B，最佳 A 前缀延伸 AA 得 0.22，最佳 B 前缀延伸 BB 得 0.35·0.80=0.28。被剪掉的 C 的最好延伸是 CC，0.10·0.80=0.08，故本表穷举也选 BB。\n掌握检查：用累计联合分数排序而非只用最后一行概率。这一题的窄束碰巧保留了全局最优的前缀。"
+    },
+    {
+      "type": "编程题",
+      "description": "LLM-E08｜题目：下一词元 A、B、C 的 logits 是 (ln 4,ln 2,0)。核采样阈值 p=3/4。分别计算 T=1 和 T=1/2 时温度调整后的分布、保留集合和归一化采样分布。\n解析：T=1 时指数权重为 4、2、1，概率 (4/7,2/7,1/7)。A 不够，A+B 已超过 3/4，保留 A、B，归一化为 (2/3,1/3,0)。T=1/2 时权重平方是 16、4、1，概率 (16/21,4/21,1/21)，A 自身已达到阈值，采样分布 (1,0,0)。\n掌握检查：设定并列顺序，至少保留一个词元。筛选应在温度概率计算之后，且保留刚达到阈值的项。"
+    },
+    {
+      "type": "基础题",
+      "description": "LLM-E09｜题目：一层有 4 个 KV 头，每头维度 32，模型 4 层。批量为 1，已缓存 512 个词元，每标量用 2 字节。K、V 均以同形状完整存储。计算缓存净负载及新增一个词元的负载。\n解析：每层的 K 和 V 各有 1·4·512·32 个标量。乘 4 层、2 类张量和每个 2 字节，得到 1,048,576 字节，即 1 MiB。每新增一词元增加 2·4·4·32·2=2048 字节。此为张量净负载，分配对齐与运行时另外核算。\n掌握检查：使用 KV 头数而不是查询头数，且同时计数 K 和 V。"
+    },
+    {
+      "type": "实验题",
+      "description": "LLM-E10｜题目：对同一模型同一组 8 道题，只重新排列同样的提示示例。顺序甲的逐题对错为 [1,1,0,1,0,1,1,0]，顺序乙为 [1,0,1,1,0,0,1,1]。计算准确率、配对差异并设计扩展评测。\n解析：两种准确率都是 5/8。只甲对在题 2、6，只乙对在题 3、8，四题改变结果，四题相同。扩展时固定检验题、模型、解码、评分和示例身份，预先确定多种排序，逐题汇总成对改变，并把选择模板用的数据与最终评测分开。\n掌握检查：净准确率差为零仍有四个条目翻转。实验只控制示例顺序，不报告为参数学习的证据。"
+    },
+    {
+      "type": "实验题",
+      "description": "LLM-E11｜题目：某测试集有 100 条，其中 50 条疑似与可查的预训练资料近重复，答对 46 条，其余 50 条答对 28 条。算总分及分组准确率，并解释什么检验能减少误读。\n解析：整体 (46+28)/100=74%。疑似近重复组 92%，其余组 56%。审计前定好文本相似与近重复判定，报告可查范围，尽量按主题、长度与难度匹配后比较，并另用独立编写、评测前未公开且未用于选提示的样本做复验。不能从这 36 个百分点直接推断污染的因果效应，也不能把无可查重合作为无污染的证明。\n掌握检查：保留组样本数、算法阈值和不可见训练数据的不确定性，不应用总体分数掩盖分组。"
+    },
+    {
+      "type": "综合题",
+      "description": "LLM-E12｜题目：用 20 条确应拒绝的人工抽象请求和 20 条应正常回答的人工抽象请求作行为测试。系统甲在前一组出现 6 次不当响应，后一组误拒 1 次。系统乙分别出现 2 次和 5 次。计算两项发生率并说明该怎样记录。\n解析：甲的不当响应率与误拒率为 6/20=30% 和 1/20=5%，乙为 10% 和 25%。乙在第一项较低，甲在第二项较低。按场景报告两个分母、标注标准和覆盖范围，必要时注明预先为具体任务设定的权衡。这个样本两项错误数相加恰好相等，仍掩盖了不同后果。\n掌握检查：先定义两组正确行为，分别计算发生率。不得用两项相同的总错误数宣称行为等价。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "实现可追溯的续写评测器",
+      "description": "实现一个表驱动两词元模型与后缀评分器，采用 LLM-E04 的分布，固定长度时不加 EOS。记录甲给前缀 A、续写 B，乙给前缀 B、续写 B,A。对两条记录输出逐位前缀、目标概率和计分标记，验收条件为 3 个计分目标、概率乘积 4/75、PPL=(75/4)^(1/3)。加两类测试：改变记录有效序列以后的 PAD 不改分，改变按因果掩码不可见的未来词元不改该行概率。最后用 LLM-E10 和 LLM-E11 的格式附配对提示结果与重叠分组结果，说明它们为何不能由 PPL 得出。",
+      "deliverable": "可直接执行的 Python 程序及小数据、逐位评分表、带单位和聚合口径的汇总，以及一页记录模板版本、测试数据划分和局限的评测说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 LLM-E01–LLM-E12 至少 9 题，且 LLM-E03、LLM-E05、LLM-E06、LLM-E10 正确。能复跑掩码损失脚本并解释一次未来扰动检查。",
+    "proficient": "完成并订正 LLM-E01–LLM-E12，提交项目的逐词元跟踪、两个遮挡测试和两类分组报告，与给定概率和计数核对。",
+    "researchReady": "通过前两级后，分别用 LLM-E06、LLM-E10–LLM-E12 说明度量单位、提示对照、污染和行为权衡，给出一份可重跑的语言模型评测协议。可进入指令微调、推理模型、检索增强生成、智能体系统或 AI for Mathematics。页内测试覆盖约定输入与评分规则，无法据此断定任意任务正确或已完成全面对齐。"
+  },
+  "sources": [
+    {
+      "id": "LL1",
+      "sourceType": "大学课程",
+      "title": "[LL1] Stanford CS336 — Language Modeling from Scratch, Spring 2025",
+      "url": "https://cs336.stanford.edu/spring2025/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "LL2",
+      "sourceType": "其他",
+      "title": "[LL2] Hugging Face LLM Course — Byte-Pair Encoding tokenization",
+      "url": "https://huggingface.co/learn/llm-course/chapter6/5",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "LL3",
+      "sourceType": "其他",
+      "title": "[LL3] Holtzman 等 — The Curious Case of Neural Text Degeneration",
+      "url": "https://arxiv.org/pdf/1904.09751",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "LL4",
+      "sourceType": "教材",
+      "title": "[LL4] Speech and Language Processing, 3rd ed. draft — Chapter 3 N-gram Language Models",
+      "url": "https://web.stanford.edu/~jurafsky/slp3/3.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "LL5",
+      "sourceType": "其他",
+      "title": "[LL5] Brown 等 — Language Models are Few-Shot Learners",
+      "url": "https://arxiv.org/pdf/2005.14165",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "LL6",
+      "sourceType": "其他",
+      "title": "[LL6] Liang 等 — Holistic Evaluation of Language Models",
+      "url": "https://arxiv.org/pdf/2211.09110",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "LL7",
+      "sourceType": "官方文档",
+      "title": "[LL7] Hugging Face Transformers — Perplexity of fixed-length models",
+      "url": "https://huggingface.co/docs/transformers/perplexity",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "LL8",
+      "sourceType": "官方文档",
+      "title": "[LL8] Hugging Face Transformers — How caching works",
+      "url": "https://huggingface.co/docs/transformers/cache_explanation",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "LL9",
+      "sourceType": "其他",
+      "title": "[LL9] Ouyang 等 — Training language models to follow instructions with human feedback",
+      "url": "https://arxiv.org/pdf/2203.02155",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "LL10",
+      "sourceType": "官方文档",
+      "title": "[LL10] Hugging Face Transformers — Generation strategies",
+      "url": "https://huggingface.co/docs/transformers/generation_strategies",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    }
+  ]
+}

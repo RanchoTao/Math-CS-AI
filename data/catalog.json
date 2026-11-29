@@ -5280,7 +5280,7 @@
    "cluster": "a-generative",
    "stage": 6,
    "type": "course",
-   "summary": "大语言模型的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从文本到词元再到条件概率，计算自回归预训练和续写的似然，比较逐步解码与上下文学习，并用可复算的实验区分语言建模得分、任务表现和对齐指标。",
    "prerequisites": [
     "transformer",
     "nlp",

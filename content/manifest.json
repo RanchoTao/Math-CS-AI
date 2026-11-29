@@ -104,6 +104,12 @@
       "title": "基础模型",
       "aliases": [],
       "path": "./content/pages/foundation-models.json"
+    },
+    {
+      "slug": "large-language-models",
+      "title": "大语言模型",
+      "aliases": [],
+      "path": "./content/pages/large-language-models.json"
     }
   ]
 }
