@@ -104,6 +104,12 @@
       "title": "对抗机器学习",
       "aliases": [],
       "path": "./content/pages/adversarial-ml.json"
+    },
+    {
+      "slug": "ai-governance",
+      "title": "AI 治理",
+      "aliases": [],
+      "path": "./content/pages/ai-governance.json"
     }
   ]
 }

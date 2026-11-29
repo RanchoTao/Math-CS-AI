@@ -6078,7 +6078,7 @@
    "cluster": "a-safety",
    "stage": 5,
    "type": "practice",
-   "summary": "AI 治理的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "为 AI 系统的使用范围、风险评估和持续监督建立可追溯的制度。学完能编制影响评估、设计独立复核和暂停条件，并用可复算的分组证据检查某个版本是否满足预先声明的试点条件。",
    "prerequisites": [
     "ai-safety",
     "data-governance-ai"
