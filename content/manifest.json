@@ -110,6 +110,12 @@
       "title": "人机交互",
       "aliases": [],
       "path": "./content/pages/hci.json"
+    },
+    {
+      "slug": "interaction-design",
+      "title": "交互设计",
+      "aliases": [],
+      "path": "./content/pages/interaction-design.json"
     }
   ]
 }

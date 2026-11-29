@@ -3352,7 +3352,7 @@
    "cluster": "c-graphics",
    "stage": 3,
    "type": "course",
-   "summary": "交互设计的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把用户的任务变成可找到的入口、可操作的流程和可感知的反馈。学完可以用导航树和状态表说明设计，用原型（prototype）重现成功与失败路径，并检查键盘、表单及状态提示的无障碍（accessibility）。",
    "prerequisites": [
     "hci"
    ],
