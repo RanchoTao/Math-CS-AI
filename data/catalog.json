@@ -2525,7 +2525,7 @@
    "cluster": "c-systems",
    "stage": 4,
    "type": "course",
-   "summary": "虚拟化与容器的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从虚拟硬件和共享内核两种执行方式出发，分析虚拟机、容器镜像、资源隔离与实例生命周期。学完能实现两类资源的离线准入模型，并手算副本替换时需要的容量。",
    "prerequisites": [
     "operating-systems",
     "computer-architecture"

@@ -146,6 +146,14 @@
       "title": "存储系统",
       "aliases": [],
       "path": "./content/pages/storage-systems.json"
+    },
+    {
+      "slug": "virtualization-containers",
+      "title": "虚拟化与容器",
+      "aliases": [
+        "Virtualization and Containers"
+      ],
+      "path": "./content/pages/virtualization-containers.json"
     }
   ]
 }
