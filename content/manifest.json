@@ -131,6 +131,12 @@
       "title": "最优控制",
       "aliases": [],
       "path": "./content/pages/optimal-control.json"
+    },
+    {
+      "slug": "state-estimation",
+      "title": "状态估计与滤波",
+      "aliases": [],
+      "path": "./content/pages/state-estimation.json"
     }
   ]
 }

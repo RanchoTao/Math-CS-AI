@@ -5055,7 +5055,7 @@
    "cluster": "a-decision",
    "stage": 4,
    "type": "course",
-   "summary": "状态估计与滤波的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从带噪观测逐步估计隐藏状态，用动态模型预测并通过观测修正不确定性。手算卡尔曼更新，比较局部线性化与粒子表示，再用合成数据诊断误差。",
    "prerequisites": [
     "probability",
     "linear-algebra",
