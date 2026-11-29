@@ -3656,7 +3656,7 @@
    "cluster": "c-scientific",
    "stage": 4,
    "type": "course",
-   "summary": "数值线性代数的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在有限精度下求解线性系统、最小二乘与特征值问题。学完能量化输入扰动及残差，按矩阵结构选分解或迭代，并验证稀疏实现的数值结果。",
    "prerequisites": [
     "linear-algebra",
     "numerical-analysis"
