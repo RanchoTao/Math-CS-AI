@@ -98,6 +98,12 @@
         "统计推断"
       ],
       "path": "./content/pages/mathematical-statistics.json"
+    },
+    {
+      "slug": "calculus",
+      "title": "微积分",
+      "aliases": [],
+      "path": "./content/pages/calculus.json"
     }
   ]
 }

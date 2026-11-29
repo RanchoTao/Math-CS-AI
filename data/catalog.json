@@ -402,7 +402,7 @@
    "cluster": "m-analysis",
    "stage": 2,
    "type": "course",
-   "summary": "微积分的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从一元函数的极限（limit）出发，用导数（derivative）刻画局部变化，用定积分（definite integral）计算累积量。练习核对求导与积分规则的适用条件，并用级数（series）判别收敛、估计简单近似的误差。",
    "prerequisites": [
     "elementary-algebra",
     "trigonometry"
