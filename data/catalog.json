@@ -2968,7 +2968,7 @@
    "cluster": "c-pl",
    "stage": 2,
    "type": "course",
-   "summary": "软件工程的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把用户需求转成可检验规格（specification），用小变更、自动测试和代码评审（code review）协作交付。学完能判断一次接口修改对旧调用者的影响，并为同一修订版本建立持续集成（continuous integration, CI）检查。",
    "prerequisites": [
     "programming-fundamentals",
     "command-line-git"

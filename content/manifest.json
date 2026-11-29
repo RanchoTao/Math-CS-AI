@@ -104,6 +104,12 @@
       "title": "编程语言原理",
       "aliases": [],
       "path": "./content/pages/programming-languages.json"
+    },
+    {
+      "slug": "software-engineering",
+      "title": "软件工程",
+      "aliases": [],
+      "path": "./content/pages/software-engineering.json"
     }
   ]
 }
