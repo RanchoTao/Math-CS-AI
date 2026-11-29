@@ -1984,7 +1984,7 @@
    "cluster": "c-foundations",
    "stage": 1,
    "type": "course",
-   "summary": "递归与分治思维的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把函数的递归规格写成基例、规模变小的子调用与结果合并。学完能追踪调用栈，对有限输入证明终止和正确性，再用 Python 实现区间分治与嵌套数据汇总。",
    "prerequisites": [
     "programming-fundamentals",
     "proof-methods"

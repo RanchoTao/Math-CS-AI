@@ -122,6 +122,12 @@
       "title": "数据结构",
       "aliases": [],
       "path": "./content/pages/data-structures.json"
+    },
+    {
+      "slug": "recursion",
+      "title": "递归与分治思维",
+      "aliases": [],
+      "path": "./content/pages/recursion.json"
     }
   ]
 }
