@@ -3412,7 +3412,7 @@
    "cluster": "c-security",
    "stage": 3,
    "type": "course",
-   "summary": "网络空间安全基础的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "为数字系统界定保护目标、信任边界与威胁模型（threat model），区分身份认证（authentication）与授权（authorization）。用合成用例验证默认拒绝、最小权限、审计和恢复。",
    "prerequisites": [
     "operating-systems",
     "computer-networks"

@@ -98,6 +98,12 @@
         "统计推断"
       ],
       "path": "./content/pages/mathematical-statistics.json"
+    },
+    {
+      "slug": "cybersecurity-foundations",
+      "title": "网络空间安全基础",
+      "aliases": [],
+      "path": "./content/pages/cybersecurity-foundations.json"
     }
   ]
 }

@@ -1,0 +1,355 @@
+{
+  "schemaVersion": 2,
+  "slug": "cybersecurity-foundations",
+  "title": "网络空间安全基础",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "为数字系统界定保护目标、信任边界与威胁模型（threat model），区分身份认证（authentication）与授权（authorization）。用合成用例验证默认拒绝、最小权限、审计和恢复。",
+  "why": "网络安全、系统安全和对抗机器学习都要先说清要保护的对象、系统假设与允许的行为。本页只写防御原则、访问控制和可验证的本地政策，针对具体网络协议、操作系统机制与模型威胁的分析由后续课程展开。开始前，能指出同一进程和另一个登录主体在操作系统里的身份区别，并区分客户端、网络和服务端。先按教材画出资产与信任范围，再做 CY-E 题，最后运行合成的授权和恢复用例。习题和完成门槛是本项目编写的 draft，与所引课程的作业和评分标准各自独立。",
+  "lesson": {
+    "intuition": "想象一间档案室，读者持证进入就可以在指定房间查阅，修订档案还要持另一种许可，而且只能改自己负责的卷宗。门卫核对证件与档案管理员决定能做什么，是两项不同的工作。若查不到许可记录，先将卷宗留在原处，再追查记录缺在哪一环。作决定时把证件状态、角色、卷宗范围分别记下来，复核员就能说明某个请求为何被拒绝。哪怕换了房间、管理员曾经在昨天放行过，今天取新卷前依然要核对当前规则。最后还要演练资料损坏时怎样恢复，以及恢复得到的是不是原本要保护的内容。",
+    "definitions": [
+      {
+        "term": "威胁模型",
+        "english": "threat model",
+        "statement": "写明待保护资产、需保持的属性、能接触哪些界面的主体、对其能力的假设，以及拟验证的防护。假设改变时重新审查结论。",
+        "cite": {
+          "source": "CY-B",
+          "at": "§1.1 Know your threat model"
+        }
+      },
+      {
+        "term": "认证与授权",
+        "english": "authentication and authorization",
+        "statement": "认证确认声明主体控制对应的身份凭据。授权判断已识别主体能够在什么条件下对哪项资源执行什么动作。",
+        "cite": {
+          "source": "CY-F",
+          "at": "Appendix A，Identity Management, Authentication, and Access Control 的 PR.AA-03、PR.AA-05"
+        }
+      },
+      {
+        "term": "最小权限",
+        "english": "least privilege",
+        "statement": "只向用户、进程或组件授予完成职责所需的权限，并限制资源范围和有效时间。",
+        "cite": {
+          "source": "CY-B",
+          "at": "§1.6 Least privilege"
+        }
+      },
+      {
+        "term": "默认拒绝",
+        "english": "default deny",
+        "statement": "权限策略应从明确允许的条件决定放行。信息缺失或找不到符合的许可时，本页的保护操作返回拒绝。",
+        "cite": {
+          "source": "CY-S",
+          "at": "Design principles，b) Fail-safe defaults"
+        }
+      },
+      {
+        "term": "完整介入",
+        "english": "complete mediation",
+        "statement": "对每次受保护访问验证权限。若允许使用之前的判断记录，其失效和更新必须随权限变化同步。",
+        "cite": {
+          "source": "CY-S",
+          "at": "Design principles，c) Complete mediation"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "加入必要的范围检查只会缩小可放行的请求集",
+      "claim": "在固定身份和角色数据的测试政策中，已有放行为 A∧G。新增资源范围条件 K 后，放行为 A∧G∧K。新版所有放行均属于原来放行的集合。",
+      "assumptions": [
+        "A 代表身份凭据已核过，G 代表角色明确允许该动作，K 代表目标在许可范围。只有三个条件各自为真才通过。",
+        "比较两版用同样的请求、身份和策略快照。角色权限与已有处理均保持相同。缺失的条件按未通过处理。"
+      ],
+      "steps": [
+        "令 P 是旧版放行集合，新版放行集合为 Q。取任一请求 q∈Q。",
+        "它通过新版意味着 A、G 与 K 都为真。尤其身份认证 A 与角色许可 G 都为真。",
+        "旧版只需要 A∧G。在相同快照下 q 满足旧规则，所以 q∈P。",
+        "因为 q 是新版放行任意一项，便有 Q⊆P。出现 A、G 真而 K 假的请求时，旧版通过而新版拒绝。",
+        "从测试角度，先固定同一快照，再对全部小输入比较两版。新版允许总数可以等于或少于旧版，逐请求的包含关系也要检验。"
+      ],
+      "conclusion": "新增必要检查不能扩大同一快照下的许可范围。要判定它是否确实减少权限，需找以前通过、现在因为范围失败的请求。",
+      "cite": {
+        "source": "CY-S",
+        "at": "Design principles，b) Fail-safe defaults 与 f) Least privilege"
+      }
+    },
+    "example": {
+      "title": "为档案室加一项项目范围检查",
+      "problem": "角色 reader 只可读，editor 可读和写。旧策略只要求已认证和角色允许，新策略再要求档案属于当前项目。按顺序检查 (已认证,角色,动作,本项目) 为 (真,reader,读,真)、(真,reader,写,真)、(真,editor,写,真)、(真,editor,写,假)、(假,editor,读,真) 的五个请求。",
+      "steps": [
+        "按角色，读者只缺写权限，故第二项的 G 为假。第五项虽然角色可读，A 为假。",
+        "旧版只检查 A、G。第 1、3、4 项通过，另外两项拒绝。",
+        "新版再检查 K。第 4 项范围失败，旧版的另两项继续通过。",
+        "把两个通过编号集合比较。新版只有 {1,3}，确为原来 {1,3,4} 的子集。"
+      ],
+      "answer": "旧版放行 3 次，新版放行 2 次。本例只有第 4 项从放行变为拒绝。",
+      "check": "每条同时写 A、G、K。检查第二项失败由角色决定，第五项失败由身份决定。",
+      "cite": {
+        "source": "CY-F",
+        "at": "Appendix A 的 PR.AA-05，策略定义、执行与最小权限"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "登录成功，登录者就能使用所有后台功能。",
+        "right": "登录核对的是身份条件，业务仍要限定当前角色、动作与对象范围。主例的第二和第四项提供不同理由。",
+        "cite": {
+          "source": "CY-F",
+          "at": "Appendix A 中 PR.AA-03 与 PR.AA-05 的分别规定"
+        }
+      },
+      {
+        "wrong": "客户端已经隐藏不可用按钮，服务端无需再查权限。",
+        "right": "受保护对象的访问点都应检查当前权限。界面提示有助于使用，最终授权仍需由管理资源的组件执行。",
+        "cite": {
+          "source": "CY-B",
+          "at": "§1.8 Ensure complete mediation"
+        }
+      },
+      {
+        "wrong": "权限服务超时就应暂时让请求通过，之后再补审计。",
+        "right": "本页的保护动作缺少可靠许可时会拒绝，并记录原因及恢复需要。服务可用性应靠受控恢复设计和演练。",
+        "cite": {
+          "source": "CY-S",
+          "at": "Design principles，b) Fail-safe defaults"
+        }
+      },
+      {
+        "wrong": "拥有两个口令就一定是两种认证因素。",
+        "right": "口令和另一项同类记忆秘密同属知识因素。多因素认证分别考察类别，例如独立的持有凭据和知识凭据。",
+        "cite": {
+          "source": "CY-A",
+          "at": "§2.2.1 Permitted Authenticator Types 关于 two distinct authentication factors 的规定"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "将给定系统的资产、信任假设和保护目标整理成可检查的威胁模型。",
+    "按身份、角色、动作和资源四项判断请求是否获准，并给出失败原因。",
+    "用给定工作职责裁剪权限，逐项核对保留和移除的访问。",
+    "测试权限撤回后同一主体的请求，区分身份保持与授权失效。",
+    "为合成日志设计清晰计数与阈值，并用恢复清单核验完整性和可用性。",
+    "实现默认拒绝的纯函数，枚举输入并验证增加约束后放行集合的包含关系。"
+  ],
+  "coreTopics": [
+    "保密性完整性可用性",
+    "威胁模型",
+    "身份认证",
+    "角色与资源授权",
+    "默认拒绝",
+    "最小权限",
+    "完整介入",
+    "审计与恢复"
+  ],
+  "syllabus": [
+    {
+      "title": "保护目标与信任范围",
+      "topics": [
+        "保密性（confidentiality）关心谁能读，完整性（integrity）关心内容是否受未授权改变，可用性（availability）关心需要时能否使用。一个系统应为三类目标指定检查。",
+        "阅读 [CY-M] Lecture 1 Introduction, Threat Models 与 [CY-B] §1.1，做 CY-E01、E02。"
+      ]
+    },
+    {
+      "title": "身份和认证因素",
+      "topics": [
+        "身份认证确认主体持有与账户绑定的凭据。因素类别与验证步骤数要分别数，后续授权仍需查当前角色和资源。",
+        "阅读 [CY-A] §2.2.1 和 [CY-M] Lecture 17 User Authentication，做 CY-E03。"
+      ]
+    },
+    {
+      "title": "授权范围与默认拒绝",
+      "topics": [
+        "用角色、动作和资源描述显式许可，再定义缺失或查不到时的结果。应用不同的条件时，写出短路顺序或完整原因记录。",
+        "阅读 [CY-T] Lecture 4 课表和 [CY-S] Design principles 的 b)，做 CY-E04、E05。"
+      ]
+    },
+    {
+      "title": "最小权限与当前状态",
+      "topics": [
+        "将每个角色限于完成工作所需的范围。检查在每次访问所用的新鲜规则是否反映授予和撤回。",
+        "阅读 [CY-B] §1.6、§1.8 与 [CY-S] Design principles 的 c)、f)，做 CY-E06、E07、E10。"
+      ]
+    },
+    {
+      "title": "多项校验与审计",
+      "topics": [
+        "针对特定受保护操作组合独立的必要条件，并记录检查结果和策略版本。控制在同一条件上失效时，不能把重复检查当成额外覆盖。",
+        "阅读 [CY-S] Design principles 的 e) Separation of privilege 与 [CY-F] Appendix A 的 PR.AA-05，做 CY-E08、E09。"
+      ]
+    },
+    {
+      "title": "恢复、测试与边界",
+      "topics": [
+        "恢复需检查时间和内容，演练把测试结果与目标状态逐项对照。使用合成权限和日志便可核验目标性质。",
+        "阅读 [CY-F] Appendix A 的 RC.RP-03、RC.RP-05，做 CY-E11、E12。网络、操作系统和模型的专门防护由后续节点展开。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[CY-B] Berkeley CS 161 · Security Principles",
+      "institution": "UC Berkeley",
+      "url": "https://textbook.cs161.org/principles/principles.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[CY-M] MIT 6.858 · Lecture Notes",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-858-computer-systems-security-fall-2014/pages/lecture-notes/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[CY-T] Stanford CS155 · Computer and Network Security · Syllabus",
+      "institution": "Stanford University",
+      "url": "https://cs155.github.io/Spring2023/syllabus.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[CY-S] Saltzer 与 Schroeder · The Protection of Information in Computer Systems",
+      "institution": "论文作者，University of Virginia 课程存档",
+      "url": "https://www.cs.virginia.edu/~evans/cs551/saltzer/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[CY-A] NIST SP 800-63B-4 · Authentication and Authenticator Management",
+      "institution": "NIST",
+      "url": "https://pages.nist.gov/800-63-4/sp800-63b.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[CY-F] NIST Cybersecurity Framework (CSF) 2.0",
+      "institution": "NIST",
+      "url": "https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.29.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "CY-E01｜题目：三次独立事件分别为课程档案被无权者看见、成绩被未经批准地改写、合格读者整天打不开课程入口。给出每件的主要保护目标。\n解析：第一件违背保密性，第二件违背完整性，第三件违背可用性。一次实际事件可能影响多个目标，本题按直接可见的损失分类。\n掌握检查：分别检查谁能看到、内容怎样改变、服务现在能否使用。"
+    },
+    {
+      "type": "综合题",
+      "description": "CY-E02｜题目：为虚构校档馆写威胁模型。它面向浏览者只读，编辑者可在授权后提交修改。给出一项资产、需检验的边界、两条可挑战假设以及各自一个防护验证。\n解析：资产是原始档案内容，浏览组件不能写服务端记录。假设角色登记可靠，则用编辑与只读夹具验证策略不同。假设每个修改请求进入授权检查，则由测试中的带标记的接口调用确认每条合成写请求都调用检查器。\n掌握检查：假设写出能被独立测试的证据。保护目标与某个组件的当前实现分开记录。"
+    },
+    {
+      "type": "综合题",
+      "description": "CY-E03｜题目：比较“记忆的口令和另一枚记忆 PIN”与“记忆口令和能证明持有的独立硬件密钥”。分别有几种因素？\n解析：前者都是知识因素，合计一种。后者有知识与持有两种。应另外核对产品确实要求并验证两项，不凭界面步骤数判断。\n掌握检查：两次输入同一因素类别不会变成两种。"
+    },
+    {
+      "type": "编程题",
+      "description": "CY-E04｜题目：令 reviewer 只可读、editor 可读和改、archiver 只可归档。三者都通过认证且在资源范围内。枚举 3 个角色和读、改、归档 3 种动作的决策矩阵。\n解析：reviewer 行为 (真,假,假)，editor 为 (真,真,假)，archiver 为 (假,假,真)。9 项中通过 4 项，拒绝 5 项。按角色查明确允许动作。\n掌握检查：验证归档角色无顺带读权限。未知角色应找不到允许动作。"
+    },
+    {
+      "type": "编程题",
+      "description": "CY-E05｜题目：以 (A,G,K) 表示认证、动作许可和范围命中。对 (真,真,真)、(真,真,未知)、(真,未知,真)、(假,真,真)、(未知,真,真) 给出默认拒绝的输出。\n解析：分别为放行、拒绝、拒绝、拒绝、拒绝。明确支撑三项为真才放行，未知可以在审计原因中另记。\n掌握检查：别把未知填成宽松默认值，每个失败条件均至少有一个测试。"
+    },
+    {
+      "type": "综合题",
+      "description": "CY-E06｜题目：合成报表进程已有 {读,改,分享,删}，职责只读本项目数据。在本题权限单位都是一个动作时，给新的最小动作集与删掉的比例。\n解析：保留 {读} 并限制本项目。删三个动作，占原四个动作的 3/4，即 75%。变化只量化权限清单条目，不代表风险也以同一比例下降。\n掌握检查：资源范围与动作集合分别记录。"
+    },
+    {
+      "type": "编程题",
+      "description": "CY-E07｜题目：同一个编辑账户日号 2 与 3 均认证有效，编辑授权在日号 3 开始时撤回。核验两次对同一档案的修改请求。\n解析：第 2 日授权仍有效，可以通过。第 3 日身份条件依旧为真，但权限已撤回，必须拒绝。独立比较此前保存的允许记录与当天策略的判断。\n掌握检查：写出有效截止日的等号边界，缓存不会延长授权期限。"
+    },
+    {
+      "type": "综合题",
+      "description": "CY-E08｜题目：合成发布动作必须同时通过角色校验和项目负责人的审批。用二元真假列出四种情况，指出两项校验是否凭同一证据。\n解析：(假,假)、(假,真)、(真,假) 均拒绝，(真,真) 通过。角色来自身份与权限登记，审批证据来自当前请求的审批记录，需分别核验版本和对象。\n掌握检查：通过一次角色校验不能代替一个有效的审批记录。"
+    },
+    {
+      "type": "实验题",
+      "description": "CY-E09｜题目：合成日志含 [放行,拒绝,拒绝,放行,拒绝]。本批至少三项拒绝就产生统计提醒。求拒绝率，写最小审计字段。\n解析：共 5 项，拒绝 3 项，比例 3/5=60%，触发提醒。可记事件 ID、时间、主体或角色标识、资源标识、动作、决定、理由及策略版本，便于回放。\n掌握检查：跨批统计先确认分母和事件窗口，日志不要带凭据秘密。"
+    },
+    {
+      "type": "编程题",
+      "description": "CY-E10｜题目：给已认证且在范围内的测试账户 reader 和 editor。修改规则前二者均可读、改。修改后 reader 只读，editor 仍可读、改。给两版放行数和唯一变化。\n解析：两个角色乘两个动作共 4 项，旧版 4 项放行，新版 3 项。唯一变化是 reader 的改操作从允许到拒绝。用旧规则和新规则按同一个请求键逐项比较。\n掌握检查：明确变更的是哪个角色、动作和预期，不能只比总数。"
+    },
+    {
+      "type": "实验题",
+      "description": "CY-E11｜题目：恢复演练要求 15 分钟内恢复服务且三份档案完整。实际用时 12 分钟，两个档案指纹吻合，一份不吻合。给两个目标的判断和整体结论。\n解析：时间指标 12≤15，通过。完整的档案仅 2/3，没有达到 3/3，整体不通过。应保留失败记录，核对恢复前验证和备份版本，再演练。\n掌握检查：服务能打开不表示内容正确，应单独验证每份恢复对象。"
+    },
+    {
+      "type": "实验题",
+      "description": "CY-E12｜题目：枚举认证真假、reader/editor、读/写、范围真假四项组合。在本页的授权规则下，计算总数和放行数。删去范围校验会新增几个放行？\n解析：每项两种，共 2⁴=16。只在已认证且范围内时，reader 读以及 editor 读、写共 3 项允许。删范围后，这三种角色动作也通过范围外请求，变成 6 项，新增 3 项。\n掌握检查：把放行子集逐条对照，不将认证失败的请求计入两版允许。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "合成档案库的授权回归与恢复验收",
+      "description": "用纯函数模拟角色、动作、资源及当前日期的许可。实现 CY-E05、E07、E12 的回归，在模拟日志中写明原因和规则版本。重复运行本地恢复的三个样例，分别验收时间和内容校验。",
+      "deliverable": "可运行脚本、许可表、全组合检查日志、恢复结果及一页威胁模型。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 CY-E01–E12 至少 9 题，CY-E02、E05、E07、E11、E12 必须正确。",
+    "proficient": "完成 CY-E01–E12 和项目，再增加一个授权信息缺失与一个过期输入，验证两种拒绝原因可区分。",
+    "researchReady": "用新合成系统重复 CY-E02、E09、E11、E12 的假设、观测和验证，可在满足其他前置后进入网络安全、系统安全或对抗机器学习。本页的政策测试只覆盖声明的模型和输入。"
+  },
+  "sources": [
+    {
+      "id": "CY-B",
+      "sourceType": "大学课程",
+      "title": "[CY-B] Berkeley CS 161 · Security Principles",
+      "institution": "UC Berkeley",
+      "url": "https://textbook.cs161.org/principles/principles.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CY-M",
+      "sourceType": "大学课程",
+      "title": "[CY-M] MIT 6.858 · Lecture Notes",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-858-computer-systems-security-fall-2014/pages/lecture-notes/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CY-T",
+      "sourceType": "大学课程",
+      "title": "[CY-T] Stanford CS155 · Computer and Network Security · Syllabus",
+      "institution": "Stanford University",
+      "url": "https://cs155.github.io/Spring2023/syllabus.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CY-S",
+      "sourceType": "其他",
+      "title": "[CY-S] Saltzer 与 Schroeder · The Protection of Information in Computer Systems",
+      "institution": "论文作者，University of Virginia 课程存档",
+      "url": "https://www.cs.virginia.edu/~evans/cs551/saltzer/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CY-A",
+      "sourceType": "官方文档",
+      "title": "[CY-A] NIST SP 800-63B-4 · Authentication and Authenticator Management",
+      "institution": "NIST",
+      "url": "https://pages.nist.gov/800-63-4/sp800-63b.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CY-F",
+      "sourceType": "官方文档",
+      "title": "[CY-F] NIST Cybersecurity Framework (CSF) 2.0",
+      "institution": "NIST",
+      "url": "https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.29.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}
