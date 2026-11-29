@@ -4164,7 +4164,7 @@
    "cluster": "a-classic",
    "stage": 2,
    "type": "course",
-   "summary": "聚类的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在没有标签的数据中，按选定的距离和成簇规则寻找有用的分组。学完能推导 K 均值的更新，手算层次与密度聚类，并用参数和数据尺度的对照实验检验分组。",
    "prerequisites": [
     "machine-learning",
     "linear-algebra"

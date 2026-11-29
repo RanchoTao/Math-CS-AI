@@ -104,6 +104,12 @@
       "title": "经典人工智能",
       "aliases": [],
       "path": "./content/pages/classical-ai.json"
+    },
+    {
+      "slug": "clustering",
+      "title": "聚类",
+      "aliases": [],
+      "path": "./content/pages/clustering.json"
     }
   ]
 }
