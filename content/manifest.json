@@ -119,6 +119,12 @@
         "Generative Adversarial Networks"
       ],
       "path": "./content/pages/gans.json"
+    },
+    {
+      "slug": "generative-models",
+      "title": "生成模型",
+      "aliases": [],
+      "path": "./content/pages/generative-models.json"
     }
   ]
 }

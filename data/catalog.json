@@ -5118,7 +5118,7 @@
    "cluster": "a-generative",
    "stage": 4,
    "type": "course",
-   "summary": "生成模型的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把生成写成学习并采样一个数据分布。学完能区分可评分的显式模型和只能操作样本的隐式模型，计算自回归或潜变量的概率，并按条件检验生成样本。",
    "prerequisites": [
     "deep-learning",
     "probabilistic-modeling"
