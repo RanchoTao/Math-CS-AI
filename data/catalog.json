@@ -2545,7 +2545,7 @@
    "cluster": "c-systems",
    "stage": 4,
    "type": "course",
-   "summary": "并行计算的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把计算拆成可同时执行的任务，用工作量与关键路径推算加速上限。学习共享内存同步、消息交换和并行归约，并用本机程序检验任务分配及通信的成本。",
    "prerequisites": [
     "computer-architecture",
     "algorithm-design"
