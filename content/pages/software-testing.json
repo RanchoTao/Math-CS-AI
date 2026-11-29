@@ -1,0 +1,372 @@
+{
+  "schemaVersion": 2,
+  "slug": "software-testing",
+  "title": "软件测试",
+  "aliases": [
+    "Software Testing",
+    "系统化测试"
+  ],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "从行为规范出发设计测试，结合输入划分、边界、属性和自动生成小规模用例。学完能实现并复现测试实验，区分覆盖率与检错能力，用明确的反例和自动化回归保护软件行为。",
+  "why": "测试要在实现变化时持续检查软件约定。通用的用例设计把需求、可观察结果和回归检查连在一起，也为动态程序分析提供可重复的执行样本。本页接续已有的单元测试与调试基础，重点是规范驱动测试、输入生成、属性、覆盖和确定性回归。完整追踪、运行时分析和软件安全的专题由相关节点展开。本页的生成用例仅调用自编的本地纯函数。开始前先为一个有界计费函数写一条断言，亲自改错预期值并读懂一次失败输出。先读 [STM] 的输入划分和覆盖章节，做 ST-E01–ST-E05，再读 [STF] 和 [STH]，完成属性、生成与回归题，最后对照解析。习题和完成门槛是本项目编写的 draft，与学校作业和评分标准无关。",
+  "lesson": {
+    "intuition": "同一个函数有许多输入，挨个试一遍通常代价太大。可以先根据规范把输入分成行为相近的组，再从组内和组间交界选能区分预期结果的例子。输入自动生成后，程序还需要一条可执行的判断规则，才能知道哪次结果有问题。看到一次测试失败时，应把能够重复触发的输入保留下来，再试着去掉与失败无关的部分。之后的版本每次用同一个输入重跑，才能确认先前修正的行为依然成立。覆盖记录告诉我们走过哪些分支，断言则决定这些执行到底核查了什么。",
+    "definitions": [
+      {
+        "term": "输入空间划分与边界值",
+        "english": "input space partitioning and boundary values",
+        "statement": "约定测试输入域 D 后，划分把 D 分成非空、两两不交且并集为 D 的块，按规范选择每块的代表。边界值是行为区间在端点及相邻处的输入。只有规范明确约定拒绝或异常类型时，才为这类输入断言该结果。",
+        "cite": {
+          "source": "STA6",
+          "at": "第 6 章第 4–5、16 页 Input Domains、Partitioning Domains 与边界值示例"
+        }
+      },
+      {
+        "term": "测试判定规则",
+        "english": "test oracle",
+        "statement": "测试判定规则将输入、指定初始条件和观察到的结果映射为通过或失败。规则可用手算的期望值、独立参考实现或规范必然满足的性质；不同判定规则核查的行为范围不同。",
+        "cite": {
+          "source": "STF",
+          "at": "Introduction to Software Testing 的 Automating Test Execution 与 Generating Tests"
+        }
+      },
+      {
+        "term": "分支覆盖率",
+        "english": "branch coverage",
+        "statement": "先约定统计范围及分支结果集合。分支覆盖率等于本套测试实际执行过的不同分支结果数除以约定的结果总数。对一个适用的二选一条件，其真、假结果各算一个；未执行到该条件时不记它的结果。",
+        "cite": {
+          "source": "STM",
+          "at": "Reading 2: Testing 的 Coverage，三种覆盖定义"
+        }
+      },
+      {
+        "term": "属性测试与生成式测试",
+        "english": "property-based testing and generative testing",
+        "statement": "属性测试从事先定义的输入域生成样本，再检查每个结果是否满足一个由规范给出的关系。生成方式可以枚举，也可以用带种子的伪随机抽样。这里的模糊测试（fuzz testing）用有界生成输入反复检验纯函数，判定可包括预期结果或按约定拒绝。",
+        "cite": {
+          "source": "STM",
+          "at": "Reading 2: Testing 的 Randomized testing，生成输入与属性检查"
+        }
+      },
+      {
+        "term": "变异测试",
+        "english": "mutation testing",
+        "statement": "对同一份代码制造若干小变体，再用同一套测试检查它们。至少一条测试在原实现通过而在变体失败，就检测到这一变体。若变体在约定输入域的可观察行为处处相同，则是等价变体。",
+        "cite": {
+          "source": "STA9",
+          "at": "第 9 章第 6 页 Killing Mutants，检测和等价的定义"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "为什么整数阈值两侧各取一点",
+      "claim": "整数计费函数在 n<t 时输出 L，在 n≥t 时输出 R，且 L≠R。候选实现只把阈值改成 t−1 或 t+1。要在两种变体中都检测到错判，测试集必须包含 t−1 和 t，这两点也足够。",
+      "assumptions": [
+        "输入域 D 是一段整数区间，t−1、t∈D。t−1 和 t+1 只是在已给域上使用的新阈值，域和其余逻辑保持不变。",
+        "判定规则比较不带容差的完整输出，L 与 R 可观察且不同。"
+      ],
+      "steps": [
+        "固定正确阈值 t，得到集合 A={n∈D:n<t} 和 B={n∈D:n≥t}。两种输出分别是 L、R。",
+        "若将阈值改成 t−1，所有 n≤t−2 仍在左边，所有 n≥t 仍在右边；只有 n=t−1 从左移到右，输出由 L 变成 R。",
+        "若将阈值改成 t+1，所有 n<t 仍在左边，所有 n≥t+1 仍在右边；只有 n=t 从右移到左，输出由 R 变成 L。",
+        "因此漏测 t−1，就无法检测阈值提前一格的变体；漏测 t，则无法检测阈值推迟一格的变体。",
+        "一个测试集中若同时有 t−1、t，并分别断言预期 L、R，两种变体各有一个必失败的输入。由此得到必要性和充分性。"
+      ],
+      "conclusion": "在这个精确的变体模型下，两侧各一个用例已足够。若两个分区输出相同，或故障会改动其他逻辑，则必须重新推导哪些输入能区分，不能直接照搬结论。",
+      "cite": {
+        "source": "STM",
+        "at": "Reading 2: Testing，Choosing test cases by partitioning 中 Include boundaries in the partition"
+      }
+    },
+    "example": {
+      "title": "同样跑完分支，只有一组能查出阈值偏差",
+      "problem": "某活动手册按预订单的份数 n 收一笔整单处理费。整数 0–3 份收 0 分，4–8 份收 150 分，9–12 份收 300 分，其余整数抛 ValueError。实现先检查合法范围，再依次判断 n<4、n<9。从合法输入中选一组测试，能检测对两阈值任意一条单独提前或推迟 1 的四个变体。",
+      "steps": [
+        "为第一个阈值 4 选左邻 3 和右侧起点 4，按规范写出期望 0、150。阈值变成 3 会改变 3，变成 5 会改变 4。",
+        "为第二个阈值 9 选 8 和 9，期望 150、300。阈值变成 8 会改变 8，变成 10 会改变 9。",
+        "枚举四个输入并在四个单改阈值的版本上比较答案。每个版本至少有一行失败，合法的原函数全部通过。",
+        "若只用 n=1、6、11，也会走到两个内部条件的真、假两种结果，总覆盖 4/4，但对这四个变体均观察不到变化。范围检查的分支单独计数。"
+      ],
+      "answer": "测试输入与输出为 (3,0)、(4,150)、(8,150)、(9,300)，检测四个阈值变体中的四个。",
+      "check": "对每个变体在 0–12 内枚举所有整数，输出发生变化的输入集合应分别为 {3}、{4}、{8}、{9}。再运行同一组断言，比较原函数和变体的结果。",
+      "cite": {
+        "source": "STM",
+        "at": "Reading 2: Testing，Choosing test cases by partitioning 的边界与 Coverage 的分支覆盖"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "分支覆盖率达到 100%，函数就不存在错误。",
+        "right": "覆盖只记录走过哪些分支结果，不检查该输入的输出是否符合规范。主例的 1、6、11 覆盖两个内部条件的两侧，四个阈值偏差却都能通过。",
+        "cite": {
+          "source": "STM",
+          "at": "Reading 2: Testing 的 Coverage 与 Why software testing is hard"
+        }
+      },
+      {
+        "wrong": "随机测了许多次，少见的边界总会被选到。",
+        "right": "随机用例选中指定输入的机会取决于生成规则。保留手写边界，给生成域的各分区分配预算，记录种子和精确失败输入。",
+        "cite": {
+          "source": "STF",
+          "at": "Introduction to Software Testing 的 Generating Tests 与 The Limits of Testing"
+        }
+      },
+      {
+        "wrong": "一个属性全过就说明程序完全符合规范。",
+        "right": "属性只检查一部分行为。例如结果在范围内且再次处理后不变，恒返回零的程序也可能通过。用多个独立属性和具体预期值补全测试。",
+        "cite": {
+          "source": "STM",
+          "at": "Reading 2: Testing 的 Randomized testing，属性与后置条件"
+        }
+      },
+      {
+        "wrong": "记住随机种子后就不必保存触发失败的输入。",
+        "right": "种子重放还依赖生成代码、执行顺序和环境。缩小反例后，把确切数据加入常规回归测试，每次显式运行。",
+        "cite": {
+          "source": "STR",
+          "at": "Replaying failed tests 中 @example 与显式用例的说明"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "从可观察行为规范划分合法及明确定义拒绝的输入域，选择代表值、边界与组合。",
+    "证明指定整数阈值变体的差异集合，并用表驱动断言验证各边界的输出。",
+    "对给定测试范围计算分支覆盖和变异检测率，指出还能通过测试的变体。",
+    "给本地纯函数构造可枚举或有界随机生成器，检查一组互补属性并精确重放失败。",
+    "用独立参考模型或输入变换关系写测试，报告测试依赖的约束与反例。",
+    "把失败输入缩为较小用例并加入回归，用自动单元和集成断言验证受影响接口。"
+  ],
+  "coreTopics": [
+    "行为规范与判定规则",
+    "等价类、边界值与组合生成",
+    "分支覆盖率及其局限",
+    "属性与变换关系",
+    "有界随机输入与复现",
+    "参考模型和失败样本缩小",
+    "变异测试与回归",
+    "单元和集成的接口约定"
+  ],
+  "syllabus": [
+    {
+      "title": "从规范到可检查行为",
+      "topics": [
+        "先写输入前置条件、返回值、明确约定的拒绝行为和外部依赖，再确定断言观察什么。测试套件（test suite）由能重复执行的测试用例组成，每个用例都要有判断依据。",
+        "当规范未定义某类输入的行为时，应先明确约定，不能从一次观察反推出所有实现都应该返回同样的结果。",
+        "阅读 [STM] Systematic testing 与 [STF] Automating Test Execution，完成 ST-E01、ST-E03。"
+      ]
+    },
+    {
+      "title": "分区、边界与组合生成",
+      "topics": [
+        "按规范的不同处理区间分组，逐块选代表，再为区间交界选相邻值。多字段可先生成小规模的全组合，再排除规范不允许的组合或另测明确的拒绝行为。",
+        "分区覆盖只说明每块有代表。若只测区间内部，阈值偏移可能在对照中始终不可见。",
+        "阅读 [STA6] 第 4–5、16、22–24 页及 [STM] Choosing test cases by partitioning，完成 ST-E01、ST-E02、ST-E05。"
+      ]
+    },
+    {
+      "title": "覆盖率、变体和检错能力",
+      "topics": [
+        "分别定义语句、分支及路径的统计范围，再记录每次执行覆盖到的项目。同一条路径可以接受许多输入，应继续检查输出差异与边界。",
+        "变异测试把指定的局部行为变化施加给实现，再统计哪些变化能被断言辨认。报告被检测、未被检测和已知等价的变体；只有对已知等价项才改变分母。",
+        "阅读 [STM] Coverage 及 [STA9] 第 6 页 Killing Mutants，完成 ST-E04、ST-E12。"
+      ]
+    },
+    {
+      "title": "属性、输入变换与独立判定",
+      "topics": [
+        "性质可用范围、幂等性或守恒关系写成断言。使用变换关系时，先写清输入的变动和结果应保持不变或怎样改变。",
+        "多个简单属性可能由同一个错误实现同时满足。可加入小规模精确预期值，或用不同算法构造参考模型，比较两个实现的可观察结果。",
+        "阅读 [STF] Automating Test Execution、Generating Tests 与 [STH] Testing a sorting algorithm，完成 ST-E06、ST-E07、ST-E09。"
+      ]
+    },
+    {
+      "title": "有界生成、失败缩减和重放",
+      "topics": [
+        "在本地纯函数上先规定输入域、长度上限和执行预算，再枚举或用固定种子抽样。记录生成器、预算与精确失败输入，以区分抽样结果和受检属性。",
+        "缩减失败时，每次删去或简化输入的一部分，只接受仍满足前置条件且仍能触发同一断言失败的候选。停止时报告所用缩减规则，不将局部最小当成全局最小。",
+        "阅读 [STF] Generating Tests、The Limits of Testing 和 [STR] Replaying failed tests 中显式用例与缩减示例，完成 ST-E08、ST-E10。"
+      ]
+    },
+    {
+      "title": "单元、集成与可重复回归",
+      "topics": [
+        "单元测试检查独立组件，集成测试覆盖边界上的数据、单位和调用约定；两者可用同一行为表设计。修复前先把失败输入转成确定性用例，修复后再加相邻或相关情况。",
+        "若用固定假数据取代依赖，要明确它保留了哪些接口语义，并另测实际组合的契约。避免依赖执行顺序、隐式时间和共享可变状态。",
+        "阅读 [STM] Unit and integration testing、Automated regression testing，完成 ST-E03、ST-E11。"
+      ]
+    },
+    {
+      "title": "说明测试证据的范围",
+      "topics": [
+        "结果应写清检查的规范、输入范围、生成预算、失败重放与指标分母。用测试集合与指定变体之间的检测表来解释当前证据。",
+        "本页讨论小程序行为测试。全程序运行追踪与形式化证明另有节点；有限抽样和选定的变体都只评价约定范围。",
+        "回看 [STM] Documenting your testing strategy 和 [STF] The Limits of Testing，完成 ST-E08、ST-E12 及项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[STM] MIT 6.102 Reading 2: Testing",
+      "institution": "麻省理工学院",
+      "url": "https://web.mit.edu/6.102/www/sp25/classes/02-testing/",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[STA6] Ammann 与 Offutt《Introduction to Software Testing》第 2 版第 6 章课件",
+      "institution": "Cambridge University Press",
+      "url": "https://www.albany.edu/faculty/offutt/softwaretest/powerpoint/Ch06-ISP.pptx",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[STA9] Ammann 与 Offutt《Introduction to Software Testing》第 2 版 §9.2 课件",
+      "institution": "Cambridge University Press",
+      "url": "https://www.albany.edu/faculty/offutt/softwaretest/powerpoint/Ch09-2-source.pptx",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[STF] The Fuzzing Book：Introduction to Software Testing",
+      "institution": "The Fuzzing Book",
+      "url": "https://www.fuzzingbook.org/html/Intro_Testing.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[STH] Hypothesis：Introduction to Hypothesis",
+      "institution": "Hypothesis",
+      "url": "https://hypothesis.readthedocs.io/en/latest/tutorial/introduction.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[STR] Hypothesis：Replaying failed tests",
+      "institution": "Hypothesis",
+      "url": "https://hypothesis.readthedocs.io/en/latest/tutorial/replaying-failures.html",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "ST-E01｜题目：针对主例的整单处理费，给所有整数输入划分五个互不相交的区间，覆盖业务行为和明确约定的拒绝。为每区选一个代表并给出期望。\n解析：按费率和两侧越界形成 n≤−1、0≤n≤3、4≤n≤8、9≤n≤12、n≥13。依次选 −1、0、4、9、13，期望依次为 ValueError、0、150、300、ValueError。两侧拒绝行为相同但分别保留，便于分别检验最大与最小输入限制。\n掌握检查：依次看分区是否有间隙或交叠。代表值覆盖分区，不能代替对所有内部阈值的邻点检查。"
+    },
+    {
+      "type": "编程题",
+      "description": "ST-E02｜题目：实现一个用例生成器，输入数量集合 [1,2,3] 和会员标志 [False,True]。规格是非会员每件 40 分、会员每件 30 分。按数量递增、标志 False 在前生成 (数量,会员,预期总价)。\n解析：用 itertools.product 迭代给定的两个列表，对每组按总价=数量×对应单价计算。六行依次为 (1,False,40)、(1,True,30)、(2,False,80)、(2,True,60)、(3,False,120)、(3,True,90)。将这些值交给断言逐个执行。\n掌握检查：应有 3×2=6 个用例。逐行检查计算的是总价，每个数量都应配到两种标志。"
+    },
+    {
+      "type": "编程题",
+      "description": "ST-E03｜题目：用 Python unittest 给主例函数写表驱动测试。至少检查 0、3、4、8、9、12 的返回值，以及 −1、13 的 ValueError。给出一条捕获阈值错判的断言。\n解析：把六个合法输入及期望写成表 [(0,0),(3,0),(4,150),(8,150),(9,300),(12,300)]，逐行用 subTest 及 assertEqual 检查。对 −1、13 用 assertRaises(ValueError)。若第一个阈值错误改成 5，assertEqual(fee(4),150) 实际得到 0，应失败。\n掌握检查：异常检查包住被测调用，合法值不能拿异常通过代替。将第一个阈值刻意改错，确认测试确实由过变不过。"
+    },
+    {
+      "type": "综合题",
+      "description": "ST-E04｜题目：仅统计主例的两个内部条件，测试输入选 1、6、11。写出实际走过的分支结果与覆盖率。把第二个阈值改成 10 后，这套测试会怎样？给出恰好一个能检测变化的输入。\n解析：1 令第一个条件为真，第二个未执行。6 令第一个为假、第二个为真。11 令两个都为假。两个条件各出现真、假，总共 4/4=100%。第二阈值改成 10 时仍给这三点原输出。n=9 时规范期望 300、改后返回 150，检测到偏差。\n掌握检查：条件没有被执行时，不能将其记为假。分支覆盖分母只含题目指定的两个内部条件。"
+    },
+    {
+      "type": "综合题",
+      "description": "ST-E05｜题目：自提优惠规范为 pickup 为真且件数 n≤3 时才启用，给定 n∈{3,4} 与 pickup∈{False,True}。列出所有结果，并指出哪两次比较能分别证明两个字段都影响结果。\n解析：按 (False,3)、(False,4)、(True,3)、(True,4) 的顺序，期望是 False、False、True、False。以 (True,3) 为基准，比较 (False,3) 只改变自提标志，比较 (True,4) 只改变件数，两者都会让结果变为 False。\n掌握检查：每次保持另一个字段不变，才能把差异归因到被改的字段。高层输出表和具体实现的短路覆盖是两类证据。"
+    },
+    {
+      "type": "编程题",
+      "description": "ST-E06｜题目：定义 cap(n,m)=min(max(n,0),m)。在所有 n∈{−3,…,8}、m∈{1,…,5} 上实现三条属性断言：结果落在 [0,m]，同一 m 下再次处理不改变结果，以及域内 0≤n≤m 时保持 n。测试恒返回 0 的候选。\n解析：枚举笛卡儿积得到 12×5=60 组。每组检查 0≤r≤m 和 cap(r,m)=r；仅当 0≤n≤m 时检查 r=n。原实现全部满足。恒零候选前两条全过，却在 n=2,m=3 时给 0 而非 2，违反第三条。\n掌握检查：幂等性要再次调用同一个候选函数。属性的前置条件要写进断言或生成器。"
+    },
+    {
+      "type": "综合题",
+      "description": "ST-E07｜题目：订单行 (q,p) 表示 q 件、每件 p 分，规范是求所有 qp 之和。为 [(2,11),(1,7)] 计算原结果、拆分第一行后的结果、所有数量翻倍后的结果。用这三个结果写一条保持关系和一条成倍变化关系。\n解析：原结果 2·11+1·7=29。拆成 [(1,11),(1,11),(1,7)] 仍为 29，因为加法分配律给 (1+1)·11=1·11+1·11。数量翻倍成 [(4,11),(2,7)]，结果 58，正好是原值的两倍。可分别断言 total(split(lines))=total(lines) 与 total(double(lines))=2·total(lines)。\n掌握检查：拆分不能把相同行去重。变换的前提包含数量仍然是允许的值。通过保持关系仍需要具体预期值来校准。"
+    },
+    {
+      "type": "实验题",
+      "description": "ST-E08｜题目：主例只把第一阈值从 4 改为 5，候选失败输入只有 4。每轮从 0–12 独立均匀抽 5 个整数，允许重复。计算单轮检出的概率，并用 seed=2026 重复 1000 轮，与直接执行 n=4 的方案比较。\n解析：五次都未选到 4 的有序抽样序列有 12⁵ 条，总数 13⁵ 条，所以检出概率为 1−(12/13)⁵=122461/371293。用 random.Random(2026) 建立生成器，每轮枚举五个 randint(0,12)，至少一个输入的输出与规范不同就记为命中。本次用 Python 3.13.9 重跑，1000 轮命中 341 次。定向检查 n=4 在该变体上每次都检出。\n掌握检查：保留种子、预算和变体版本，也记录精确触发输入 4。理论概率针对这个均匀生成器和特定变体，不是一般测试成功率。"
+    },
+    {
+      "type": "编程题",
+      "description": "ST-E09｜题目：把 n 件货按每箱最多 k 件装箱，n∈{0,…,8}、k∈{1,2,3}。用逐箱减 k 的循环作参考，与候选 n//k 逐组比较。按 n 递增、同一 n 按 k 递增，输出比较数、首个差异及总差异数。\n解析：参考从余量 n 开始，只要余量大于 0 就减 k 并加一箱。遍历 9×3=27 组。n//k 会在有正余数时少算一箱，首个差异 (1,2) 输出 0 而参考是 1。k=1 没有差异，k=2 有 4 个正奇数，k=3 有 6 个非倍数，共 10 处差异。\n掌握检查：参考实现避免复制候选除法表达式，并明确 n=0 时返回 0。将首个差异保存在回归测试中。"
+    },
+    {
+      "type": "编程题",
+      "description": "ST-E10｜题目：一条断言要求收据计数等于输入列表长度，候选错误地返回不同编号的个数。已知 [2,3,2,4] 失败。每轮从左到右尝试删一个元素，接受第一个仍失败的结果后从头重试。求最终失败输入，以及正确、错误输出。\n解析：原列表的正确/错误输出是 4/3。第一次删下标 0 会消掉重复，不能接受；删编号 3 后得到 [2,2,4]，仍失败。再试从左删，两个 2 任删一个都让断言通过，删 4 得到 [2,2]。继续删任何一个都通过，停止。缩减后正确输出为 2，候选输出 1。\n掌握检查：每次删完要重新执行同一断言。最终结果满足原输入域且在此删除规则下不能再缩。"
+    },
+    {
+      "type": "编程题",
+      "description": "ST-E11｜题目：订单行 [(2,65),(1,20)] 的小计=sum(q·p)。结算子函数 apply(total, coupon) 在 coupon 为真且 total≥150 时减 25 分。集成版本错误地总给 apply 传 False。设计分别通过的单元断言和一条失败的集成断言，并给出修复后的相关回归用例。\n解析：单测 subtotal(lines)=150、apply(150,True)=125 均通过。集成断言 checkout(lines,True)=125，错误转发得到 150，检测出接口错误。保留下单用券这一用例；修复后再测 checkout(lines,False)=150，确认正常转发真值的同时无券仍按原价。\n掌握检查：集成测试从入口调用并检查最终金额，不能将两个部件单测都通过当成拼接正确。"
+    },
+    {
+      "type": "实验题",
+      "description": "ST-E12｜题目：对主例使用四个单改阈值的变体，再加一个等价写法：通过首个阈值后先判断 n≥9 返回 300，否则返回 150。只统计合法整数输入。用 {3,8,11} 与加入 {4,9} 后的测试集，计算检测到的非等价变体比例。\n解析：等价写法与原第二条件逻辑互补且返回分支互换，所有合法输入输出相同，从分母剔除，剩四个阈值变体。原输入 3、8 分别检测把阈值 4、9 提早一格，11 不检测任何一个，结果 2/4=1/2。加 4、9 后检测两种推迟一格的版本，结果 4/4=1。\n掌握检查：检测未成功不能说明变体等价。此题可以在规定的 13 个合法值上对照等价性，并在表中标明哪些输入检测了哪些变体。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "为按件计费函数建立生成与回归套件",
+      "description": "使用主例的整数计费规范或自拟一个同等规模的规范，写出至少两条业务边界、合法域和拒绝域。实现表驱动、至少两条属性、一个有界输入生成器，再为每个边界做一个故意改动的本地变体。记录检测矩阵、区间内随机试验的种子与预算，保存每类失败的一条确切输入作为回归。",
+      "deliverable": "可运行的 Python 文件、输入分区与预期值表、变体检测表、一次带种子与精确失败输入的控制台输出。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 ST-E01–ST-E12 至少 9 题，其中 ST-E03、ST-E04、ST-E06、ST-E11 必须正确。每个用例都可给出输入、期望或明确属性及失败复现。",
+    "proficient": "完成 ST-E01–ST-E12 全部题目和计费套件项目。重复 ST-E08 的实验，把每轮抽样量从 5 改为 10，给出理论命中率和固定种子结果，再对照定向测试。",
+    "researchReady": "用 ST-E04、ST-E08、ST-E10、ST-E12 说明覆盖分母、抽样假设、缩减策略和等价变体。能在另一个版本重放失败用例后，可进入动态程序分析或软件安全的相关阅读，并按这些节点的先修要求继续学习。"
+  },
+  "sources": [
+    {
+      "id": "STM",
+      "sourceType": "教师讲义",
+      "title": "MIT 6.102 Reading 2: Testing",
+      "institution": "麻省理工学院",
+      "url": "https://web.mit.edu/6.102/www/sp25/classes/02-testing/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "STA6",
+      "sourceType": "教材",
+      "title": "Ammann 与 Offutt《Introduction to Software Testing》第 2 版第 6 章课件",
+      "institution": "Cambridge University Press",
+      "url": "https://www.albany.edu/faculty/offutt/softwaretest/powerpoint/Ch06-ISP.pptx",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "STA9",
+      "sourceType": "教材",
+      "title": "Ammann 与 Offutt《Introduction to Software Testing》第 2 版 §9.2 课件",
+      "institution": "Cambridge University Press",
+      "url": "https://www.albany.edu/faculty/offutt/softwaretest/powerpoint/Ch09-2-source.pptx",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "STF",
+      "sourceType": "教材",
+      "title": "The Fuzzing Book：Introduction to Software Testing",
+      "institution": "The Fuzzing Book",
+      "url": "https://www.fuzzingbook.org/html/Intro_Testing.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "STH",
+      "sourceType": "官方文档",
+      "title": "Hypothesis：Introduction to Hypothesis",
+      "institution": "Hypothesis",
+      "url": "https://hypothesis.readthedocs.io/en/latest/tutorial/introduction.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "STR",
+      "sourceType": "官方文档",
+      "title": "Hypothesis：Replaying failed tests",
+      "institution": "Hypothesis",
+      "url": "https://hypothesis.readthedocs.io/en/latest/tutorial/replaying-failures.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}

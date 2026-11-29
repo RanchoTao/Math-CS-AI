@@ -3009,7 +3009,7 @@
    "cluster": "c-pl",
    "stage": 3,
    "type": "course",
-   "summary": "软件测试的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从行为规范出发设计测试，结合输入划分、边界、属性和自动生成小规模用例。学完能实现并复现测试实验，区分覆盖率与检错能力，用明确的反例和自动化回归保护软件行为。",
    "prerequisites": [
     "software-engineering",
     "debugging-testing"

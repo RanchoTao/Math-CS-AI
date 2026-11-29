@@ -122,6 +122,15 @@
       "title": "编译原理",
       "aliases": [],
       "path": "./content/pages/compilers.json"
+    },
+    {
+      "slug": "software-testing",
+      "title": "软件测试",
+      "aliases": [
+        "Software Testing",
+        "系统化测试"
+      ],
+      "path": "./content/pages/software-testing.json"
     }
   ]
 }
