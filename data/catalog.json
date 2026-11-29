@@ -3453,7 +3453,7 @@
    "cluster": "c-security",
    "stage": 4,
    "type": "course",
-   "summary": "网络安全的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从信任边界出发设计跨区通信策略，用状态表解释防火墙的判定，用 TLS 区分加密和服务身份核验，再通过合成日志复核策略变化和告警质量。",
    "prerequisites": [
     "cybersecurity-foundations",
     "computer-networks"

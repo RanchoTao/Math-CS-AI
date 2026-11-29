@@ -113,6 +113,12 @@
         "Modern Cryptography"
       ],
       "path": "./content/pages/cryptography.json"
+    },
+    {
+      "slug": "network-security",
+      "title": "网络安全",
+      "aliases": [],
+      "path": "./content/pages/network-security.json"
     }
   ]
 }
