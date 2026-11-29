@@ -116,6 +116,12 @@
       "title": "线性模型",
       "aliases": [],
       "path": "./content/pages/linear-models.json"
+    },
+    {
+      "slug": "search-ai",
+      "title": "搜索与启发式",
+      "aliases": [],
+      "path": "./content/pages/search-ai.json"
     }
   ]
 }

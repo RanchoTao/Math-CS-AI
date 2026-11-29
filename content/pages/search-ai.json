@@ -1,0 +1,375 @@
+{
+  "schemaVersion": 2,
+  "slug": "search-ai",
+  "title": "搜索与启发式",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把确定性任务表示成状态和动作，比较按深度、代价或估计代价选择候选的搜索。学完能检查 A* 的启发式条件、找出重复状态处理的错误，并诊断局部搜索卡在哪里。",
+  "why": "约束满足、自动规划和博弈智能都要决定从哪些候选继续探索。本页在确定性单决策者的离散问题上写状态空间搜索（state-space search）、启发式（heuristic）和局部搜索（local search）。经典人工智能负责更广的智能体与问题类型，算法设计与分析负责一般算法的设计范式，约束传播、规划表示及对手决策由对应节点展开。开始前，用栈和队列各追踪三次入取，再用优先队列取出最小键。先读 [SA1] 的状态建模与 [SA2] 的前沿容器，再做 SA-E01–SA-E08；最后运行 SA-E09–SA-E12 并对照解析。习题和完成门槛是本项目编写的草稿（draft），并非任何学校的作业或评分标准。",
+  "lesson": {
+    "intuition": "同一张交通图可以用不同方式找路。先试所有一步能到的地方，会很快找到换乘次数少的线路。若道路用时不同，就要优先检查目前累计用时少的路线。知道目标在什么方向后，还可以给每条候选线路加上一份剩余路程的估计，让明显绕远的分支稍后再处理。关键是弄清估计用来排队，实际代价仍由所走的边决定。同一个地点经不同路线到达时，也要保留更好的路线。如果任务只关心最后的配置，例如哪种摆法得分最高，可以每次调整一个邻居。这样的局部改动开销小，也可能走到周围都不如它、远处却还有更好解的地方。",
+    "definitions": [
+      {
+        "term": "状态空间与搜索前沿",
+        "english": "state space and frontier",
+        "statement": "确定性搜索问题包含状态集合、起点、每个状态允许的动作、动作的后继与代价，以及目标判定。状态应足以决定后续动作和代价。搜索节点还携带已走路径或父指针，同一状态可以在不同候选路径末端出现。已经发现但尚待处理的候选集合称为前沿（frontier）。",
+        "cite": {
+          "source": "SA1",
+          "at": "§1.2 State Spaces and Search Problems 的各组成元素与状态表示；前沿定义见 [SA2] §1.3 开头"
+        }
+      },
+      {
+        "term": "三种优先键",
+        "english": "uniform-cost, greedy best-first, and A* priorities",
+        "statement": "设 g(u) 为当前候选从起点到 u 的累计代价，h(u) 为到某个目标的剩余代价估计。一致代价搜索（uniform-cost search，UCS）按 g 由小到大取候选，贪心最佳优先搜索（greedy best-first search）按 h 取候选，A* 搜索（A-star search）按 f=g+h 取候选。",
+        "cite": {
+          "source": "SA3",
+          "at": "§1.4.2 Greedy Search、§1.4.3 A* Search 与 §1.4.4 开头的三种键"
+        }
+      },
+      {
+        "term": "可采纳和一致的启发式",
+        "english": "admissible and consistent heuristic",
+        "statement": "令 h*(u) 表示状态 u 到最近目标的真实最小代价，无解时取 ∞。本页用非负启发式 h，且每个目标 t 满足 h(t)=0。若所有状态 h(u)≤h*(u)，称为可采纳。若每条边 u→v 都满足 h(u)≤c(u,v)+h(v)，称为一致。本页在有限状态图上讨论。",
+        "cite": {
+          "source": "SA5",
+          "at": "Consistent heuristics 的 Definition: consistency 及 Admissibility 的 Definition: admissibility"
+        }
+      },
+      {
+        "term": "爬山法的局部最优",
+        "english": "local optimum in hill climbing",
+        "statement": "给定离散配置、邻域和得分，严格爬山法（hill climbing）从当前配置移到得分提升最大的邻居，若无严格提升则停。停止状态的邻居中没有更高分，它达到局部最大（local maximum）。全局最大（global maximum）要求得分在整个可行配置空间中最高。",
+        "cite": {
+          "source": "SA4",
+          "at": "§1.5.1 Hill-Climbing Search 的移动规则、局部极大与平台"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用非负的改写边权证明 A* 的最优路径保证",
+      "claim": "在有限确定性图上，原边代价非负，目标可达，启发式一致且目标上为零。维护每个状态当前最小 g，跳过旧项，在有效目标出队时停止的 A* 会返回原图最小代价的路径。",
+      "assumptions": [
+        "状态保存未来所需的信息。起点记 s，路径 p 从 s 出发，代价由沿路边权相加得到。",
+        "比较优先队列键相等时使用同一固定规则，例如按插入顺序。有限图、仅更新严格更小的 g，允许零代价边。"
+      ],
+      "steps": [
+        "把每条边的权重改写为 c′(u,v)=c(u,v)+h(v)−h(u)。一致性可以重排为 c′(u,v)≥0。",
+        "沿路径 p 把改写的边权相加。中间每次进入某状态加的 h 与离开它时减的 h 正好抵消，故到 u 的新累计代价是 g′(p)=g(p)+h(u)−h(s)。",
+        "所有前沿键均减去同一常数 h(s)，排序与 f(p)=g(p)+h(u) 相同。对同一终点 u，比较 g′ 和比较 g 也给出同一优劣，因此改写后的 UCS 使用相同的队列处理与更新。",
+        "在非负边权的 UCS 中，起点最小代价为零。若首个非最优的出队点有更便宜的路径，取该路径首个尚未出队的状态。它的前驱已用最优代价出队并检查下一条边，因此前沿中该状态的键不超过该路径的前缀代价。该前缀不贵于整条更便宜的路径，故这个键应先被取出，矛盾。",
+        "因此有效目标 t 出队时，到该状态的改写代价已最小。若另一个目标有更低总代价，沿该路径首个未处理的状态同样会有更小的有效键并应先出队。",
+        "所有目标上 h(t)=0，所以到目标的 g′=g−h(s)。到不同目标的完整路径也都只平移了同一个常数，最优路径在原代价下保持不变。"
+      ],
+      "conclusion": "一致性保障改写后的边权非负。A* 可以按 f 选择和按 g 更新，最终仍以原始边权之和报告答案。对于仅可采纳而不一致的启发式，不能用这份证明来永久关闭已经展开的状态。",
+      "cite": {
+        "source": "SA5",
+        "at": "Consistent heuristics、Correctness of A* 和 Proof of A* correctness 的改写边权及望远镜求和；UCS 出队性质见 [SA7] §3.7.2"
+      }
+    },
+    "example": {
+      "title": "同一张图先比步数，再比代价",
+      "problem": "起点 S、目标 T。有向边依给定顺序为 S→A(2)、S→B(1)、S→T(9)、A→C(2)、A→T(5)、B→A(3)、B→C(6)、C→T(2)。启发式 h(S,A,B,C,T)=(5,4,6,2,0)。平手按先入队先出，遇到有效目标出队即停。计算 BFS、UCS 和 A* 的返回路径，并记录后两者的有效出队。",
+      "steps": [
+        "宽度优先搜索（breadth-first search，BFS）按步数取候选。S 扩展后已有一步到 T 的记录，第一次到 T 的路径为 S→T，代价 9。",
+        "UCS 依次取 S、B、A、C、T，g 为 0、1、2、4、6。B 先送出 g(C)=7，A 将 C 的最佳记录更新到 4，并给 T 一个代价 7 的候选，C 再把 T 更新到 6。",
+        "检查 h：例如 A→C 有 4≤2+2，S→A 有 5≤2+4，B→A 有 6≤3+4。其余边也满足相应不等式，且 h(T)=0。",
+        "A* 从 S 开始，A、B、T 的 f 分别为 6、7、9。取 A 后 C 的 f=6，取 C 后 T 更新为 f=6，于是有效出队是 S、A、C、T。B 就在前沿留下。",
+        "两种加权搜索的路径都是 S→A→C→T，代价 2+2+2=6。把有效目标出队计入，UCS 有 5 次，A* 有 4 次。"
+      ],
+      "answer": "BFS 返回 S→T，1 步、代价 9。UCS 与 A* 均返回 S→A→C→T，3 步、代价 6。UCS 与 A* 的有效出队分别为 (S,B,A,C,T) 与 (S,A,C,T)。",
+      "check": "列出各条非重复 S 到 T 路径的边权和，应得到 6、7、8、9、9、9。核对在出队前，新发现但更贵的同状态路径没有覆盖最佳 g。",
+      "cite": {
+        "source": "SA3",
+        "at": "§1.4.2–1.4.4 的候选排序和更便宜路径更新；图、权重及启发式为本页原创"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "宽度优先找到的第一条路一定最省。",
+        "right": "队列顺序首先保证边数最少。边权相同且非负时，这也给出最小代价；不同边权下，课内图的一步路径比三步路径贵。",
+        "cite": {
+          "source": "SA2",
+          "at": "§1.3.2 Breadth-First Search 的 Optimality"
+        }
+      },
+      {
+        "wrong": "第一次把状态送进优先队列，就可以忽略以后到它的路线。",
+        "right": "首次生成可能走了更贵的边。入队时按最小 g 更新候选，出队时核验旧记录，再按算法的条件决定是否关闭。",
+        "cite": {
+          "source": "SA7",
+          "at": "§3.7.2 Multiple-Path Pruning，较小路径及 lowest-cost-first 的出队说明"
+        }
+      },
+      {
+        "wrong": "启发式只要不高估，A* 就能跳过所有已经展开的状态。",
+        "right": "一致性为本页的永久关闭版本给出证明。可采纳但不一致时，后来的候选可能降低已展开状态的 g，SA-E07 显示重开前后结果不同。",
+        "cite": {
+          "source": "SA3",
+          "at": "§1.4.4 Admissibility 末段的图搜索反例与 A*-GRAPH-SEARCH"
+        }
+      },
+      {
+        "wrong": "爬山法没找到更好的邻居，说明已经找到了全局最高点。",
+        "right": "停止只描述当前邻域。可以在固定预算下从不同起点重跑并保留最好结果。有限次重启仍无法保证找到全局最高点。",
+        "cite": {
+          "source": "SA8",
+          "at": "§4.6.1 Iterative Best Improvement 和 §4.6.2 Randomized Algorithms"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "把一个确定性任务写成足以生成动作与费用的状态模型，并指出合并两种状态何时会丢失可达路径。",
+    "在固定邻居顺序的图上记录 BFS、DFS 与 UCS 的出队、路径长度及路径代价。",
+    "推导一致启发式下 A* 的边权变换，并用短例检验可采纳与一致之间的区别。",
+    "实现使用优先队列和最佳代价表的搜索，覆盖旧记录、零代价环和无解输入。",
+    "构造一个放松约束的启发式，用逐边不等式检查它，并以共同计数口径测量实际展开。",
+    "设计爬山法的邻域和步数限制，用多起点与平台例判断局部结果对选择的依赖。"
+  ],
+  "coreTopics": [
+    "状态空间与动作代价",
+    "搜索节点与前沿",
+    "宽度优先与深度优先",
+    "一致代价和贪心搜索",
+    "A* 与启发式条件",
+    "重复状态更新与重开",
+    "局部爬山与重启"
+  ],
+  "syllabus": [
+    {
+      "title": "从任务写出状态图",
+      "topics": [
+        "状态包含决定以后合法动作、后继、代价和目标判定所需的信息，累积路径代价是搜索记录的一部分。",
+        "图中的同一状态和从起点走到该状态的一条路径是不同对象。若未来动作用到剩余电量，就把电量纳入状态。",
+        "阅读 [SA1] §1.2 的组成元素和两个状态表示例，完成 SA-E01。"
+      ]
+    },
+    {
+      "title": "队列、栈与有限图的可达性",
+      "topics": [
+        "BFS 用先进先出队列按边数探索，深度优先搜索（depth-first search，DFS）用后进先出栈按邻居次序优先深入。",
+        "有限图上用已发现集消除循环可完成可达性检查。DFS 找到的首条路径未必最短，未控环的树搜索也可一直走下去。",
+        "阅读 [SA2] §1.3.1–1.3.2 和 [SA6] §3.5 的对应 BFS／DFS 部分，完成 SA-E02。"
+      ]
+    },
+    {
+      "title": "非负代价和贪心估计",
+      "topics": [
+        "UCS 用优先队列取最小 g，贪心最佳优先只看剩余估计 h。两者都需要正确处理重复状态。",
+        "因为首次生成的目标可能很贵，加权搜索在有效的目标记录出队时判断终止。有限图上的严格改进规则也适用于零代价边。",
+        "阅读 [SA6] §3.5.4 和 [SA3] §1.4.2，完成 SA-E03、SA-E04。"
+      ]
+    },
+    {
+      "title": "A* 与启发式的一致性",
+      "topics": [
+        "A* 用 f=g+h 排序。写成 c′(u,v)=c(u,v)+h(v)−h(u) 时，一致性等价于各条改写边非负且目标估计为零。",
+        "从逐边不等式可累加得到可采纳性。可采纳性只比较与真实剩余代价的大小，未限制每一条边两端估计的差。",
+        "阅读 [SA5] Consistent heuristics、Proof of A* correctness 及 Admissibility，完成 SA-E05、SA-E06。"
+      ]
+    },
+    {
+      "title": "重复状态、放松和实现验证",
+      "topics": [
+        "保存达到状态的最佳 g。如果发现更便宜的路线，更新前沿并跳过旧记录。使用不一致的估计时要考虑已展开状态的重开（reopening）。",
+        "放松（relaxation）某些移动限制可以得出保守估计，但启发式必须随动作和费用变化重新检查。记录代价、有效展开次数与估计开销。",
+        "阅读 [SA7] §3.7.2 和 [SA3] §1.4.1、§1.4.4，完成 SA-E07–SA-E09、SA-E12。"
+      ]
+    },
+    {
+      "title": "只关心配置时做局部搜索",
+      "topics": [
+        "在离散配置上设定邻域、目标分数和停止条件，逐步尝试提升。平台可用受限平移（sideways move）穿过，也可实验随机重启（random restart）。",
+        "比较时固定总预算或报告每次步数。局部停止给出的是相对邻域的证据。",
+        "阅读 [SA4] §1.5.1 和 [SA8] §4.6.1–4.6.2，完成 SA-E10、SA-E11。"
+      ]
+    },
+    {
+      "title": "按目标选择方法与节点边界",
+      "topics": [
+        "从需要最少步数、最小费用或只需可用配置出发选择方法，明确状态、代价与终止条件，并用小图或简单路径穷举验证。",
+        "本页采用确定性的单决策者示例。变量一致性传播、符号动作规划和多方博弈分别交给直接后续节点。",
+        "对照 [SA7] §3.7.3 Summary of Search Strategies 与 [SA4] §1.5 开头的目标区别，完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[SA1] Berkeley CS188：§1.2 State Spaces and Search Problems",
+      "institution": "University of California, Berkeley",
+      "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/search/state.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[SA2] Berkeley CS188：§1.3 Uninformed Search",
+      "institution": "University of California, Berkeley",
+      "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/search/uninformed.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[SA3] Berkeley CS188：§1.4 Informed Search",
+      "institution": "University of California, Berkeley",
+      "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/search/informed.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[SA4] Berkeley CS188：§1.5 Local Search",
+      "institution": "University of California, Berkeley",
+      "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/search/local.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[SA5] Stanford CS221：Search II，A* 与启发式一致性",
+      "institution": "Stanford University",
+      "url": "https://web.stanford.edu/class/archive/cs/cs221/cs221.1192/lectures/search2-6pp.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[SA7] Poole 与 Mackworth《Artificial Intelligence》3e：§3.7 Pruning the Search Space",
+      "url": "https://www.cs.ubc.ca/~poole/aibook/3e/html/ArtInt3e.Ch3.S7.html",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "SA-E01｜题目：起点 S 有 1 格电。S→C 耗 1 格，S→T 与 C→T 各耗 2 格，在站 C 充电可把电量补到 2 格。每走一条边或充一次电均耗时 1。目标是到 T，给出状态表示、可行路径和最短耗时。\n解析：状态写成 (位置,电量)。从 (S,1) 无法直达 T，只能到 (C,0)，在那里充电得 (C,2)，随后到 (T,0)，耗时 3。必须经过这三项动作，故没有更短解。\n掌握检查：(C,0) 与 (C,2) 可以有不同后继，不能只以位置去重。"
+    },
+    {
+      "type": "综合题",
+      "description": "SA-E02｜题目：有向邻居依次为 S:(A,B)、A:(C)、B:(T,C)、C:(D,S)、D:(T)，T 无后继。BFS 和 DFS 均在入队或入栈时标记状态，取出 T 后停。DFS 按逆序压栈使列表首个未发现邻居先取出。分别给路径和有效取出顺序。\n解析：BFS 从 S 发现 A、B，A 再发现 C，B 发现 T。C 出队时发现 D，之后取出 T。有效顺序 S,A,B,C,T，路径 S→B→T 有 2 条边。DFS 从 S 沿 A、C、D 取到 T，C 不重复加入 S。顺序 S,A,C,D,T，路径有 4 条边。\n掌握检查：报告发现与取出的先后，说明同一个 T 的父指针为何在两种算法里不同。"
+    },
+    {
+      "type": "综合题",
+      "description": "SA-E03｜题目：权重图为 S→A(6)、S→B(2)、S→T(12)、B→A(2)、B→T(7)、A→T(3)。UCS 用堆和最小 g 表。列出有效出队顺序、被丢弃的旧项及返回路径。\n解析：先取 S，再取 g=2 的 B。B 将 A 从 6 更新到 4，将 T 从 12 更新到 9。随后 A 以 4 出队，把 T 改为 7。旧 A(6) 出队时与表值 4 不同，丢弃。再取 T(7)，路径 S→B→A→T 代价 7。\n掌握检查：初见目标 12 时尚未结束，比较有效堆记录与最佳代价表。"
+    },
+    {
+      "type": "基础题",
+      "description": "SA-E04｜题目：S→A(3)、S→B(1)、A→T(4)、B→T(12)，且 h(S,A,B,T)=(3,3,2,0)。贪心最佳优先与 UCS 各返回哪条路，代价多少？\n解析：贪心先走到 h 较小的 B，出现 h=0 的 T 后立即取 T，返回 S→B→T，代价 13。UCS 先取 B，但 g(A)=3 小于已知 g(T)=13，A 改善目标，返回 S→A→T，代价 7。\n掌握检查：即使 h 满足逐边一致，贪心也只比较 h，未把到当前位置已经走过的代价放进键。"
+    },
+    {
+      "type": "证明题",
+      "description": "SA-E05｜题目：S→A(2)、A→T(3)、S→B(4)、B→T(2)，取 h(S,A,B,T)=(4,3,1,0)。逐边算 c′，证明两条到 T 的路径排序没有改变。\n解析：依顺序 c′ 分别是 2+3−4=1、3+0−3=0、4+1−4=1、2+0−1=1，均非负。两条路径原代价 5、6，新代价 1、2，各自都减 4，最优仍为 S→A→T。一般地，中间状态的 h 一加一减，整条路径只剩 h(T)−h(S)。\n掌握检查：允许改写出零权重，检验的是非负。报告的最终真实代价仍是 5。"
+    },
+    {
+      "type": "证明题",
+      "description": "SA-E06｜题目：证明一致的 h 可采纳，再用图 S→A(2)、A→T(2)、S→T(6) 和 h(S,A,T)=(4,1,0) 检查逆命题。\n解析：对一条最短路逐边使用 h(u)≤c(u,v)+h(v)，相加抵消中间 h，并用 h(T)=0，得到 h(S)≤h*(S)。对任意可达目标的起始状态同理，无法到目标时 h*=∞，不等式也成立。所给图的真实剩余代价是 (4,2,0)，所以给定 h 可采纳，但 S→A 要求 4≤2+1，此式不成立。\n掌握检查：逆命题反例同时核对全部状态的可采纳性和至少一条边的一致性失败。"
+    },
+    {
+      "type": "编程题",
+      "description": "SA-E07｜题目：给定 S→A(3)、S→B(1)、B→A(1)、A→T(3)，估计 h(S,A,B,T)=(0,0,4,0)。实际运行两种 A*，一种关闭后不重开，另一种发现更小 g 时重开。列出有效出队及结果。\n解析：先取 S、A(键 3)，得到 T 的候选代价 6。随后 B(键 5) 提供 A 的更优 g=2。永久关闭会拒绝这次改进，有效顺序 S,A,B,T，最后得 6。允许重开时顺序 S,A,B,A,T，中途再取 A(键 2)，把 T 更新到 5，返回 S→B→A→T。h(B)=4 等于真实值，但违反 B→A 的 4≤1+0，所以只是可采纳。\n掌握检查：检查较优路径是 A 已取出后才被发现，而非堆里还有一条旧记录。"
+    },
+    {
+      "type": "综合题",
+      "description": "SA-E08｜题目：网格横坐标 0–2、纵坐标 0–1，阻挡 (1,0)，起点 (0,0)，目标 (2,0)。上下左右每步代价 2。求起点的 2 倍曼哈顿距离（Manhattan distance）和真实最小代价，再给一个允许同价斜走以后失效的反例。\n解析：起点估计为 2×(2+0)=4。障碍迫使走上、右、右、下，四步共 8，沿途每条合法边最多让估计下降 2，所以对当前动作一致。若允许从 (0,0) 斜到 (1,1) 且费用仍为 2，以 (1,1) 为目标时估计是 4，却能一步代价 2 到达。\n掌握检查：估计与动作、障碍和单位配套，换了动作后要重新检查可采纳性。"
+    },
+    {
+      "type": "编程题",
+      "description": "SA-E09｜题目：用优先队列、最佳 g 表与父路径写 A*，令 h=0。测试 S→A(1)、A→S(1) 且 T 孤立；起点本身为 T；以及 S→B(0)、B→S(0)、B→T(2)、S→T(5) 三种情形。\n解析：第一图只有效取出 S,A，队列耗尽，返回无路。起点即 T 时返回 [T]、代价 0。第三图从 g(S)=0 到 g(B)=0。B 到 S 仍为 0，不比旧值小，跳过。把 T 从 5 更新为 2，返回 [S,B,T]、代价 2。\n掌握检查：只接受严格改善，用可区分的无解返回值。零代价路径和无解应触发不同输出。"
+    },
+    {
+      "type": "实验题",
+      "description": "SA-E10｜题目：在整数位置 0–6 上，邻居是相差 1 的有效位置，得分 [1,4,3,3,5,8,2]。按严格最大提升运行爬山法，分别从 0、2、3 启动，写出轨迹和多次运行保留的最好得分。\n解析：从 0 到 1 后停止，得 4。从 2 到 1 后停止，仍为 4。从 3 到 4 再到 5 停止，得 8。三个固定起点中的最佳为 8。本题可另穷举七个值确认 8 是全局最大。\n掌握检查：每步只比较当前实际邻居，并区分一次停止与多起点结果。"
+    },
+    {
+      "type": "编程题",
+      "description": "SA-E11｜题目：得分 [0,3,3,6,4]，整数位置邻接规则同 SA-E10。从位置 1 出发比较严格爬山和最多允许一次平移的版本。无严格上升时才准走到等分邻居，同分候选取下标较小者。\n解析：严格版本在 1 停，得 3。允许一次平移时，从 1 走到等分的 2，再从 2 严格上升到 3，得 6。把已用平移次数存起来，避免在相同分区无限往返。\n掌握检查：记录移动类型和预算，不能把得分一样的移动算作严格上升。"
+    },
+    {
+      "type": "实验题",
+      "description": "SA-E12｜题目：图为 S→A(1)、S→B(1)、A→T(2)、B→C(1)、C→T(6)，并列按题给边序入队。用同一个 A* 实现分别给 h=0 和 h(S,A,B,C,T)=(3,2,4,3,0)，比较路径代价、有效出队数和扫描的边数。\n解析：h=0 时有效出队 S,A,B,C,T，扫描 2+1+1+1=5 条边。非零 h 满足逐边限制，A* 取 S,A,T，扫描 2+1=3 条边。两者都返回 S→A→T，代价 3，但有效出队分别为 5、3。\n掌握检查：将目标计入有效出队，停止时不扫描目标后继。同一小图展开较少不能单独证明总耗时更低。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "在同一张有向图上记录四种搜索",
+      "description": "复用课内图，实现 BFS、贪心最佳优先、UCS 和 A*。固定邻居与平手顺序，输出路径、原始代价、有效出队和扫描边数，用简单路径穷举验证最小代价。再引入 SA-E07 的不一致启发式和 SA-E09 的无解输入，报告重开开关怎样改变结果。",
+      "deliverable": "Python 脚本、图和启发式表、四种运行日志、对照表及一段说明，解释什么条件下报告的代价最小。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 SA-E01–SA-E12 中至少 9 题，且 SA-E02、SA-E03、SA-E05、SA-E06、SA-E09 正确。能用一张新小图解释有效出队和路径代价。",
+    "proficient": "完成 SA-E01–SA-E12，实际运行 SA-E07、SA-E09、SA-E11、SA-E12 的代码，并用一个新图检验改写边权和原图最优路径保持一致。",
+    "researchReady": "完成项目，依据 SA-E06、SA-E07、SA-E12 解释启发式保证、重开与开销，再进入约束满足、自动规划或博弈智能。有限确定性图上的对照只能说明该搜索模型与给定条件下的保证。"
+  },
+  "sources": [
+    {
+      "id": "SA1",
+      "sourceType": "教材",
+      "title": "[SA1] Berkeley CS188：§1.2 State Spaces and Search Problems",
+      "institution": "University of California, Berkeley",
+      "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/search/state.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SA2",
+      "sourceType": "教材",
+      "title": "[SA2] Berkeley CS188：§1.3 Uninformed Search",
+      "institution": "University of California, Berkeley",
+      "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/search/uninformed.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SA3",
+      "sourceType": "教材",
+      "title": "[SA3] Berkeley CS188：§1.4 Informed Search",
+      "institution": "University of California, Berkeley",
+      "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/search/informed.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SA4",
+      "sourceType": "教材",
+      "title": "[SA4] Berkeley CS188：§1.5 Local Search",
+      "institution": "University of California, Berkeley",
+      "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/search/local.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SA5",
+      "sourceType": "教师讲义",
+      "title": "[SA5] Stanford CS221：Search II，A* 与启发式一致性",
+      "institution": "Stanford University",
+      "url": "https://web.stanford.edu/class/archive/cs/cs221/cs221.1192/lectures/search2-6pp.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SA6",
+      "sourceType": "教材",
+      "title": "[SA6] Poole 与 Mackworth《Artificial Intelligence》3e：§3.5 Uninformed Search Strategies",
+      "url": "https://www.cs.ubc.ca/~poole/aibook/3e/html/ArtInt3e.Ch3.S5.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SA7",
+      "sourceType": "教材",
+      "title": "[SA7] Poole 与 Mackworth《Artificial Intelligence》3e：§3.7 Pruning the Search Space",
+      "url": "https://www.cs.ubc.ca/~poole/aibook/3e/html/ArtInt3e.Ch3.S7.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SA8",
+      "sourceType": "教材",
+      "title": "[SA8] Poole 与 Mackworth《Artificial Intelligence》3e：§4.6 Local Search",
+      "url": "https://www.cs.ubc.ca/~poole/aibook/3e/html/ArtInt3e.Ch4.S6.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}
