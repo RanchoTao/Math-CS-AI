@@ -104,6 +104,12 @@
       "title": "系统程序设计",
       "aliases": [],
       "path": "./content/pages/systems-programming.json"
+    },
+    {
+      "slug": "database-systems",
+      "title": "数据库系统",
+      "aliases": [],
+      "path": "./content/pages/database-systems.json"
     }
   ]
 }
