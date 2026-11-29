@@ -3228,7 +3228,7 @@
    "cluster": "c-graphics",
    "stage": 3,
    "type": "course",
-   "summary": "计算机图形学的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把场景中的三角形变换并投影为图像，逐样本计算覆盖、插值、深度和颜色。学完能实现小型软件光栅器，并复现采样和射线求交。",
    "prerequisites": [
     "linear-algebra",
     "analytic-geometry",

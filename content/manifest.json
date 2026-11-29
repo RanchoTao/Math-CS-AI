@@ -98,6 +98,12 @@
         "统计推断"
       ],
       "path": "./content/pages/mathematical-statistics.json"
+    },
+    {
+      "slug": "computer-graphics",
+      "title": "计算机图形学",
+      "aliases": [],
+      "path": "./content/pages/computer-graphics.json"
     }
   ]
 }
