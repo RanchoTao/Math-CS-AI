@@ -235,7 +235,7 @@
    "cluster": "m-foundations",
    "stage": 0,
    "type": "course",
-   "summary": "初等几何的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在欧氏平面（Euclidean plane）和日常空间中，用角度、全等（congruence）、相似（similarity）和勾股定理（Pythagorean theorem）推理。能在方格纸上求两点距离，在平面图中计算周长和面积，并用展开图核对直棱柱的表面积与体积。",
    "prerequisites": [],
    "recommended": [],
    "topics": [

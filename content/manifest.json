@@ -104,6 +104,12 @@
       "title": "初等代数",
       "aliases": [],
       "path": "./content/pages/elementary-algebra.json"
+    },
+    {
+      "slug": "elementary-geometry",
+      "title": "初等几何",
+      "aliases": [],
+      "path": "./content/pages/elementary-geometry.json"
     }
   ]
 }
