@@ -1946,7 +1946,7 @@
    "cluster": "c-foundations",
    "stage": 1,
    "type": "course",
-   "summary": "函数式编程基础的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用纯函数（pure function）、不可变数据（immutable data）和高阶函数（higher-order function）构建可逐步检查的数据变换。学完能组合映射、筛选和折叠，用递归处理短序列，并检验改写是否保留结果。",
    "prerequisites": [
     "programming-fundamentals"
    ],

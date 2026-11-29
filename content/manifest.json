@@ -104,6 +104,12 @@
       "title": "程序设计基础",
       "aliases": [],
       "path": "./content/pages/programming-fundamentals.json"
+    },
+    {
+      "slug": "functional-programming",
+      "title": "函数式编程基础",
+      "aliases": [],
+      "path": "./content/pages/functional-programming.json"
     }
   ]
 }
