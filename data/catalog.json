@@ -2505,7 +2505,7 @@
    "cluster": "c-systems",
    "stage": 4,
    "type": "course",
-   "summary": "云计算的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从共享资源池按需求获得计算能力。学完能区分云服务的管理边界，估算弹性副本与排队积压，并按租户隔离和冷启动条件比较容器服务与无服务器计算（serverless computing）。",
    "prerequisites": [
     "distributed-systems",
     "virtualization-containers"

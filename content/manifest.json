@@ -116,6 +116,12 @@
       "title": "计算机网络",
       "aliases": [],
       "path": "./content/pages/computer-networks.json"
+    },
+    {
+      "slug": "cloud-computing",
+      "title": "云计算",
+      "aliases": [],
+      "path": "./content/pages/cloud-computing.json"
     }
   ]
 }
