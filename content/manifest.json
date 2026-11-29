@@ -104,6 +104,15 @@
       "title": "网络空间安全基础",
       "aliases": [],
       "path": "./content/pages/cybersecurity-foundations.json"
+    },
+    {
+      "slug": "cryptography",
+      "title": "现代密码学",
+      "aliases": [
+        "Cryptography",
+        "Modern Cryptography"
+      ],
+      "path": "./content/pages/cryptography.json"
     }
   ]
 }
