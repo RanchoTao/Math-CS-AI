@@ -3049,7 +3049,7 @@
    "cluster": "c-data",
    "stage": 2,
    "type": "course",
-   "summary": "关系数据库的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用关系表示事实和约束，用关系代数与 SQL 写出所需行集。学完能预测重复、缺失值、连接与分组的结果，并用函数依赖判断范式、无损分解和依赖保持。",
    "prerequisites": [],
    "recommended": [
     "database-systems"
