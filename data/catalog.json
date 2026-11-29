@@ -2425,7 +2425,7 @@
    "cluster": "c-systems",
    "stage": 3,
    "type": "course",
-   "summary": "计算机网络的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "沿一段应用数据追踪以太网、IP 与 TCP 怎样分工。学完能判断每跳该发给谁，计算分组到达与排队时刻，并用字节确认和窗口解释可靠交付与拥塞控制。",
    "prerequisites": [
     "operating-systems"
    ],

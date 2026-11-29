@@ -110,6 +110,12 @@
       "title": "数据库系统",
       "aliases": [],
       "path": "./content/pages/database-systems.json"
+    },
+    {
+      "slug": "computer-networks",
+      "title": "计算机网络",
+      "aliases": [],
+      "path": "./content/pages/computer-networks.json"
     }
   ]
 }
