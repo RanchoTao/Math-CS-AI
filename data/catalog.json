@@ -1468,7 +1468,7 @@
    "cluster": "m-probability",
    "stage": 4,
    "type": "course",
-   "summary": "控制理论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "以状态和输入描述动态系统，分析传感器能辨别的状态与执行器能改变的方向。学完能检验可控性和可观性、配置线性系统极点，算出反馈误差并复核采样轨迹。",
    "prerequisites": [
     "ode",
     "linear-algebra",

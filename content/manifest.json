@@ -110,6 +110,12 @@
       "title": "常微分方程",
       "aliases": [],
       "path": "./content/pages/ode.json"
+    },
+    {
+      "slug": "control-theory",
+      "title": "控制理论",
+      "aliases": [],
+      "path": "./content/pages/control-theory.json"
     }
   ]
 }
