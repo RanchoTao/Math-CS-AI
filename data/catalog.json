@@ -3128,7 +3128,7 @@
    "cluster": "c-data",
    "stage": 4,
    "type": "course",
-   "summary": "数据仓库与 OLAP的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把历史业务事实建成可追溯粒度的分析模型，并用联机分析处理（OLAP）按不同维度汇总。学完能验证星型连接、从明细和预汇总得到同一指标，并解释列存（column store）的扫描收益取决于哪些条件。",
    "prerequisites": [
     "database-systems"
    ],

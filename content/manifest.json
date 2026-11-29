@@ -119,6 +119,12 @@
       "title": "数据可视化",
       "aliases": [],
       "path": "./content/pages/data-visualization.json"
+    },
+    {
+      "slug": "data-warehouses",
+      "title": "数据仓库与 OLAP",
+      "aliases": [],
+      "path": "./content/pages/data-warehouses.json"
     }
   ]
 }
