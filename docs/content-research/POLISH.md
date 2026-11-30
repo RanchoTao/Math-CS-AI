@@ -42,3 +42,4 @@
 | 28 | 2026-12-01 | representation-learning, rigorous-probability, scientific-computing, self-supervised-learning, smooth-manifolds |
 | 29 | 2026-12-01 | software-architecture, software-security, speech-audio, state-estimation, statistical-learning-theory |
 | 30 | 2026-12-01 | stochastic-processes, storage-systems, stream-processing, system-security, transaction-systems |
+| 31 | 2026-12-01 | type-systems, virtualization-containers, visual-analytics（L4 全部完成） |

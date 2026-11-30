@@ -2,44 +2,61 @@
   "schemaVersion": 2,
   "slug": "virtualization-containers",
   "title": "虚拟化与容器",
-  "aliases": ["Virtualization and Containers"],
+  "aliases": [
+    "Virtualization and Containers"
+  ],
   "tier": "标准页",
   "status": "draft",
   "kind": "course",
-  "summary": "从虚拟硬件和共享内核两种执行方式出发，分析虚拟机、容器镜像、资源隔离与实例生命周期。学完能实现两类资源的离线准入模型，并手算副本替换时需要的容量。",
-  "why": "云计算要把计算能力交给许多工作负载，先要能判断一个工作负载看见什么设备或内核接口、由哪层控制资源，以及实例被替换时哪些状态会保留。本页分析虚拟机、容器视图、镜像和运行时，再用单节点资源账本和少量副本说明编排。云计算继续处理跨机器容量、托管服务和多租户运维。入门前试着区分进程地址空间与物理内存，再说明普通进程请求内核服务时如何跨越执行权级。先读 [VCN] 的部署图和 [VCK] 的控制组介绍，做 VC-E01–VC-E02、VC-E07–VC-E09，再读 OCI 规范与 Kubernetes 编排概念，完成其余题并对照解析。主例、习题和完成门槛是本项目编写的 draft，学校课程有各自的作业和评分标准。",
+  "summary": "从“虚拟出整套硬件”和“共享同一个内核”这两种执行方式出发，分析虚拟机、容器镜像、资源隔离和实例的生命周期。学完能实现两类资源的离线准入模型，并手算替换副本时需要多少容量。",
+  "why": "后面的云计算要把计算能力分配给许多工作负载，前提是能判断：一个工作负载能看到哪些设备或内核接口，资源由哪一层控制，实例被替换时哪些状态会保留下来。本页分析虚拟机、容器的视图、镜像和运行时，再用单个节点的资源账本和少量副本说明编排；跨机器的容量、托管服务和多租户运维由云计算继续处理。开始前，试着分清进程的地址空间和物理内存，再说明一个普通进程请求内核服务时，怎样跨越特权级。建议先读 [VCN] 的部署图和 [VCK] 对控制组的介绍，做 VC-E01–VC-E02 和 VC-E07–VC-E09；再读 OCI 规范和 Kubernetes 的编排概念，完成其余题目并对照解析。主例、习题和完成门槛是本项目编写的草稿，学校的课程有各自的作业和评分标准。",
   "lesson": {
-    "intuition": "同一台物理机可以为不同应用提供各自的执行环境。一条路径是给每个环境提供一组虚拟设备，然后在其中启动自己的操作系统。另一条路径是在一个内核下组织多组进程，为各组提供各自的资源视图和额度。应用所用的程序文件可以打包复用，但实例的运行状态仍要单独管理。编排器决定把新实例交给哪台机器之前，会看这台机器已登记了多少资源请求。即使当前监测值很低，已有申请也可能在下一刻一起增长，因此应该把容量计划和运行观测分别记账。理解这几层后，才能解释为什么同一份镜像可以产生多个独立实例，以及为什么不同的隔离安排需要不同的验证证据。",
+    "intuition": "同一台物理机可以为不同的应用提供各自独立的执行环境，有两条路线。一条是给每个环境提供一整套虚拟的设备，在里面再启动一个完整的操作系统，这就是虚拟机。另一条是在同一个内核下把进程分成若干组，为每组提供各自的资源视图和用量额度，这就是容器。应用用到的程序文件可以打包成镜像反复使用，但每个实例运行时的状态仍然要单独管理。编排器在决定把新实例放到哪台机器上之前，会先看这台机器已经登记了多少资源申请。即使当前的监测数值很低，已有的申请也可能在下一刻一起涨上来，所以要把容量规划和运行时的观测分开记账。理解了这几层，才能解释为什么同一份镜像可以产生多个互相独立的实例，以及为什么不同的隔离方式需要不同的验证证据。",
     "definitions": [
       {
         "term": "虚拟机与虚拟机监控器",
         "english": "virtual machine and hypervisor",
         "statement": "这里的系统虚拟机向客户操作系统（guest operating system）呈现虚拟处理器、内存和设备等接口。虚拟机监控器（hypervisor，也称 virtual machine monitor）为虚拟机管理这些接口及其与物理资源的关系。每台系统虚拟机可以运行自己的客户内核。",
-        "cite": { "source": "VCN", "at": "第 2.2 节 Containers and the Host Operating System，图 2 和图后对虚拟机的说明" }
+        "cite": {
+          "source": "VCN",
+          "at": "第 2.2 节 Containers and the Host Operating System，图 2 和图后对虚拟机的说明"
+        }
       },
       {
         "term": "容器、命名空间与控制组",
         "english": "container, namespace and control group",
         "statement": "本页的容器指由承载它的内核运行并隔离的一组应用进程。多组容器可以共享该内核，承载环境也可以位于虚拟机内部。以 Linux 为例，命名空间改变一类资源的进程视图，控制组（cgroup）按层次组织进程，并按资源类型进行计量、分配和限制。",
-        "cite": { "source": "VCN", "at": "第 2.2 节图 2、Namespace isolation 和 Resource allocation 两项" }
+        "cite": {
+          "source": "VCN",
+          "at": "第 2.2 节图 2、Namespace isolation 和 Resource allocation 两项"
+        }
       },
       {
         "term": "容器镜像清单",
         "english": "container image manifest",
         "statement": "一个 OCI 容器镜像清单（manifest）通过描述符引用镜像配置和有序文件系统层。常规容器镜像的基础层在索引 0，其余按顺序应用。一个镜像索引（image index）可以引用不同平台的多个镜像清单。运行实例还需要运行时配置与相应程序和资源。",
-        "cite": { "source": "VCI", "at": "Image Manifest 与 Image Manifest Property Descriptions 的 config、layers 条目" }
+        "cite": {
+          "source": "VCI",
+          "at": "Image Manifest 与 Image Manifest Property Descriptions 的 config、layers 条目"
+        }
       },
       {
         "term": "运行时生命周期",
         "english": "runtime lifecycle",
         "statement": "OCI 运行时（runtime）创建实例时准备运行环境，创建完成对应 created，随后启动用户程序对应 running。用户程序退出时状态为 stopped。删除已停止实例用于清理创建的资源，镜像、外部数据和本地写入层分别按自己的存储生命周期处理。",
-        "cite": { "source": "VCR", "at": "State 的 status 字段、Lifecycle 第 1–2、6–8、10–12 步及 Operations 下的 Delete" }
+        "cite": {
+          "source": "VCR",
+          "at": "State 的 status 字段、Lifecycle 第 1–2、6–8、10–12 步及 Operations 下的 Delete"
+        }
       },
       {
         "term": "资源请求与限制",
         "english": "resource request and limit",
         "statement": "在 Kubernetes 中，Pod 是共同调度的一个或多个容器，资源请求供调度器计算某节点能否接纳 Pod，计算还要计入现有 Pod 的请求。限制在程序运行时由相应机制执行。CPU 与内存各自有请求、限制和实测用量，三类数据分别记账。",
-        "cite": { "source": "VCS", "at": "Requests and limits、How Pods with resource requests are scheduled、How Kubernetes applies resource requests and limits" }
+        "cite": {
+          "source": "VCS",
+          "at": "Requests and limits、How Pods with resource requests are scheduled、How Kubernetes applies resource requests and limits"
+        }
       }
     ],
     "derivation": {
@@ -58,7 +75,10 @@
         "以上覆盖所有事件，用归纳得到整个有限执行序列的 0≤a≤C。它约束的是账本中登记的请求总量。运行时间、实际用量和实例间隔离还需要独立证据。"
       ],
       "conclusion": "每一类资源都通过容量检查，且接受和释放的量都与记录对应时，模型不会超售已经登记的请求。放置顺序仍可能改变接纳数量。",
-      "cite": { "source": "VCS", "at": "How Pods with resource requests are scheduled 中对每种资源合计请求与节点容量的说明" }
+      "cite": {
+        "source": "VCS",
+        "at": "How Pods with resource requests are scheduled 中对每种资源合计请求与节点容量的说明"
+      }
     },
     "example": {
       "title": "离线节点的六次接纳与释放",
@@ -71,28 +91,43 @@
       ],
       "answer": "六步之后的合计依次是 (3,6)、(5,11)、(5,11)、(7,15)、(5,10)、(8,16)。C 拒绝，其余登记成功，最终余量 (0,0)。",
       "check": "对有效编号重新计算独立的总和，确认拒绝时 C 从未记入，释放 B 只扣一次，申请 E 后允许值等于容量。",
-      "cite": { "source": "VCS", "at": "How Pods with resource requests are scheduled 及 Extended resources 下的 Consuming extended resources" }
+      "cite": {
+        "source": "VCS",
+        "at": "How Pods with resource requests are scheduled 及 Extended resources 下的 Consuming extended resources"
+      }
     },
     "misconceptions": [
       {
         "wrong": "一台机器起了五个容器，就同时启动了五个独立内核。",
         "right": "共享内核的容器由各自承载环境的内核运行。同一环境可以承载五个容器。也可以将它们分布在两台虚拟机内，让各组分别共享一个客户内核。",
-        "cite": { "source": "VCN", "at": "第 2.2 节图 2 Virtual Machine and Container Deployments" }
+        "cite": {
+          "source": "VCN",
+          "at": "第 2.2 节图 2 Virtual Machine and Container Deployments"
+        }
       },
       {
         "wrong": "监控显示还有 CPU 空闲，调度器一定会把新实例放上去。",
         "right": "调度器用已登记请求和新请求核对节点容量。实时用量较低时，已登记请求仍可能占满可分配额度。VC-E09 给出 CPU 请求已用满的例子。",
-        "cite": { "source": "VCS", "at": "How Pods with resource requests are scheduled 的两段说明" }
+        "cite": {
+          "source": "VCS",
+          "at": "How Pods with resource requests are scheduled 的两段说明"
+        }
       },
       {
         "wrong": "同一镜像的两个实例共享镜像层，所以任意一次普通文件写入都能被另一个实例看到。",
         "right": "镜像层可作为只读内容复用。这里的普通实例写入位于各自可写层；要让数据跨实例可见，需要明确共享存储和权限。",
-        "cite": { "source": "VCN", "at": "第 2.2 节 Filesystem virtualization 与第 2.3.1 节对分层和写时复制的说明" }
+        "cite": {
+          "source": "VCN",
+          "at": "第 2.2 节 Filesystem virtualization 与第 2.3.1 节对分层和写时复制的说明"
+        }
       },
       {
         "wrong": "OCI 状态显示 running，就可以把该副本计入已就绪数量。",
         "right": "running 表明用户程序已执行且未退出。应用就绪还取决于编排平台对服务准备状态的观察。例如 Deployment 同时追踪已更新和可用副本。",
-        "cite": { "source": "VCD", "at": "Creating a Deployment 例子中的状态计数说明，以及 Min Ready Seconds" }
+        "cite": {
+          "source": "VCD",
+          "at": "Creating a Deployment 例子中的状态计数说明，以及 Min Ready Seconds"
+        }
       }
     ]
   },
@@ -104,68 +139,173 @@
     "按 OCI 生命周期逐条解释 created、running、stopped 与相应的操作结果。",
     "根据实验记录计算启动开销或更新余量，说明测量和模型各自支持的结论。"
   ],
-  "coreTopics": ["虚拟硬件与客户内核", "进程视图与资源隔离", "控制组与请求账本", "镜像配置、层与索引", "运行时状态和存储生命周期", "声明式编排与副本", "滚动更新的容量约束"],
+  "coreTopics": [
+    "虚拟硬件与客户内核",
+    "进程视图与资源隔离",
+    "控制组与请求账本",
+    "镜像配置、层与索引",
+    "运行时状态和存储生命周期",
+    "声明式编排与副本",
+    "滚动更新的容量约束"
+  ],
   "syllabus": [
-    { "title": "虚拟机与共享内核容器", "topics": [
-      "虚拟机监控器向客户系统呈现虚拟设备，客户可以启动自己的内核。共享内核容器则由承载环境中的内核提供系统调用服务。",
-      "同一物理机可同时使用两层方案，例如两台虚拟机上各运行多个容器。比较边界时标明承载内核和虚拟机监控器各自承担的责任。",
-      "读 [VCN] 第 2.2 节及图 2，完成 VC-E01、VC-E12。"
-    ] },
-    { "title": "可见性、隔离和内核控制组", "topics": [
-      "命名空间给一组进程提供指定资源的视图。控制组按层次组织进程，跟踪和约束 CPU、内存等资源。",
-      "资源可见性不能单独推出资源份额。Linux 以 cpu.max 限制适用调度类别在一定周期内的 CPU 带宽，内存控制器的 memory.max 是内存硬限制机制，可在特定条件下暂时超过。",
-      "读 [VCN] 第 2.2 节的 Namespace isolation 和 [VCK] 的 What is cgroup?、CPU Interface Files、Memory Interface Files，完成 VC-E02、VC-E09。"
-    ] },
-    { "title": "镜像及其内容标识", "topics": [
-      "镜像清单按顺序引用配置和层，运行前要为目标平台选择匹配的清单。注册表（registry）保存和分发镜像。",
-      "清单和层可以按内容摘要（digest）标识。多镜像的网络或磁盘开销还取决于缓存已有内容、编码大小及运行后的可写层。",
-      "读 [VCI] Image Manifest Property Descriptions 与 [VCN] 第 2.3.1–2.3.2 节，完成 VC-E03、VC-E04。"
-    ] },
-    { "title": "实例的创建、启动、退出与回收", "topics": [
-      "镜像经准备进入运行时，再经过创建、启动、退出及删除。创建完成时用户程序还未运行。",
-      "删除的是实例及按其生命周期管理的资源。应在设计时明确哪些数据属于实例写入层，哪些放在独立管理的外部存储上。",
-      "读 [VCR] State、Lifecycle、Operations 和 [VCN] 第 2.1 节的持久化说明，完成 VC-E05、VC-E06。"
-    ] },
-    { "title": "放置一项工作负载的请求预算", "topics": [
-      "在离线模型中，逐坐标检验 CPU 与内存请求总和，拒绝保留原账本，释放按已登记编号记账。",
-      "在编排系统里，请求用于放置，限制由运行时和内核等机制执行。单位也要一致，例如 1000 mCPU 等于一个 CPU 单位。",
-      "读 [VCS] 的 Requests and limits、CPU resource units 与 How Pods with resource requests are scheduled，完成 VC-E07–VC-E09。"
-    ] },
-    { "title": "声明式编排与滚动替换", "topics": [
-      "编排器根据期望副本数与观测状态协调实例。已经创建、在启动、可用是不同计数，运行时状态和应用是否就绪也要分别观察。",
-      "滚动替换（rolling update）需要同时检查最大不可用量、额外副本数和实际可调度资源。正在终止的实例仍可能占用资源，计划数量需配合实测判断。",
-      "读 [VCD] 的 Deployments 开头、Creating a Deployment 计数说明及 Strategy 下的 Rolling Update Deployment，再核对 Terminating Pods，完成 VC-E10、VC-E11。"
-    ] },
-    { "title": "比较运行环境的测量边界", "topics": [
-      "比较相同程序在不同环境中的启动时间时，定义起止时点并控制镜像和缓存状态。资源账本、CPU 使用时间和启动延迟属于不同观测量。",
-      "单机模拟只支持有关本模型的容量断言，云计算还要处理跨节点放置、服务配置和实际负载变化。",
-      "对照 [VCN] 图 2 和 [VCS] 的资源计量说明，用 VC-E12 写出实验记录、比较条件和适用范围。"
-    ] }
+    {
+      "title": "虚拟机与共享内核容器",
+      "topics": [
+        "虚拟机监控器向客户系统呈现虚拟设备，客户可以启动自己的内核。共享内核容器则由承载环境中的内核提供系统调用服务。",
+        "同一物理机可同时使用两层方案，例如两台虚拟机上各运行多个容器。比较边界时标明承载内核和虚拟机监控器各自承担的责任。",
+        "读 [VCN] 第 2.2 节及图 2，完成 VC-E01、VC-E12。"
+      ]
+    },
+    {
+      "title": "可见性、隔离和内核控制组",
+      "topics": [
+        "命名空间给一组进程提供指定资源的视图。控制组按层次组织进程，跟踪和约束 CPU、内存等资源。",
+        "资源可见性不能单独推出资源份额。Linux 以 cpu.max 限制适用调度类别在一定周期内的 CPU 带宽，内存控制器的 memory.max 是内存硬限制机制，可在特定条件下暂时超过。",
+        "读 [VCN] 第 2.2 节的 Namespace isolation 和 [VCK] 的 What is cgroup?、CPU Interface Files、Memory Interface Files，完成 VC-E02、VC-E09。"
+      ]
+    },
+    {
+      "title": "镜像及其内容标识",
+      "topics": [
+        "镜像清单按顺序引用配置和层，运行前要为目标平台选择匹配的清单。注册表（registry）保存和分发镜像。",
+        "清单和层可以按内容摘要（digest）标识。多镜像的网络或磁盘开销还取决于缓存已有内容、编码大小及运行后的可写层。",
+        "读 [VCI] Image Manifest Property Descriptions 与 [VCN] 第 2.3.1–2.3.2 节，完成 VC-E03、VC-E04。"
+      ]
+    },
+    {
+      "title": "实例的创建、启动、退出与回收",
+      "topics": [
+        "镜像经准备进入运行时，再经过创建、启动、退出及删除。创建完成时用户程序还未运行。",
+        "删除的是实例及按其生命周期管理的资源。应在设计时明确哪些数据属于实例写入层，哪些放在独立管理的外部存储上。",
+        "读 [VCR] State、Lifecycle、Operations 和 [VCN] 第 2.1 节的持久化说明，完成 VC-E05、VC-E06。"
+      ]
+    },
+    {
+      "title": "放置一项工作负载的请求预算",
+      "topics": [
+        "在离线模型中，逐坐标检验 CPU 与内存请求总和，拒绝保留原账本，释放按已登记编号记账。",
+        "在编排系统里，请求用于放置，限制由运行时和内核等机制执行。单位也要一致，例如 1000 mCPU 等于一个 CPU 单位。",
+        "读 [VCS] 的 Requests and limits、CPU resource units 与 How Pods with resource requests are scheduled，完成 VC-E07–VC-E09。"
+      ]
+    },
+    {
+      "title": "声明式编排与滚动替换",
+      "topics": [
+        "编排器根据期望副本数与观测状态协调实例。已经创建、在启动、可用是不同计数，运行时状态和应用是否就绪也要分别观察。",
+        "滚动替换（rolling update）需要同时检查最大不可用量、额外副本数和实际可调度资源。正在终止的实例仍可能占用资源，计划数量需配合实测判断。",
+        "读 [VCD] 的 Deployments 开头、Creating a Deployment 计数说明及 Strategy 下的 Rolling Update Deployment，再核对 Terminating Pods，完成 VC-E10、VC-E11。"
+      ]
+    },
+    {
+      "title": "比较运行环境的测量边界",
+      "topics": [
+        "比较相同程序在不同环境中的启动时间时，定义起止时点并控制镜像和缓存状态。资源账本、CPU 使用时间和启动延迟属于不同观测量。",
+        "单机模拟只支持有关本模型的容量断言，云计算还要处理跨节点放置、服务配置和实际负载变化。",
+        "对照 [VCN] 图 2 和 [VCS] 的资源计量说明，用 VC-E12 写出实验记录、比较条件和适用范围。"
+      ]
+    }
   ],
   "resources": [
-    { "type": "主教材", "title": "[VCN] NIST SP 800-190，Application Container Security Guide，第 2 章", "institution": "NIST", "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-190.pdf", "verification": "已核验" },
-    { "type": "官方文档", "title": "[VCK] Linux Kernel Documentation，Control Group v2", "institution": "Linux Kernel Documentation", "url": "https://docs.kernel.org/admin-guide/cgroup-v2.html", "verification": "已核验" },
-    { "type": "官方文档", "title": "[VCI] OCI Image Manifest Specification", "institution": "Open Container Initiative", "url": "https://github.com/opencontainers/image-spec/blob/main/manifest.md", "verification": "已核验" },
-    { "type": "官方文档", "title": "[VCR] OCI Runtime Specification，State、Lifecycle、Operations", "institution": "Open Container Initiative", "url": "https://github.com/opencontainers/runtime-spec/blob/main/runtime.md", "verification": "已核验" },
-    { "type": "官方文档", "title": "[VCS] Kubernetes，Resource Management for Pods and Containers", "institution": "Kubernetes Documentation", "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/", "verification": "已核验" },
-    { "type": "官方文档", "title": "[VCD] Kubernetes，Deployments", "institution": "Kubernetes Documentation", "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/", "verification": "已核验" }
+    {
+      "type": "主教材",
+      "title": "[VCN] NIST SP 800-190，Application Container Security Guide，第 2 章",
+      "institution": "NIST",
+      "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-190.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[VCK] Linux Kernel Documentation，Control Group v2",
+      "institution": "Linux Kernel Documentation",
+      "url": "https://docs.kernel.org/admin-guide/cgroup-v2.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[VCI] OCI Image Manifest Specification",
+      "institution": "Open Container Initiative",
+      "url": "https://github.com/opencontainers/image-spec/blob/main/manifest.md",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[VCR] OCI Runtime Specification，State、Lifecycle、Operations",
+      "institution": "Open Container Initiative",
+      "url": "https://github.com/opencontainers/runtime-spec/blob/main/runtime.md",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[VCS] Kubernetes，Resource Management for Pods and Containers",
+      "institution": "Kubernetes Documentation",
+      "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[VCD] Kubernetes，Deployments",
+      "institution": "Kubernetes Documentation",
+      "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "verification": "已核验"
+    }
   ],
   "exercises": [
-    { "type": "基础题", "description": "VC-E01｜题目：一台物理机运行两台虚拟机 α、β。α 中有容器 A、B、C，β 中有容器 D、E，每台虚拟机各自启动一个客户内核。计算有多少客户内核，给出容器之间的共享关系，再比较五个容器直接运行于同一个物理机内核上的情况。\n解析：虚拟机方案有两个客户内核，A、B、C 共享 α 的内核，D、E 共享 β 的内核，两组所用内核不同。若按题设直接在同一物理机内核执行，五容器只依赖一个承载内核。这里数的是运行应用系统调用的内核实例，底层虚拟化机制仍需单独画出。\n掌握检查：能在图中标出三容器组和二容器组各自共享的组件，并把虚拟机监控器画在客户内核以下。" },
-    { "type": "综合题", "description": "VC-E02｜题目：两个合成进程视图分别把本地编号 (1,2) 映射到宿主观察编号 (101,102) 和 (211,212)。各视图可见多少记录？两个本地编号 1 是否代表同一进程？若两组内存请求为 300 MiB、500 MiB，父池为 1024 MiB，计算账本余量。\n解析：每个本地视图有两条，宿主清单有四个不同进程。两边的 1 对应不同宿主编号，因此本地编号相同无法推出进程相同。资源账本已登记 800 MiB，余 224 MiB。视图中的记录数本身无法推出 300 或 500 MiB。\n掌握检查：能沿两张映射表定位本地编号 1，并独立写出内存加法及余量。" },
-    { "type": "编程题", "description": "VC-E03｜题目：用 Python 字典模拟有序镜像层，只实现覆写与删除。层 A 写入 {app:1,note:old}，层 B 写入 {app:2,cfg:p}，层 C 删除 note 并将 cfg 写为 q。返回 A、B、C 顺序的结果，再对 A、C、B 调用同一函数。\n解析：依次遍历每层条目，值为 None 时用 pop(key,None) 移除该名，否则将其设为当前值，初始为空字典。A、B、C 得 {app:2,cfg:q}，A、C、B 得 {app:2,cfg:p}。两次都含两个键且无 note。题设 None 是纸面简化标记。\n掌握检查：断言交换 B 和 C 只改变 cfg 的值，同时判断哪些信息属于只读镜像层。" },
-    { "type": "综合题", "description": "VC-E04｜题目：镜像 M 使用层 J、K、L，镜像 N 使用 J、P、L，四层传输大小依序 J=28、K=17、L=9、P=11 MiB。假定相同层标识对应同样的字节，计算单独各传一份的合计、可跨镜像复用后的合计和节省量。若目的端已有 J、P，再算新增量。\n解析：M 需 28+17+9=54 MiB，N 需 28+11+9=48 MiB，各传一份共 102 MiB。按不同标识去重合计 28+17+9+11=65 MiB，节省 37 MiB。命中缓存后只新增 K、L，合计 26 MiB。这里仅计算层的传输字节。\n掌握检查：把层标识作为去重键，并说明对一个实例写入的新数据无法由这组层传输数推出。" },
-    { "type": "综合题", "description": "VC-E05｜题目：从无实例记录开始，用 OCI 的简化状态表依次处理 start、create、start、进程自然退出、start、delete、查询状态。假定合法创建与启动都成功，退出后删除成功。逐步给出状态和发生错误的次数。\n解析：第一步没有实例，start 报错。create 后为 created，合法 start 后为 running，退出后为 stopped。再次 start 不在 created 状态，报错并保留 stopped。delete 后无记录，再查找已删除实例报错。状态依次为无记录、created、running、stopped、stopped、无记录、无记录，共三次错误。\n掌握检查：区分尚未启动和已经停止，确认无记录是本题的账本状态，并非 OCI 的 status 字段取值。" },
-    { "type": "综合题", "description": "VC-E06｜题目：合成镜像内的模板值为 10。实例 I 在自己的写层把它改成 20，并写临时值 3。它在另行管理的外部存储写入累计值 4。题设回收 I 会删去其写层，随后用原镜像、空写层与同一外部存储创建 J，求 J 可读的三个状态。\n解析：原镜像仍有模板值 10，J 没有继承 I 的写层，所以模板回到 10 且临时值不存在。外部存储按约定继承，累计值仍是 4。用三栏记录写入落在哪部分，可直接解释生命周期差异。\n掌握检查：能指出值 20、3、4 分别落到何处，以及为何 J 的模板值和累计值按不同路径恢复。" },
-    { "type": "编程题", "description": "VC-E07｜题目：实现离线资源账本，容量 (6,9)。依次登记 A=(2,5)、B=(3,4)、C=(1,1)，释放 B，尝试把已登记的 A 改为 (0,1)，最后释放不存在的 X。输出每次是否修改账本及最终总量。\n解析：用字典按编号保存原向量。新增时先检查编号和逐轴总和，再登记。释放时只移除存在的记录。A、B 得 (5,9)，C 因希望达到 (6,10) 被拒。释放 B 后回到 (2,5)，后二次事件无效，六个修改标志为 (真,真,假,真,假,假)，末尾只剩 A。\n掌握检查：用原字典求和复核最终向量，断言重复登记不能修改原向量，未知释放也不扣账。" },
-    { "type": "证明题", "description": "VC-E08｜题目：单节点容量 (6,10)，大任务 L 请求 (6,10)，三个小任务各请求 (2,3)。按本页顺序接纳算法，比较大任务先到和三个小任务先到的结果。两种顺序都守容量吗？\n解析：L 最早时独自用满两维，全部小任务拒绝，共接纳 1 个，账本 (6,10)。小任务最早时依次合计 (2,3)、(4,6)、(6,9)，三者均可登记，L 被拒，共接纳 3 个。两次每一维都在容量内。容量不变量只保证放置可行，接纳数量和等待公平性要按另外的目标判断。\n掌握检查：能各写一条接纳序列，指出大任务先到的合法结果没达到同题可实现的最大接纳数。" },
-    { "type": "综合题", "description": "VC-E09｜题目：合成节点可分配 1000 mCPU、1024 MiB，两现有工作负载每个的请求为 (600,384)、(400,512)，内存上限分别为 640、768 MiB。节点实测只用 200 mCPU、320 MiB。新请求 (100,128) 能否按请求预算接纳？列出请求总量和两现有负载内存上限的合计。\n解析：当前请求合计是 (1000,896)。新增后 CPU 请求 1100 mCPU 超容量，内存正好 1024 MiB，所以拒绝。现有内存上限合计 1408 MiB，不改变已登记请求。实测值描述观察时刻，也不用于代替两个请求量。\n掌握检查：区分 896 MiB 的当前请求、1408 MiB 的上限之和、320 MiB 的当前观测，并指出拒绝来自哪一维。" },
-    { "type": "综合题", "description": "VC-E10｜题目：用期望副本数 5、最大不可用 20%、最大额外副本 25% 做滚动替换预算。按 Kubernetes Deployment 的百分比舍入规则计算可用副本下界、超额副本数与计划中总副本上限。每副本请求 (1,2)，模型节点容量 (6,12)，开始时五个旧副本已可用，问能否先接纳两个新副本。忽略正在终止的副本。\n解析：不可用量向下取整为 1，可用下界 5−1=4。额外副本向上取整为 2，计划总数最多 7。七副本需要 (7,14)，超过 (6,12)，所以初始无法同时接纳两个额外副本。先接纳一个会到 (6,12)，等它可用后再移除一个旧副本，释放同额资源。\n掌握检查：分别报告编排计数与资源账本，说明配置允许的 7 个计划副本仍受节点容量约束。" },
-    { "type": "综合题", "description": "VC-E11｜题目：离线副本协调器的目标是 3 个。时刻一有两个就绪、一个启动中。时刻二其中一个就绪实例已丢失并从当前记录删除，另两个状态不变。简化规则按所有已存在实例计数，求两个时刻需要新建的数。若时刻二创建后新实例也在启动，下一轮尚无状态变化时再求新建数和就绪数。\n解析：时刻一已存在 3 个，新建数为 0。时刻二只存在 2 个，新增 1 个。之后共有 1 个就绪、2 个启动中，现存仍是 3，下一轮新增 0，即使就绪数只有 1。每轮所需新增可写成 max(0,3−当前记录数)。\n掌握检查：只在实例缺失时计入新建预算。正在启动的实例可算现存，但不能计作就绪。" },
-    { "type": "实验题", "description": "VC-E12｜题目：五次成对的合成启动时间，虚拟机为 (122,116,128,120,124) ms，容器为 (111,115,116,112,114) ms。计算逐对差值的中位数与两组各取中位数后相减的结果，并写出真实对照应固定的条件。\n解析：逐对差值为 (11,1,12,8,10) ms，排序后中间是 10 ms。虚拟机组中位数 122 ms，容器组 114 ms，两者之差是 8 ms。真实比较需用同一硬件、同一程序和等价的就绪判断，分开报告冷缓存和暖缓存，明确是否含镜像准备时间，交替运行两组并保留原始配对。题中数据只演示统计口径。\n掌握检查：两种计算均可从原始列表复现，并能指明哪些条件变化会改变启动时间的比较。" }
+    {
+      "type": "基础题",
+      "description": "VC-E01｜题目：一台物理机运行两台虚拟机 α、β。α 中有容器 A、B、C，β 中有容器 D、E，每台虚拟机各自启动一个客户内核。计算有多少客户内核，给出容器之间的共享关系，再比较五个容器直接运行于同一个物理机内核上的情况。\n解析：虚拟机方案有两个客户内核，A、B、C 共享 α 的内核，D、E 共享 β 的内核，两组所用内核不同。若按题设直接在同一物理机内核执行，五容器只依赖一个承载内核。这里数的是运行应用系统调用的内核实例，底层虚拟化机制仍需单独画出。\n掌握检查：能在图中标出三容器组和二容器组各自共享的组件，并把虚拟机监控器画在客户内核以下。"
+    },
+    {
+      "type": "综合题",
+      "description": "VC-E02｜题目：两个合成进程视图分别把本地编号 (1,2) 映射到宿主观察编号 (101,102) 和 (211,212)。各视图可见多少记录？两个本地编号 1 是否代表同一进程？若两组内存请求为 300 MiB、500 MiB，父池为 1024 MiB，计算账本余量。\n解析：每个本地视图有两条，宿主清单有四个不同进程。两边的 1 对应不同宿主编号，因此本地编号相同无法推出进程相同。资源账本已登记 800 MiB，余 224 MiB。视图中的记录数本身无法推出 300 或 500 MiB。\n掌握检查：能沿两张映射表定位本地编号 1，并独立写出内存加法及余量。"
+    },
+    {
+      "type": "编程题",
+      "description": "VC-E03｜题目：用 Python 字典模拟有序镜像层，只实现覆写与删除。层 A 写入 {app:1,note:old}，层 B 写入 {app:2,cfg:p}，层 C 删除 note 并将 cfg 写为 q。返回 A、B、C 顺序的结果，再对 A、C、B 调用同一函数。\n解析：依次遍历每层条目，值为 None 时用 pop(key,None) 移除该名，否则将其设为当前值，初始为空字典。A、B、C 得 {app:2,cfg:q}，A、C、B 得 {app:2,cfg:p}。两次都含两个键且无 note。题设 None 是纸面简化标记。\n掌握检查：断言交换 B 和 C 只改变 cfg 的值，同时判断哪些信息属于只读镜像层。"
+    },
+    {
+      "type": "综合题",
+      "description": "VC-E04｜题目：镜像 M 使用层 J、K、L，镜像 N 使用 J、P、L，四层传输大小依序 J=28、K=17、L=9、P=11 MiB。假定相同层标识对应同样的字节，计算单独各传一份的合计、可跨镜像复用后的合计和节省量。若目的端已有 J、P，再算新增量。\n解析：M 需 28+17+9=54 MiB，N 需 28+11+9=48 MiB，各传一份共 102 MiB。按不同标识去重合计 28+17+9+11=65 MiB，节省 37 MiB。命中缓存后只新增 K、L，合计 26 MiB。这里仅计算层的传输字节。\n掌握检查：把层标识作为去重键，并说明对一个实例写入的新数据无法由这组层传输数推出。"
+    },
+    {
+      "type": "综合题",
+      "description": "VC-E05｜题目：从无实例记录开始，用 OCI 的简化状态表依次处理 start、create、start、进程自然退出、start、delete、查询状态。假定合法创建与启动都成功，退出后删除成功。逐步给出状态和发生错误的次数。\n解析：第一步没有实例，start 报错。create 后为 created，合法 start 后为 running，退出后为 stopped。再次 start 不在 created 状态，报错并保留 stopped。delete 后无记录，再查找已删除实例报错。状态依次为无记录、created、running、stopped、stopped、无记录、无记录，共三次错误。\n掌握检查：区分尚未启动和已经停止，确认无记录是本题的账本状态，并非 OCI 的 status 字段取值。"
+    },
+    {
+      "type": "综合题",
+      "description": "VC-E06｜题目：合成镜像内的模板值为 10。实例 I 在自己的写层把它改成 20，并写临时值 3。它在另行管理的外部存储写入累计值 4。题设回收 I 会删去其写层，随后用原镜像、空写层与同一外部存储创建 J，求 J 可读的三个状态。\n解析：原镜像仍有模板值 10，J 没有继承 I 的写层，所以模板回到 10 且临时值不存在。外部存储按约定继承，累计值仍是 4。用三栏记录写入落在哪部分，可直接解释生命周期差异。\n掌握检查：能指出值 20、3、4 分别落到何处，以及为何 J 的模板值和累计值按不同路径恢复。"
+    },
+    {
+      "type": "编程题",
+      "description": "VC-E07｜题目：实现离线资源账本，容量 (6,9)。依次登记 A=(2,5)、B=(3,4)、C=(1,1)，释放 B，尝试把已登记的 A 改为 (0,1)，最后释放不存在的 X。输出每次是否修改账本及最终总量。\n解析：用字典按编号保存原向量。新增时先检查编号和逐轴总和，再登记。释放时只移除存在的记录。A、B 得 (5,9)，C 因希望达到 (6,10) 被拒。释放 B 后回到 (2,5)，后二次事件无效，六个修改标志为 (真,真,假,真,假,假)，末尾只剩 A。\n掌握检查：用原字典求和复核最终向量，断言重复登记不能修改原向量，未知释放也不扣账。"
+    },
+    {
+      "type": "证明题",
+      "description": "VC-E08｜题目：单节点容量 (6,10)，大任务 L 请求 (6,10)，三个小任务各请求 (2,3)。按本页顺序接纳算法，比较大任务先到和三个小任务先到的结果。两种顺序都守容量吗？\n解析：L 最早时独自用满两维，全部小任务拒绝，共接纳 1 个，账本 (6,10)。小任务最早时依次合计 (2,3)、(4,6)、(6,9)，三者均可登记，L 被拒，共接纳 3 个。两次每一维都在容量内。容量不变量只保证放置可行，接纳数量和等待公平性要按另外的目标判断。\n掌握检查：能各写一条接纳序列，指出大任务先到的合法结果没达到同题可实现的最大接纳数。"
+    },
+    {
+      "type": "综合题",
+      "description": "VC-E09｜题目：合成节点可分配 1000 mCPU、1024 MiB，两现有工作负载每个的请求为 (600,384)、(400,512)，内存上限分别为 640、768 MiB。节点实测只用 200 mCPU、320 MiB。新请求 (100,128) 能否按请求预算接纳？列出请求总量和两现有负载内存上限的合计。\n解析：当前请求合计是 (1000,896)。新增后 CPU 请求 1100 mCPU 超容量，内存正好 1024 MiB，所以拒绝。现有内存上限合计 1408 MiB，不改变已登记请求。实测值描述观察时刻，也不用于代替两个请求量。\n掌握检查：区分 896 MiB 的当前请求、1408 MiB 的上限之和、320 MiB 的当前观测，并指出拒绝来自哪一维。"
+    },
+    {
+      "type": "综合题",
+      "description": "VC-E10｜题目：用期望副本数 5、最大不可用 20%、最大额外副本 25% 做滚动替换预算。按 Kubernetes Deployment 的百分比舍入规则计算可用副本下界、超额副本数与计划中总副本上限。每副本请求 (1,2)，模型节点容量 (6,12)，开始时五个旧副本已可用，问能否先接纳两个新副本。忽略正在终止的副本。\n解析：不可用量向下取整为 1，可用下界 5−1=4。额外副本向上取整为 2，计划总数最多 7。七副本需要 (7,14)，超过 (6,12)，所以初始无法同时接纳两个额外副本。先接纳一个会到 (6,12)，等它可用后再移除一个旧副本，释放同额资源。\n掌握检查：分别报告编排计数与资源账本，说明配置允许的 7 个计划副本仍受节点容量约束。"
+    },
+    {
+      "type": "综合题",
+      "description": "VC-E11｜题目：离线副本协调器的目标是 3 个。时刻一有两个就绪、一个启动中。时刻二其中一个就绪实例已丢失并从当前记录删除，另两个状态不变。简化规则按所有已存在实例计数，求两个时刻需要新建的数。若时刻二创建后新实例也在启动，下一轮尚无状态变化时再求新建数和就绪数。\n解析：时刻一已存在 3 个，新建数为 0。时刻二只存在 2 个，新增 1 个。之后共有 1 个就绪、2 个启动中，现存仍是 3，下一轮新增 0，即使就绪数只有 1。每轮所需新增可写成 max(0,3−当前记录数)。\n掌握检查：只在实例缺失时计入新建预算。正在启动的实例可算现存，但不能计作就绪。"
+    },
+    {
+      "type": "实验题",
+      "description": "VC-E12｜题目：五次成对的合成启动时间，虚拟机为 (122,116,128,120,124) ms，容器为 (111,115,116,112,114) ms。计算逐对差值的中位数与两组各取中位数后相减的结果，并写出真实对照应固定的条件。\n解析：逐对差值为 (11,1,12,8,10) ms，排序后中间是 10 ms。虚拟机组中位数 122 ms，容器组 114 ms，两者之差是 8 ms。真实比较需用同一硬件、同一程序和等价的就绪判断，分开报告冷缓存和暖缓存，明确是否含镜像准备时间，交替运行两组并保留原始配对。题中数据只演示统计口径。\n掌握检查：两种计算均可从原始列表复现，并能指明哪些条件变化会改变启动时间的比较。"
+    }
   ],
   "projects": [
-    { "title": "从镜像清单到副本账本的离线模拟", "description": "为两个合成部署定义镜像层、各副本请求和外部状态。实现内容层去重、实例事件追踪及逐维申请和释放。枚举两种启动顺序、一次实例退出和一轮滚动替换，报告每步总请求、实际新增、就绪数与留存数据。全项目使用合成记录。", "deliverable": "一份可运行的 Python 模拟器、一份输入和逐步输出、三组断言覆盖镜像去重、资源不变量及实例替换后的状态归属。" }
+    {
+      "title": "从镜像清单到副本账本的离线模拟",
+      "description": "为两个合成部署定义镜像层、各副本请求和外部状态。实现内容层去重、实例事件追踪及逐维申请和释放。枚举两种启动顺序、一次实例退出和一轮滚动替换，报告每步总请求、实际新增、就绪数与留存数据。全项目使用合成记录。",
+      "deliverable": "一份可运行的 Python 模拟器、一份输入和逐步输出、三组断言覆盖镜像去重、资源不变量及实例替换后的状态归属。"
+    }
   ],
   "completion": {
     "basic": "独立完成 VC-E01–VC-E12 中至少 9 题，其中 VC-E01、VC-E05、VC-E07、VC-E09、VC-E10 必须正确，并在图上标出共享内核和独立客户内核。",
@@ -173,11 +313,59 @@
     "researchReady": "用 VC-E08、VC-E10、VC-E12 说明云计算中放置顺序、滚动余量和实测指标怎样相互作用。写出一个本页账本能够证明的容量性质，以及一种需要真实运行环境证据才能判断的隔离或性能性质。"
   },
   "sources": [
-    { "id": "VCN", "sourceType": "官方文档", "title": "NIST SP 800-190，Application Container Security Guide", "institution": "NIST", "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-190.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "VCK", "sourceType": "官方文档", "title": "Control Group v2", "institution": "Linux Kernel Documentation", "url": "https://docs.kernel.org/admin-guide/cgroup-v2.html", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "VCI", "sourceType": "官方文档", "title": "OCI Image Manifest Specification", "institution": "Open Container Initiative", "url": "https://github.com/opencontainers/image-spec/blob/main/manifest.md", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "VCR", "sourceType": "官方文档", "title": "OCI Runtime Specification，State and Lifecycle", "institution": "Open Container Initiative", "url": "https://github.com/opencontainers/runtime-spec/blob/main/runtime.md", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "VCS", "sourceType": "官方文档", "title": "Resource Management for Pods and Containers", "institution": "Kubernetes Documentation", "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "VCD", "sourceType": "官方文档", "title": "Deployments", "institution": "Kubernetes Documentation", "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/", "verification": "已核验", "checkedAt": "2026-11-30" }
+    {
+      "id": "VCN",
+      "sourceType": "官方文档",
+      "title": "NIST SP 800-190，Application Container Security Guide",
+      "institution": "NIST",
+      "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-190.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "VCK",
+      "sourceType": "官方文档",
+      "title": "Control Group v2",
+      "institution": "Linux Kernel Documentation",
+      "url": "https://docs.kernel.org/admin-guide/cgroup-v2.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "VCI",
+      "sourceType": "官方文档",
+      "title": "OCI Image Manifest Specification",
+      "institution": "Open Container Initiative",
+      "url": "https://github.com/opencontainers/image-spec/blob/main/manifest.md",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "VCR",
+      "sourceType": "官方文档",
+      "title": "OCI Runtime Specification，State and Lifecycle",
+      "institution": "Open Container Initiative",
+      "url": "https://github.com/opencontainers/runtime-spec/blob/main/runtime.md",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "VCS",
+      "sourceType": "官方文档",
+      "title": "Resource Management for Pods and Containers",
+      "institution": "Kubernetes Documentation",
+      "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "VCD",
+      "sourceType": "官方文档",
+      "title": "Deployments",
+      "institution": "Kubernetes Documentation",
+      "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
   ]
 }
