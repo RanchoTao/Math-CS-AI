@@ -2425,7 +2425,7 @@
    "cluster": "c-systems",
    "stage": 3,
    "type": "course",
-   "summary": "沿一段应用数据追踪以太网、IP 与 TCP 怎样分工。学完能判断每跳该发给谁，计算分组到达与排队时刻，并用字节确认和窗口解释可靠交付与拥塞控制。",
+   "summary": "跟着一段应用数据，看以太网、IP 和 TCP 各自负责什么。学完能判断每一跳该把数据交给谁，算出分组的到达时刻和排队时间，并用按字节的确认和窗口解释可靠传输与拥塞控制。",
    "prerequisites": [
     "operating-systems"
    ],
@@ -3188,7 +3188,7 @@
    "cluster": "c-data",
    "stage": 3,
    "type": "course",
-   "summary": "从数据库记录形成可复算的分析样本，学习数据挖掘（data mining）中的频繁项集、关联规则、聚类应用和异常检测。学完能用程序发现模式，说明它受哪些统计口径影响，并在新数据上检查它是否重现。",
+   "summary": "从数据库记录中构造出可以重算的分析样本，学习数据挖掘里的频繁项集、关联规则、聚类的应用和异常检测。学完能用程序发现模式，说明这个模式受哪些统计口径影响，并在新数据上检查它能否重现。",
    "prerequisites": [
     "machine-learning",
     "database-systems"
@@ -3412,7 +3412,7 @@
    "cluster": "c-security",
    "stage": 3,
    "type": "course",
-   "summary": "为数字系统界定保护目标、信任边界与威胁模型（threat model），区分身份认证（authentication）与授权（authorization）。用合成用例验证默认拒绝、最小权限、审计和恢复。",
+   "summary": "为一个数字系统说清要保护什么、信任的边界在哪里、威胁模型是什么，并分清身份认证和授权。用合成的用例验证默认拒绝、最小权限、审计和恢复这几条原则。",
    "prerequisites": [
     "operating-systems",
     "computer-networks"
@@ -4001,7 +4001,7 @@
    "cluster": "a-classic",
    "stage": 3,
    "type": "course",
-   "summary": "把有限取值的排程与配对规则写成约束，借助回溯、前向检查和弧一致性找出可行赋值。学完也能把小问题编码为 SAT，并用单元传播和分支检验可满足性。",
+   "summary": "把取值有限的排程和配对规则写成约束，借助回溯、前向检查和弧一致性找出满足全部约束的赋值。学完还能把小问题编码成命题可满足性问题，用单元传播和分支来判断它有没有解。",
    "prerequisites": [
     "search-ai",
     "logic-basics"
@@ -4469,7 +4469,7 @@
    "cluster": "a-deep",
    "stage": 3,
    "type": "course",
-   "summary": "用共享卷积核提取局部模式，逐层计算特征图尺寸、参数量和感受野（receptive field）。实现小型前向与梯度校验，并用残差块（residual block）对齐不同分支的形状。",
+   "summary": "用共享的卷积核提取局部模式，逐层算出特征图的尺寸、参数量和感受野。会实现小型网络的前向计算并做梯度校验，并用残差块把不同分支的形状对齐。",
    "prerequisites": [
     "deep-learning"
    ],
