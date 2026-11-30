@@ -6,40 +6,55 @@
   "tier": "标准页",
   "status": "draft",
   "kind": "course",
-  "summary": "用数字痕迹（digital traces）、关系网络和计算模型研究社会现象。学完能区分描述、因果估计和机制模拟，计算分层效应、网络基线与扩散轨迹，并说明记录覆盖和披露风险给结论带来的限制。",
-  "why": "公共参与、组织协作与信息传播研究经常同时遇到选择进入日志的人、彼此相连的人和可能改变行为的干预。本页用数理统计的条件均值和实验基础、数据挖掘的记录清洗与指标、图论的节点及邻接关系，组织数字痕迹测量、网络分析、简单因果推断和基于主体的模拟。复杂估计器、生产日志采集和计算经济模型各有自己的训练范围。开始前应能计算两个子群的比率与加权均值，并根据边表写出一个节点的邻居。先读 [CSD] 的记录偏差与 [CSH] 的标准化，做 CSS-E01–CSS-E05；再读 [CSN]、[CSS] 做 CSS-E06–CSS-E10，最后对照 [CSE] 用其余习题审视测量和发布边界。习题和完成门槛由本项目编写，均为草稿（draft），不对应任何学校的作业或评分标准。",
+  "summary": "用数字痕迹、关系网络和计算模型研究社会现象。学完能分清描述、因果估计和机制模拟这三类工作，计算分层后的效应、网络的基线和扩散轨迹，并说明数据覆盖不全和隐私披露风险会给结论带来哪些限制。",
+  "why": "研究公共参与、组织协作和信息传播时，经常同时碰到三个难题：留下日志的人本身就是经过选择的，人和人之间彼此相连，干预又可能改变人们的行为。本页用数理统计里的条件均值和实验基础、数据挖掘里的记录清洗和指标、图论里的节点和邻接关系，组织数字痕迹的测量、网络分析、简单的因果推断和基于主体的模拟；复杂的估计方法、生产环境的日志采集和计算经济模型各有自己的节点。开始前，你应该能算出两个子群的比率和加权平均，并能根据一张边表写出某个节点的邻居。建议先读 [CSD] 讲记录偏差和 [CSH] 讲标准化的部分，做 CSS-E01–CSS-E05；再读 [CSN] 和 [CSS]，做 CSS-E06–CSS-E10，最后对照 [CSE]，用其余习题审视测量和发布的边界。习题与完成门槛是本项目编写的草稿，不对应任何学校的作业或评分标准。",
   "lesson": {
-    "intuition": "设想两处虚构街区试着邀请居民参加一次活动。活动系统留下报名和签到，但没有记录住户本来是否有空。邀请多发给平时更容易到场的一处街区，直接比较有无邀请的到场率就混入了街区差别。先在每一处比较，再用同一份街区构成合并结果，可以看清这一层差别怎样改变数字。居民若还会转告相邻的人，活跃可能沿关系传播，此时独立比较又多了一个条件需要检验。把同样的街区数据写成一个扩散模型，可以观察哪些设定产生类似轨迹；想知道真实机制，还要有独立测量和设计。",
+    "intuition": "设想两个虚构的街区，试着邀请居民参加一次活动。活动系统记下了报名和签到，却没有记录住户原本有没有空。如果邀请更多地发给了平时就更容易到场的那个街区，直接比较“收到邀请”和“没收到邀请”的到场率，就会把街区本身的差别混进去，这就是混杂。更好的做法是先在每个街区内部分别比较，再按同一份街区构成把结果合起来，这样就能看清街区这一层差别是怎样改变数字的。如果居民还会把消息转告给邻居，参与就可能沿着人际关系传播开来；这时，“每个人的结果互不影响”这个假设也要重新检验。还可以把同样的街区数据写成一个扩散模型，观察哪些设定能产生类似的轨迹。但模型能复现轨迹，不等于找到了真实的机制；要弄清真实机制，还需要独立的测量和研究设计。",
     "definitions": [
       {
         "term": "观察单位与数字痕迹",
         "english": "unit of observation and digital trace",
         "statement": "观察单位是分析中每条统计记录所代表的对象，例如某人某周，而原始日志可能每次点击一条。数字痕迹是某个记录系统留下的行为记录。分析须说明系统怎样生成记录、谁有机会被记录，以及研究变量由哪些记录构造。",
-        "cite": { "source": "CSD", "at": "第 2 章 §2.2 Big data、§2.3.4 Incomplete、§2.3.6 Nonrepresentative" }
+        "cite": {
+          "source": "CSD",
+          "at": "第 2 章 §2.2 Big data、§2.3.4 Incomplete、§2.3.6 Nonrepresentative"
+        }
       },
       {
         "term": "潜在结果与平均因果效应",
         "english": "potential outcome and average causal effect",
         "statement": "为同一单位规定两种可描述的干预 A=1 与 A=0，在干预 a 下的结果记为 Y(a)。在结果只依赖该单位的这两种指定干预的设定中，目标总体的平均因果效应为 E[Y(1)]−E[Y(0)]。",
-        "cite": { "source": "CSH", "at": "第 1 章 §1.1 Individual causal effects、§1.2 Average causal effects" }
+        "cite": {
+          "source": "CSH",
+          "at": "第 1 章 §1.1 Individual causal effects、§1.2 Average causal effects"
+        }
       },
       {
         "term": "分层标准化",
         "english": "stratified standardization",
         "statement": "对有限个干预前分层 G，以同一目标权重 w_g=P(G=g) 加权每个干预组的层内均值。若指定层中缺一组结果，直接分层计算不能给出该组的全部加权项。",
-        "cite": { "source": "CSH", "at": "§2.3 Standardization 和 §3.3 Positivity" }
+        "cite": {
+          "source": "CSH",
+          "at": "§2.3 Standardization 和 §3.3 Positivity"
+        }
       },
       {
         "term": "网络同质性",
         "english": "network homophily",
         "statement": "网络中相似节点建立或保持连接的倾向。可将实际连边的相似程度与给定基线比较。本文的基线固定图和各标签的总数，均匀置换标签，再统计同标签的边。",
-        "cite": { "source": "CSN", "at": "第 4 章 §4.1 Homophily，Measuring Homophily 段；固定边的精确置换是本页设定" }
+        "cite": {
+          "source": "CSN",
+          "at": "第 4 章 §4.1 Homophily，Measuring Homophily 段；固定边的精确置换是本页设定"
+        }
       },
       {
         "term": "基于主体的阈值模拟",
         "english": "agent-based threshold simulation",
         "statement": "为每个节点维护激活状态。本文规定激活者保持激活，未激活者根据激活邻居的比例与统一阈值 q 比较，达到阈值就激活。同步更新为同一轮全部节点读取上一轮状态，顺序更新则让后处理者读到此前的变化。",
-        "cite": { "source": "CSS", "at": "第 19 章 §19.2 Modeling Diffusion through a Network，阈值规则及逐步扩散；更新顺序是本页设定" }
+        "cite": {
+          "source": "CSS",
+          "at": "第 19 章 §19.2 Modeling Diffusion through a Network，阈值规则及逐步扩散；更新顺序是本页设定"
+        }
       }
     ],
     "derivation": {
@@ -59,7 +74,10 @@
         "直接按 A 分组的均值以 P(G=g∣A=a) 做权重，两组权重可能不同。标准化改变的是比较所参照的人群构成。"
       ],
       "conclusion": "标准化把两组放到共同总体构成上比较。数据给出层内均值和样本支持情况，可交换性与干预定义仍需由研究设计和领域证据辩护。",
-      "cite": { "source": "CSH", "at": "§2.3 Standardization、§3.1 Identifiability conditions、§3.2–3.5；本文展开有限分层等式" }
+      "cite": {
+        "source": "CSH",
+        "at": "§2.3 Standardization、§3.1 Identifiability conditions、§3.2–3.5；本文展开有限分层等式"
+      }
     },
     "example": {
       "title": "同一份合成邀请数据为何给出相反的比较",
@@ -72,28 +90,43 @@
       ],
       "answer": "粗差 +1/8，标准化差 −1/12。两组不同的街区权重解释了方向改变。所有数来自虚构计数。",
       "check": "独立算出每个街区的两个分母与层内差；用共同权重算出的差应等于两个层内差的加权平均。",
-      "cite": { "source": "CSH", "at": "§2.3 Standardization 的共同权重；§3.1 Identifiability conditions；本表和数值为本页编写" }
+      "cite": {
+        "source": "CSH",
+        "at": "§2.3 Standardization 的共同权重；§3.1 Identifiability conditions；本表和数值为本页编写"
+      }
     },
     "misconceptions": [
       {
         "wrong": "平台一共记了几百万行，所以样本足以代表所有相关居民。",
         "right": "日志行数由使用频率和系统设计决定。有的人反复被记录，有的人没有使用平台。必须核对去重单位、记录覆盖和所主张的总体。",
-        "cite": { "source": "CSD", "at": "§2.3.4 Incomplete 与 §2.3.6 Nonrepresentative" }
+        "cite": {
+          "source": "CSD",
+          "at": "§2.3.4 Incomplete 与 §2.3.6 Nonrepresentative"
+        }
       },
       {
         "wrong": "两个相连的人更相似，说明其中一个人影响了另一个人。",
         "right": "相似也可来自相似的人先选择连接，或共同接触同一个环境。固定图的标签置换只回答与该基线的偏差。",
-        "cite": { "source": "CSN", "at": "第 4 章 §4.2 Mechanisms Underlying Homophily: Selection and Social Influence" }
+        "cite": {
+          "source": "CSN",
+          "at": "第 4 章 §4.2 Mechanisms Underlying Homophily: Selection and Social Influence"
+        }
       },
       {
         "wrong": "模拟产生了和观测差不多的扩散，所以阈值和影响机制已经被证实。",
         "right": "扩散轨迹首先是给定图、种子、阈值和调度规则的结果。应系统改变这些输入，再用独立观测比较模型的预测。",
-        "cite": { "source": "CSU", "at": "DACSS 690AB Agent Based Modeling for Social Complexity Research，初值敏感性与设计选择的实验说明" }
+        "cite": {
+          "source": "CSU",
+          "at": "DACSS 690AB Agent Based Modeling for Social Complexity Research，初值敏感性与设计选择的实验说明"
+        }
       },
       {
         "wrong": "只删掉名字，剩下的数据就可以原样发布。",
         "right": "小组标记、时间或和另一个表重叠的计数仍可能暴露个体记录。要按原记录语境和具体发布内容检查可推断的信息。",
-        "cite": { "source": "CSE", "at": "§6.6.3 Privacy 的 contextual integrity；§6.6.2 informational risk" }
+        "cite": {
+          "source": "CSE",
+          "at": "§6.6.3 Privacy 的 contextual integrity；§6.6.2 informational risk"
+        }
       }
     ]
   },
@@ -174,26 +207,92 @@
     }
   ],
   "resources": [
-    { "type": "主教材", "title": "[CSD] Matthew J. Salganik：Bit by Bit，第 2 章 Observing behavior", "verification": "已核验", "url": "https://www.bitbybitbook.com/en/1st-ed/observing-behavior/" },
-    { "type": "主教材", "title": "[CSE] Matthew J. Salganik：Bit by Bit，§6.6.3 Privacy", "verification": "已核验", "url": "https://www.bitbybitbook.com/en/1st-ed/ethics/dilemmas/privacy/" },
-    { "type": "主教材", "title": "[CSH] Miguel A. Hernán 与 James M. Robins：Causal Inference: What If", "verification": "已核验", "url": "https://miguelhernan.org/s/hernanrobins_WhatIf_19aug26.pdf" },
-    { "type": "主教材", "title": "[CSN] David Easley 与 Jon Kleinberg：Networks, Crowds, and Markets，第 3–4 章", "verification": "已核验", "url": "https://www.cs.cornell.edu/home/kleinber/networks-book/" },
-    { "type": "讲义", "title": "[CSS] David Easley 与 Jon Kleinberg：Cascading Behavior in Networks", "verification": "已核验", "url": "https://www.cs.cornell.edu/home/kleinber/networks-book/networks-book-ch19.pdf" },
-    { "type": "参考资料", "title": "[CSU] UMass Amherst：DACSS Technical Courses", "verification": "已核验", "url": "https://www.umass.edu/public-policy/dacss-academics-and-advising/dacss-technical-courses" }
+    {
+      "type": "主教材",
+      "title": "[CSD] Matthew J. Salganik：Bit by Bit，第 2 章 Observing behavior",
+      "verification": "已核验",
+      "url": "https://www.bitbybitbook.com/en/1st-ed/observing-behavior/"
+    },
+    {
+      "type": "主教材",
+      "title": "[CSE] Matthew J. Salganik：Bit by Bit，§6.6.3 Privacy",
+      "verification": "已核验",
+      "url": "https://www.bitbybitbook.com/en/1st-ed/ethics/dilemmas/privacy/"
+    },
+    {
+      "type": "主教材",
+      "title": "[CSH] Miguel A. Hernán 与 James M. Robins：Causal Inference: What If",
+      "verification": "已核验",
+      "url": "https://miguelhernan.org/s/hernanrobins_WhatIf_19aug26.pdf"
+    },
+    {
+      "type": "主教材",
+      "title": "[CSN] David Easley 与 Jon Kleinberg：Networks, Crowds, and Markets，第 3–4 章",
+      "verification": "已核验",
+      "url": "https://www.cs.cornell.edu/home/kleinber/networks-book/"
+    },
+    {
+      "type": "讲义",
+      "title": "[CSS] David Easley 与 Jon Kleinberg：Cascading Behavior in Networks",
+      "verification": "已核验",
+      "url": "https://www.cs.cornell.edu/home/kleinber/networks-book/networks-book-ch19.pdf"
+    },
+    {
+      "type": "参考资料",
+      "title": "[CSU] UMass Amherst：DACSS Technical Courses",
+      "verification": "已核验",
+      "url": "https://www.umass.edu/public-policy/dacss-academics-and-advising/dacss-technical-courses"
+    }
   ],
   "exercises": [
-    { "type": "基础题", "description": "CSS-E01｜题目：虚构街区 H、L 各有 20 个符合资格的人。一周内 H 有 15 行活动日志，对应 12 人；L 有 10 行，对应 8 人。求两区及合并后每人至少有一条活动记录的比例，说明能否估计所有人真正到场的比例。\n解析：按人去重后，两区分别为 12/20=3/5、8/20=2/5，合并为 (12+8)/(20+20)=1/2。25 行是记录数，不能当作人数。只知道哪些人有活动记录，还需要签到完整性和字段含义的证据才能估计真正到场。\n掌握检查：分母来自资格名单，分子是去重后至少有一条记录的人。" },
-    { "type": "综合题", "description": "CSS-E02｜题目：H 层的邀请和无邀请到场率为 8/10、6/10，L 层为 3/10、4/10。若两层等权，及 H、L 权重改为 1/4、3/4，分别求标准化差。\n解析：H 差为 1/5，L 差为 −1/10。等权差是 (1/5−1/10)/2=1/20。换权重得 (1/4)(1/5)+(3/4)(−1/10)=1/20−3/40=−1/40。比较的是两个不同目标构成下的标准化效应指标，层内数据本身未变。\n掌握检查：改目标权重后同时用于处理组和对照组。上式的两个结果都应落在两个层内差之间。" },
-    { "type": "综合题", "description": "CSS-E03｜题目：H 层邀请观察到 3/6 到场，无邀请的表格为空。L 层为邀请 1/4、无邀请 2/4。两层权重各半。若 H 的缺失无邀请风险只知在 [0,1]，计算邀请标准化率和标准化差的相容范围。\n解析：邀请率是 (1/2+1/4)/2=3/8。设缺格为 r，则无邀请率是 r/2+1/4，范围 [1/4,3/4]。相减得 [−3/8,1/8]。这一范围只反映让缺失单元自由变化所造成的不确定性，表内空格不能提供 r 的点值。\n掌握检查：空格不等于观察到零到场。用区间端点求差时，上下限会因减号交换。" },
-    { "type": "实验题", "description": "CSS-E04｜题目：四个虚构单位中恰好两人均匀随机受邀。检验每个人受邀与否结果都相同的尖锐零假设，在该假设下固定结果为 (1,1,0,0)。若观测到两组率差 +1，列出随机化分布及右尾和双尾概率。\n解析：任取两人共有 6 种等概率分配。受邀者中成功人数 k=0、1、2 的分配分别为 1、4、1 种，邀请与无邀请的率差为 k/2−(2−k)/2=k−1。观察 +1 的右尾是 1/6，以绝对差定义双尾为 (1+1)/6=1/3。\n掌握检查：枚举的是已指定的分配机制。在零假设下保持结果固定，只更换哪两人受邀。" },
-    { "type": "证明题", "description": "CSS-E05｜题目：四人实际邀请标签为 (1,1,0,0)，观察到场为 (1,0,1,0)。补出两张潜在结果表，使观测完全一样但平均因果效应分别为 +1/2 和 −1/2。\n解析：每行写 (Y(0),Y(1))。正效应表可取 (0,1)、(0,0)、(1,1)、(0,1)，行差为 1、0、0、1。负效应表可取 (1,1)、(1,0)、(1,0)、(0,0)，行差为 0、−1、−1、0。两表在各人实收的邀请值对应列完全一致，故观测无法区分两表。\n掌握检查：未观察的那一列可变，实际那列必须与题中结果逐人吻合。" },
-    { "type": "基础题", "description": "CSS-E06｜题目：无向图节点 A、B、C、D、E，边为 AB、AC、BC、CD、DE。求度数、平均度、密度与 C 的局部聚类系数。\n解析：度数依次为 2、2、3、2、1，合计 10，平均为 2。五点共有 10 个无序节点对，密度 5/10=1/2。C 的邻居是 A、B、D，三个邻居对中只有 AB 已连，所以局部聚类为 1/3。\n掌握检查：聚类只数邻居之间的边。不能用 C 自己的三条出边当分子。" },
-    { "type": "综合题", "description": "CSS-E07｜题目：在 CSS-E06 的固定图上，A、B、C 标红，D、E 标蓝。算同标签边比例，再在三红两蓝的十种均匀分配下算该比例的均值，以及达到或超过观测值的概率。\n解析：三角形三条边和 DE 同标签，观测为 4/5。任意一条边的两端得到同色的概率为 (3+1)/10=2/5，故平均比例也是 2/5。至少四条同标签等于至多一条跨边。图连通且两种标签都用，至少一条跨边；只跨一条必由移除一条桥产生两块。桥 CD 切成三点和两点，桥 DE 切成四点和一点，只有前者满足标签数。仅 ABC 为红的一种方案达标，概率 1/10。\n掌握检查：置换标签不换边，总红数不变。该概率依所选零模型成立，不能把它直接解释为同伴影响。" },
-    { "type": "证明题", "description": "CSS-E08｜题目：仍用 CSS-E06 的图，考虑初始受邀集合 {A,D} 与 {A,E}。定义 C 的响应为至少一半邻居受邀时取 1，否则取 0。计算两种响应，并展示用 C 自身是否受邀表示潜在结果的困难。\n解析：C 都不受邀。邻居为 A、B、D，第一种中有 A 和 D，暴露比例 2/3，响应 1。第二种只有 A，暴露比例 1/3，响应 0。同一个 C 的邀请值 0 对应不同结果，因此若要求一个结果记号覆盖这两种安排，须写上邻居暴露或整个分配向量。\n掌握检查：不要把 E 算作 C 的邻居。此题展示的是明示规则产生的干扰。" },
-    { "type": "编程题", "description": "CSS-E09｜题目：对 CSS-E06 的图用 Python 实现同步阈值模型。初始仅 A 激活，已激活者保持状态，未激活者在上一轮激活邻居比例至少 q 时激活。输出 q=1/2 与 q=2/3 的完整激活轨迹及首次稳定状态。\n解析：分别创建邻接集合与活动集合。每轮从旧集合生成全部新激活者，再一次性取并集，若并集不变则停止。q=1/2 时 B、C、D、E 依次在第 1、2、3、4 轮加入，稳定集合为 ABCDE。q=2/3 时 B 初步只有 1/2，其他未激活节点也未达阈值，稳定集合从开始就是 {A}。\n掌握检查：同一轮不能提前读刚加入的节点；等于阈值时要激活。报告初态和每次改变后的集合。" },
-    { "type": "综合题", "description": "CSS-E10｜题目：将 CSS-E09 的 q=1/2 改成顺序更新，每处理一个节点就写回状态。比较第一轮按 B、C、D、E 与按 E、D、C、B 更新后的集合。\n解析：正序时 B 先因 A 激活，C 接着因 A、B 激活，D 因 C 达到一半，E 因 D 达标，得到 ABCDE。反序时 E、D、C 检查时都未达到阈值，最后 B 才加入，得到 AB。初值和阈值相同，改变的是本轮内新状态何时可被读到。\n掌握检查：顺序差异可改变传播时间。第一轮不同并不能据此断定稳定集合也一定不同。" },
-    { "type": "综合题", "description": "CSS-E11｜题目：两个合成公开表分别报告某活动总参与数 12 与 B 组参与数 11。已知 A 组只有 1 人、B 组有 19 人，两表统计同一事件和日期。问可推出 A 组什么？若只发布总数，哪些 A 值仍可能？\n解析：两个组不重叠且穷尽总体，因此 A 的参与数为 12−11=1，暴露了该虚构个体的参与值。若只给总数，A=0 可配 B=12，A=1 可配 B=11，两种都可行。少一张细表消除了这个指定差分推断，对有其他辅助信息的发布风险仍需单独检查。\n掌握检查：先对齐两表的时间和定义。只有总数与互补分组数确实针对同一总体时，所写相减才成立。" },
-    { "type": "综合题", "description": "CSS-E12｜题目：用分类器把合成活动记录标为有参与或无参与。核验样本在 H 区的真阳性、假阳性、假阴性、真阴性数为 (2,1,0,1)，L 区为 (1,1,1,1)。算合并准确率、精确率、召回率以及各区精确率、召回率。\n解析：合计为 (3,2,1,2)，准确率 (3+2)/8=5/8，精确率 3/(3+2)=3/5，召回率 3/(3+1)=3/4。H 精确率 2/3、召回率 1，L 精确率 1/2、召回率 1/2。这些仅是给定的 8 条标注上的性能，没有估计未核验记录的误差。\n掌握检查：精确率的分母是预测为有参与的数，召回率的分母是实际有参与的数。合并先加计数再取比率。" }
+    {
+      "type": "基础题",
+      "description": "CSS-E01｜题目：虚构街区 H、L 各有 20 个符合资格的人。一周内 H 有 15 行活动日志，对应 12 人；L 有 10 行，对应 8 人。求两区及合并后每人至少有一条活动记录的比例，说明能否估计所有人真正到场的比例。\n解析：按人去重后，两区分别为 12/20=3/5、8/20=2/5，合并为 (12+8)/(20+20)=1/2。25 行是记录数，不能当作人数。只知道哪些人有活动记录，还需要签到完整性和字段含义的证据才能估计真正到场。\n掌握检查：分母来自资格名单，分子是去重后至少有一条记录的人。"
+    },
+    {
+      "type": "综合题",
+      "description": "CSS-E02｜题目：H 层的邀请和无邀请到场率为 8/10、6/10，L 层为 3/10、4/10。若两层等权，及 H、L 权重改为 1/4、3/4，分别求标准化差。\n解析：H 差为 1/5，L 差为 −1/10。等权差是 (1/5−1/10)/2=1/20。换权重得 (1/4)(1/5)+(3/4)(−1/10)=1/20−3/40=−1/40。比较的是两个不同目标构成下的标准化效应指标，层内数据本身未变。\n掌握检查：改目标权重后同时用于处理组和对照组。上式的两个结果都应落在两个层内差之间。"
+    },
+    {
+      "type": "综合题",
+      "description": "CSS-E03｜题目：H 层邀请观察到 3/6 到场，无邀请的表格为空。L 层为邀请 1/4、无邀请 2/4。两层权重各半。若 H 的缺失无邀请风险只知在 [0,1]，计算邀请标准化率和标准化差的相容范围。\n解析：邀请率是 (1/2+1/4)/2=3/8。设缺格为 r，则无邀请率是 r/2+1/4，范围 [1/4,3/4]。相减得 [−3/8,1/8]。这一范围只反映让缺失单元自由变化所造成的不确定性，表内空格不能提供 r 的点值。\n掌握检查：空格不等于观察到零到场。用区间端点求差时，上下限会因减号交换。"
+    },
+    {
+      "type": "实验题",
+      "description": "CSS-E04｜题目：四个虚构单位中恰好两人均匀随机受邀。检验每个人受邀与否结果都相同的尖锐零假设，在该假设下固定结果为 (1,1,0,0)。若观测到两组率差 +1，列出随机化分布及右尾和双尾概率。\n解析：任取两人共有 6 种等概率分配。受邀者中成功人数 k=0、1、2 的分配分别为 1、4、1 种，邀请与无邀请的率差为 k/2−(2−k)/2=k−1。观察 +1 的右尾是 1/6，以绝对差定义双尾为 (1+1)/6=1/3。\n掌握检查：枚举的是已指定的分配机制。在零假设下保持结果固定，只更换哪两人受邀。"
+    },
+    {
+      "type": "证明题",
+      "description": "CSS-E05｜题目：四人实际邀请标签为 (1,1,0,0)，观察到场为 (1,0,1,0)。补出两张潜在结果表，使观测完全一样但平均因果效应分别为 +1/2 和 −1/2。\n解析：每行写 (Y(0),Y(1))。正效应表可取 (0,1)、(0,0)、(1,1)、(0,1)，行差为 1、0、0、1。负效应表可取 (1,1)、(1,0)、(1,0)、(0,0)，行差为 0、−1、−1、0。两表在各人实收的邀请值对应列完全一致，故观测无法区分两表。\n掌握检查：未观察的那一列可变，实际那列必须与题中结果逐人吻合。"
+    },
+    {
+      "type": "基础题",
+      "description": "CSS-E06｜题目：无向图节点 A、B、C、D、E，边为 AB、AC、BC、CD、DE。求度数、平均度、密度与 C 的局部聚类系数。\n解析：度数依次为 2、2、3、2、1，合计 10，平均为 2。五点共有 10 个无序节点对，密度 5/10=1/2。C 的邻居是 A、B、D，三个邻居对中只有 AB 已连，所以局部聚类为 1/3。\n掌握检查：聚类只数邻居之间的边。不能用 C 自己的三条出边当分子。"
+    },
+    {
+      "type": "综合题",
+      "description": "CSS-E07｜题目：在 CSS-E06 的固定图上，A、B、C 标红，D、E 标蓝。算同标签边比例，再在三红两蓝的十种均匀分配下算该比例的均值，以及达到或超过观测值的概率。\n解析：三角形三条边和 DE 同标签，观测为 4/5。任意一条边的两端得到同色的概率为 (3+1)/10=2/5，故平均比例也是 2/5。至少四条同标签等于至多一条跨边。图连通且两种标签都用，至少一条跨边；只跨一条必由移除一条桥产生两块。桥 CD 切成三点和两点，桥 DE 切成四点和一点，只有前者满足标签数。仅 ABC 为红的一种方案达标，概率 1/10。\n掌握检查：置换标签不换边，总红数不变。该概率依所选零模型成立，不能把它直接解释为同伴影响。"
+    },
+    {
+      "type": "证明题",
+      "description": "CSS-E08｜题目：仍用 CSS-E06 的图，考虑初始受邀集合 {A,D} 与 {A,E}。定义 C 的响应为至少一半邻居受邀时取 1，否则取 0。计算两种响应，并展示用 C 自身是否受邀表示潜在结果的困难。\n解析：C 都不受邀。邻居为 A、B、D，第一种中有 A 和 D，暴露比例 2/3，响应 1。第二种只有 A，暴露比例 1/3，响应 0。同一个 C 的邀请值 0 对应不同结果，因此若要求一个结果记号覆盖这两种安排，须写上邻居暴露或整个分配向量。\n掌握检查：不要把 E 算作 C 的邻居。此题展示的是明示规则产生的干扰。"
+    },
+    {
+      "type": "编程题",
+      "description": "CSS-E09｜题目：对 CSS-E06 的图用 Python 实现同步阈值模型。初始仅 A 激活，已激活者保持状态，未激活者在上一轮激活邻居比例至少 q 时激活。输出 q=1/2 与 q=2/3 的完整激活轨迹及首次稳定状态。\n解析：分别创建邻接集合与活动集合。每轮从旧集合生成全部新激活者，再一次性取并集，若并集不变则停止。q=1/2 时 B、C、D、E 依次在第 1、2、3、4 轮加入，稳定集合为 ABCDE。q=2/3 时 B 初步只有 1/2，其他未激活节点也未达阈值，稳定集合从开始就是 {A}。\n掌握检查：同一轮不能提前读刚加入的节点；等于阈值时要激活。报告初态和每次改变后的集合。"
+    },
+    {
+      "type": "综合题",
+      "description": "CSS-E10｜题目：将 CSS-E09 的 q=1/2 改成顺序更新，每处理一个节点就写回状态。比较第一轮按 B、C、D、E 与按 E、D、C、B 更新后的集合。\n解析：正序时 B 先因 A 激活，C 接着因 A、B 激活，D 因 C 达到一半，E 因 D 达标，得到 ABCDE。反序时 E、D、C 检查时都未达到阈值，最后 B 才加入，得到 AB。初值和阈值相同，改变的是本轮内新状态何时可被读到。\n掌握检查：顺序差异可改变传播时间。第一轮不同并不能据此断定稳定集合也一定不同。"
+    },
+    {
+      "type": "综合题",
+      "description": "CSS-E11｜题目：两个合成公开表分别报告某活动总参与数 12 与 B 组参与数 11。已知 A 组只有 1 人、B 组有 19 人，两表统计同一事件和日期。问可推出 A 组什么？若只发布总数，哪些 A 值仍可能？\n解析：两个组不重叠且穷尽总体，因此 A 的参与数为 12−11=1，暴露了该虚构个体的参与值。若只给总数，A=0 可配 B=12，A=1 可配 B=11，两种都可行。少一张细表消除了这个指定差分推断，对有其他辅助信息的发布风险仍需单独检查。\n掌握检查：先对齐两表的时间和定义。只有总数与互补分组数确实针对同一总体时，所写相减才成立。"
+    },
+    {
+      "type": "综合题",
+      "description": "CSS-E12｜题目：用分类器把合成活动记录标为有参与或无参与。核验样本在 H 区的真阳性、假阳性、假阴性、真阴性数为 (2,1,0,1)，L 区为 (1,1,1,1)。算合并准确率、精确率、召回率以及各区精确率、召回率。\n解析：合计为 (3,2,1,2)，准确率 (3+2)/8=5/8，精确率 3/(3+2)=3/5，召回率 3/(3+1)=3/4。H 精确率 2/3、召回率 1，L 精确率 1/2、召回率 1/2。这些仅是给定的 8 条标注上的性能，没有估计未核验记录的误差。\n掌握检查：精确率的分母是预测为有参与的数，召回率的分母是实际有参与的数。合并先加计数再取比率。"
+    }
   ],
   "projects": [
     {
@@ -208,11 +307,53 @@
     "researchReady": "以 CSS-E04、CSS-E07–CSS-E11 的分析区分随机化、图上的关联和机制模拟，可以设计一个包含代表性、干扰、可复现性与数据披露说明的新研究。给定的合成例子无法确定真实人群的因果效应。"
   },
   "sources": [
-    { "id": "CSD", "sourceType": "教材", "title": "Matthew J. Salganik：Bit by Bit，第 2 章 Observing behavior", "url": "https://www.bitbybitbook.com/en/1st-ed/observing-behavior/", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "CSE", "sourceType": "教材", "title": "Matthew J. Salganik：Bit by Bit，§6.6.3 Privacy", "url": "https://www.bitbybitbook.com/en/1st-ed/ethics/dilemmas/privacy/", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "CSH", "sourceType": "教材", "title": "Miguel A. Hernán 与 James M. Robins：Causal Inference: What If", "url": "https://miguelhernan.org/s/hernanrobins_WhatIf_19aug26.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "CSN", "sourceType": "教材", "title": "David Easley 与 Jon Kleinberg：Networks, Crowds, and Markets", "url": "https://www.cs.cornell.edu/home/kleinber/networks-book/", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "CSS", "sourceType": "教材", "title": "David Easley 与 Jon Kleinberg：第 19 章 Cascading Behavior in Networks", "url": "https://www.cs.cornell.edu/home/kleinber/networks-book/networks-book-ch19.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "CSU", "sourceType": "大学课程", "title": "UMass Amherst：DACSS Technical Courses", "url": "https://www.umass.edu/public-policy/dacss-academics-and-advising/dacss-technical-courses", "verification": "已核验", "checkedAt": "2026-11-30" }
+    {
+      "id": "CSD",
+      "sourceType": "教材",
+      "title": "Matthew J. Salganik：Bit by Bit，第 2 章 Observing behavior",
+      "url": "https://www.bitbybitbook.com/en/1st-ed/observing-behavior/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CSE",
+      "sourceType": "教材",
+      "title": "Matthew J. Salganik：Bit by Bit，§6.6.3 Privacy",
+      "url": "https://www.bitbybitbook.com/en/1st-ed/ethics/dilemmas/privacy/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CSH",
+      "sourceType": "教材",
+      "title": "Miguel A. Hernán 与 James M. Robins：Causal Inference: What If",
+      "url": "https://miguelhernan.org/s/hernanrobins_WhatIf_19aug26.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CSN",
+      "sourceType": "教材",
+      "title": "David Easley 与 Jon Kleinberg：Networks, Crowds, and Markets",
+      "url": "https://www.cs.cornell.edu/home/kleinber/networks-book/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CSS",
+      "sourceType": "教材",
+      "title": "David Easley 与 Jon Kleinberg：第 19 章 Cascading Behavior in Networks",
+      "url": "https://www.cs.cornell.edu/home/kleinber/networks-book/networks-book-ch19.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CSU",
+      "sourceType": "大学课程",
+      "title": "UMass Amherst：DACSS Technical Courses",
+      "url": "https://www.umass.edu/public-policy/dacss-academics-and-advising/dacss-technical-courses",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
   ]
 }

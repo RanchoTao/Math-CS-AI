@@ -2162,7 +2162,7 @@
    "cluster": "c-theory",
    "stage": 4,
    "type": "course",
-   "summary": "把机器及输入当成数据，用对角线和可计算归约判断哪些问题有判定算法。学完能区分停机、接受与可识别，写出归约两向证明，并说明有限模拟能验证什么。",
+   "summary": "把机器和它的输入都当成数据，用对角线方法和可计算的归约判断哪些问题存在判定算法。学完能分清停机、接受和可识别，写出归约两个方向的证明，并说明有限步的模拟能验证什么、不能验证什么。",
    "prerequisites": [
     "automata-formal-languages",
     "mathematical-logic"
@@ -2182,7 +2182,7 @@
    "cluster": "c-theory",
    "stage": 4,
    "type": "course",
-   "summary": "对已经能判定的问题按输入长度衡量时间和空间，学习 P、NP、coNP 和 PSPACE。学完能写出证书验证器，完整证明一个多项式归约，并解释多项式空间怎样反复复用以完成搜索。",
+   "summary": "对于已经知道可以判定的问题，按输入长度衡量它需要的时间和空间，学习 P、NP、coNP 和 PSPACE 这几个复杂度类。学完能写出证书验证器，完整证明一个多项式时间归约，并解释多项式空间怎样靠反复复用来完成搜索。",
    "prerequisites": [
     "algorithm-design",
     "computability-cs"
@@ -2344,7 +2344,7 @@
    "cluster": "c-theory",
    "stage": 4,
    "type": "course",
-   "summary": "把平面点、线段和矩形上的问题写成可检查的算法。学完能求凸包（convex hull）、推导 Voronoi 单元的边界，并用预处理、包围盒和精确判定进行几何查询。",
+   "summary": "把平面上关于点、线段和矩形的问题写成能够检查的算法。学完能求凸包，推导沃罗诺伊单元的边界，并用预处理、包围盒和精确判定来回答几何查询。",
    "prerequisites": [
     "algorithm-design",
     "analytic-geometry"
@@ -3291,7 +3291,7 @@
    "cluster": "c-graphics",
    "stage": 4,
    "type": "course",
-   "summary": "用关键帧、骨骼关节和物理状态生成随时间变化的姿态。学完能插值、计算双连杆的两类运动学、用骨骼权重变形顶点，并量化离散模拟的误差。",
+   "summary": "用关键帧、骨骼关节和物理状态生成随时间变化的姿态。学完能做关键帧插值，计算双连杆的正向和逆向运动学，用骨骼权重驱动顶点变形，并量化离散模拟带来的误差。",
    "prerequisites": [
     "computer-graphics",
     "dynamical-systems"
@@ -3778,7 +3778,7 @@
    "cluster": "c-scientific",
    "stage": 4,
    "type": "course",
-   "summary": "用数字痕迹（digital traces）、关系网络和计算模型研究社会现象。学完能区分描述、因果估计和机制模拟，计算分层效应、网络基线与扩散轨迹，并说明记录覆盖和披露风险给结论带来的限制。",
+   "summary": "用数字痕迹、关系网络和计算模型研究社会现象。学完能分清描述、因果估计和机制模拟这三类工作，计算分层后的效应、网络的基线和扩散轨迹，并说明数据覆盖不全和隐私披露风险会给结论带来哪些限制。",
    "prerequisites": [
     "mathematical-statistics",
     "data-mining",
