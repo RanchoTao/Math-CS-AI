@@ -4935,7 +4935,7 @@
    "cluster": "a-decision",
    "stage": 5,
    "type": "course",
-   "summary": "基于模型的强化学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从真实交互估计动力学，再用模型预测后果、改进策略。学完能实现小规模规划和 Dyna 更新（Dyna update），计算模型误差怎样进入价值，并设计对照检验模型何时可靠。",
    "prerequisites": [
     "reinforcement-learning",
     "dynamical-systems"

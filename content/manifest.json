@@ -137,6 +137,12 @@
       "title": "状态估计与滤波",
       "aliases": [],
       "path": "./content/pages/state-estimation.json"
+    },
+    {
+      "slug": "model-based-rl",
+      "title": "基于模型的强化学习",
+      "aliases": [],
+      "path": "./content/pages/model-based-rl.json"
     }
   ]
 }
