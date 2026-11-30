@@ -116,6 +116,12 @@
       "title": "公理集合论",
       "aliases": [],
       "path": "./content/pages/axiomatic-set-theory.json"
+    },
+    {
+      "slug": "model-theory",
+      "title": "模型论",
+      "aliases": [],
+      "path": "./content/pages/model-theory.json"
     }
   ]
 }

@@ -1,0 +1,329 @@
+{
+  "schemaVersion": 2,
+  "slug": "model-theory",
+  "title": "模型论",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "研究一阶语言能表达的结构性质以及同一理论允许的模型。学完能用初等图构造扩张、在稠密序中消去量词，并通过参数集上的类型数比较理论。",
+  "why": "数理逻辑提供满足关系、完备性和公式归纳，群论给出具体结构和子结构。开始前应能计算有限循环群里的二倍映射，并能写出含参数的存在公式。本页处理一阶语义、初等嵌入、紧致性、类型和稳定性入门。同群的证明论主要研究演绎系统，公理集合论研究集合宇宙的公理与模型。先读 [MT-G]、[MT-P] 学会用图和见证，再用 [MT-K]、[MT-D] 对照大纲，做 MT-E01–E12，逐题对照解析。习题和门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "有理数的有序结构记载「比哪些数大」的事实。要求一个点小于 1、却大于每个 1−2⁻ⁿ，任取有限几个限制都能在有理数里找到证人，整个要求却没有有理数解。用紧致性和每个旧点的初等图，可以加入这样的新点，同时保留任意旧参数的一阶真值。这个构造也解释了类型为什么可以一致而在指定模型里缺失。",
+    "definitions": [
+      {
+        "term": "一阶结构与子结构",
+        "english": "first-order structure and substructure",
+        "statement": "结构给出非空载体和各符号的解释。子结构包含常量并对函数封闭，关系为原结构关系的限制。",
+        "cite": {
+          "source": "MT-G",
+          "at": "§1.1 Structures 与 §1.7 Elementary substructures"
+        }
+      },
+      {
+        "term": "初等子结构",
+        "english": "elementary substructure",
+        "statement": "A≺B 表示 A⊆B 且对 A 中参数的每条一阶公式，A、B 的真值相同。只比较无自由变量句子的真值，得到初等等价 A≡B。",
+        "cite": {
+          "source": "MT-G",
+          "at": "§1.7 Lemma 1.31 Tarski–Vaught Criterion 前的定义"
+        }
+      },
+      {
+        "term": "紧致性和初等图",
+        "english": "compactness and elementary diagram",
+        "statement": "有限可满足的句子集有模型。给 M 的每个元素命名并保留扩展语言中的真句，得到初等图，其模型携带 M 的初等副本。",
+        "cite": {
+          "source": "MT-G",
+          "at": "§1.6 Theorem 1.8 Compactness Theorem 与 §1.7 Lemma 1.39 与 §3 Lemma 3.4 的初等图和类型实现"
+        }
+      },
+      {
+        "term": "类型和实现",
+        "english": "type and realization",
+        "statement": "参数集 A 上的部分 n 型是与参数的理论一致的一组 n 元公式，完整型逐式决定真或假。一个元组同时满足全部公式时称实现。",
+        "cite": {
+          "source": "MT-P",
+          "at": "§2 Definition 2.6、Remark 2.7 与 Definition 2.8"
+        }
+      },
+      {
+        "term": "量词消去",
+        "english": "quantifier elimination",
+        "statement": "若任意公式在理论 T 的所有模型中等价于某个相同自由变量范围内的无量词公式，T 允许量词消去。涉及无变量句子时可把真、假作为缩写。",
+        "cite": {
+          "source": "MT-P",
+          "at": "§2 Definition 2.2、Definition 2.28 与 Proposition 2.29"
+        }
+      },
+      {
+        "term": "κ 稳定与 ω 稳定",
+        "english": "κ-stability and ω-stability",
+        "statement": "对可数语言的完整理论，若每个大小 κ 的参数集上的完整 1 型至多 κ 个，称 κ 稳定。κ=ℵ₀ 给出 ω 稳定；类型允许在初等扩张中实现。",
+        "cite": {
+          "source": "MT-G",
+          "at": "§3.3 Definition 3.24；亦见 [MT-P] §5 Definition 5.1"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "把有限可实现的部分型放进初等扩张",
+      "claim": "设 A⊆M，p(x) 是以 A 作参数的一组单变量公式且每个有限子集在 M 可实现。则存在 M 的初等扩张 N，其中有 b 同时实现 p 中全部公式。",
+      "assumptions": [
+        "采用一阶紧致性，给每个 M 元素引入一个新常量 cₐ。另取新常量 d 表示候选实现。"
+      ],
+      "steps": [
+        "构造 ElDiag(M)=Th(M,(cₐ)ₐ∈M)，包含这组名称下 M 满足的全部句子。",
+        "将 p 的每个 φ(x,ā) 换成句子 φ(d,cₐ̄)，与 ElDiag(M) 合在一起。",
+        "任取有限子集。初等图部分在 M 本来就真，类型部分仅有有限条，可从 M 取共同见证来解释 d。",
+        "紧致性给整个句子集的模型 N′。把 a 映到 cₐ 在 N′ 中的值，由初等图正反保存全部带参数的真值，也从不等式得单射。",
+        "去掉新名称并沿该嵌入识别 M，与其像同一后记扩张为 N。令 b 为 d 原先解释的值，所有类型条件仍成立。"
+      ],
+      "conclusion": "同一个 p 可以有限地由 M 见证、整体由 N 实现。若只放 Th(M)，保证的是初等等价，旧元素的具体嵌入需另证明。",
+      "cite": {
+        "source": "MT-G",
+        "at": "§1.7 Lemma 1.39 与 §3 Lemma 3.4 的初等图和类型实现"
+      }
+    },
+    "example": {
+      "title": "保留有理点并插入一个新点",
+      "problem": "令 M=(ℚ,<)，以 1 和 bₙ=1−2⁻ⁿ（n≥1）为参数，要求 bₙ<x<1 对所有 n 成立。先对 n=1、2、3 给出有理证人，再证明整体在 M 缺失并构造扩张。",
+      "steps": [
+        "最大下界是 b₃=7/8。选 x=15/16，满足三条与 x<1。任意有限指标最大为 N 时用 1−2⁻⁽ᴺ⁺¹⁾，空集可任取点。",
+        "若有理数 x<1，则 1−x>0；取 n 使 2⁻ⁿ<1−x，得 bₙ>x，矛盾。",
+        "对初等图加上这些约束再取其模型，得有理数序的一个初等扩张，记录的 bₙ 与 1 保持原解释的嵌入关系。"
+      ],
+      "answer": "15/16 见证给定有限子集。全型在 ℚ 中缺失，在某初等扩张中实现。",
+      "check": "需分别证明任意有限子集可满足和无原模型共同证人。有限举例只是前者的演示。",
+      "cite": {
+        "source": "MT-G",
+        "at": "§1.7 Lemma 1.39 与 §3 Lemma 3.4 的初等图和类型实现；二进制有理数族为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "子群或子序自带初等嵌入。",
+        "right": "先检查语言和闭包，再对任意参数使用 Tarski–Vaught。一个扩张中有、子结构中无的存在见证就能反驳。",
+        "cite": {
+          "source": "MT-G",
+          "at": "§1.7 Lemma 1.31 Tarski–Vaught Criterion"
+        }
+      },
+      {
+        "wrong": "紧致性保证所有有限公式的共同见证都能在原模型实现。",
+        "right": "定理给某个模型；初等图确保嵌入，原模型是否实现涉及另一个性质。",
+        "cite": {
+          "source": "MT-G",
+          "at": "§1.6 Theorem 1.8 Compactness Theorem 与 §1.7 Lemma 1.39 与 §3 Lemma 3.4 的初等图和类型实现"
+        }
+      },
+      {
+        "wrong": "量词消去和理论完整是一个条件。",
+        "right": "前者比较公式的复杂度，后者逐个决定句子。在 DLO 的语言和任意两个模型中可结合这两条分析。",
+        "cite": {
+          "source": "MT-P",
+          "at": "§2 Definition 2.2、Definition 2.28 与 Proposition 2.29；完整性参见 [MT-G] §2.1"
+        }
+      },
+      {
+        "wrong": "有唯一可数模型就只有可数个带参数的完整类型。",
+        "right": "可数范畴性数模型，ω 稳定数可数参数集上的类型。DLO 可数范畴，实切分给不可数个类型。",
+        "cite": {
+          "source": "MT-G",
+          "at": "§2.1 Theorem 2.5 与 §3.3 Example 3.26"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给定有限循环群与子群，用带参数的存在公式反驳初等性。",
+    "从 Tarski–Vaught 条件用公式归纳证明一阶真值保持。",
+    "用初等图实现有限可满足的部分型，写清新增常量和嵌入。",
+    "用紧致性证明模型基数的存在，并说明向下定理的见证闭包。",
+    "在无端点稠密序中消去给定的量词并计算有限参数集上的型。",
+    "对纯等号和稠密序比较可数参数上的类型数及可数范畴性。"
+  ],
+  "coreTopics": [
+    "结构与语言",
+    "初等子结构与见证",
+    "紧致性和初等图",
+    "Löwenheim–Skolem 定理",
+    "部分型和完整型",
+    "量词消去与往返",
+    "可数范畴性和稳定性"
+  ],
+  "syllabus": [
+    {
+      "title": "结构、嵌入和初等性",
+      "topics": [
+        "在群语言与序语言中先检查基本符号，再比较带参数公式。初等等价只要求全体句子相同。",
+        "读 [MT-G] §1.1、§1.7 和 [MT-K] Syllabus 前三项，做 MT-E01–E03。"
+      ]
+    },
+    {
+      "title": "紧致性和基数构造",
+      "topics": [
+        "先用有限子理论检验可满足，再指定所需模型性质。向下定理用闭包加入见证，向上构造增加相异常量。",
+        "读 [MT-G] §1.6 Theorem 1.8、§1.7 Theorems 1.32、1.34，做 MT-E04、E05。"
+      ]
+    },
+    {
+      "title": "初等图、类型与饱和",
+      "topics": [
+        "用名称保留旧元素全部带参数的真值，再加入新点。区分有限可满足、在一个扩张实现、在原结构实现。",
+        "读 [MT-G] Lemmas 1.39、3.4 与 [MT-P] Definitions 2.6、2.8，做主例、MT-E06。"
+      ]
+    },
+    {
+      "title": "稠密序的量词消去",
+      "topics": [
+        "将无量词条件化为单点相等或区间条件，检查见证可选时定理用到了哪些序公理。往返法比较任意两个模型中同类型的元组。",
+        "读 [MT-G] §2.2 Corollary 2.24、[MT-P] Definitions 2.2、2.28，做 MT-E07–E09。"
+      ]
+    },
+    {
+      "title": "类型空间与基数",
+      "topics": [
+        "完整型在有限参数下对应可列出的顺序或等号图样。在可数参数下要比较模型外可实现的类型数。",
+        "读 [MT-G] §3 Definitions 3.1、3.5 与 §3.3 Definition 3.24，做 MT-E10、E11。"
+      ]
+    },
+    {
+      "title": "稳定性入门与边界",
+      "topics": [
+        "用类型计数比较纯等号和 DLO，再对照可数范畴性。跳过 Morley 定理证明、分叉和稳定分类技术，此处只建立读这些结果的语义。",
+        "读 [MT-P] Definition 5.1 与 Remark 5.2、[MT-D] Topics，完成 MT-E12 与小项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[MT-G] Model Theory",
+      "institution": "Stefan Geschke，Universität Hamburg",
+      "url": "https://www.math.uni-hamburg.de/home/geschke/teaching/ModelTheory.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[MT-P] Lecture notes – Model Theory (Math 411)",
+      "institution": "Anand Pillay",
+      "url": "https://academicweb.nd.edu/~apillay/pdf/lecturenotes_modeltheory.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MT-K] Model Theory · NMAG407",
+      "institution": "Jan Krajíček，Charles University",
+      "url": "https://karlin.mff.cuni.cz/~krajicek/mt.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MT-D] Model theory · summer semester 2025/26",
+      "institution": "Manuel Bodirsky，TU Dresden",
+      "url": "https://tu-dresden.de/mn/math/algebra/bodirsky/studium/Lehrveranstaltungen/copy_of_vorlesung-algebraische-strukturen-modelltheorie?set_language=en",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "MT-G",
+      "sourceType": "教师讲义",
+      "title": "[MT-G] Model Theory",
+      "institution": "Stefan Geschke，Universität Hamburg",
+      "url": "https://www.math.uni-hamburg.de/home/geschke/teaching/ModelTheory.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "MT-P",
+      "sourceType": "教师讲义",
+      "title": "[MT-P] Lecture notes – Model Theory (Math 411)",
+      "institution": "Anand Pillay",
+      "url": "https://academicweb.nd.edu/~apillay/pdf/lecturenotes_modeltheory.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "MT-K",
+      "sourceType": "大学课程",
+      "title": "[MT-K] Model Theory · NMAG407",
+      "institution": "Jan Krajíček，Charles University",
+      "url": "https://karlin.mff.cuni.cz/~krajicek/mt.html",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "MT-D",
+      "sourceType": "大学课程",
+      "title": "[MT-D] Model theory · summer semester 2025/26",
+      "institution": "Manuel Bodirsky，TU Dresden",
+      "url": "https://tu-dresden.de/mn/math/algebra/bodirsky/studium/Lehrveranstaltungen/copy_of_vorlesung-algebraische-strukturen-modelltheorie?set_language=en",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "MT-E01｜题目：在加法群 ℤ/8ℤ 及子群 H={0,2,4,6} 中计算带参数 2 的公式 ∃x(x+x=2)。判断初等性。\n解析：全群见证为 1、5。H 内的二倍值是 0 或 4，故无见证。H 对群基本运算封闭，是子结构，公式真值差异给 H⊀ℤ/8ℤ。\n掌握检查：用 H 中的参数。也要解释语言里 2 是该元素的参数，非另加具有不同含义的符号。"
+    },
+    {
+      "type": "证明题",
+      "description": "MT-E02｜题目：在语言 (+,−,0) 中用同一无参数句子区分 ℤ/2ℤ 与 ℤ/4ℤ，给出两边可使 ∀x 失败的元素。\n解析：取 ∀x(x+x=0)。模 2 中两元素都满足，反例集为空；模 4 中反例为 1、3。句子真值不同，两群不初等等价。\n掌握检查：用全称时需要检查所有元素，否则一个正例不足以证明。"
+    },
+    {
+      "type": "证明题",
+      "description": "MT-E03｜题目：令 A=ℚ∖(0,2)，带限制序。用带 A 中的参数反驳 A≺(ℚ,<)。然后写出 Tarski–Vaught 充分性的归纳思路。\n解析：参数 0、2 都在 A；∃x(0<x∧x<2) 在 ℚ 中有证人 1，A 中无。充分性先由子结构得原子真值相同，联结词用归纳；存在式的向上方向把 A 的证人带入 B，向下方向取 A 内证人再用归纳。全称由否定与存在处理。\n掌握检查：判据要求每个存在公式的证人可在 A 找到，公式可含量词，不能只检原子式。"
+    },
+    {
+      "type": "证明题",
+      "description": "MT-E04｜题目：设 T 有无限模型，I 是任意指标集。证明 T 有至少 |I| 个元素的模型。若一个有限片段提及五个新常量，全部成对相异共有几条？\n解析：加 cᵢ≠cⱼ（各无序对写一条）。任一有限片段仅提及有限指标，在 T 的一个无限模型中给各名称相异解释即可。紧致性给整个扩展理论的模型，忘掉常量仍至少有 |I| 元素。五个常量给 5·4/2=10 条。\n掌握检查：这个构造先得到下界。要保证恰为给定无限基数并保留所需元素，还需向下定理及相应的语言大小条件。"
+    },
+    {
+      "type": "证明题",
+      "description": "MT-E05｜题目：构造一个无限线序并要求有最大元。只用紧致性与任意大的有限线序说明可行。若有限片段要求至少 4 元及至少 7 元，最小见证多长？\n解析：取线序公理、存在最大元的句子及每个正整数 n 的「至少 n 个不同元素」。有限片段由长度等于或大于最高要求的有限线序满足，题给片段最小 7；整体由紧致性有模型且无限。\n掌握检查：这里有限线序有最大元。若改成没有最大元，则有限模型不再是该证明的见证。"
+    },
+    {
+      "type": "证明题",
+      "description": "MT-E06｜题目：在 (ℚ,<) 中令 p(x)={n<x∣n=0,1,2,…}。为下界 {0,4,9} 给一个证人，并推导 p 在 M 与某初等扩张中是否实现。\n解析：取 10，任何非空有限限制可取其最大整数加 1。任何有理数都有更大的非负整数，p 在 ℚ 不能实现。初等图加全部 n<d 是有限可满足的，从其模型取 d 即实现于初等扩张。\n掌握检查：以具名旧参数陈述类型，留意初等扩张可有超出旧自然数的点，同时仍是原一阶理论的模型。"
+    },
+    {
+      "type": "证明题",
+      "description": "MT-E07｜题目：在 DLO 中消去 ∃x(a<x∧x<b∧x≠c)，并对 (a,b,c)=(1,3,2)、(3,1,2) 核验真值。\n解析：若有证人则 a<b。反向取 a<x₁<b，若 x₁=c，再在 a、x₁ 之间取 x₂。故等价于 a<b。两组真、假；首组可用 3/2。\n掌握检查：只排除一个点仍有可选证人，使用密度可再找一个。"
+    },
+    {
+      "type": "证明题",
+      "description": "MT-E08｜题目：消去 ∃x(x<a∧b<x∧x=c)，并测试 (a,b,c)=(5,1,3)、(3,1,3)、(5,3,3)。\n解析：任何见证必须等于 c，替换后恰为 b<c∧c<a。三例分别真、假、假。等于任一端点均失败。\n掌握检查：替换等式消去变量；无须借助密度，也不能把严格不等换成非严格。"
+    },
+    {
+      "type": "证明题",
+      "description": "MT-E09｜题目：在纯等号语言中证明任何两个无限集合在任意相同等号图样的有限元组上满足同样公式。对 (0,0,1) 与 (5,5,7) 写出匹配及加入新点 2 后可配的一个值。\n解析：从元组建立有限部分双射，此处为 0↦5、1↦7。若加入点已在定义域则使用其像；若新增，则在另一无限集合的有限像外取点（题设两边以整数为例可取 9）。反向同理。原子式由等号图样保存，联结词按归纳，存在量词由两个延伸方向保存。\n掌握检查：无限性给出新像，延伸时保留不等式。结论是公式真值保持，两个集合可有不同基数。"
+    },
+    {
+      "type": "基础题",
+      "description": "MT-E10｜题目：在无端点稠密序中，参数 (−2,0,3) 上有几种完整的 1 型？给每型一个在有理数模型中的代表。\n解析：由量词消去只需定位相对顺序。相等型 3 个，间隙和两侧共 4 个，共 7 个。按顺序取 −3、−2、−1、0、1、3、4。\n掌握检查：端点相等型单独计，分别说明无端点和密度保证所有代表的位置有点。"
+    },
+    {
+      "type": "证明题",
+      "description": "MT-E11｜题目：对任意无限纯等号结构与三个不同参数 a,b,c，列出完整 1 型并证明没有其他类型。推广到可数参数集。\n解析：三个相等型和一个对三者都不等的型，共 4 个。由 MT-E09，每个关于 x 的公式只需有限个参量的等号图样。对可数 A，类型要么等于某个 a∈A，要么与每个不同，后一型可由紧致性在扩张实现。至多可数，所以该理论 ω 稳定。\n掌握检查：可以把整个模型作为参数集。此时最后一型不在原模型实现，仍计入类型空间。"
+    },
+    {
+      "type": "证明题",
+      "description": "MT-E12｜题目：用实数产生 DLO 在 (ℚ,<) 的可数参数集 ℚ 上的不可数类型。并给能区分 √2 与 √3 两个切分的有理参数。\n解析：每个实数 r 给出位于它下方的所有有理下界和上方的所有有理上界。任何有限组界在 ℚ 有见证，初等图将这些条件放进完整类型。两个不同实数间有理数把它们的类型区分；如 (3/2)²=9/4 在 2 与 3 之间。故类型至少不可数，DLO 不 ω 稳定，仍可有唯一可数模型（按往返枚举）。\n掌握检查：不可数的是以同一可数集为参数的类型。只数有理数模型里实际点的类型会漏掉扩张。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "两个小语言的语义和类型对照",
+      "description": "用循环群和有限序表做小型公式求值器，枚举至少两条子结构反例；另写一页纯等号或 DLO 的量词消去证明，明确为何有限求值只能验实例。",
+      "deliverable": "公式文本、有限枚举脚本和输出、推广到无限模型的证明与假设清单。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 MT-E01–E12 至少九题，MT-E03、E04、E06–E09 正确。",
+    "proficient": "完成 MT-E01–E12 和项目，再为不同语言写一个有限子集见证或初等性反例。",
+    "researchReady": "以 MT-E09–E12 的证明阅读稳定性或模型范畴性材料，精确区分类型数与模型数。有限枚举能反驳具体断言，不能替代对所有模型的证明。"
+  }
+}

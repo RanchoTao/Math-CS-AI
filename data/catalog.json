@@ -1772,7 +1772,7 @@
    "cluster": "m-logic",
    "stage": 6,
    "type": "course",
-   "summary": "模型论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究一阶语言能表达的结构性质以及同一理论允许的模型。学完能用初等图构造扩张、在稠密序中消去量词，并通过参数集上的类型数比较理论。",
    "prerequisites": [
     "mathematical-logic",
     "abstract-algebra-1"
