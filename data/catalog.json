@@ -6056,7 +6056,7 @@
    "cluster": "a-safety",
    "stage": 6,
    "type": "course",
-   "summary": "可信人工智能的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "围绕具体用途组织 AI 系统的可靠性、公平性、透明度和保障证据。学完能推导分组指标之间的约束，复现审计表，并用分项证据作出带范围的验收决定。",
    "prerequisites": [
     "ai-safety",
     "interpretability",

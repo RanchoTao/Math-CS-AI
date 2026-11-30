@@ -160,6 +160,12 @@
       "title": "AI 对齐",
       "aliases": [],
       "path": "./content/pages/alignment.json"
+    },
+    {
+      "slug": "trustworthy-ai",
+      "title": "可信人工智能",
+      "aliases": [],
+      "path": "./content/pages/trustworthy-ai.json"
     }
   ]
 }
