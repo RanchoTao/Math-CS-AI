@@ -161,6 +161,12 @@
       "title": "多模态基础模型",
       "aliases": [],
       "path": "./content/pages/multimodal-foundation-models.json"
+    },
+    {
+      "slug": "preference-optimization",
+      "title": "偏好优化",
+      "aliases": [],
+      "path": "./content/pages/preference-optimization.json"
     }
   ]
 }

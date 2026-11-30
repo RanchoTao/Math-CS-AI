@@ -5321,7 +5321,7 @@
    "cluster": "a-generative",
    "stage": 6,
    "type": "course",
-   "summary": "偏好优化的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把同一提示下的回答比较转成可训练的信号。学完能推导带参考策略的直接偏好损失，实现稳定的单批计算，并用留出提示识别长度偏好和奖励失配。",
    "prerequisites": [
     "instruction-tuning",
     "reinforcement-learning"

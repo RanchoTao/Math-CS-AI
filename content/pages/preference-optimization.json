@@ -1,0 +1,314 @@
+{
+  "schemaVersion": 2,
+  "slug": "preference-optimization",
+  "title": "偏好优化",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "把同一提示下的回答比较转成可训练的信号。学完能推导带参考策略的直接偏好损失，实现稳定的单批计算，并用留出提示识别长度偏好和奖励失配。",
+  "why": "指令微调提供可生成合格回答的起点，强化学习提供按奖励改进策略的框架。开始前，先把两词元回答的条件概率连乘，再为一个两动作任务写出策略的期望奖励。本页研究成对标注、显式奖励建模和直接离线更新。AI 对齐继续讨论目标选择和评测覆盖。先读 [PO-O] 画出训练流程，读 [PO-D] 并复算主例及 PO-E01–E07，再用 [PO-I] 完成 PO-E08–E12 并逐题对照解析。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "图书目录助手对同一条指令生成两份回答。标注者可以选出字段准确的一份，却很难说它在绝对尺度上值多少分。训练因此使用同一指令下的比较。若原模型本来就倾向较长的回答，单看新模型的两份回答概率比无法识别新训练带来的变化。参考策略提供可复算的基线，而留出评测负责查明这种变化是否真的改善目录质量。",
+    "definitions": [
+      {
+        "term": "偏好对",
+        "english": "preference pair",
+        "statement": "在同一提示 x 下记录被偏好的回答 y₊ 和另一回答 y₋。保存提示来源和标注者可帮助跟踪同源比较。",
+        "cite": {
+          "source": "PO-O",
+          "at": "§3.5 Reward modeling 与 Eq. (1)"
+        }
+      },
+      {
+        "term": "Bradley–Terry 模型",
+        "english": "Bradley–Terry model",
+        "statement": "令 P(y₊≻y₋∣x)=σ(r(x,y₊)−r(x,y₋))，其中 σ(z)=1/(1+exp(−z))。对同一提示给全部奖励加常数会保留比较概率。",
+        "cite": {
+          "source": "PO-D",
+          "at": "§3 Eq. (1) 的 Bradley–Terry 模型"
+        }
+      },
+      {
+        "term": "奖励模型",
+        "english": "reward model",
+        "statement": "把提示与回答映射成标量，使用同提示奖励差的逻辑似然拟合比较标签。",
+        "cite": {
+          "source": "PO-O",
+          "at": "§3.5 Reward modeling 与 Eq. (1)"
+        }
+      },
+      {
+        "term": "参考策略与 KL 正则",
+        "english": "reference policy and KL regularization",
+        "statement": "固定参考分布 πref，为新策略最大化期望奖励减去 βKL(π∥πref)。β>0，计算方向中的采样分布是 π。",
+        "cite": {
+          "source": "PO-D",
+          "at": "§3 Eq. (3) 和 §4 Eqs. (4)–(5)"
+        }
+      },
+      {
+        "term": "直接偏好优化",
+        "english": "direct preference optimization, DPO",
+        "statement": "在给定的偏好对上，把奖励差写成策略相对固定参考策略的对数比差，用逻辑损失直接更新策略。",
+        "cite": {
+          "source": "PO-D",
+          "at": "§4 Eqs. (5)–(7) 和 What does the DPO update do?"
+        }
+      },
+      {
+        "term": "恒等偏好优化",
+        "english": "identity preference optimization, IPO",
+        "statement": "将 ΨPO 目标中的偏好概率映射取为恒等函数。其推导给出相对对数比的平方误差表述。",
+        "cite": {
+          "source": "PO-I",
+          "at": "§4.2 和 §5 Eq. (8)、§5.1 Eqs. (9)–(13)"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从参考约束推导直接偏好损失",
+      "claim": "对同一提示，令 h=ln(π(y₊)/πref(y₊))−ln(π(y₋)/πref(y₋))，该比较的 DPO 损失为 ln(1+exp(−βh))。",
+      "assumptions": [
+        "固定提示与有限候选集，πref 在候选上严格为正，奖励有限，β>0。拟合比较时要求被比较回答的策略概率也为正。",
+        "成对偏好用同一提示的标量奖励差解释，损失使用自然对数。"
+      ],
+      "steps": [
+        "取 Z=Σᵧ πref(y)exp(r(y)/β)，令 q(y)=πref(y)exp(r(y)/β)/Z。由定义核对 q 的和为 1。",
+        "将 ln q(y)=ln πref(y)+r(y)/β−ln Z 代入 KL(π∥q)。整理得 Eπ[r]−βKL(π∥πref)=β ln Z−βKL(π∥q)。",
+        "KL 非负且只在两分布相同时为零，故固定奖励下最优策略为 q。",
+        "反解 r(y)=βln(q(y)/πref(y))+βln Z。同一提示的两项奖励相减时，βln Z 抵消。",
+        "在 Bradley–Terry 似然中用可训练 π 代替 q。对观测到的偏好取负对数，得到 −ln σ(βh)=ln(1+exp(−βh))。"
+      ],
+      "conclusion": "一条比较只需四个回答对数概率和 β。用稳定的 softplus 计算损失，分别记录比较标签与模型打分。",
+      "cite": {
+        "source": "PO-D",
+        "at": "§4 Eqs. (5)–(7) 和 What does the DPO update do?"
+      }
+    },
+    "example": {
+      "title": "两个候选的奖励倾斜与偏好损失",
+      "problem": "同一目录查询只有 A、B 两种回答，πref=(1/2,1/2)，奖励 r=(ln 3,0)，β=1。求最优策略和 A 优于 B 的 DPO 损失。",
+      "steps": [
+        "未归一化质量为 (3/2,1/2)，归一化常数 Z=2。",
+        "策略为 (3/4,1/4)。对数比差为 ln(3/2)−ln(1/2)=ln 3。",
+        "偏好概率 σ(ln 3)=3/4，取负对数得到 ln(4/3)。"
+      ],
+      "answer": "最优策略为 (3/4,1/4)，比较损失 ln(4/3)≈0.287682。",
+      "check": "本例中两种概率恰好相等。β 或参考赔率改变后，策略质量和比较概率通常不同。",
+      "cite": {
+        "source": "PO-D",
+        "at": "§4 Eqs. (4)–(7)，数值为本页构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "奖励模型的绝对零点能由成对标签唯一恢复。",
+        "right": "每个提示内部的共同平移在差分中抵消。显式奖励实现可另外选归一化约定。",
+        "cite": {
+          "source": "PO-O",
+          "at": "§3.5 Reward modeling 与 Eq. (1)"
+        }
+      },
+      {
+        "wrong": "用当前策略的概率比就能计算 DPO。",
+        "right": "减去固定参考策略针对同一对回答的对数比。若当前策略等于参考，比较 logit 为零。",
+        "cite": {
+          "source": "PO-D",
+          "at": "§4 Eqs. (5)–(7) 和 What does the DPO update do?"
+        }
+      },
+      {
+        "wrong": "β 足够大就能保证所见偏好对的经验最优解远离概率边界。",
+        "right": "全体标签同向的二候选示意中，有限 β 下经验逻辑损失仍可随对数比趋向无穷而趋近零。",
+        "cite": {
+          "source": "PO-I",
+          "at": "§4.2 和 §5 Eq. (8)、§5.1 Eqs. (9)–(13)"
+        }
+      },
+      {
+        "wrong": "显式奖励 PPO（proximal policy optimization）和直接损失采集同样的训练样本。",
+        "right": "显式奖励路线可在策略更新阶段采样当前策略的回复并打分。经典 DPO 用固定比较数据计算似然。",
+        "cite": {
+          "source": "PO-O",
+          "at": "§3.5 Reinforcement learning 与 Eq. (2)"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "把同提示的排名展开成有方向的比较，并按提示来源重划数据。",
+    "给定奖励差或偏好票数，计算 Bradley–Terry 概率与平均负对数似然。",
+    "在有限候选集上用 KL 恒等式证明指数倾斜策略最优。",
+    "用条件词元对数概率实现稳定的 DPO 单批损失和标量导数。",
+    "比较显式奖励与直接损失所需的在线采样、参考和标注。",
+    "在固定留出组上复算等组和逐对胜率，并设计长度配平对照。"
+  ],
+  "coreTopics": [
+    "同提示偏好对与来源分组",
+    "Bradley–Terry 似然",
+    "显式奖励建模与策略采样",
+    "参考策略与 KL 正则",
+    "直接偏好损失与梯度",
+    "恒等偏好目标与有限样本",
+    "偏好评测与长度控制"
+  ],
+  "syllabus": [
+    {
+      "title": "比较数据与标量奖励",
+      "topics": [
+        "从同一提示的排序抽出有序对，用奖励差拟合标签。按提示来源划分并记录是否允许平局。",
+        "阅读 [PO-O] §3.5 Reward modeling 和 [PO-D] §3 Eq. (1)，完成 PO-E01、E02。"
+      ]
+    },
+    {
+      "title": "参考策略与指数倾斜",
+      "topics": [
+        "写出 Eπ[r]−βKL(π∥πref)。在固定候选集定义归一化常数，以相对熵恒等式解最优分布。",
+        "阅读 [PO-D] §3 Eq. (3)、§4 Eqs. (4)–(5)，完成主例、PO-E03、E04。"
+      ]
+    },
+    {
+      "title": "直接损失和参考比",
+      "topics": [
+        "对同样的回答词元累计四个条件对数概率。交换标签会反转 logit，梯度绝对值随正确排序的置信度变化。",
+        "阅读 [PO-D] §4 Eqs. (5)–(7) 与 What does the DPO update do?，完成 PO-E05–E07。"
+      ]
+    },
+    {
+      "title": "显式奖励与离线比较",
+      "topics": [
+        "沿奖励建模、策略采样、打分和更新追踪数据。经典直接损失可重复使用固定偏好对，实验应记录其生成策略。",
+        "阅读 [PO-O] §3.5 Reinforcement learning 与 [PO-D] §4 DPO outline，完成 PO-E08。"
+      ]
+    },
+    {
+      "title": "偏好覆盖、确定标签与 IPO",
+      "topics": [
+        "分清真实偏好和重复标注频率。集中于少数回答的经验数据会使可识别范围缩小，恒等映射提供另一种有界偏好信号。",
+        "阅读 [PO-I] §4.2、§5 Eq. (8) 和 §5.1 Eqs. (9)–(13)，完成 PO-E09、E10。"
+      ]
+    },
+    {
+      "title": "配对评测与节点边界",
+      "topics": [
+        "固定比较规则、提示组和解码条件，再按长度与用途分层，保留独立事实检查。AI 对齐节点继续研究目标冲突及部署中的行为评估。",
+        "阅读 [PO-O] §3.6 评测方法，完成 PO-E11、E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[PO-O] Training language models to follow instructions with human feedback",
+      "institution": "Long Ouyang 等",
+      "url": "https://arxiv.org/pdf/2203.02155",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[PO-D] Direct Preference Optimization: Your Language Model is Secretly a Reward Model",
+      "institution": "Rafael Rafailov 等",
+      "url": "https://arxiv.org/pdf/2305.18290",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[PO-I] A General Theoretical Paradigm to Understand Learning from Human Preferences",
+      "institution": "Mohammad Gheshlaghi Azar 等",
+      "url": "https://arxiv.org/pdf/2310.12036",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "PO-O",
+      "sourceType": "其他",
+      "title": "[PO-O] Training language models to follow instructions with human feedback",
+      "institution": "Long Ouyang 等",
+      "url": "https://arxiv.org/pdf/2203.02155",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "PO-D",
+      "sourceType": "其他",
+      "title": "[PO-D] Direct Preference Optimization: Your Language Model is Secretly a Reward Model",
+      "institution": "Rafael Rafailov 等",
+      "url": "https://arxiv.org/pdf/2305.18290",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "PO-I",
+      "sourceType": "其他",
+      "title": "[PO-I] A General Theoretical Paradigm to Understand Learning from Human Preferences",
+      "institution": "Mohammad Gheshlaghi Azar 等",
+      "url": "https://arxiv.org/pdf/2310.12036",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "编程题",
+      "description": "PO-E01｜题目：标注者把同一查询的 C、A、D、B 依次从好到差排序。按排名展开，每条输出胜者和负者。\n解析：对排名按位置取 i<j 的组合，得到 (C,A)、(C,D)、(C,B)、(A,D)、(A,B)、(D,B)，共 6 条，保留共同查询来源。\n掌握检查：邻接对只有 3 条。严格排序的全比较不含反向重复。"
+    },
+    {
+      "type": "基础题",
+      "description": "PO-E02｜题目：A 和 B 的奖励分别为 ln 5 与 ln 2。算 A 胜率，给两项都加 7 后重算。\n解析：差为 ln(5/2)，胜率为 5/(5+2)=5/7。共同加 7 后，分子分母同乘 exp(7)，胜率仍为 5/7。\n掌握检查：将 5/7 与 A 自身奖励的绝对值区分。"
+    },
+    {
+      "type": "证明题",
+      "description": "PO-E03｜题目：设 πref=(3/4,1/4)，r=(ln 2,0)，β=1。用 KL 恒等式找最优策略和最优目标值。\n解析：未归一化质量为 (3/2,1/4)，Z=7/4。令 q=(6/7,1/7)，则任意 π 的目标为 ln(7/4)−KL(π∥q)。非负性给出唯一最优分布与值 ln(7/4)。\n掌握检查：检查 KL 的第二项是 q。把 q 代回原始目标也应等于 ln(7/4)。"
+    },
+    {
+      "type": "综合题",
+      "description": "PO-E04｜题目：参考概率是 (1/2,1/2,0)，给第三回答最高有限奖励。若新策略为 (1/4,1/4,1/2)，目标能否有限？写出有限目标的条件。\n解析：第三项 KL 含 (1/2)ln((1/2)/0)=+∞，所以目标为 −∞。有限目标须将策略的质量放在参考支持上，第三项只能取 0。\n掌握检查：参考为零的坐标不能用普通对数比计算，查明零值来自数学支持还是数值下溢。"
+    },
+    {
+      "type": "基础题",
+      "description": "PO-E05｜题目：固定主例策略，交换偏好标签。求新的比较 logit、胜率和损失。\n解析：原 logit 为 ln 3，交换后为 −ln 3。σ(−ln 3)=1/4，损失 ln 4。\n掌握检查：同时交换策略与参考概率中的两项，用同样的 β。"
+    },
+    {
+      "type": "编程题",
+      "description": "PO-E06｜题目：写稳定的标量损失和对 h 的梯度。取 β=2，h=(ln 3)/2，再测试 logit=−1000 与 1000。\n解析：令 z=βh。损失写作 max(0,−z)+ln(1+exp(−|z|))，用 log1p 算后项。求导得 β(σ(z)−1)，因此中间例损失 ln(4/3)，梯度 −1/2。极端负例损失约 1000，正例在双精度下约为 0。\n掌握检查：用中心差分校验中间例梯度。别直接对很大的正数调用 exp。"
+    },
+    {
+      "type": "编程题",
+      "description": "PO-E07｜题目：A 有两个答词，策略条件概率为 (1/2,1/2)，参考为 (1/2,1/4)。B 有一个答词，策略为 (1/4)，参考为 (1/2)。给定同样的提示且本题不额外计结束符，求 β=1 的比较损失。\n解析：A 的策略与参考概率比为 2，B 的比为 1/2。对答词的条件对数概率求和后相减，得到 h=ln 4，损失 ln(5/4)。\n掌握检查：核对使用回答掩码和相同边界。默认按回答内求和，按长度平均会改变目标。"
+    },
+    {
+      "type": "实验题",
+      "description": "PO-E08｜题目：有 40 条训练提示和固定的 80 对比较。设置三次训练轮次，每轮每提示取一个当前策略样本的显式奖励方案。给出两个方案在策略更新中的比较记录读取与生成规模。\n解析：在设定中显式奖励方案生成 3×40=120 份新回答供打分，80 对用于上游奖励训练。经典 DPO 每轮遍历 80 对，三轮读取 240 次比较，策略更新不要求生成新回答。\n掌握检查：这是样本数量账，计算成本还取决于词元长度、前向次数和参考分数缓存。"
+    },
+    {
+      "type": "证明题",
+      "description": "PO-E09｜题目：同一对被独立标为 A 胜 B 7 次、B 胜 A 3 次。令 z 为 A 胜 B 的自由 logit，求平均损失极小点。若 10 票全为 A 胜会怎样？\n解析：损失为 −(7/10)lnσ(z)−(3/10)lnσ(−z)，导数 σ(z)−7/10。二阶导为 σ(z)(1−σ(z))>0，故唯一最小点 z=ln(7/3)。全胜时导数一直为负，损失在 z→+∞ 时趋于 0。\n掌握检查：把有限样本的全胜和真实偏好概率为 1 分开，有限 z 不会达到该下确界。"
+    },
+    {
+      "type": "综合题",
+      "description": "PO-E10｜题目：对手分布 μ 在 A、B 上等概率，自我比较各为 1/2，P(A≻B)=4/5，P(B≻A)=1/5。求 IPO 恒等目标的 g(A)、g(B)；设 τ=1/2，求最优相对对数比 h(A,B)。\n解析：g(A)=(1/2+4/5)/2=13/20，g(B)=(1/5+1/2)/2=7/20。用 h(A,B)=(g(A)−g(B))/τ 得 3/5。\n掌握检查：先对指定对手分布取均值。h 依然相对于参考赔率。"
+    },
+    {
+      "type": "编程题",
+      "description": "PO-E11｜题目：测试中两个来源分别有 9/10、1/5 个胜例比例。求按比较数汇总的胜率和等来源胜率。若来源甲在训练出现，怎样验收划分？\n解析：逐比较为 (9+1)/(10+5)=2/3，等来源为 (9/10+1/5)/2=11/20。来源甲整组重新分配，并用来源 id 集合的交集为空作为验收。\n掌握检查：一个查询的多条比较会改变逐对权重。不要用打乱行的方式修复来源重叠。"
+    },
+    {
+      "type": "实验题",
+      "description": "PO-E12｜题目：等长组新策略赢 12/20，较长组赢 18/20。给出整体胜率和差值，设计验证长度效应的后续实验。\n解析：整体 30/40=3/4，较长组比等长组高 18/20−12/20=3/10。对同一留出提示匹配事实和格式要求，构造长度不同但同样正确的回答，打乱位置并随机分配长度版本，独立复核事实。\n掌握检查：观察到的分层差值不识别长度的因果效应。记录平局、反转样本和置信区间的聚类单位。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "目录回答的偏好实验",
+      "description": "生成带有可验证字段的合成目录查询，为每条创建长短版本及一个含错版本。按目录来源预先分组，以固定参考分布比较直接损失和参考基线，画出训练损失、留出胜率与字段正确率。将同等正确的长短回答另设一组，分别报告其偏好。",
+      "deliverable": "可运行的枚举训练、比较生成和评测脚本，来源划分表、β 扫描及相同提示上的配对结果。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 PO-E01–E12 至少九题，PO-E03、E05–E07 和 E09 必须正确。",
+    "proficient": "完成 PO-E01–E12 和项目，替换两组留出来源并解释 β 扫描中损失和事实通过率是否一同改善。",
+    "researchReady": "带着 PO-E08–E12 的比较记录进入 AI 对齐，说明报告所覆盖的用户、提示来源和标注规则。留出目录评测的胜率只支持该任务与规则范围内的结论。"
+  }
+}
