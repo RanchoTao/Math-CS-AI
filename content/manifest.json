@@ -118,6 +118,12 @@
         "AI Safety"
       ],
       "path": "./content/pages/ai-safety.json"
+    },
+    {
+      "slug": "interpretability",
+      "title": "可解释性",
+      "aliases": [],
+      "path": "./content/pages/interpretability.json"
     }
   ]
 }

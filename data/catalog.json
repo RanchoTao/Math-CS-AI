@@ -5976,7 +5976,7 @@
    "cluster": "a-safety",
    "stage": 5,
    "type": "course",
-   "summary": "可解释性的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "对给定模型输出提出可检验的解释问题。学完能计算特征归因、测局部代理的忠实度、用激活干预检验内部状态，并为可视化加入数值对照。",
    "prerequisites": [
     "deep-learning",
     "statistical-learning-theory"
