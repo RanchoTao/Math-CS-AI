@@ -2704,7 +2704,7 @@
    "cluster": "c-architecture",
    "stage": 5,
    "type": "course",
-   "summary": "多核与一致性的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "解释多个处理器核怎样协调私有缓存，以及程序能观察到哪些访问次序。学完能手算缓存状态和弱序测试，估计目录与互连的通信和空间成本。",
    "prerequisites": [
     "computer-architecture",
     "parallel-computing"

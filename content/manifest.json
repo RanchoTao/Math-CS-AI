@@ -149,6 +149,12 @@
       "title": "异构计算",
       "aliases": [],
       "path": "./content/pages/heterogeneous-computing.json"
+    },
+    {
+      "slug": "multicore-architecture",
+      "title": "多核与一致性",
+      "aliases": [],
+      "path": "./content/pages/multicore-architecture.json"
     }
   ]
 }
