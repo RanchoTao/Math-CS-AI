@@ -170,6 +170,12 @@
       "title": "长程规划智能体",
       "aliases": [],
       "path": "./content/pages/planning-agents.json"
+    },
+    {
+      "slug": "digital-life",
+      "title": "数字生命",
+      "aliases": [],
+      "path": "./content/pages/digital-life.json"
     }
   ]
 }

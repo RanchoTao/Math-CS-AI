@@ -5650,7 +5650,7 @@
    "cluster": "a-agents",
    "stage": 8,
    "type": "frontier",
-   "summary": "研究能够维持自身边界、形成内生价值、保持身份连续并与环境耦合演化的数字系统。",
+   "summary": "在有限模拟里研究个体边界怎样维持、内部状态怎样改变动作价值、扰动前后怎样追踪同一过程。学完能给出可反驳的存续与身份指标，并用有界实验区分稳定性、修复与跨时延续。",
    "prerequisites": [
     "artificial-life",
     "world-models",
