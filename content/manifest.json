@@ -158,6 +158,12 @@
       "title": "表示论",
       "aliases": [],
       "path": "./content/pages/representation-theory.json"
+    },
+    {
+      "slug": "algebraic-geometry",
+      "title": "代数几何",
+      "aliases": [],
+      "path": "./content/pages/algebraic-geometry.json"
     }
   ]
 }

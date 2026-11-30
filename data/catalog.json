@@ -944,7 +944,7 @@
    "cluster": "m-algebra",
    "stage": 6,
    "type": "course",
-   "summary": "代数几何的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用交换环、素谱与层描述代数方程的几何。学完能算基本开集和概形纤维、拼接射影坐标，并在射影直线上用 Čech 复形计算线丛的上同调。",
    "prerequisites": [
     "commutative-algebra",
     "point-set-topology"
