@@ -1,0 +1,210 @@
+{
+  "schemaVersion": 2,
+  "slug": "constraint-satisfaction",
+  "title": "约束满足",
+  "aliases": ["约束满足问题", "CSP"],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把有限取值的排程与配对规则写成约束，借助回溯、前向检查和弧一致性找出可行赋值。学完也能把小问题编码为 SAT，并用单元传播和分支检验可满足性。",
+  "why": "约束模型适合把排程、配置和规划里的相容条件写清，再交给统一过程检查可行解。搜索与启发式提供搜索树和分支选择，本页进一步利用变量取值之间的局部约束来裁剪树。自动规划另处理动作与随时间变化的状态，知识表示与推理另处理更普遍的逻辑推理。本页聚焦有限域的可行性和命题 SAT 基础，目标函数优化及现代求解器工程另有专题。开始前，应能画出深度优先搜索的前三层，并用真值表判断 (p∨q)∧¬p 何时为真。先读 [CSP1] 的 CSP Formulation 和 [CSP3] 的筛选，再做 CSP-E01 至 CSP-E08；随后用 [CSP5] §5.2.1 做编码与传播题，逐步对照解析。习题和完成门槛是本项目编写的草稿（draft），并非任何学校的作业或评分标准。",
+  "lesson": {
+    "intuition": "排三个活动时，可以先为每项写下允许的时段，再在两项需要错开或按先后进行时画连线。对一项活动试填时段以后，邻居中有些选项就无法继续使用。若邻居剩下的选项也使下一项受限，这些修改可以沿线路传过去。删值时需要一个理由，比如能和当前选项配合的所有邻居选项都已消失。暂时每项都有候选，并不能保证能从中同时选出一组相容的时段。碰到这种局面就先在一项上分出几种情况，分别尝试，失败后把这一支的修改撤掉，再考虑下一个选择。",
+    "definitions": [
+      {
+        "term": "有限域约束满足问题",
+        "english": "finite-domain constraint satisfaction problem (CSP)",
+        "statement": "一个 CSP 给出有限变量集、每个变量各自的有限取值域及若干约束。每条约束的作用域是一组变量，约束规定它们允许取的值组合。解是给所有变量各选一个域内值，并同时满足每条约束的完整赋值。部分赋值只给若干变量选值。",
+        "cite": { "source": "CSP1", "at": "CMU 07-280 Constraint Satisfaction Problems，CSP Formulation" }
+      },
+      {
+        "term": "回溯搜索与前向检查",
+        "english": "backtracking search and forward checking",
+        "statement": "回溯搜索一次选择一个未赋值变量，尝试域内值，满足当前可直接检查的约束时递归下一层，一支失败后撤销该支改变再试其他值。二元 CSP 的前向检查还会在定下 X=x 后，删去未赋值邻居中与 x 不相容的值。任一域空即可结束这一支。",
+        "cite": { "source": "CSP2", "at": "Berkeley CS 188 §2.2 的回溯规则；前向检查对应 [CSP3] §2.3 开头" }
+      },
+      {
+        "term": "支持与弧一致性",
+        "english": "support and arc consistency",
+        "statement": "在二元关系 Rᵢⱼ 中，若 x∈Dᵢ 和 y∈Dⱼ 满足 (x,y)∈Rᵢⱼ，则 y 是 x 在邻域 Dⱼ 中的一个支持。弧 Xᵢ→Xⱼ 一致是指 Dᵢ 的每个值都至少有一个这种支持。反方向使用同一约束的逆关系，要求 Dⱼ 中的每个值都有支持。",
+        "cite": { "source": "CSP3", "at": "Berkeley CS 188 §2.3 Filtering，弧 Xᵢ→Xⱼ 的支持条件；一般作用域见 [CSP4] §4.3 Example 4.17 之前定义" }
+      },
+      {
+        "term": "合取范式与 SAT",
+        "english": "conjunctive normal form (CNF) and satisfiability (SAT)",
+        "statement": "文字（literal）是布尔变量或其否定。子句是若干文字的析取，合取范式是若干子句的合取。SAT 问能否给变量赋真假使公式为真。空子句没有文字能为真，表示当前分支冲突。零个待满足的子句表示约束已全满足。",
+        "cite": { "source": "CSP5", "at": "Poole 与 Mackworth 3e §5.2 的 SAT、文字与子句定义及 §5.2.1 化简规则" }
+      },
+      {
+        "term": "单元传播",
+        "english": "unit propagation",
+        "statement": "在 CNF 的某个部分赋值下，先移除已满足的子句，再从其余子句删去已为假的文字。若某子句仅剩一项，就必须令那一项为真。反复应用，直到没有单元子句（unit clause）或发现空子句。",
+        "cite": { "source": "CSP5", "at": "Poole 与 Mackworth 3e §5.2.1 的子句化简和 singleton clauses，Example 5.6" }
+      }
+    ],
+    "derivation": {
+      "title": "证明删去无支持的值保留完整解",
+      "claim": "给定二元有限域 CSP 的当前分支。若 x 在 Dⱼ 中没有满足 Rᵢⱼ 的支持，把 x 从 Dᵢ 删除会保持这一分支的解集。对多个弧重复删除也保持该解集。",
+      "assumptions": [
+        "当前各域已经纳入本分支的全部假设，每个被考虑的完整解都只能取域内值。",
+        "Rᵢⱼ 是作用在 Xᵢ、Xⱼ 上的约束。若这对变量上有多条条件，Rᵢⱼ 可取它们共同允许的组合。"
+      ],
+      "steps": [
+        "任取删除前的一个完整解 s。因为每个变量的赋值都在域内，所以 s(Xⱼ)∈Dⱼ。",
+        "若 s(Xᵢ)=x，则解必须满足 (x,s(Xⱼ))∈Rᵢⱼ，这会给 x 一个支持，与前提矛盾。",
+        "所以每个旧解的 Xᵢ 值都不同于 x，仍落在缩小后的域，旧解全部保留。",
+        "修改未改变任何约束，而且新域是旧域的子集，所以每个新解原来就有效。两边的解集相等。",
+        "对删除次数归纳。起初还未删除，每次删除都保持当时的解集。任意多次有限删除后解集与起初相同。"
+      ],
+      "conclusion": "某域变空证明当前分支无解，因为完整赋值必须为每个变量取一个域内值。每次真删除都减少各域大小之和，只要队列在有变化时才新增任务，就会在有限步内结束。非空的弧一致固定点仍可能需要搜索。",
+      "cite": { "source": "CSP4", "at": "Poole 与 Mackworth 3e §4.3 的支持判据、Figure 4.4 Generalized arc consistency algorithm。正文另写二元情形双向证明。" }
+    },
+    "example": {
+      "title": "给三张展示卡配编号",
+      "problem": "展示卡 A、B、C 的可用编号分别为 {1,2,4}、{1,2,3,4}、{1,3}。卡 B 的编号紧接 A，且 B 与 C 的编号合计 4，即 B=A+1、B+C=4。依次检查 B→C、A→B、B→A、C→B，逐步列出删掉的值和最终解。",
+      "steps": [
+        "在 B→C，B=2、4 需要 C 分别为 2、0，都不存在。删 2、4，得 Dᵦ={1,3}。",
+        "在 A→B，A=1、4 需要 B 分别为 2、5，都不可用。删 1、4，得 Dₐ={2}。",
+        "在 B→A，B=1 需要 A=0，没有支持。删 1，得 Dᵦ={3}。",
+        "在 C→B，C=3 需要 B=1，已被删去。删 3，得 D꜀={1}。复查双向约束，每个剩余值都有支持。"
+      ],
+      "answer": "最终各域分别为 {2}、{3}、{1}，唯一解是 (A,B,C)=(2,3,1)。",
+      "check": "直接检验 3=2+1、3+1=4。把 A→B 与 B→A 分别重做，前者只改 A 的域，后者只改 B 的域。",
+      "cite": { "source": "CSP3", "at": "Berkeley CS 188 §2.3 的有向弧与重查规则。卡片编号、约束和轨迹为本项目编写。" }
+    },
+    "misconceptions": [
+      {
+        "wrong": "一条边的正方向通过检查，反方向也一定通过。",
+        "right": "正方向只要求尾端每个值有支持。若 Dₓ={1}、Dᵧ={1,2} 且 X=Y，X→Y 一致，Y→X 却会删去 Y=2。",
+        "cite": { "source": "CSP3", "at": "Berkeley CS 188 §2.3 Filtering 的两条有向弧和单向判据" }
+      },
+      {
+        "wrong": "做完 AC-3，每个域都非空，随便各取一个值就是解。",
+        "right": "支持是逐条弧找的，不同邻居选的支持未必能相互配合。两色三角形有非空弧一致的域，却没有任何完整解。见 CSP-E06。",
+        "cite": { "source": "CSP4", "at": "Poole 与 Mackworth 3e §4.3，Example 4.20 的弧一致但无解反例。两色三角形使用不同约束。" }
+      },
+      {
+        "wrong": "从一支递归返回时，只要撤掉最新赋值就够了。",
+        "right": "域缩减也受分支假设影响。应使用各支自己的域副本，或用撤销记录恢复这支删掉的值。CSP-E04 可检验恢复是否漏项。",
+        "cite": { "source": "CSP7", "at": "Poole 与 Mackworth 3e §4.4 Figure 4.6，第 10–14 行分案和两个域副本" }
+      },
+      {
+        "wrong": "SAT 做到没有单元子句，就能宣布剩余公式可满足。",
+        "right": "此时可能还剩多个未决子句。求解器需要继续分支，直到发现完整可行模型或两支都证明冲突。CSP-E12 给出初始没有单元子句却无解的编码。",
+        "cite": { "source": "CSP5", "at": "Poole 与 Mackworth 3e §5.2.1 的子句简化、变量分支及 DPLL" }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "为三项合成排程列出变量、有限域和作用域，枚举完整可行解并说明建模假设。",
+    "按指定的变量和值顺序实现回溯，并记录被剪掉的尝试及分支恢复结果。",
+    "对二元约束计算支持，证明 AC-3 的单次删值和连续删值都保持解集。",
+    "构造一个无解但弧一致的实例，说明出现空域和未出现空域分别能证明什么。",
+    "用同一问题和相同分支顺序比较搜索策略的赋值尝试，并解释该指标遗漏的开销。",
+    "把有限域二元约束编码成合取范式，逐项论证编码和原题的解可往返转换。",
+    "实现带单元传播的布尔分支搜索，在小公式上回代模型并穷举复查无解结论。"
+  ],
+  "coreTopics": [
+    "变量、有限域与约束图",
+    "回溯、部分赋值和域恢复",
+    "前向检查与弧一致性",
+    "AC-3、固定点与局部支持",
+    "最少剩余值与最少限制值",
+    "有限域到 CNF 的编码",
+    "单元传播和布尔分支"
+  ],
+  "syllabus": [
+    {
+      "title": "把规则翻译成变量、域和允许组合",
+      "topics": [
+        "变量应对应题目里的一项选择，域只装本身允许的值。一元限制可先并入域，二元限制直接比较两个变量的取值。",
+        "部分赋值还没给所有变量取值。解须覆盖全部变量与所有约束。读 [CSP1] 的 CSP Formulation 和 Constraint Graph，做 CSP-E01、CSP-E02。"
+      ]
+    },
+    {
+      "title": "沿赋值树回溯",
+      "topics": [
+        "每层只给一个未赋值变量选值，遇已确定违反约束就回退。选择一个固定变量顺序即可列出全部可能解。",
+        "前向检查把当前取值与未赋值邻居比对，及时发现空域。回退也须恢复删值。读 [CSP2] §2.2、[CSP3] §2.3 的首段，做 CSP-E03、CSP-E04。"
+      ]
+    },
+    {
+      "title": "让域变化沿着弧继续传播",
+      "topics": [
+        "弧 Xᵢ→Xⱼ 的修订只缩小 Dᵢ，保留那些可在 Dⱼ 找到支持的值。若 Dᵢ 真缩小，重查可能因此失去支持且指向 Xᵢ 的弧。",
+        "弧一致性算法 AC-3（arc-consistency algorithm 3）用队列展开检查，出现空域可结束。队列耗尽只保证弧一致。读 [CSP3] §2.3 和 [CSP4] §4.3，做 CSP-E05、CSP-E06。"
+      ]
+    },
+    {
+      "title": "用可比较的指标评估分支选择",
+      "topics": [
+        "最少剩余值（minimum remaining values，MRV）先选候选最少的变量。平局时可选未赋值邻居多的变量。最少限制值（least constraining value，LCV）优先留下更多邻居选项的值。",
+        "固定问题与分支顺序比较是否加入传播，另记录传播开销。少试几次赋值不能直接推出总时间更短。读 [CSP6] §2.4 的 MRV、LCV 段，做 CSP-E07、CSP-E08。"
+      ]
+    },
+    {
+      "title": "把有限域约束转写为布尔子句",
+      "topics": [
+        "令 pₓ,ᵥ 表示变量 X 取值 v，用域内析取保证至少一个值，以两两否定子句保证最多一个值。每个禁止的二元组合 (v,w) 加子句 ¬pₓ,ᵥ∨¬pᵧ,𝓌。",
+        "编码要能从原赋值构造布尔模型，也要能从布尔模型唯一解出每个变量的值。读 [CSP5] §5.2.1、Example 5.5，做 CSP-E09。"
+      ]
+    },
+    {
+      "title": "在 CNF 中传播并按布尔值分支",
+      "topics": [
+        "删除已满足的子句并消去为假的文字。出现只剩一个文字的子句，就继续赋值传播。",
+        "空子句证伪当前分支。若仍有未决子句，就选择一个布尔变量在真假两案中继续搜索。读 [CSP5] §5.2.1、Example 5.6，做 CSP-E10、CSP-E11。"
+      ]
+    },
+    {
+      "title": "从失败反例判断传播的边界",
+      "topics": [
+        "在固定的小问题上并列检查弧一致、初始单元传播和带分支的完整搜索，分别记录它们是否能推出冲突。",
+        "局部推理可以辅助手工或程序求解，但不同编码不一定保留同样的传播行为。读 [CSP4] §4.3 Example 4.20、[CSP5] §5.2.1，做 CSP-E12。现代子句学习与约束优化的实现留作专题。"
+      ]
+    }
+  ],
+  "resources": [
+    { "type": "讲义", "title": "[CSP1] CMU 07-280：Constraint Satisfaction Problems", "institution": "Carnegie Mellon University", "url": "https://www.cs.cmu.edu/~07280-f26/notes/csp/index.html", "verification": "已核验" },
+    { "type": "讲义", "title": "[CSP2] Berkeley CS 188：§2.2 回溯搜索", "institution": "UC Berkeley", "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/csp/solving.html", "verification": "已核验" },
+    { "type": "讲义", "title": "[CSP3] Berkeley CS 188：§2.3 筛选与 AC-3", "institution": "UC Berkeley", "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/csp/filtering.html", "verification": "已核验" },
+    { "type": "主教材", "title": "[CSP4] Artificial Intelligence 3e：§4.3 一致性算法", "url": "https://artint.info/3e/html/ArtInt3e.Ch4.S3.html", "verification": "已核验" },
+    { "type": "主教材", "title": "[CSP5] Artificial Intelligence 3e：§5.2 命题约束", "url": "https://www.artint.info/3e/html/ArtInt3e.Ch5.S2.html", "verification": "已核验" },
+    { "type": "讲义", "title": "[CSP6] Berkeley CS 188：§2.4 搜索顺序", "institution": "UC Berkeley", "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/csp/ordering.html", "verification": "已核验" }
+  ],
+  "exercises": [
+    { "type": "基础题", "description": "CSP-E01｜题目：三项纸面演示 M、N、P 各安排在 {1,2,3} 的一个时段。M 比 N 早，N 和 P 不能同时进行，P 不能用时段 3。列出模型与全部解。\n解析：变量 M、N、P 表示各自时段。前两项约束为 M<N、N≠P，一元约束把 Dₚ 缩成 {1,2}。若 (M,N)=(1,2)，P 只能是 1。若 (M,N) 为 (1,3) 或 (2,3)，P 可为 1 或 2。按 (M,N,P) 得五组 (1,2,1)、(1,3,1)、(1,3,2)、(2,3,1)、(2,3,2)。\n掌握检查：M 与 P 没有错开限制。引入题面未要求的限制会丢失合法解。" },
+    { "type": "基础题", "description": "CSP-E02｜题目：Dₐ={1,2,4}，Dᵦ={1,3,4}，约束 A≥B+1。先检查 A→B，再检查 B→A，写出删值与全解。\n解析：A=1 没有更小的 B，删 1。A=2 有 B=1 支持，A=4 有 B=1 或 3 支持。反查时 B=4 至少要求 A=5，删 4；B=1 有 A=2 或 4 支持，B=3 有 A=4 支持。最终域分别是 {2,4}、{1,3}，全解为 (2,1)、(4,1)、(4,3)。\n掌握检查：反查的约束仍是 A≥B+1，交换函数参数位置时要保持每个值所属变量。" },
+    { "type": "编程题", "description": "CSP-E03｜题目：P、Q、R 的域均为 {1,2}，约束 P≠Q、Q=R、P<R。用 P、Q、R 的固定顺序和值升序回溯，枚举全解，统计每层尝试多少值，包含立刻被拒的尝试。\n解析：程序递归选择下一个变量并遍历它的域，先记尝试，再检查两端均赋值的约束。P 两值各试一次。每个 P 都试两次 Q，只留 Q≠P 的一支，共试四次 Q。两支各试两个 R，共四次。P=1、Q=2 时只有 R=2 通过；P=2、Q=1 时 R=1 违反 P<R，R=2 违反 Q=R。唯一解 (1,2,2)，各层计数 2、4、4，共 10 次。\n掌握检查：找到第一个解仍要继续枚举。若只统计通过约束的赋值，计数会改变。" },
+    { "type": "编程题", "description": "CSP-E04｜题目：沿用 CSP-E03。用前向检查先试 P=2，失败后试 P=1，输出两个分支对 Q 和 R 的域及最终解。验证两支之间的父域。\n解析：P=2 推出 Q∈{1}，R 必须大于 2，所以 Dᵣ 为空，结束该支。回到父层后 Q、R 都恢复为 {1,2}。P=1 推出 Q∈{2}、R∈{2}，再核对 Q=R 成立，得 (1,2,2)。可在每次尝试前为各域构造独立副本，避免共享可变集合。\n掌握检查：第二支开始前检查两个父域都包含 1 和 2。如果 R 的空集合被带过去，会误报无解。" },
+    { "type": "编程题", "description": "CSP-E05｜题目：写 AC-3 处理 Dₐ={1,2,4}、Dᵦ={2,3,4}、D꜀={4,5,6}，约束 A+1=B、B+1=C。初始队列按 C→B、B→C、A→B、B→A。输出每次真删值与最终赋值。\n解析：C→B 删 C=6，B→C 删 B=2，A→B 删 A=1、4，B→A 删 B=4。此后重查 C→B，删 C=5。其余重查不再删值。程序弹出 (i,j)，对 i 的每值遍历 j 的域查支持；仅在真变化时入队指向 i 的弧，可对队列内元素去重。最终 A=2、B=3、C=4。\n掌握检查：只扫初始队列一遍会留下 C=5。重查时用当前域，旧域中的 B=4 已不可用。" },
+    { "type": "证明题", "description": "CSP-E06｜题目：X、Y、Z 两两不等，每个域是 {红,蓝}。证明弧一致传播结束后域不变，却不存在全解。再固定 X=红，看哪条边暴露冲突。\n解析：对任一弧，红在邻居的蓝有支持，蓝在邻居的红有支持，所以六条有向弧均一致。任取 X 的颜色，Y 和 Z 都被迫取另一色，违反 Y≠Z，因此八个完整候选均不能成为解。固定 X=红 后，Y、Z 都只剩蓝；检查 Y→Z 或 Z→Y 都会出现空域。\n掌握检查：未赋值时的多个局部支持不一定能组成一份全局赋值。指明变量赋值后哪一条约束冲突。" },
+    { "type": "基础题", "description": "CSP-E07｜题目：Dₓ=Dᵧ={1,2}，D𝓏=D𝓌={1,2,3}，约束 X≠Y、X<Z、X≠W。MRV 平局按未赋值邻居数打破。然后用一次前向检查实际删掉的邻域值数作为 LCV 评分，选择变量和值。\n解析：X、Y 都只有两个域值，X 有三个邻居，Y 只有一个，选 X。X=1 删 Y 的 1、Z 的 1、W 的 1，共 3 个。X=2 删 Y 的 2、Z 的 1 与 2、W 的 2，共 4 个。故先试 X=1。\n掌握检查：MRV 选变量，LCV 排该变量的取值。计分时每个邻居从原域独立计算，不能用另一候选分支已删过的域。" },
+    { "type": "实验题", "description": "CSP-E08｜题目：用相同 X、Y、Z 顺序与升序取值完整枚举，比较普通回溯、每次赋值后前向检查、先在根做 AC-3 再普通回溯三种方法。Dₓ=Dᵧ={1,2,3}、D𝓏={3}，X=Y 且 Y=Z。每次进入一次候选值测试就计 1，传播中的支持检查另计，不并进这项计数。\n解析：普通回溯试 X 三次、Y 九次，三支相等的 X、Y 各试 Z 一次，总 15 次。前向检查先把 Y 限成唯一值，每支只试一次 Y；其中两支删空 Z，只有 X=Y=3 的分支试 Z，总 7 次。根做 AC-3 后三域都是 {3}，普通回溯共 3 次。三者都只找到 (3,3,3)。建议循环记录每层尝试，并将求解与预处理各自在代码中标记。\n掌握检查：统一空域剪枝条件和计数口径。尝试从 15 降到 3 不能单独支持运行时间更短，因为传播也计算支持。" },
+    { "type": "综合题", "description": "CSP-E09｜题目：X、Y 都取 {1,2,3}，要求 X+Y=4。用 xᵢ、yᵢ 表示各变量等于 i，写出 CNF 子句类型、数目和可解码的原赋值。\n解析：六个布尔变量。每组用一条三文字析取保证至少一个为真，用三条两两否定的子句保证最多一个，共八条。再对和不为 4 的六对 (1,1)、(1,2)、(2,1)、(2,3)、(3,2)、(3,3) 加 ¬xᵢ∨¬yⱼ，总共十四条。满足八条域子句时每组唯一为真，另外六条恰好只留下 (1,3)、(2,2)、(3,1)。把其中任一对对应的两个布尔变量置真、其余置假也满足 CNF。\n掌握检查：两个组各有一个真值，才可以按组解码。少写一项禁配对子句，可以把该禁配对的两项置真检验编码是否仍接受。" },
+    { "type": "基础题", "description": "CSP-E10｜题目：对子句列表 p，¬p∨q，¬q∨r，¬r∨s，¬s 反复单元传播，每轮选择列表中最靠前的单元子句。给出序列和结论。随后删掉最后一条再做一遍。\n解析：首条迫使 p 真，依次令 q、r、s 为真。最后一条 ¬s 变成空子句，故无解。删掉最后一条后仍依次迫使 p、q、r、s 为真，所有子句均消失，模型是四个变量全真。\n掌握检查：空子句和空的子句列表是相反的退出条件。处理过已满足的子句就应删掉整条。" },
+    { "type": "编程题", "description": "CSP-E11｜题目：实现带单元传播的 DPLL（Davis–Putnam–Logemann–Loveland）基础过程。输入 F=(p∨q)∧(p∨¬q)∧(¬p∨r)∧(¬r∨q)。分支按 p、q、r 顺序并先试假。求一份模型，再把 (¬p∨¬r) 加到 F，重新判断。可用有符号整数表示文字。\n解析：赋值后用单元传播规则化简。出现空子句就返回失败。子句列表为空时，剩余变量可任意补齐并返回模型。否则选第一个未定变量，分别递归假和真。F 初始无单元。p 为假时前两条同时要求 q 与 ¬q。回退后 p 为真，第三条迫使 r 为真，第四条迫使 q 为真，模型 (真,真,真)。加入新子句后 p 为真的分支也迫使 ¬r，与 r 矛盾，故无解。\n掌握检查：返回模型后要逐句回代。一支传播冲突后还要试另一支，两支都冲突才证明当前公式无解。" },
+    { "type": "综合题", "description": "CSP-E12｜题目：把 CSP-E06 的两色三角形编码成 CNF。计算布尔变量和子句数，比较根节点的 AC-3 与单元传播，随后加单位子句 x红，推导冲突。\n解析：用每个顶点的红、蓝布尔变量，共六个。每个顶点各一条至少一种色的析取和一条至多一种色的两两否定，共六条。三条边各加禁止同取红和同取蓝的两条子句，再添六条，合计十二条。根节点 AC-3 无法删值，CNF 也没有单元可传播。令 x红 为真，推出 x蓝 为假，y红、z红 为假；它们各自的至少一种色子句迫使 y蓝、z蓝 为真，违反 ¬y蓝∨¬z蓝。\n掌握检查：另一支令 x蓝 为真，交换颜色即得同样的冲突。两种传播在这个样例的表现不能推出它们在任意编码上等价。" }
+  ],
+  "projects": [
+    {
+      "title": "给小型纸面排程写两种求解方式",
+      "description": "自建四至六变量、每域两至四值的单元排程，设至少四条二元规则，再构造一份只修改一条规则的无解版本。用普通回溯与 AC-3 后回溯求全部解，把同一实例写成 CNF，再逐个解码核对。固定分支顺序，分别记录值尝试数与支持检查数。",
+      "deliverable": "实例说明、可运行的求解脚本及 CNF、原始解和解码解的两向对照、无解实例的一条冲突轨迹和两种搜索策略的计数表。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 CSP-E01 至 CSP-E12 至少 9 题，且 CSP-E03、CSP-E05、CSP-E06、CSP-E09、CSP-E10 正确。分别写明得到一个解及证明无解的理由。",
+    "proficient": "完成 12 题和纸面排程项目。改变 CSP-E05 的初始弧顺序并重查结果，独立让 CSP-E11 的每个返回模型逐句通过原公式。",
+    "researchReady": "在自拟问题上重复 CSP-E06、CSP-E08、CSP-E12，说明哪些效应由传播保证，哪些取决于实例与编码。用相同方法可处理自动规划或知识表示中的合成可行性检查。复杂度下界与现代求解器的性能论证需要额外材料。"
+  },
+  "sources": [
+    { "id": "CSP1", "sourceType": "大学课程", "title": "[CSP1] CMU 07-280 AI/ML I：Constraint Satisfaction Problems", "institution": "Carnegie Mellon University", "url": "https://www.cs.cmu.edu/~07280-f26/notes/csp/index.html", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "CSP2", "sourceType": "大学课程", "title": "[CSP2] Berkeley CS 188：§2.2 Solving Constraint Satisfaction Problems", "institution": "UC Berkeley", "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/csp/solving.html", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "CSP3", "sourceType": "大学课程", "title": "[CSP3] Berkeley CS 188：§2.3 Filtering", "institution": "UC Berkeley", "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/csp/filtering.html", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "CSP4", "sourceType": "教材", "title": "[CSP4] Poole 与 Mackworth，Artificial Intelligence: Foundations of Computational Agents 3e §4.3 Consistency Algorithms", "url": "https://artint.info/3e/html/ArtInt3e.Ch4.S3.html", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "CSP5", "sourceType": "教材", "title": "[CSP5] Poole 与 Mackworth，Artificial Intelligence: Foundations of Computational Agents 3e §5.2 Propositional Constraints", "url": "https://www.artint.info/3e/html/ArtInt3e.Ch5.S2.html", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "CSP6", "sourceType": "大学课程", "title": "[CSP6] Berkeley CS 188：§2.4 Ordering", "institution": "UC Berkeley", "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/csp/ordering.html", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "CSP7", "sourceType": "教材", "title": "[CSP7] Poole 与 Mackworth，Artificial Intelligence: Foundations of Computational Agents 3e §4.4 Domain Splitting", "url": "https://artint.info/3e/html/ArtInt3e.Ch4.S4.html", "verification": "已核验", "checkedAt": "2026-11-30" }
+  ]
+}

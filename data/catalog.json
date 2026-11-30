@@ -3959,7 +3959,7 @@
    "cluster": "a-classic",
    "stage": 2,
    "type": "course",
-   "summary": "经典人工智能的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把目标写成可检查的状态条件，找出一串合法动作，并用明确给出的事实和命题规则推出结论。学完能建模、手算并实现小型确定性任务。",
    "prerequisites": [
     "logic-basics"
    ],
@@ -3980,7 +3980,7 @@
    "cluster": "a-classic",
    "stage": 2,
    "type": "course",
-   "summary": "搜索与启发式的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把确定性任务表示成状态和动作，比较按深度、代价或估计代价选择候选的搜索。学完能检查 A* 的启发式条件、找出重复状态处理的错误，并诊断局部搜索卡在哪里。",
    "prerequisites": [
     "data-structures"
    ],
@@ -4001,7 +4001,7 @@
    "cluster": "a-classic",
    "stage": 3,
    "type": "course",
-   "summary": "约束满足的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把有限取值的排程与配对规则写成约束，借助回溯、前向检查和弧一致性找出可行赋值。学完也能把小问题编码为 SAT，并用单元传播和分支检验可满足性。",
    "prerequisites": [
     "search-ai",
     "logic-basics"
@@ -4021,7 +4021,7 @@
    "cluster": "a-classic",
    "stage": 3,
    "type": "course",
-   "summary": "知识表示与推理的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把对象、属性和关系写成可查询的知识图谱，用规则和本体推出可解释的新事实。学完能实现有限规则推理，比较原图与推理图的查询答案，并区分缺失、否定和矛盾。",
    "prerequisites": [
     "classical-ai"
    ],
@@ -4042,7 +4042,7 @@
    "cluster": "a-classic",
    "stage": 3,
    "type": "course",
-   "summary": "自动规划的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "自动规划（automated planning）从初始状态、动作条件和目标求出可执行的动作安排。学完能建模并验证经典计划，比较前向搜索、目标回归和删除松弛，并在小实例中用任务分解或条件策略处理更复杂的要求。",
    "prerequisites": [
     "search-ai",
     "knowledge-representation"
@@ -4062,7 +4062,7 @@
    "cluster": "a-classic",
    "stage": 3,
    "type": "course",
-   "summary": "博弈智能的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把轮流行动的对弈写成博弈树，用极小极大搜索和 α–β 剪枝求最优动作，再用蒙特卡洛树搜索分配有限模拟预算。学完能区分精确根值、截深估计和样本均值。",
    "prerequisites": [
     "search-ai",
     "probability"
@@ -4104,7 +4104,7 @@
    "cluster": "a-classic",
    "stage": 2,
    "type": "course",
-   "summary": "线性模型的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把特征加权得到线性预测量，再按连续值、二元标签或计数选择响应模型。学完能推导岭回归，手算逻辑回归梯度，并用独立数据比较模型。",
    "prerequisites": [
     "machine-learning",
     "linear-algebra"
@@ -4124,7 +4124,7 @@
    "cluster": "a-classic",
    "stage": 3,
    "type": "course",
-   "summary": "树模型与集成学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "由特征和阈值构造决策树（decision tree），再用自助聚合或逐轮加树形成集成。学完能手算分裂与单轮梯度提升，实现小树，并用固定的验证设计比较树、随机森林和提升。",
    "prerequisites": [
     "machine-learning"
    ],
@@ -4143,7 +4143,7 @@
    "cluster": "a-classic",
    "stage": 3,
    "type": "course",
-   "summary": "核方法的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用成对核值表示特征空间中的内积，把线性学习算法用于非线性问题。学完能判断核是否合法，推导并实现核岭回归，计算核支持向量机和核主成分分析中的小例子，并用留出样本比较核参数。",
    "prerequisites": [
     "machine-learning",
     "linear-algebra",
@@ -4164,7 +4164,7 @@
    "cluster": "a-classic",
    "stage": 2,
    "type": "course",
-   "summary": "聚类的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在没有标签的数据中，按选定的距离和成簇规则寻找有用的分组。学完能推导 K 均值的更新，手算层次与密度聚类，并用参数和数据尺度的对照实验检验分组。",
    "prerequisites": [
     "machine-learning",
     "linear-algebra"
@@ -4184,7 +4184,7 @@
    "cluster": "a-classic",
    "stage": 3,
    "type": "course",
-   "summary": "降维与流形学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用主成分分析（principal component analysis）计算最小平方重构，用因子分析（factor analysis）区分共享变化与各维特有噪声。比较基于邻域的非线性嵌入，并用重构误差与邻居保留率检验结果。",
    "prerequisites": [
     "linear-algebra",
     "machine-learning"
@@ -4204,7 +4204,7 @@
    "cluster": "a-classic",
    "stage": 4,
    "type": "course",
-   "summary": "概率图模型的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用图和小概率表表达多变量联合分布。学完能比较有向与无向分解，判断证据会打开或封闭哪条路径，并用变量消元算出后验。",
    "prerequisites": [
     "probabilistic-modeling",
     "graph-theory"

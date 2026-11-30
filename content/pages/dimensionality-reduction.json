@@ -1,0 +1,346 @@
+{
+  "schemaVersion": 2,
+  "slug": "dimensionality-reduction",
+  "title": "降维与流形学习",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用主成分分析（principal component analysis）计算最小平方重构，用因子分析（factor analysis）区分共享变化与各维特有噪声。比较基于邻域的非线性嵌入，并用重构误差与邻居保留率检验结果。",
+  "why": "分类、聚类与可视化常先选择数据表示。降维时保留多少方差、邻居或任务信号，需要用相应指标核验。本页写线性投影、因子模型的协方差及邻域嵌入，到小数据实验为止。深层表示训练与完整视觉分析分别留给相邻专题。开始前，能把二维向量投影到已知单位向量，并能说明训练与评估数据为何分开。先读投影与重构，再手做 DR-E 题，最后用独立计算核对自己的实验。习题和完成门槛是本项目编写的 draft，与所引课程的作业和评分标准各自独立。",
+  "lesson": {
+    "intuition": "给一批尺寸各异的纸片画一条滑轨。每张纸片都放到离它最近的滑轨位置，只记这一个位置，之后可以把记录摆回轨道。轨道横着摆时，左右差别保留得多；竖着摆时，上下变化保留得多。先找纸片大致在何处，再转动轨道，看哪种方向使所有纸片错开的距离最小。如果真实图案沿着一条弯曲的细带，一根直轨可能把两段彼此遥远的纸片压在一起。这时可以先记每张纸片与附近谁相连，再按邻接路线排一张新图。无论选哪种表示，都要先说清要保留的是总体位置、局部邻居，还是一个后续任务所依赖的细小差别。",
+    "definitions": [
+      {
+        "term": "主成分分析",
+        "english": "principal component analysis",
+        "statement": "将输入中心化，在正交单位方向上取投影。保留给定维数时，选使投影后方差之和最大的子空间，也使平均平方重构距离最小。",
+        "cite": {
+          "source": "DR-T",
+          "at": "§3 Learning a Good Subspace 与 §4 The PCA Algorithm"
+        }
+      },
+      {
+        "term": "解释方差比例",
+        "english": "explained variance ratio",
+        "statement": "非零总方差下，将被保留的非负协方差特征值之和除以全部特征值之和。只保留一个成分时分子就是该成分特征值。",
+        "cite": {
+          "source": "DR-T",
+          "at": "§5 Evaluating PCA and Choosing K 中的公式"
+        }
+      },
+      {
+        "term": "因子分析",
+        "english": "factor analysis",
+        "statement": "假设 x=μ+Wz+ε，因子 z 的均值为零且协方差为单位阵。零均值噪声 ε 与因子不相关且具有对角协方差 Ψ。于是 Cov(x)=WWᵀ+Ψ，可区分共同变化与坐标特有噪声。",
+        "cite": {
+          "source": "DR-F",
+          "at": "§2.5.5 Factor Analysis 的 latent variables 与噪声模型"
+        }
+      },
+      {
+        "term": "流形学习的邻域嵌入",
+        "english": "neighborhood-based manifold learning",
+        "statement": "从数据的局部关系构造较低维坐标。以 Isomap 为例，通过邻接图最短路估计沿数据结构的距离，再寻找符合这些距离的坐标。",
+        "cite": {
+          "source": "DR-G",
+          "at": "§2.2.2 Isomap 的三阶段说明"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "一维 PCA 为何等于最小平均平方重构误差",
+      "claim": "对 n 个向量 xᵢ，设平均 μ、中心化向量 vᵢ=xᵢ−μ、C=(1/n)Σᵢ vᵢvᵢᵀ。沿过 μ 的单位方向 u 重构，平均平方误差为 tr(C)−uᵀCu，用 C 的最大特征值的单位特征向量能使它最小。",
+      "assumptions": [
+        "n>0，向量为有限维实列向量。本页统一用分母 n 计算样本的经验协方差。",
+        "误差用欧氏距离平方，要求所选仿射直线过均值，并用正交投影重构。"
+      ],
+      "steps": [
+        "中心化投影是 (uᵀvᵢ)u。由于 u 的长度为 1，余向量 vᵢ−(uᵀvᵢ)u 与 u 垂直。",
+        "由正交分解，单点误差为 ‖vᵢ‖²−(uᵀvᵢ)²。",
+        "对 i 取平均，第一部分等于 C 的迹 tr(C)，第二部分是 uᵀCu。",
+        "用 C 的正交单位特征向量 qⱼ 展开 u=Σⱼ aⱼqⱼ，有 Σⱼaⱼ²=1，且 uᵀCu=Σⱼλⱼaⱼ²。",
+        "上式是特征值的加权平均，不超过最大特征值 λ₁。选 u=q₁ 时取等，重构误差最小。"
+      ],
+      "conclusion": "最大投影方差与最小平方重构等价，最小值为 tr(C)−λ₁。若最大特征值重复，最大特征子空间中的不同单位方向都可最优。",
+      "cite": {
+        "source": "DR-T",
+        "at": "§3 Learning a Good Subspace 的误差分解与 §4 The PCA Algorithm 的特征值步骤"
+      }
+    },
+    "example": {
+      "title": "用一条直线重构四点",
+      "problem": "数据为 (−3,−1)、(−3,3)、(3,−1)、(3,3)。按分母 n 计算均值和经验协方差，给一维主成分、解释比例、点 (3,3) 的重构和平均平方误差。",
+      "steps": [
+        "平均为 μ=(0,1)。中心化后第一坐标为 ±3，第二坐标为 ±2。",
+        "各点的坐标乘积正负抵消。C=diag(9,4)，最大特征值 9 对应方向 (1,0)。",
+        "总方差 13，保留比例 9/13。点 (3,3) 的中心化投影是 (3,0)，加回 μ 得 (3,1)。",
+        "四点重构都只丢失上下偏差 2，每点平方误差 4，平均也为 4。迹减最大特征值为 13−9=4。"
+      ],
+      "answer": "均值 (0,1)，协方差 diag(9,4)，主方向 (1,0) 或其负，保留 9/13，重构 (3,1)，平均平方误差 4。",
+      "check": "用每点到直线 y=1 的距离独立核对。加回的是原均值，重构仍在原二维空间。",
+      "cite": {
+        "source": "DR-T",
+        "at": "§6 A Numerical Example of PCA 的中心化、投影与重构顺序"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "解释方差超过九成，后续分类也会保留至少九成的性能。",
+        "right": "PCA 根据样本的无标签平方偏差选方向。标签信号可能在被舍弃的低方差方向，DR-E11 给出可枚举的反例。",
+        "cite": {
+          "source": "DR-T",
+          "at": "§1 Introduction 对无监督降维的说明与 §5 的解释比例定义"
+        }
+      },
+      {
+        "wrong": "把主方向乘 −1 会得到另一个重构子空间。",
+        "right": "分数和方向同时变号，它们的乘积一样。比较重构时可检查投影矩阵 uuᵀ。",
+        "cite": {
+          "source": "DR-T",
+          "at": "§2.1 Projecting a Two-Dimensional Vector onto a One-Dimensional Subspace 的重构式"
+        }
+      },
+      {
+        "wrong": "因子载荷一定就是正交的主成分。",
+        "right": "因子分析用载荷与逐维噪声解释协方差。它的载荷一般不必正交，因子坐标与 PCA 分数也有不同定义。",
+        "cite": {
+          "source": "DR-F",
+          "at": "§2.5.5 Factor Analysis 中关于 loading matrix 与非正交的段落"
+        }
+      },
+      {
+        "wrong": "t-SNE 图上两个簇相隔两倍远，原数据也必然相隔两倍。",
+        "right": "t-SNE 优化的是邻居相似度之间的匹配，图上的全局欧氏距离没有这项比例保证。要核对原始距离或明确的邻域指标。",
+        "cite": {
+          "source": "DR-V",
+          "at": "§3.1 Symmetric SNE 和 §3.3 Mismatched Tails can Compensate for Mismatched Dimensionalities"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "从小规模矩阵计算中心化数据与经验协方差，验证单位方向上的投影。",
+    "证明一维 PCA 的方差最大化和重构误差最小化等价。",
+    "由特征值或奇异值计算解释比例，比较缩放对主方向的影响。",
+    "从给定因子载荷和独特噪声计算模型协方差，并说明旋转或换符号的影响。",
+    "从给定邻接图算距离，报告非线性表示保留的邻居和不能读出的量。",
+    "实现训练专用预处理和一个降维对照，检验压缩目标是否匹配下游任务。"
+  ],
+  "coreTopics": [
+    "中心化与缩放",
+    "经验协方差",
+    "正交投影",
+    "主成分与 SVD",
+    "解释方差和重构误差",
+    "因子载荷",
+    "Isomap 图距离",
+    "t-SNE 与邻域保留"
+  ],
+  "syllabus": [
+    {
+      "title": "投影与中心化",
+      "topics": [
+        "先从样本估计均值，再把观察量写成沿正交方向的坐标。重构需要加回训练均值。",
+        "阅读 [DR-T] §2–3，做 DR-E01、E02。"
+      ]
+    },
+    {
+      "title": "方向选择与重构",
+      "topics": [
+        "平均平方误差等于总方差减去投影方差。可利用特征向量或中心化矩阵的奇异值分解（singular value decomposition）得到方向。",
+        "阅读 [DR-S] Principal components analysis 的协方差部分和 [DR-M] Lecture 7，做 DR-E03、E04。"
+      ]
+    },
+    {
+      "title": "尺度与评估协议",
+      "topics": [
+        "单位变化使协方差改变，决定是否标准化并说明所依据的任务。拟合均值、尺度和方向只看训练数据，再对验证或测试沿用。",
+        "阅读 [DR-S] 开头的 preprocessing 和 [DR-T] §4–5，做 DR-E05、E06、E11。"
+      ]
+    },
+    {
+      "title": "因子模型与协方差",
+      "topics": [
+        "用潜在因子解释特征的共同变化，Ψ 对角项描述逐维剩余噪声。协方差模型允许等价重参数化，观测一致不能唯一指定因子符号。",
+        "阅读 [DR-F] §2.5.5，做 DR-E07、E08。"
+      ]
+    },
+    {
+      "title": "非线性邻域方法",
+      "topics": [
+        "Isomap 由邻接图计算沿图的距离。t-SNE 匹配原空间和嵌入空间的成对相似度，重视局部邻居。",
+        "阅读 [DR-G] §2.2.2 和 [DR-V] §3，做 DR-E09、E10。"
+      ]
+    },
+    {
+      "title": "对照实验与边界",
+      "topics": [
+        "比较压缩或可视表示前，先固定指标、数据和种子。解释高方差、低重构误差与任务成绩的关系，各指标只支持其对应结论。",
+        "阅读 [DR-T] §5 和 [DR-V] Discussion 中的运行差异，做 DR-E12。更深的训练表示与交互系统由相邻节点展开。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[DR-T] Toronto CSC311 · Principal Component Analysis",
+      "institution": "University of Toronto",
+      "url": "https://www.teach.cs.toronto.edu/~csc311notes/dimensionality_reduction/pca.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[DR-S] Stanford CS229 · Principal components analysis",
+      "institution": "Stanford University",
+      "url": "https://cs229.stanford.edu/notes2020spring/cs229-notes10.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[DR-M] MIT 18.065 · Lecture 7: Eckart-Young",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-065-matrix-methods-in-data-analysis-signal-processing-and-machine-learning-spring-2018/resources/lecture-7-eckart-young-the-closest-rank-k-matrix-to-a/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[DR-F] scikit-learn · Factor Analysis",
+      "institution": "scikit-learn",
+      "url": "https://scikit-learn.org/stable/modules/decomposition.html#factor-analysis",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[DR-G] scikit-learn · Manifold learning",
+      "institution": "scikit-learn",
+      "url": "https://scikit-learn.org/stable/modules/manifold.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[DR-V] van der Maaten 与 Hinton · Visualizing Data using t-SNE",
+      "institution": "论文作者，JMLR",
+      "url": "https://jmlr.org/papers/volume9/vandermaaten08a/vandermaaten08a.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "DR-E01｜题目：对 (1,2)、(3,8)、(5,2) 按分母 n 计算均值、中心化向量及经验协方差。\n解析：均值 (3,4)，中心化后为 (−2,−2)、(0,4)、(2,−2)。交叉积 4、0、−4 相加为 0。两轴平方和是 8 和 24，故 C=diag(8/3,8)。\n掌握检查：先核对中心化每列的和为 0，再除以 3。"
+    },
+    {
+      "type": "综合题",
+      "description": "DR-E02｜题目：C 两行为 (4,2)、(2,4)。找出两条单位特征方向及特征值，求已中心化点 (2,0) 沿第一主成分的重构和平方误差。\n解析：方向 (1,1)/√2 与 (1,−1)/√2，对应 6 与 2。第一方向的分数为 √2，重构 (1,1)。误差 (2−1)²+(0−1)²=2。\n掌握检查：用单位方向或等价投影矩阵，别漏掉 1/√2。"
+    },
+    {
+      "type": "综合题",
+      "description": "DR-E03｜题目：协方差特征值为 9、4、1。要至少解释 90% 方差，最少留几个成分？报告此时尾部重构误差。\n解析：总方差 14，一个成分是 9/14，两个是 13/14，后者先达到 90%。只剩第三特征值 1，平均平方重构误差为 1。\n掌握检查：分母用全部 14，重构误差以留出的方差总量计。"
+    },
+    {
+      "type": "证明题",
+      "description": "DR-E04｜题目：一个有 4 行的中心化矩阵 X 有非零奇异值 6、4、2。设 X=UΣVᵀ，计算经验协方差的三个非零特征值并说明右奇异向量的作用。\n解析：XᵀX=VΣᵀΣVᵀ，因为相关列满足 UᵀU=I。经验协方差除以 4，三值为 36/4、16/4、4/4，即 9、4、1。V 的相应列向量是特征方向。\n掌握检查：别把奇异值直接当方差，也别把左奇异向量当特征空间方向。"
+    },
+    {
+      "type": "综合题",
+      "description": "DR-E05｜题目：两维的 C=diag(100,4)。把第二维所有原始数值乘 10，再计算 C 与第一主轴。对两维各自减均值、除以自身标准差后会怎样？\n解析：第二维方差乘 10²，矩阵变为 diag(100,400)，第一主轴从横轴换到纵轴。两维标准化后方差均为 1，交叉协方差仍是 0，此时任一单位方向都是最优之一。\n掌握检查：写清单位变化通过平方作用于方差。"
+    },
+    {
+      "type": "编程题",
+      "description": "DR-E06｜题目：训练值为 [2,4,6]，留出值为 100。计算训练均值、若错误合并的均值，以及用两者中心化留出点的结果。\n解析：训练均值为 4，中心化的留出值为 96。合并均值为 (2+4+6+100)/4=28，留出值变成 72。实现时将求均值与应用均值拆开。\n掌握检查：验证选择训练均值并复用于留出数据，留出值不能参与拟合。"
+    },
+    {
+      "type": "证明题",
+      "description": "DR-E07｜题目：有一个零均值单位方差因子，载荷 W=(2,1)ᵀ，噪声协方差 Ψ=diag(1,3)，与因子不相关。求模型协方差及交叉项来源。\n解析：公共项 WWᵀ 的两行为 (4,2)、(2,1)。混合项因不相关为零，加 Ψ 后两行为 (5,2)、(2,4)。交叉协方差 2 来自共享因子，逐维噪声只改对角。\n掌握检查：比较加 Ψ 前后的四个矩阵分量，两个非对角位置都保持为 2。"
+    },
+    {
+      "type": "综合题",
+      "description": "DR-E08｜题目：给 μ=(1,−2)，一个载荷 W=(2,1)ᵀ，当前因子 z=3，噪声取零。求观察值。再把 W、z 都乘 −1，检查观察值与公共协方差。\n解析：Wz=(6,3)ᵀ，加均值得 (7,1)。两个负号相消，观察值不变。公共协方差 WWᵀ 也因两次变号而不变，所以这个观测不能确定因子符号。\n掌握检查：载荷单独变号会改变固定 z 的贡献，必须说明变换对象。"
+    },
+    {
+      "type": "编程题",
+      "description": "DR-E09｜题目：邻接图仅有 A—B、B—C、C—D 三条无向边，权重 1、1、2。A=(0,0)、D=(1,3)，另有孤立 E。计算图距离 A 到 D、A 到 E，以及原空间 A 与 D 的欧氏距离。\n解析：A 到 D 的唯一路径长 1+1+2=4。A 到 E 没有路径，记 ∞。欧氏距离 √((1−0)²+(3−0)²)=√10，比图距离短。用邻接表枚举连到的点并积累距离。\n掌握检查：遇到不连通分量时明确记录；不能以欧氏直线替代图距离。"
+    },
+    {
+      "type": "综合题",
+      "description": "DR-E10｜题目：对一个固定样本，原空间两位最近邻为 B,C，嵌入 A 的邻居是 C,D，嵌入 B 的邻居是 D,E。用交集大小除以 2，比较两种局部保留率。\n解析：第一种交集 {C}，比例 1/2；第二种交集为空，比例 0。这只对该样本和邻居数有效，比较整体时要先定取样及汇总规则。\n掌握检查：计算的是近邻保留数量，不从局部比例推出不同簇的全局距离。"
+    },
+    {
+      "type": "实验题",
+      "description": "DR-E11｜题目：四点 (−5,−1)、(−5,1)、(5,−1)、(5,1)，正类为纵坐标大于 0。比较只保留第一主成分和只保留纵轴。各自保留多少方差？能否从表示无误读出这四点的标签？\n解析：C=diag(25,1)，横轴保留 25/26。每个横分数都有一正一负两个标签，任何只看这个分数的确定规则最多答对 2/4。纵轴保留 1/26，但根据正负可对 4/4。可构造同样四组的对照样本，分别记录解释方差与分类成绩。\n掌握检查：高解释方差和高任务成绩都需分别报告，不用其中一个代替另一个。"
+    },
+    {
+      "type": "实验题",
+      "description": "DR-E12｜题目：固定三个评估点和每点两位邻居。表示 A 的平方重构误差为 [4,1,4]，邻居重合数为 [2,2,1]；表示 B 的相应值为 [1,1,1]、[0,1,0]。求两种表示的平均误差和邻居保留率，并写比较协议。\n解析：A 的平均误差 3、保留率 5/6，B 的平均误差 1、保留率 1/6。重构优先时 B 更好，邻域优先时 A 更好。前置固定同一训练预处理、评估点、距离和邻居数，有随机初始化时预先定种子并分次报告。\n掌握检查：用相同的点、分母和距离定义比较，先写任务目标再选择指标。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "降维的重构、尺度和标签反例",
+      "description": "用 Python 实现二维经验协方差和沿指定单位轴的重构，对主例及 DR-E11 比较两条坐标轴。另对 DR-E09 与 E12 比较几何距离和邻域保留，记录数据与分母。改一维尺度后重跑并记录变化。",
+      "deliverable": "可执行脚本、输入、重构误差表、两种保留比例及一份指标解释。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 DR-E01–E12 至少 9 题，DR-E02、E04、E06、E07、E09、E11 必须正确。",
+    "proficient": "完成 DR-E01–E12 和项目。再给一个最大特征值重复的实例，验证两条不同单位方向给出相同平方误差。",
+    "researchReady": "用新数据重复 DR-E05、E11、E12 的对照并记录可复算协议。可结合各自先修探索表示学习或可视分析；本页的特定指标不能判定任意降维方法的任务效果。"
+  },
+  "sources": [
+    {
+      "id": "DR-T",
+      "sourceType": "大学课程",
+      "title": "[DR-T] Toronto CSC311 · Principal Component Analysis",
+      "institution": "University of Toronto",
+      "url": "https://www.teach.cs.toronto.edu/~csc311notes/dimensionality_reduction/pca.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DR-S",
+      "sourceType": "教师讲义",
+      "title": "[DR-S] Stanford CS229 · Principal components analysis",
+      "institution": "Stanford University",
+      "url": "https://cs229.stanford.edu/notes2020spring/cs229-notes10.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DR-M",
+      "sourceType": "大学课程",
+      "title": "[DR-M] MIT 18.065 · Lecture 7: Eckart-Young",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-065-matrix-methods-in-data-analysis-signal-processing-and-machine-learning-spring-2018/resources/lecture-7-eckart-young-the-closest-rank-k-matrix-to-a/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DR-F",
+      "sourceType": "官方文档",
+      "title": "[DR-F] scikit-learn · Factor Analysis",
+      "institution": "scikit-learn",
+      "url": "https://scikit-learn.org/stable/modules/decomposition.html#factor-analysis",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DR-G",
+      "sourceType": "官方文档",
+      "title": "[DR-G] scikit-learn · Manifold learning",
+      "institution": "scikit-learn",
+      "url": "https://scikit-learn.org/stable/modules/manifold.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DR-V",
+      "sourceType": "其他",
+      "title": "[DR-V] van der Maaten 与 Hinton · Visualizing Data using t-SNE",
+      "institution": "论文作者，JMLR",
+      "url": "https://jmlr.org/papers/volume9/vandermaaten08a/vandermaaten08a.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}
