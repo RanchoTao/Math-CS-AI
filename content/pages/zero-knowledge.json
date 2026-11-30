@@ -1,0 +1,329 @@
+{
+  "schemaVersion": 2,
+  "slug": "zero-knowledge",
+  "title": "零知识证明",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "研究怎样证明公开命题成立、怎样证明知道见证，以及验证者能从交互中学到什么。学完能手算 Schnorr 教学协议，并用模拟和抽取分别说明不同安全性质。",
+  "why": "现代密码学的群与离散对数给出可计算的协议实例，计算复杂性的语言和资源界可用来区分证明与论证。开学前请写出素数阶循环群中指数的模运算规则，并解释多项式时间的含义。本页从交互式证明进入简洁论证与可验证计算，隐私计算节点另外研究多方联合计算和数据保护。先读 [ZK-G]、[ZK-B] 做 ZK-E01–E08，再读 [ZK-S]、[ZK-P] 做 E09–E12，最后逐题对照解析。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "验证者看到的是公开命题、首消息、挑战和响应。要表达见证保密，可以问只知道公开命题的模拟器能否产生等分布的视图。要表达知道见证，则考察一个能反复按规定答复的证明者与见证之间的算法关系。这两项分析可以在同一个小协议里分别完成。",
+    "definitions": [
+      {
+        "term": "交互式证明",
+        "english": "interactive proof",
+        "statement": "具有随机性的验证者通过消息往返决定是否接受公开输入。证明系统要求真命题的完备性和假命题的可靠性。",
+        "cite": {
+          "source": "ZK-G",
+          "at": "§2.2 Interactive proof systems"
+        }
+      },
+      {
+        "term": "见证",
+        "english": "witness",
+        "statement": "使公开输入满足指定关系的私有输入。例如循环群中公开关系 A=gᵃ 的见证为指数 a。",
+        "cite": {
+          "source": "ZK-B",
+          "at": "§23.1、§23.4 Schnorr’s protocol"
+        }
+      },
+      {
+        "term": "知识证明",
+        "english": "proof of knowledge",
+        "statement": "用抽取器刻画证明者拥有见证的含义，抽取器使用对证明者行为的算法访问并服从相应概率和资源条件。",
+        "cite": {
+          "source": "ZK-B",
+          "at": "§23.1、§23.5 Soundness using an extractor"
+        }
+      },
+      {
+        "term": "零知识",
+        "english": "zero knowledge",
+        "statement": "用只获得公开输入的模拟器生成验证者视图，并按所要求的同分布、统计接近或计算不可区分标准比较。",
+        "cite": {
+          "source": "ZK-G",
+          "at": "§3.2–3.3"
+        }
+      },
+      {
+        "term": "诚实验证者零知识",
+        "english": "honest-verifier zero knowledge",
+        "statement": "模拟对象是按协议规定选择挑战的验证者视图。推广到任意允许的验证者需要额外论证。",
+        "cite": {
+          "source": "ZK-B",
+          "at": "§23.5 Zero-knowledge using a simulator"
+        }
+      },
+      {
+        "term": "简洁非交互知识论证",
+        "english": "succinct non-interactive argument of knowledge",
+        "statement": "单条证明消息，在明确的资源界和计算假设下提供简洁验证与知识保证。零知识属于需要另外满足的性质。",
+        "cite": {
+          "source": "ZK-P",
+          "at": "Abstract"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "Schnorr 教学协议的完备性和模拟",
+      "claim": "设素数阶为 q 的循环群由 g 生成，公开 A=gᵃ。首消息 V=gᵛ，挑战 c∈ℤ/qℤ，响应 r=v−ac mod q。诚实执行满足 V=gʳAᶜ，同一诚实验证者视图可以用公开 A 模拟。",
+      "assumptions": [
+        "群、生成元和公开元素均合法。v、c 独立均匀取自 ℤ/qℤ，这里使用全域挑战的教学约定。",
+        "只模拟单次按协议运行的验证者，公开参数和验证判定都固定。"
+      ],
+      "steps": [
+        "代入 A=gᵃ，得 gʳAᶜ=g^(v−ac)g^(ac)=gᵛ。",
+        "模拟器独立均匀抽取 c、r，再计算 V=gʳAᶜ。",
+        "固定 c，映射 v↦v−ac 是 ℤ/qℤ 上的平移双射。",
+        "真实和模拟的 (c,r) 都在同一笛卡尔积上均匀。V 与接受标志由该对和公开参数决定，所以完整视图同分布。"
+      ],
+      "conclusion": "这给出所述挑战域下的完美诚实验证者零知识。知识抽取另需比较同一个首消息的两个接受分支。",
+      "cite": {
+        "source": "ZK-S",
+        "at": "§2.2 Schnorr Identification Scheme、§6 Security Considerations"
+      }
+    },
+    "example": {
+      "title": "模 23 子群的一次接受交互",
+      "problem": "在模 23 的乘法群中取 g=2、q=11、a=4、v=7、c=3。算出公开值、首消息、响应和验证式。",
+      "steps": [
+        "A=2⁴ mod 23=16，V=2⁷ mod 23=13。",
+        "r=(7−4·3) mod 11=6。",
+        "2⁶ mod 23=18，16³ mod 23=2，故 gʳAᶜ mod 23=36 mod 23=13。"
+      ],
+      "answer": "(A,V,c,r)=(16,13,3,6)，验证通过。",
+      "check": "指数按 11 约化，群元素乘法按 23 约化。",
+      "cite": {
+        "source": "ZK-S",
+        "at": "§2.2 的有限域验证式，参数为本站构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "见证从未直接发送就足以证明零知识。",
+        "right": "给出模拟器及视图比较标准，单靠消息外观不足以保证该性质。",
+        "cite": {
+          "source": "ZK-G",
+          "at": "§3.3 Zero-knowledge protocols and proof systems"
+        }
+      },
+      {
+        "wrong": "验证者诚实时可模拟，因此任何挑战规则都可模拟。",
+        "right": "全域挑战的平移论证使用独立抽样。一般验证者的能力需要另定。",
+        "cite": {
+          "source": "ZK-B",
+          "at": "§23.5 Zero-knowledge using a simulator"
+        }
+      },
+      {
+        "wrong": "一个接受记录等价于已经抽取了见证。",
+        "right": "知识论证通过协议分支的行为约束证明者。单个接受视图可以由模拟器生成。",
+        "cite": {
+          "source": "ZK-B",
+          "at": "§23.5 Soundness using an extractor"
+        }
+      },
+      {
+        "wrong": "非交互就能保证证明长度与电路规模无关。",
+        "right": "简洁性是独立的长度及验证资源主张。Groth 的论文在明确构造下给出群元素计数。",
+        "cite": {
+          "source": "ZK-P",
+          "at": "Abstract"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给出关系和公开输入，区分成员资格、见证知识和验证视图。",
+    "在素数阶教学群中完整计算 Schnorr 交互并检验编码约束。",
+    "证明诚实验证者模拟器的视图同分布。",
+    "从两个抽象接受分支推导知识抽取公式。",
+    "解释 Fiat–Shamir 变换中的语境绑定和随机预言机假设。",
+    "为算术约束写公开输入和见证，并按明确单位评估简洁性。"
+  ],
+  "coreTopics": [
+    "语言、关系与见证",
+    "交互式证明",
+    "Schnorr 交互",
+    "诚实验证者模拟",
+    "知识抽取",
+    "Fiat–Shamir 语境绑定",
+    "算术约束与简洁论证"
+  ],
+  "syllabus": [
+    {
+      "title": "声明与交互式证明",
+      "topics": [
+        "为真输入定义接受概率下界，为假输入定义上界，并写清证明者和验证者的资源模型。",
+        "阅读 [ZK-G] §2.2 与 [ZK-B] §23.1，完成 ZK-E01、E02。"
+      ]
+    },
+    {
+      "title": "Schnorr 承诺、挑战和响应",
+      "topics": [
+        "在合法子群中分开处理群元素和标量。由 V=gʳAᶜ 判定交互记录。",
+        "阅读 [ZK-S] §2.2，完成 ZK-E03–E05。"
+      ]
+    },
+    {
+      "title": "模拟和抽取",
+      "topics": [
+        "模拟器重建视图。抽取器利用同一个首消息的两个不同挑战分支导出指数关系。",
+        "阅读 [ZK-G] §3.2–3.3 与 [ZK-B] §23.5，完成 ZK-E06–E08。"
+      ]
+    },
+    {
+      "title": "非交互变换与语境",
+      "topics": [
+        "固定语境编码后从公开记录导出挑战。Fiat–Shamir（Fiat–Shamir transform）的论证需要说明哈希模型和序列化边界。",
+        "阅读 [ZK-S] §2.3、§6 和 [ZK-B] §23.6，完成 ZK-E09。"
+      ]
+    },
+    {
+      "title": "算术约束与可验证计算",
+      "topics": [
+        "电路定义公开输入和私有赋值间的关系。验证发生在该编码关系内，需确保约束表达了要证明的陈述。",
+        "阅读 [ZK-P] Abstract 中的 arithmetic circuit satisfiability，完成 ZK-E10。"
+      ]
+    },
+    {
+      "title": "简洁性和节点边界",
+      "topics": [
+        "分别估计证明、验证、预处理与证明者成本。实际构造的安全假设与本页教学枚举分开验证。",
+        "阅读 [ZK-P] Abstract 与 [ZK-S] §6，完成 ZK-E11、E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[ZK-G] The Knowledge Complexity of Interactive Proof Systems",
+      "institution": "Goldwasser、Micali、Rackoff",
+      "url": "https://crypto.cs.mcgill.ca/~crepeau/COMP647/2007/TOPIC02/GMR89.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[ZK-S] RFC 8235 Schnorr Non-interactive Zero-Knowledge Proof",
+      "institution": "IETF RFC Editor",
+      "url": "https://www.rfc-editor.org/rfc/rfc8235.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[ZK-B] The Structure of Secure Systems：Zero Knowledge",
+      "institution": "UC Berkeley",
+      "url": "https://securitybook.eecs.berkeley.edu/chapters/lec24.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[ZK-P] On the Size of Pairing-based Non-interactive Arguments",
+      "institution": "Jens Groth",
+      "url": "https://link.springer.com/chapter/10.1007/978-3-662-49896-5_11",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "ZK-G",
+      "sourceType": "其他",
+      "title": "[ZK-G] The Knowledge Complexity of Interactive Proof Systems",
+      "institution": "Goldwasser、Micali、Rackoff",
+      "url": "https://crypto.cs.mcgill.ca/~crepeau/COMP647/2007/TOPIC02/GMR89.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "ZK-S",
+      "sourceType": "官方文档",
+      "title": "[ZK-S] RFC 8235 Schnorr Non-interactive Zero-Knowledge Proof",
+      "institution": "IETF RFC Editor",
+      "url": "https://www.rfc-editor.org/rfc/rfc8235.html",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "ZK-B",
+      "sourceType": "教材",
+      "title": "[ZK-B] The Structure of Secure Systems：Zero Knowledge",
+      "institution": "UC Berkeley",
+      "url": "https://securitybook.eecs.berkeley.edu/chapters/lec24.html",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "ZK-P",
+      "sourceType": "其他",
+      "title": "[ZK-P] On the Size of Pairing-based Non-interactive Arguments",
+      "institution": "Jens Groth",
+      "url": "https://link.springer.com/chapter/10.1007/978-3-662-49896-5_11",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "ZK-E01｜题目：在主例群中给出 A=8 的一个见证，判断 0 是否为合法公开元素。\n解析：2³ mod 23=8，见证 a=3。0 没有乘法逆元，不属于该群。\n掌握检查：关系的定义域与模运算结果要分别检查。"
+    },
+    {
+      "type": "证明题",
+      "description": "ZK-E02｜题目：一个抽象交互的假命题对每次新鲜挑战至多能答对 8 个候选中的 1 个，即使给定此前记录也成立。4 次都接受的概率上界是多少？\n解析：对第 j 次条件成功率逐项使用 1/8 的上界，乘积为 (1/8)⁴=1/4096。给定整个此前记录的假设允许证明者调整先前策略。\n掌握检查：说明挑战的新鲜性与条件概率界。"
+    },
+    {
+      "type": "编程题",
+      "description": "ZK-E03｜题目：输入 p=23、q=11、g=2、x=5。验证 g 的阶是 q，判断 x 是否在子群内。\n解析：2¹¹ mod 23=1 且 2≠1，因 11 是素数，阶为 11。5¹¹ mod 23=22，所以 x 不在子群。\n掌握检查：用模幂运算并检验 q 素数这个推理条件。"
+    },
+    {
+      "type": "基础题",
+      "description": "ZK-E04｜题目：沿用主例的 A、V、c，把 r 改成 5。输出验证式右端和判定。\n解析：2⁵ mod 23=9，16³ mod 23=2，故右端 18，和 V=13 不同，拒绝。\n掌握检查：响应域合法和验证等式成立是两个条件。"
+    },
+    {
+      "type": "编程题",
+      "description": "ZK-E05｜题目：枚举主例固定 a=4 的所有 v、c，统计通过次数。当挑战域要求 0≤c<11 时，输入 c=11 如何处理？\n解析：11²=121 次都通过。c=11 违反规范域，在求等式前拒绝，即使模 11 化约可与 0 得到同一群指数。\n掌握检查：不要把规范的表示检查替换成仅检查群等式。"
+    },
+    {
+      "type": "编程题",
+      "description": "ZK-E06｜题目：仅用 A=16 构造 c=7、r=2 的模拟视图，并对真、模拟两套视图计数。\n解析：V=2²·16⁷ mod 23=3，这个记录对应真实执行中的 v=8。两套枚举各含 121 项，逐视图计数完全相同。\n掌握检查：模拟函数只用公开 A。计数检查同时比较 V、c、r。"
+    },
+    {
+      "type": "证明题",
+      "description": "ZK-E07｜题目：在素数阶抽象群中，同一 V 的两个接受分支具有 c₁≠c₂。推导抽取公式，并解释挑战相等时的障碍。\n解析：相除得 g^(r₁−r₂)=A^(c₂−c₁)。g 的阶是 q，故 r₁−r₂≡a(c₂−c₁) 模 q，求逆得 a=(r₁−r₂)/(c₂−c₁)。挑战相等时分母为零。\n掌握检查：在同一个群与公开输入上比较分支，并说明可逆性来自素数阶。"
+    },
+    {
+      "type": "研究型问题",
+      "description": "ZK-E08｜题目：有人把「任意验证者视图均已模拟」标给只证明了固定全域均匀挑战的教学协议。指出需要增加什么论证。\n解析：为能看首消息后再选挑战的每个允许验证者构造模拟，并一并比较其随机性、消息和输出。原平移枚举只比较按规定生成挑战的联合分布。\n掌握检查：指出原证明所用的独立性，并写出扩展后的量词。"
+    },
+    {
+      "type": "编程题",
+      "description": "ZK-E09｜题目：将 ASCII 字段 ab、c 与 a、bc 各自连接。再给每个字段加一个字节的长度前缀，比较十六进制。\n解析：直接连接均为 616263。带长度时分别得 0261620163 和 0161026263，边界可恢复。\n掌握检查：长度前缀消除该拼接歧义。密码级哈希和完整语境仍须按实际协议指定。"
+    },
+    {
+      "type": "编程题",
+      "description": "ZK-E10｜题目：在 ℤ/11ℤ 编码公开 n=4 和私有 w,t，约束 t=w²、t=n。枚举所有见证对。\n解析：检查全部 w。满足 w²=4 的是 2、9，配对见证为 (2,4)、(9,4)。若要声明整数范围或唯一性，需加相应的约束。\n掌握检查：明确求解发生在有限域，并用同一公开 n 检查每个约束。"
+    },
+    {
+      "type": "综合题",
+      "description": "ZK-E11｜题目：合成存储模型中，一条记录有 3 个等长群元素，每个 32 字节，另有 7 字节固定开销。算记录大小，说明与论文 Abstract 的联系。\n解析：3·32+7=103 字节。论文给元素数，教学编码长度与固定开销是本题假设。求实际大小时要分别明确两类群元素的编码。\n掌握检查：将群元素个数、字节和验证配对次数作为三种不同量。"
+    },
+    {
+      "type": "实验题",
+      "description": "ZK-E12｜题目：验证三份 (V,c,r) 数据 (13,3,6)、(13,3,5)、(13,11,7)，公开 A=16，挑战和响应必须在 0–10。报告判定及失败层。\n解析：第一份通过。第二份域正确但等式失败。第三份挑战越界，应在群运算前拒绝。\n掌握检查：每个失败样本只改动已登记的检查条件，并记录首个失败层。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "教学群中的交互验证与模拟",
+      "description": "在主例的小群上分别实现公开参数检查、三消息验证、只用公开值的模拟器。枚举合法标量，核对真实与模拟视图计数，再对域外和等式不成立的样本各跑一类测试。",
+      "deliverable": "可运行脚本、同分布计数汇总、失败层日志和一页安全模型说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 ZK-E01–E12 至少九题，ZK-E03、E06、E07、E10 正确。",
+    "proficient": "完成 ZK-E01–E12 和项目，换一个素数阶教学群复跑计数，并说明攻击者能力和资源模型。",
+    "researchReady": "用 ZK-E06–E12 的模拟、约束和成本表进入隐私计算与可验证计算的协议阅读。抽象小群实验的结论适用于其明确的群、挑战域和验证者模型。"
+  }
+}

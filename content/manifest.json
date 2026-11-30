@@ -157,6 +157,12 @@
       "title": "后量子密码",
       "aliases": [],
       "path": "./content/pages/post-quantum-cryptography.json"
+    },
+    {
+      "slug": "zero-knowledge",
+      "title": "零知识证明",
+      "aliases": [],
+      "path": "./content/pages/zero-knowledge.json"
     }
   ]
 }

@@ -3534,7 +3534,7 @@
    "cluster": "c-security",
    "stage": 6,
    "type": "course",
-   "summary": "零知识证明的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究怎样证明公开命题成立、怎样证明知道见证，以及验证者能从交互中学到什么。学完能手算 Schnorr 教学协议，并用模拟和抽取分别说明不同安全性质。",
    "prerequisites": [
     "cryptography",
     "complexity-theory"
