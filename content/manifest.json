@@ -131,6 +131,12 @@
         "视觉分析"
       ],
       "path": "./content/pages/visual-analytics.json"
+    },
+    {
+      "slug": "geometric-processing",
+      "title": "几何处理",
+      "aliases": [],
+      "path": "./content/pages/geometric-processing.json"
     }
   ]
 }

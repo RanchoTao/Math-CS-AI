@@ -1,0 +1,331 @@
+{
+  "schemaVersion": 2,
+  "slug": "geometric-processing",
+  "title": "几何处理",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把三角网格的连接、角度和面积变成可计算的曲面算子。学完能组装离散 Laplace 矩阵，求带边界的平滑或参数化，并检查简化算法的局部风险。",
+  "why": "计算机图形学给出网格表示，微分几何解释曲面度量和法向，数值线性代数用于稀疏求解。本页用三角网格处理局部连接、平滑、参数化和边折叠。同群物理仿真用离散方程更新物体状态，几何深度学习用曲面算子构造特征。本页不展开渲染、全局重建和几何流的收敛理论。入门应能核对三角形法向及面积，并解带固定边界的两个线性方程。先读 [GP-L] 的网格表示与离散量，再读 [GP-D]、[GP-G] 理解两类处理算法并复算。习题和完成门槛为本项目编写的 draft，各课程另有考核。",
+  "lesson": {
+    "intuition": "一张曲面网格既有点的位置，也有面如何把点连起来。要去掉毛刺，可以把一个点上的量与邻居做比较，但不规则网格中，每个邻居不应总有相同权重。三角形的角和面积可给更合适的局部系数。若要把曲面展开为平面，可以先固定边界，再让内部的两个坐标尽量平滑。若要减少三角形数量，则要选择哪条边能折叠、合并点移动到哪里，并检查留下的面是否退化。不同操作有不同误差，最好在换网格前明确要保留的东西。",
+    "definitions": [
+      {
+        "term": "三角网格与面朝向",
+        "english": "triangle mesh and face orientation",
+        "statement": "V 给顶点坐标，F 给每个面的三个顶点索引。面顶点顺序决定法向。边的相邻面数可区分边界、通常内部边及部分非流形异常。",
+        "cite": {
+          "source": "GP-L",
+          "at": "Mesh Representation 与 Chapter 2 的 Per-face normals"
+        }
+      },
+      {
+        "term": "余切权重与离散刚度",
+        "english": "cotangent weight and discrete stiffness",
+        "statement": "对边 ij，权重 wᵢⱼ=(cot α+cot β)/2，α、β 是相邻两个三角形中边的对角，边界只用一个角。本文取 Lᵢⱼ=−wᵢⱼ、Lᵢᵢ=Σⱼwᵢⱼ，使 L 半正定。",
+        "cite": {
+          "source": "GP-L",
+          "at": "Laplacian 的余切式及 Alternative Construction Of Laplacian"
+        }
+      },
+      {
+        "term": "集总质量矩阵",
+        "english": "lumped mass matrix",
+        "statement": "对角 Mᵢᵢ 近似顶点附近的面积。重心集总把每个三角形的面积分给其三个顶点，单元总面积保持。",
+        "cite": {
+          "source": "GP-L",
+          "at": "Mass Matrix 的 barycentric 或 Voronoi area"
+        }
+      },
+      {
+        "term": "平滑的显式与隐式步",
+        "english": "explicit and implicit smoothing",
+        "statement": "在线性固定算子下，热平滑满足 M u′=−Lu。显式步用旧值，隐式步解 (M+τL)u新=M u旧。τ 和质量对平滑尺度及数值稳定有影响。",
+        "cite": {
+          "source": "GP-D",
+          "at": "§2 的显式步及 Implicit integration 方程，本文使用正号刚度"
+        }
+      },
+      {
+        "term": "调和参数化",
+        "english": "harmonic parametrization",
+        "statement": "固定边界顶点的二维位置，让内部的 u、v 各满足离散调和方程。求解后仍需检查面面积、朝向和全局重叠。",
+        "cite": {
+          "source": "GP-L",
+          "at": "Harmonic Parametrization 的三个步骤和 Example 501"
+        }
+      },
+      {
+        "term": "边折叠及二次误差",
+        "english": "edge collapse and quadric error",
+        "statement": "折叠把一条边的两端合并并更新邻接面。已归一化的面平面 p 对齐次点 q 的平方误差为 (pᵀq)²，可把多个平面误差写成 qᵀQq。",
+        "cite": {
+          "source": "GP-G",
+          "at": "§4 的合并位置与 §5 Deriving Error Quadrics"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "把离散 Dirichlet 能量变成固定边界线性方程",
+      "claim": "设 L 是三角网格的对称半正定刚度，离散能量 E(u)=uᵀLu/2。在边界值固定时，内部的最小化条件是 L_II u_I=−L_IB u_B。",
+      "assumptions": [
+        "网格三角形非退化，L 的符号按本文定义。未知量只在内部索引 I，已知边界索引 B 与 I 不交。",
+        "刚度的零空间恰由各连通分量上的常数构成，且每个连通分量都至少有一个固定顶点。"
+      ],
+      "steps": [
+        "每条无向边只计一次时，uᵀLu=Σ_{i<j} wᵢⱼ(uᵢ−uⱼ)²。在余切刚度中，这个和也可由三角形上分片线性梯度能量得到。",
+        "按内部和边界分块，能量为 (1/2)u_IᵀL_IIu_I+u_IᵀL_IBu_B+(1/2)u_BᵀL_BBu_B。",
+        "对 u_I 求导，令 L_IIu_I+L_IBu_B=0。边界作为已知常数移到右端。",
+        "把任意内部非零向量补成边界零向量。若其刚度能量为零，就必须在各分量为常数，固定点为零迫使整个向量为零。",
+        "所以 L_II 正定，解唯一，且给定边界下能量最小。参数化的两个坐标可以分别解同样的方程。"
+      ],
+      "conclusion": "固定边界时，用内部残差和边界，外加面朝向检查解。移除边界条件后须另处理常数零模。",
+      "cite": {
+        "source": "GP-L",
+        "at": "Alternative Construction Of Laplacian 的梯度能量与 Harmonic Parametrization，分块推导为本页整理"
+      }
+    },
+    "example": {
+      "title": "用正方形扇形网格计算调和插值",
+      "problem": "平面正方形四点为 (0,0)、(2,0)、(2,2)、(0,2)。中心 (1,1) 与每条边形成四个三角形。顺序固定边界值为 (0,2,6,4)。求中心值、质量与能量。",
+      "steps": [
+        "每个三角形面积是 1，中心的重心集总质量是 4/3。",
+        "中心到角点的每条边由两个三角形共享。两个对角都是 45°，余切权重 (1+1)/2=1。外边的对角是 90°，权重为零。",
+        "中心方程 4z=0+2+6+4=12，得 z=3。中心 Laplace 残差 4×3−12=0。",
+        "能量是半个平方差和，即 [(3−0)²+(3−2)²+(3−6)²+(3−4)²]/2=10。"
+      ],
+      "answer": "中心值 3，集总质量 4/3，能量 10，内部残差 0。",
+      "check": "中心质量来自面积，余切来自边对面的角，二者分别计算。",
+      "cite": {
+        "source": "GP-L",
+        "at": "Laplacian 与 Mass Matrix，扇形网格与边值为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "面索引的排列只有存储意义，任意打乱不会改几何量。",
+        "right": "相邻面中的定向需要一致，交换三角形两个索引会改变有向法向。",
+        "cite": {
+          "source": "GP-L",
+          "at": "Mesh Representation 与 Per-face normals"
+        }
+      },
+      {
+        "wrong": "余切矩阵的所有边权都为正。",
+        "right": "钝角会有负余切，边权可能为负。几何网格的有限元刚度仍需按能量而非逐边正性判断。",
+        "cite": {
+          "source": "GP-L",
+          "at": "Laplacian 与 Intrinsic Delaunay Triangulation 的权重讨论"
+        }
+      },
+      {
+        "wrong": "隐式平滑允许大步长，所以可以自动保留所有尺寸和细节。",
+        "right": "隐式格式改善稳定性。平滑仍可能收缩和丢失特征，需测量面积或体积并根据任务增加约束。",
+        "cite": {
+          "source": "GP-D",
+          "at": "§2.5 的滤波解读与 volume preservation 部分"
+        }
+      },
+      {
+        "wrong": "折叠代价接近零意味着合并一定有效。",
+        "right": "平面二次误差低仍可能退化、翻面或改变拓扑。代价排序后需要分别检查合法性。",
+        "cite": {
+          "source": "GP-L",
+          "at": "Mesh Decimation 的 valid 与 invalid edge collapse"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "从顶点与面索引表计算面积、法向、边界和连接异常。",
+    "计算单边余切权重及集总质量，并验证矩阵的行和。",
+    "推导固定边界的线性系统，复算一个调和插值或参数化。",
+    "实现显式或隐式平滑步，对照质量、残差和能量。",
+    "对候选折叠点计算局部二次误差，检查翻面和退化。",
+    "设计包含几何误差和拓扑检查的网格处理小实验。"
+  ],
+  "coreTopics": [
+    "三角网格、定向与边界",
+    "余切刚度与集总质量",
+    "离散 Dirichlet 能量",
+    "显隐式曲面平滑",
+    "调和参数化与局部翻转",
+    "边折叠和二次误差",
+    "稀疏求解与处理验证"
+  ],
+  "syllabus": [
+    {
+      "title": "顶点、面与连接",
+      "topics": [
+        "从面列表建立边到相邻面的映射。用叉积和方向核对定向、面积及边界。",
+        "读 [GP-L] Mesh Representation、Per-face normals，做 GP-E01、E02。"
+      ]
+    },
+    {
+      "title": "离散算子与面积",
+      "topics": [
+        "按三角形积累余切刚度，再按顶点累加集总质量。显式写清 L 的符号和零模。",
+        "读 [GP-L] Laplacian、Mass Matrix，做 GP-E03–E05。"
+      ]
+    },
+    {
+      "title": "固定算子下的平滑",
+      "topics": [
+        "对照显式更新和隐式方程，验证稳定性、能量变化和守恒。实际模型还需检查边界与收缩。",
+        "读 [GP-D] §2 与 [GP-C] 的曲率流说明，做 GP-E06、E07、E12。"
+      ]
+    },
+    {
+      "title": "调和参数化",
+      "topics": [
+        "固定边界和坐标约定，分别解一对稀疏系统。对结果的每个三角形检查局部朝向。",
+        "读 [GP-L] Harmonic Parametrization，做 GP-E08、E09。"
+      ]
+    },
+    {
+      "title": "简化、二次误差与检查",
+      "topics": [
+        "用平方平面距离为折叠候选评分。遇到奇异矩阵时比较可行候选，并重新验证邻接。",
+        "读 [GP-G] §4–5 和 [GP-L] Mesh Decimation，做 GP-E10、E11。"
+      ]
+    },
+    {
+      "title": "项目与节点边界",
+      "topics": [
+        "对同一小网格记录能量、位移、边界和三角面积。后续可研究几何恢复、更复杂的重网格和渲染。",
+        "用 [GP-C] 的应用目录对照属于局部算子或全局优化的问题，再完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[GP-L] libigl Tutorial",
+      "institution": "libigl 项目",
+      "url": "https://libigl.github.io/tutorial/",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[GP-C] Discrete Differential Geometry: An Applied Introduction",
+      "institution": "Keenan Crane，Carnegie Mellon University",
+      "url": "https://www.cs.cmu.edu/~kmcrane/Projects/DGPDEC/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[GP-D] Implicit Fairing of Irregular Meshes using Diffusion and Curvature Flow",
+      "institution": "Mathieu Desbrun、Mark Meyer、Peter Schröder、Alan H. Barr",
+      "url": "https://people.eecs.berkeley.edu/~jrs/meshpapers/DesbrunMeyerSchroderBarr.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[GP-G] Surface Simplification Using Quadric Error Metrics",
+      "institution": "Michael Garland、Paul S. Heckbert，SIGGRAPH 1997",
+      "url": "https://graphics.stanford.edu/courses/cs348a-01-winter/Papers/garland-heckbert.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "GP-L",
+      "sourceType": "其他",
+      "title": "[GP-L] libigl Tutorial",
+      "institution": "libigl 项目",
+      "url": "https://libigl.github.io/tutorial/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "GP-C",
+      "sourceType": "教师讲义",
+      "title": "[GP-C] Discrete Differential Geometry: An Applied Introduction",
+      "institution": "Keenan Crane，Carnegie Mellon University",
+      "url": "https://www.cs.cmu.edu/~kmcrane/Projects/DGPDEC/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "GP-D",
+      "sourceType": "其他",
+      "title": "[GP-D] Implicit Fairing of Irregular Meshes using Diffusion and Curvature Flow",
+      "institution": "Mathieu Desbrun、Mark Meyer、Peter Schröder、Alan H. Barr",
+      "url": "https://people.eecs.berkeley.edu/~jrs/meshpapers/DesbrunMeyerSchroderBarr.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "GP-G",
+      "sourceType": "其他",
+      "title": "[GP-G] Surface Simplification Using Quadric Error Metrics",
+      "institution": "Michael Garland、Paul S. Heckbert，SIGGRAPH 1997",
+      "url": "https://graphics.stanford.edu/courses/cs348a-01-winter/Papers/garland-heckbert.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "GP-E01｜题目：三角形 A=(0,0,0)、B=(3,0,0)、C=(0,4,0)。按 ABC 求面积、单位法向，再交换 B、C。\n解析：(B−A)×(C−A)=(0,0,12)，面积为一半即 6，单位法向 (0,0,1)。交换后叉积和法向取负，面积仍为 6。\n掌握检查：面积取叉积长度，朝向取带符号的向量。"
+    },
+    {
+      "type": "编程题",
+      "description": "GP-E02｜题目：给面索引 (0,1,2)、(0,2,3)。实现无向边计数，输出共几条边、边界边、内边和 Euler 示性数。\n解析：把每条边的两个索引排序再计数，得到 5 条边。边界边是 (0,1)、(1,2)、(2,3)、(0,3)。内边 (0,2) 被两个面使用。V−E+F=4−5+2=1。\n掌握检查：区分无向计数和面定向。四条边界边在无向边表中只出现一次。"
+    },
+    {
+      "type": "综合题",
+      "description": "GP-E03｜题目：边 AB 的端点 A=(0,0)、B=(2,0)，对角点为 C=(1,1)、D=(1,−2)。求 w_AB。再把 D 的第二坐标改成 −1/2，比较符号。\n解析：在对角用 cot α=(a·b)/|a×b|。C 处两边点积 0。D 处点积 3、叉积绝对值 4，余切 3/4，故权重 3/8。改动后点积 −3/4、叉积绝对值 1，权重 −3/8。\n掌握检查：使用边 AB 对面的顶点。负余切可能来自钝角。"
+    },
+    {
+      "type": "证明题",
+      "description": "GP-E04｜题目：三点链上边权 w₀₁=1、w₁₂=2。写正号刚度 L，算 Lf（f=(1,4,2)），并解释为什么常量信号属于零空间。\n解析：三行为 (1,−1,0)、(−1,3,−2)、(0,−2,2)。乘 f 得 (−3,7,−4)，其和为 0。每行元素和为零，施加常量向量时各边差为 0。\n掌握检查：符号约定是对角为权重和，非对角为负权重。"
+    },
+    {
+      "type": "基础题",
+      "description": "GP-E05｜题目：矩形顶点 (0,0)、(3,0)、(3,2)、(0,2)，由对角线 0—2 划为两面。计算重心集总质量和总质量。\n解析：两三角形面积均为 3，每个顶点在一个面中分得 1。顶点 0、2 分别属于两个面，顶点 1、3 只属于一个面，质量向量 (2,1,2,1)。总和 6 与矩形面积一致。\n掌握检查：面积按每个三角形的三个顶点分配。"
+    },
+    {
+      "type": "综合题",
+      "description": "GP-E06｜题目：对 GP-E04 的 L 和 f，取 M=I，τ=1/4，求一步显式平滑与新旧总和。\n解析：f新=f−τLf=(7/4,9/4,3)，总和仍是 7。若所有点都自由且 L 对称行和为零，更新前后总和相同。\n掌握检查：按旧行同时更新，固定边界会改变这一总和论证。"
+    },
+    {
+      "type": "编程题",
+      "description": "GP-E07｜题目：两点间边权 1，M=diag(1,2)。给 f旧=(4,1) 和 τ=1/2，求隐式平滑，核对质量加权总和。\n解析：系统矩阵两行为 (3/2,−1/2)、(−1/2,5/2)，右端 (4,2)。行列式 7/2，解为 (22/7,10/7)。质量加权总和为 22/7+2×10/7=6，与原值 4+2 相同。\n掌握检查：右端要先乘质量。在 M 不等于 I 时，普通总和未必保持。"
+    },
+    {
+      "type": "综合题",
+      "description": "GP-E08｜题目：一条四点链的三条相邻边权为 (1,2,1)。固定两端值分别为 0、6，求两个未知点的调和值并核对残差。\n解析：设内部值 a、b。方程 3a−2b=0、−2a+3b=6，解 a=12/5、b=18/5。代回两式，原方程的两项残差均为 0。\n掌握检查：边界移到右端需要保留边权。先求整个块，再检查内部行。"
+    },
+    {
+      "type": "基础题",
+      "description": "GP-E09｜题目：参数平面上的有向三角形为 (0,0)、(1,0)、(0,1)。把第三点移到 (0,−1)，计算前后有符号面积，并说明能排除什么。\n解析：叉积的二维行列式从 1 变成 −1，面积从 1/2 变成 −1/2，检测到相对原朝向的局部翻面。即使全部面的面积符号一致，仍需另查不相邻面是否重叠。\n掌握检查：看有符号面积。仅查看绝对面积会漏掉翻面。"
+    },
+    {
+      "type": "证明题",
+      "description": "GP-E10｜题目：局部二次代价用归一化平面 z=0 与 x=1。求候选 (2,5,1)、(1,5,0) 的代价和所有全局最小点。\n解析：代价为 z²+(x−1)²，两个值为 2 与 0。任意 (1,y,0) 都最优，y 任取。二次项沿 y 方向的系数为零，不能把普通最优点求逆公式当成唯一解。\n掌握检查：法向长度为 1 且对不同平面平方项逐个相加。"
+    },
+    {
+      "type": "综合题",
+      "description": "GP-E11｜题目：一次局部折叠的候选点会替换幸存三角形中 C 的位置。原 A=(0,0,0)、B=(2,0,0)、C=(0,1,0)。比较令 C′=(0,−1/2,0) 和 C′=(0,0,0) 的面积与法向检查。\n解析：原叉积为 (0,0,2)，面积 1。第一个候选叉积 (0,0,−1)、面积 1/2，与原法向相反。第二个叉积为零，面积 0，三角形退化。两种都应拒绝，且仍要对其余面和邻接独立检验。\n掌握检查：面积为正并不能单独排除翻面。退化时没有单位法向。"
+    },
+    {
+      "type": "实验题",
+      "description": "GP-E12｜题目：主例边界固定，中心从 z=7 开始。只更新中心且取质量 1，分别用显式步长 1/5 和 1 算新中心和能量，比较初始和最小能量。\n解析：初能量 E(7)=42，最小 E(3)=10。中心行残差 4×7−12=16。两个更新分别是 19/5 和 −9。利用 E(z)=10+2(z−3)²，得到 282/25 与 298。可缩小步长做进一步对照。\n掌握检查：同一初始值重跑两个步长。中心质量在本题特意设为 1，与主例的面积质量区分。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "对小型三角网格做一次可核查的曲面处理",
+      "description": "自行构造带边界的三角网格，检测连接、定向与退化，组装余切刚度和集总质量。针对一个边界信号求调和插值并画值分布，再用两种时间步平滑一个初始信号。实现一个边折叠候选的几何代价与局部合法性检查。",
+      "deliverable": "网格文件或数组、可复跑脚本、稀疏方程与残差、处理前后的面积和能量表，以及折叠检查结果。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 GP-E01–E10 中至少八题，GP-E02、E03、E07、E09 必须正确。写清面积、方向与矩阵符号。",
+    "proficient": "完成 GP-E01–E12 和项目，换一份包含钝角的网格复算权重，能说明不合法折叠的原因。",
+    "researchReady": "能继续研究同群网格算法或几何学习中的离散算子，用 GP-E09、E12 区分局部检查、数值稳定和质量。真实网格的全局有效性需要额外检查。"
+  }
+}
