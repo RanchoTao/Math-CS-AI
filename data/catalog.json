@@ -1347,7 +1347,7 @@
    "cluster": "m-probability",
    "stage": 6,
    "type": "course",
-   "summary": "随机积分与 Itô 公式的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在给定信息流上构造对 Brownian 运动的积分，计算二次变差导致的链式法则修正。学完能推导 Itô 等距、核对乘积积分，并用密度换测度得到漂移变换。",
    "prerequisites": [
     "martingales",
     "brownian-motion"

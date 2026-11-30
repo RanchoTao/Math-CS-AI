@@ -161,6 +161,12 @@
       "title": "随机微分方程",
       "aliases": [],
       "path": "./content/pages/sde.json"
+    },
+    {
+      "slug": "stochastic-calculus",
+      "title": "随机积分与 Itô 公式",
+      "aliases": [],
+      "path": "./content/pages/stochastic-calculus.json"
     }
   ]
 }
