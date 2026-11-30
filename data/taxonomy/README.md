@@ -1,6 +1,6 @@
 # 学科分类表
 
-`academic-taxonomy.yaml` 是全站扩张的依据：16 个一级领域、119 个学科族、383 个专业，覆盖数学与统计、自然科学、主要工程学科、计算机、人工智能和新兴交叉技术。
+`academic-taxonomy.yaml` 是全站扩张的依据：15 个一级领域、119 个学科族、383 个专业，覆盖数学与统计、自然科学、主要工程学科、计算机、人工智能和新兴交叉技术。
 
 - 来源：原仓库 RanchoTao/Visual-Learn 的同名文件，逐字节复制，未作修改。
 - 原提交：`c4b0e30d4ea38665bc09eab74cb9ba8cf4f43fc9 2026-08-05`（taxonomy_version 0.1.0，status draft）。
