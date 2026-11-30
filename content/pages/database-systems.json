@@ -1,0 +1,212 @@
+{
+  "schemaVersion": 2,
+  "slug": "database-systems",
+  "title": "数据库系统",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "追踪数据库如何把表中的行放进页、用索引定位记录、选择连接执行计划，并用事务和日志保护并发更新。通过手算页读次数和运行小型模拟器验证这些机制。",
+  "why": "查询处理与优化沿用本页的算子和代价模型，事务处理会扩展锁与崩溃恢复，分布式系统和存储系统也会用到写入顺序与持久化边界。本页先介绍读懂例题所需的表、行、键和等值连接，再讲页、缓冲池、索引、查询执行与事务。关系数据库负责更完整的关系代数、SQL 和范式。入门前用字典按键收集多条记录，再手算一次树搜索经过哪些节点。先读 [DB1]、[DB3] 的页与索引，再按 [DB4] 做连接题、按 [DB7] 做恢复题，最后对照解析及输入输出。习题与完成门槛是本项目编写的草稿（draft），并非任何学校的作业或评分标准。",
+  "lesson": {
+    "intuition": "档案室把资料放进统一尺寸的盒子。工作人员每次可以搬一盒到桌上，多看同盒的一份记录几乎不用再走路。要对照两摞盒子里的编号，桌面若能一次摆下左边好几盒，右边每盒就只需为这一批搬来一次。索引可像分层目录一样指出某些编号所在的盒子。更新时还有一个问题。如果交接时已经告诉使用者修改完成，而对应纸页来不及放回柜子，下一班就需要有可靠记录把改动补回。要判断哪种做法合适，分别写下搬了哪些盒子、桌上同时有几盒，以及中断时哪些资料真正留下来。",
+    "definitions": [
+      {
+        "term": "数据库页、槽与缓冲池",
+        "english": "database page, slot and buffer pool",
+        "statement": "本页采用面向磁盘的数据库管理系统（DBMS）。页是系统按固定大小管理的存储单位，可承载数据或索引。槽表把槽编号映到页内记录位置，同页搬动记录时可只改槽表。缓冲池由内存中的页框（frame）组成，读取指定页时先查它是否已经装入。",
+        "cite": { "source": "DB1", "at": "第 3 讲 §2 Disk-Oriented DBMS Overview、§5 Database Pages、§7 Page Layout 的槽页描述" }
+      },
+      {
+        "term": "B+ 树索引",
+        "english": "B+ tree index",
+        "statement": "本页的 B+ 树在内部节点用分隔键选择子页，索引条目及对应记录位置放在叶节点。所有叶位于同一深度，叶节点按键的顺序相连。点查找从根走向一个叶，范围扫描可从首个候选叶沿链接继续。",
+        "cite": { "source": "DB3", "at": "第 8 讲 §2 B+Tree、图 1 与 Insertion 段" }
+      },
+      {
+        "term": "等值连接与物理计划",
+        "english": "equijoin and physical query plan",
+        "statement": "把表看成由同一组字段描述的行。等值连接为两表中连接字段相等的每一对行产生一条输出。物理计划指定怎样访问表、执行连接和传递结果，例如选择顺序扫描或索引查找、选择用块循环或哈希实现连接。",
+        "cite": { "source": "DB4", "at": "Iterators and Joins 的 Introduction、Block Nested Loop Join、Hash Join 各节" }
+      },
+      {
+        "term": "事务与可串行化",
+        "english": "transaction and serializability",
+        "statement": "事务把一组读写作为提交（commit）或中止（abort）的单位。原子性（atomicity）保证按该单位全部生效或撤销，持久性（durability）保证已确认提交在约定故障后能恢复。可串行化描述一种隔离要求，即并发执行在相关读写结果上等同于某种逐个执行的次序。",
+        "cite": { "source": "DB6", "at": "第 10 讲 PDF 第 1 页 Transactions、ACID 释义和串行次序示例" }
+      },
+      {
+        "term": "预写日志、重做与撤销",
+        "english": "write-ahead logging, redo and undo",
+        "statement": "采用预写日志（WAL）时，数据页落盘前必须先持久化覆盖其更新的日志。确认提交前，还须持久化事务所需的日志和提交记录。重做用日志补回应保留的更新，撤销去除不应留在库里的更新。",
+        "cite": { "source": "DB8", "at": "第 20 讲 §1 Crash Recovery 与 §5 Write-Ahead Logging，Implementation 段" }
+      }
+    ],
+    "derivation": {
+      "title": "数出块嵌套循环连接的输入读页次数",
+      "claim": "两张非空表 R、S 分别有 r、s 页，R 作外表，缓冲区有 B≥3 页。指定的块嵌套循环连接（block nested loop join）需要读 r+⌈r/(B−2)⌉×s 次输入页。",
+      "assumptions": [
+        "给内表当前页与输出各留一个页框，剩余页框装外表的一个批次。初始缓冲为空，每批开始从头读完整内表，两批之间不复用内表页。",
+        "只统计输入页读入次数。输出直接送给下一个算子，排除输出写盘、CPU 比较和预取造成的代价变化。⌈u⌉ 表示向上取整。"
+      ],
+      "steps": [
+        "B 个页框减去为内表和输出保留的两个，外表每批可放 B−2 页。",
+        "将 r 页依序分批，前几批放满，最后一批允许少放，因此共 ⌈r/(B−2)⌉ 批。",
+        "同一批的外表页读入后留在缓冲中，每张外表页只属于一个批次，外表共读 r 页。",
+        "每一批和整张内表匹配一次，内表每页也要在这一批读入一次，所以每批额外读 s 页。",
+        "把各批内表读入次数乘上批数，再加外表读入次数，得到 r+⌈r/(B−2)⌉×s。"
+      ],
+      "conclusion": "多给外表页框可以减少整表重扫。两表交换后要把公式中的 r、s 对调，因为读一次和被反复扫描的角色不同。",
+      "cite": { "source": "DB4", "at": "Block Nested Loop Join 节，B−2 的分配、循环伪代码和页读成本式" }
+    },
+    "example": {
+      "title": "同一连接随页框数量更换外表",
+      "problem": "R 有 11 页、S 有 7 页。允许两种外表选择，分别给 5 个和 6 个页框，按正文的读页模型比较输入代价。输出列顺序保持原查询定义。",
+      "steps": [
+        "B=5 时，一个外表批次可装 3 页。R 做外表分成 3、3、3、2 四批，读 11+4×7=39 页。",
+        "仍用 5 个页框，S 作外表分成 3、3、1 三批，读 7+3×11=40 页。",
+        "B=6 时，外表批次可装 4 页。R 作外表分成 4、4、3 三批，读 11+3×7=32 页。",
+        "仍用 6 个页框，S 作外表分成 4、3 两批，读 7+2×11=29 页。"
+      ],
+      "answer": "5 个页框时选 R 作外表，39 次读少于 40 次。6 个页框时选 S 作外表，29 次读少于 32 次。",
+      "check": "把每批的外表页数和读内表页数写在纸上，再逐批相加。最后一个没装满的批次也须遍历整张内表。",
+      "cite": { "source": "DB4", "at": "Block Nested Loop Join 节的页流模型；页数及对照为本项目原创" }
+    },
+    "misconceptions": [
+      {
+        "wrong": "给表加索引后，查询总会比顺序扫描快。",
+        "right": "索引可省去无关记录，但回表可能反复读分散的数据页。若大部分数据页都会被读到，先走索引还会增加开销，须比较计划。",
+        "cite": { "source": "DB5", "at": "Pass 1 of System R 中对 Full Scan 和 Index Scan 的比较" }
+      },
+      {
+        "wrong": "B+ 树在内部节点遇到目标键，就能返回对应记录。",
+        "right": "内部节点的键指导下一次读哪个子页。即使键值等于分隔键，仍须到含索引条目的叶；本页相等时走右侧。",
+        "cite": { "source": "DB3", "at": "第 8 讲 §2 B+Tree、图 1 与内部节点的 guide post 描述" }
+      },
+      {
+        "wrong": "提交等于此事务改过的所有数据页已落盘。",
+        "right": "在本页的非强制刷页（no-force）模型中，提交时确认的是必要日志已经持久化。崩溃后可以用日志把尚未落盘的改动重做。",
+        "cite": { "source": "DB8", "at": "第 20 讲 §2 Buffer Pool Management Policies 与 §5 Buffer Pool Policies" }
+      },
+      {
+        "wrong": "连接时若同一个键在两侧各出现两次，最多输出两条。",
+        "right": "等值连接配对的是行。两侧各有两条时，左侧的每条都匹配右侧两条，共 4 条，哈希桶也应保留键的全部匹配行。",
+        "cite": { "source": "DB4", "at": "Introduction 对每条外侧记录产生所有匹配对的定义" }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "根据页大小、页头与记录槽宽度，计算容量并核对记录移动时的定位方式。",
+    "给指定容量和页面访问序列模拟最近最少使用替换，记录命中和读盘次数。",
+    "对给定 B+ 树查询取等和范围键，追踪叶分裂与父级分隔键。",
+    "推导块嵌套循环连接的读页数，并实现保留多重匹配的内存哈希连接。",
+    "在明确模型的条件下比较顺序扫描、索引扫描和提前过滤，并说明成本估计的局限。",
+    "从交错读写识别更新丢失，画出小日程中的冲突先后关系。",
+    "用给定持久日志和磁盘页判断何时允许刷页，复算重做与撤销后的数据。"
+  ],
+  "coreTopics": [
+    "关系模型最小接口",
+    "页、槽表与缓冲池",
+    "B+ 树点查找与范围扫描",
+    "连接算子",
+    "物理计划与页 I/O",
+    "事务与冲突次序",
+    "预写日志、重做和撤销"
+  ],
+  "syllabus": [
+    {
+      "title": "表、行、键和数据库部件",
+      "topics": [
+        "关系有一组字段，每行按相应字段保存值。主键（primary key）唯一标识表中的一行，连接字段可以重复。查询可按条件筛选行，再按两侧字段相等生成行对。本页例题使用非空字段值。",
+        "逻辑查询规定输出，执行器、缓冲池和存储管理器决定怎样取到所需数据。读 [DB1] §2 和 [DB4] Introduction，配合 DB-E01、DB-E06。"
+      ]
+    },
+    {
+      "title": "页内布局与内存缓冲",
+      "topics": [
+        "堆文件（heap file）是一组不按查找键排列的数据页。页头记录布局信息，槽指向每条记录。页已经在内存时可直接使用，缺失时要读入页框。",
+        "固定（pin）的页框不能当作可替换项。最近最少使用（least recently used，LRU）在可替换页中优先逐出最久没用的。脏页（dirty page）含未写回的修改，逐出时还受日志顺序约束。读 [DB1] §5–7 与 [DB2] 的 LRU、Dirty Pages 段，完成 DB-E01、DB-E02。"
+      ]
+    },
+    {
+      "title": "B+ 树和有范围的访问",
+      "topics": [
+        "以页作树节点，内部键负责导航，叶条目可指向堆文件的行。查询区间时先找下界所在叶，再沿叶链读到超过上界。",
+        "叶页装不下时拆分并复制右叶最小键到父节点。叶分裂仍要保留右叶的真实索引项。读 [DB3] §1–2、图 1、Insertion，完成 DB-E03、DB-E04。"
+      ]
+    },
+    {
+      "title": "同一个连接的多种实现",
+      "topics": [
+        "块嵌套循环连接按外表批次扫描内表。内存哈希连接将能放下的一侧按等值键建桶，再扫描另一侧探查匹配列表。",
+        "输出行对相同的前提是两种实现都逐一发出每个匹配对。读 [DB4] Block Nested Loop Join、Hash Join，完成 DB-E05、DB-E06。"
+      ]
+    },
+    {
+      "title": "从逻辑查询选物理计划",
+      "topics": [
+        "从候选扫描和连接方式构建计划，利用统计信息估计中间结果和读取成本。只引用单侧字段的筛选可在本页内连接中先对该侧执行，以减少输入或中间结果。",
+        "I/O 计数是一种对照模型，输出大小相同的计划也可能需要不同读写。读 [DB5] Iterator Interface、Pass 1 of System R 和 Calculating I/O Costs for Join Operations，完成 DB-E07、DB-E08。"
+      ]
+    },
+    {
+      "title": "事务隔离与并发读写",
+      "topics": [
+        "一致性（consistency）指事务遵从规定的完整性约束；隔离性（isolation）规定并发事务能观察到什么。读同一个旧值再写回各自结果可能覆盖另一个更新。",
+        "检查冲突等价时，同一对象上不同事务两次访问若至少含一个写，就要保留它们的先后次序。排他锁（exclusive lock）可在本页的简单例子中保护读改写区间。读 [DB6] 第 1–2 页的事务模型与锁和 [DB9] Conflict Dependency Graph，完成 DB-E09、DB-E10。"
+      ]
+    },
+    {
+      "title": "预写日志与单机崩溃恢复",
+      "topics": [
+        "允许未提交的脏页先写出时，崩溃可能要撤销。允许提交时延后写数据页时，可能要重做。日志行记录事务、对象及重做或撤销所需的值。",
+        "在每个对象只由一个事务修改的教学模型中，可按顺序重做已提交赋值，逆序撤销未提交赋值。读 [DB7] 第 3 页 Disk-intact recovery 与 [DB8] §5，完成 DB-E11、DB-E12。完整恢复算法和详细并发控制留给事务处理。"
+      ]
+    }
+  ],
+  "resources": [
+    { "type": "讲义", "title": "[DB1] CMU 15-445/645 第 3 讲：Database Storage I", "institution": "Carnegie Mellon University", "url": "https://15445.courses.cs.cmu.edu/fall2024/notes/03-storage1.pdf", "verification": "已核验" },
+    { "type": "讲义", "title": "[DB3] CMU 15-445/645 第 8 讲：Indexes & Filters I", "institution": "Carnegie Mellon University", "url": "https://15445.courses.cs.cmu.edu/fall2024/notes/08-indexes1.pdf", "verification": "已核验" },
+    { "type": "讲义", "title": "[DB4] Berkeley CS 186：Iterators and Joins", "institution": "UC Berkeley", "url": "https://cs186berkeley.net/notes/note9/", "verification": "已核验" },
+    { "type": "讲义", "title": "[DB5] Berkeley CS 186：Query Optimization", "institution": "UC Berkeley", "url": "https://cs186berkeley.net/notes/note10/", "verification": "已核验" },
+    { "type": "讲义", "title": "[DB6] MIT 6.830 第 10 讲：Transactions and Locking", "institution": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/6-830-database-systems-fall-2010/10b223dc3daf6fda4001272799b153a0_MIT6_830F10_lec10.pdf", "verification": "已核验" },
+    { "type": "讲义", "title": "[DB7] MIT 6.830 第 12 讲：Recovery", "institution": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/6-830-database-systems-fall-2010/f8656ba4421eb5f58cd138b085d89a72_MIT6_830F10_lec12.pdf", "verification": "已核验" }
+  ],
+  "exercises": [
+    { "type": "基础题", "description": "DB-E01｜题目：一个 4096 字节页的页头占 80 字节，每条记录占 124 字节，独立槽项占 4 字节，页面不留额外对齐或余量。最多装几条，剩多少字节？若页内压紧时记录移动了，应改页号、槽号还是槽中偏移？\n解析：可用空间 4016 字节，每条连槽共 128 字节。31 条占 3968 字节，剩 48；32 条要 4096 字节，超过可用空间。因此最多 31 条。压紧时更新该槽保存的数据偏移，页号和槽号继续指向同一记录。\n掌握检查：记得把每条记录自己的 4 字节槽算进去，并核对剩余 48 字节不足以再放一条带槽记录。" },
+    { "type": "编程题", "description": "DB-E02｜题目：用 Python 模拟容量为 3 的只读缓冲池，初始为空，访问序列 [4,7,4,9,8,4,7]。每次命中也更新最近使用顺序，缺失且满时逐出最久未访问的页。输出命中、逐出次序和最终的从旧到新顺序。\n解析：用列表从旧到新存页号。命中则移除旧位置并追加，缺失则在满时弹出头部后加入。结果按次为 缺、缺、中、缺、缺、中、缺。逐出 7 再逐出 9，最后 [8,4,7]，共读盘 5 次。\n掌握检查：第 3 次读 4 后，4 比 7 更新，所以第 5 次加入 8 时逐出的是 7。" },
+    { "type": "综合题", "description": "DB-E03｜题目：一棵两层 B+ 树的根分隔键为 [18,37]，三个叶从左到右为 [3,9,14]、[18,24,31]、[37,45,52]，相等走右。查闭区间 [14,37]，求返回键与冷缓存下索引读页数。无需回表。\n解析：根将下界 14 导向首叶，返回 14。沿叶链读第二叶得到 18、24、31，再读第三叶得到 37。下一键 45 超过上界，停止。输出 [14,18,24,31,37]，读根 1 页加叶 3 页，共 4 页。\n掌握检查：上界 37 按闭区间保留。叶之间沿链接行进，无须每次重新从根开始。" },
+    { "type": "综合题", "description": "DB-E04｜题目：B+ 树当前只有一个根叶 [5,11,16]，叶容量为 3。插入 13。题设溢出时按排序顺序各取两项到左右叶，以右叶首键作分隔键。画出结果，并求冷缓存查 13 要读几页。\n解析：排序后是 [5,11,13,16]，拆成左叶 [5,11] 与右叶 [13,16] 并连接起来。新根只有分隔键 13 和两条子页指针。查 13 先读根，再走右叶找到条目，共 2 页。\n掌握检查：父节点的 13 是副本。右叶的 13 仍必须保存，叶项才有实际记录位置。" },
+    { "type": "综合题", "description": "DB-E05｜题目：R 有 13 页，S 有 8 页。按正文块嵌套循环模型分别给 6 和 3 个页框，比两种外表选择的读页数，并指出各自更便宜的一个。\n解析：6 个页框可放外表 4 页。R 作外表读 13+4×8=45 页，S 作外表读 8+2×13=34 页。3 个页框时每批 1 页，R 作外表读 13+13×8=117 页，S 作外表读 8+8×13=112 页。两种内存配置都选 S 作外表。\n掌握检查：为 R 的 13 页分配满 4 页的三批后仍剩一页，最后一批也读取 S 全部 8 页。" },
+    { "type": "编程题", "description": "DB-E06｜题目：用 Python 做内存等值哈希连接，输入 R=[(4,'a'),(4,'b'),(8,'c'),(2,'d')]，S=[(4,'x'),(4,'y'),(2,'z'),(9,'w')]。在 R 建表，按 S 的顺序探查，各键的 R 行保留初始顺序。返回每个匹配的 (键,R值,S值)。\n解析：令字典从键映到 R 值列表，加入每条 R 记录时追加。遍历 S，用该键拿到匹配列表，逐项输出。结果为 [(4,'a','x'),(4,'b','x'),(4,'a','y'),(4,'b','y'),(2,'d','z')]，共 5 行。可另写双循环核对输出的多重集合。\n掌握检查：键 4 的两条 R 行都留下。若直接用键对应单一值，四条键 4 的行对会丢两个。" },
+    { "type": "综合题", "description": "DB-E07｜题目：R 的 (编号,键,金额) 为 [(a,2,11),(b,2,3),(c,4,17),(d,7,9)]，S 的 (键,标记) 为 [(2,x),(2,y),(4,z),(8,w)]。按键内连接并只保留 R 金额至少 10。比较先连后筛与先筛后连的最终结果，以及两个计划里连接算子各输出多少行。\n解析：先连接得到 a-x、a-y、b-x、b-y、c-z 共 5 行，之后过滤 b 的两行。先筛则只留下 R 的 a、c，连接直接得到 a-x、a-y、c-z 共 3 行。这三条输出在两个计划均相同。\n掌握检查：只用 R 的字段可先在 R 上判定。比较的是连接算子的输出行数，实际磁盘读页还取决于扫描方式与布局。" },
+    { "type": "基础题", "description": "DB-E08｜题目：冷缓存下顺序扫描固定读 90 页。简化索引计划读 3 页索引，对 k 条匹配每条再读一个相异数据页。k=7 和 k=88 时分别选哪种计划？索引严格便宜允许最大的 k 是多少？\n解析：索引成本为 3+k。k=7 时是 10，选索引；k=88 时是 91，选顺序扫。解 3+k<90 得 k<87，最大的整数为 86。k=87 时两者同为 90。\n掌握检查：三页索引只付一次。若若干匹配共享数据页，题设成本随之改变，不能继续按记录数机械替代数据页数。" },
+    { "type": "综合题", "description": "DB-E09｜题目：库存数 X 初值 30。T1 加 8，T2 加 5。两者都先读 30，T1 写 38 后 T2 写 35，两者提交。求实际结果、两种串行结果，并说明如何用排他锁保留两次修改。\n解析：实际最后是 35，T1 的增量丢失。T1 后 T2 的值依次 38、43，T2 后 T1 的值依次 35、43。保护方法是在读 X 之前先获取其排他锁，完成更新并提交再释放。另一事务读取时便拿到前一次提交的新值。\n掌握检查：只锁最后写入仍可能在锁外读过时的 30。读和写必须由同一次锁持有覆盖。" },
+    { "type": "综合题", "description": "DB-E10｜题目：交错次序为 T1 读 A、T2 读 B、T3 读 C、T2 写 A、T3 写 B、T1 写 C。用「不同事务对同一对象且至少一项是写」标记冲突，判断是否有串行顺序能保留全部冲突先后。\n解析：A 要保留 T1 读先于 T2 写，得到 T1→T2。B 上有 T2→T3，C 上有 T3→T1，均由先读后写得到。三条关系组成环，任意串行顺序至少违反一条约束。\n掌握检查：不同对象上的操作本身不构成这里的冲突。题目检验的是冲突等价的串行顺序，须写出三条边分别来自哪些操作。" },
+    { "type": "综合题", "description": "DB-E11｜题目：持久日志依次有 T1 的 x:10→13、T2 的 y:7→4、T1 的提交记录。崩溃时磁盘上是 x=10、y=4，每个对象只有日志所列的事务更新。求恢复值，并说明何时允许把 y=4 持久化。\n解析：T1 已提交，依日志重做得到 x=13。T2 未提交，撤销使 y 恢复为 7。若系统允许未提交页写出，仍必须先持久化记录 y 从 7 改成 4 的日志。否则崩溃后可能无法找回旧值。\n掌握检查：由持久提交记录判断 T2 是否提交。写入数据页是另一件事。" },
+    { "type": "编程题", "description": "DB-E12｜题目：用 Python 实现本页的受限恢复。每个对象只由一个事务更新。已完整持久化的输入日志依次为 T1:x 3→8、T1:x 8→12、T1 已提交、T2:z 9→11。崩溃后数据页是 x=8、z=11。按题设对已提交事务正向写后值、未提交事务反向写前值，输出恢复结果并对同一日志再运行一次。\n解析：第一遍扫描取出已提交事务集合 {T1}。正向读更新时对 T1 依次给 x 赋 8、12。逆向读更新时仅撤销 T2，把 z 设回 9。最终 x=12、z=9。第二次运行仍得到同样结果，因为每步写明确的前值或后值，且每个对象只有一个更新事务。\n掌握检查：若把重做记录从后往前应用，x 会错误留在 8。这里只对给定日志和模型比较结果，完整恢复还要处理同页不同事务与恢复中再次崩溃。" }
+  ],
+  "projects": [
+    {
+      "title": "对照两套连接执行器和它们的成本",
+      "description": "把两表写成页列表，设计至少三种数据，包括重复键、无匹配与分散匹配。分别用块嵌套循环和内存哈希连接生成结果，记录外表块大小、页读序列与中间行数。用双循环对照输出的多重集合。改变可用页框后复算哪一个块循环外表选择更便宜，写明哈希表可放入内存的条件。",
+      "deliverable": "可运行 Python 程序、三组页布局和期望匹配结果、实际 I/O 计数与公式对照、两个页框配置下的外表选择和模型假设。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 DB-E01 至 DB-E12 至少 9 题，且 DB-E02、DB-E03、DB-E05、DB-E06、DB-E09、DB-E11 正确。能在纸上标出哪些是页读，哪些是内存比较。",
+    "proficient": "独立完成 DB-E01 至 DB-E12 与连接项目。运行 DB-E02、DB-E06、DB-E12，核对命中后更新最近使用次序、保留重复键和再次恢复的测试。",
+    "researchReady": "用 DB-E05 和 DB-E08 把计划代价写成带条件的模型，再为 DB-E10、DB-E12 各构造一个新输入检验冲突和恢复。补齐各节点的其他前置后，可继续查询处理与优化或事务处理。本页的简化日志模拟不能替代多事务恢复算法的正确性证明。"
+  },
+  "sources": [
+    { "id": "DB1", "sourceType": "大学课程", "title": "[DB1] CMU 15-445/645 秋季 2024 第 3 讲：Database Storage I", "institution": "Carnegie Mellon University", "url": "https://15445.courses.cs.cmu.edu/fall2024/notes/03-storage1.pdf", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "DB2", "sourceType": "大学课程", "title": "[DB2] CMU 15-445/645 秋季 2024 第 6 讲：Buffer Pools", "institution": "Carnegie Mellon University", "url": "https://15445.courses.cs.cmu.edu/fall2024/notes/06-bufferpool.pdf", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "DB3", "sourceType": "大学课程", "title": "[DB3] CMU 15-445/645 秋季 2024 第 8 讲：Indexes & Filters I", "institution": "Carnegie Mellon University", "url": "https://15445.courses.cs.cmu.edu/fall2024/notes/08-indexes1.pdf", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "DB4", "sourceType": "大学课程", "title": "[DB4] Berkeley CS 186：Iterators and Joins", "institution": "UC Berkeley", "url": "https://cs186berkeley.net/notes/note9/", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "DB5", "sourceType": "大学课程", "title": "[DB5] Berkeley CS 186：Query Optimization", "institution": "UC Berkeley", "url": "https://cs186berkeley.net/notes/note10/", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "DB6", "sourceType": "大学课程", "title": "[DB6] MIT 6.830 秋季 2010 第 10 讲：Transactions and Locking", "institution": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/6-830-database-systems-fall-2010/10b223dc3daf6fda4001272799b153a0_MIT6_830F10_lec10.pdf", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "DB7", "sourceType": "大学课程", "title": "[DB7] MIT 6.830 秋季 2010 第 12 讲：Recovery", "institution": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/6-830-database-systems-fall-2010/f8656ba4421eb5f58cd138b085d89a72_MIT6_830F10_lec12.pdf", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "DB8", "sourceType": "大学课程", "title": "[DB8] CMU 15-445/645 秋季 2024 第 20 讲：Database Logging", "institution": "Carnegie Mellon University", "url": "https://15445.courses.cs.cmu.edu/fall2024/notes/20-logging.pdf", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "DB9", "sourceType": "大学课程", "title": "[DB9] Berkeley CS 186：Transactions & Concurrency I", "institution": "UC Berkeley", "url": "https://cs186berkeley.net/notes/note11/", "verification": "已核验", "checkedAt": "2026-11-29" }
+  ]
+}

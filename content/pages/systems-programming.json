@@ -1,0 +1,386 @@
+{
+  "schemaVersion": 2,
+  "slug": "systems-programming",
+  "title": "系统程序设计",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "从 C 程序的字节表示、内存生存期和链接（linking）出发，练习用系统调用（system call）管理文件、进程和通信。学完能追踪共享文件偏移，写出处理短读写的循环，并找出并发交错下的错误结果。",
+  "why": "操作系统解释系统调用如何实现，指令集体系结构细化机器执行的接口，动态程序分析用运行时对象及调用边界定位错误。本页从用户程序一侧学习内存表示、构建、文件描述符和进程线程。内核各子系统的算法、详细 ABI 和安全分析另有节点。入门先写一个函数遍历字节序列并计算长度，再给固定宽度的整数画出可能的内存字节排列。C 的小片段只需要定宽整数、数组、指针和函数，所用的系统接口在页内说明。先读官方讲次或接口文档，再运行 SP-E 中的短程序并对照解析中的偏移、返回值和错误路径。题目和完成门槛是本项目编写的 draft，各来源使用自己的作业和评分标准。",
+  "lesson": {
+    "intuition": "在阅读室，两个人可以拿着两张借阅卡去看同一册资料。如果两张卡指向同一份阅读记录，第一人翻到下一页后，第二人接着使用另一张卡，读到的是更新后的位置。也可以给同一册资料创建第二份独立记录，这时两份记录各有自己的页码。系统程序容易把卡号、阅读记录和资料本身混在一起。文件描述符像每个进程手里的卡号，打开文件描述记录本次打开的状态，文件保存字节。复制描述符时多出一个入口，背后的偏移仍共享。再调用一次打开接口会创建新的状态，哪怕路径相同。画出卡号到记录再到文件的关系，既能预测下次读到什么，也能解释关掉一个入口后另一个为何仍然有效。",
+    "definitions": [
+      {
+        "term": "文件描述符",
+        "english": "file descriptor",
+        "statement": "一个在进程中用于索引打开文件表条目的非负整数。应用将它传给读取、写入、定位或关闭等接口。整数的意义来自该进程的表项，因此同一编号在不同进程中可以指向不同对象。",
+        "cite": {
+          "source": "SP-F",
+          "at": "DESCRIPTION 开头，open() 返回值定义"
+        }
+      },
+      {
+        "term": "打开文件描述",
+        "english": "open file description",
+        "statement": "一次打开操作的系统内状态，包含当前文件偏移和文件状态标志。两个描述符可引用同一份状态，两个独立打开也可分别引用同一个文件。",
+        "cite": {
+          "source": "SP-F",
+          "at": "DESCRIPTION 与 NOTES 下的 Open file descriptions"
+        }
+      },
+      {
+        "term": "描述符复制",
+        "english": "descriptor duplication",
+        "statement": "在 Linux 上，dup(oldfd) 成功时返回一个新的描述符编号，仍引用 oldfd 所指的打开文件描述。共享偏移和文件状态标志，描述符自己的标志则有各自状态。",
+        "cite": {
+          "source": "SP-D",
+          "at": "DESCRIPTION 的 dup() 段"
+        }
+      },
+      {
+        "term": "管道",
+        "english": "pipe",
+        "statement": "由内核维持的字节缓冲，通过读端和写端两个描述符访问。对阻塞式读端而言，缓冲为空且仍存在写端时等待。缓冲读完且所有持有的写端都关闭后，读取返回文件结束。",
+        "cite": {
+          "source": "SP-X",
+          "at": "§1.3 Pipes 的定义及其例子后的 EOF 说明"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从描述符映射推导哪些读取会使用同一个偏移",
+      "claim": "在一个进程中，若 a=open(path)、b=dup(a)、c=open(path) 都成功且保持打开，a 与 b 的顺序读和定位共用一个偏移，c 使用另一份偏移。",
+      "assumptions": [
+        "path 始终指向同一个普通可定位文件，以只读方式打开。操作按列出的次序执行，没有外部修改。",
+        "用顺序 read 和 lseek。每次读取返回 k>0 个字节时，把其打开描述的偏移推进 k 个字节。"
+      ],
+      "steps": [
+        "第一次 open 建立打开文件描述 F₁，并让表项 a 指向 F₁。文件最初的偏移为 0。",
+        "dup(a) 建立另一个表项 b，但仍指向 F₁，因此 F₁ 只有一个偏移变量。",
+        "再调用 open(path) 建立 F₂ 并让 c 指向它。F₂ 的初始偏移为 0，底下的文件内容与 F₁ 对应的是同一份字节。",
+        "若 read(a,n) 返回 k 个字节，推进的是 F₁ 的偏移。随后 read(b,m) 也先经 b 查得 F₁，因此从更新后的偏移读取。",
+        "若 lseek(b,q,SEEK_SET) 成功，更新的是 F₁，a 和 b 都看到 q。F₂ 仍保留上次由 c 所用或修改的偏移。",
+        "关闭 b 移除 b 的表项。a 仍持有 F₁，可以继续使用它，直至这份打开描述已无剩余引用。"
+      ],
+      "conclusion": "文件内容相同不足以推断偏移相同。先沿描述符表找到打开文件描述，再更新对应状态，就能算出每次读到的字节。",
+      "cite": {
+        "source": "SP-D",
+        "at": "DESCRIPTION 的 dup() 段，含 lseek(2) 共享偏移示例"
+      }
+    },
+    "example": {
+      "title": "独立打开同一个文件，再复制描述符",
+      "problem": "普通文件内容为 ASCII 字节 kiloHOT。以只读方式取得 a、b、c，分别来自第一次 open、dup(a) 和第二次 open。依次 read(a,2)、read(b,3)、read(c,2)，再 lseek(b,1,SEEK_SET) 并 read(a,2)。假定普通文件请求都读满。写出返回值与偏移。",
+      "steps": [
+        "初始 a、b 指向 F₁，c 指向 F₂，两份偏移都是 0。read(a,2) 得 ki，F₁ 走到 2。",
+        "read(b,3) 从 F₁ 的位置 2 读取 loH，F₁ 走到 5。read(c,2) 从 F₂ 的位置 0 读取 ki，F₂ 走到 2。",
+        "lseek(b,1,SEEK_SET) 返回新偏移 1，修改 F₁。read(a,2) 从字节下标 1 读取 il，F₁ 走到 3。",
+        "最终 a、b 共同报告偏移 3，c 的偏移是 2。若关闭 b 后 read(a,1)，a 仍能读取下标 3 的 o。"
+      ],
+      "answer": "四次读取依次为 ki、loH、ki、il，定位返回 1，最终偏移 (3,3,2)。随后关闭 b，a 的单字节读取返回 o。",
+      "check": "用 Python 的 os.open、os.dup、os.read 和 os.lseek 在临时文件上逐条运行。也可用纸上状态表只写 F₁、F₂ 两列，再给 a、b、c 各画一条引用。",
+      "cite": {
+        "source": "SP-F",
+        "at": "NOTES → Open file descriptions，比较 dup、fork 和每次独立 open 的段落"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "同一路径连续打开两次，就会沿用上次打开的偏移。",
+        "right": "每次 open 建立一份独立的打开文件描述。dup 创建新描述符但共享偏移。用同样的路径和同样的读权限，仍可形成两组互不影响的偏移。",
+        "cite": {
+          "source": "SP-F",
+          "at": "NOTES → Open file descriptions"
+        }
+      },
+      {
+        "wrong": "一次 read 或 write 请求 n 个字节，成功便处理 n 个。",
+        "right": "返回值给这次实际处理的字节数。读取普通文件临近末尾可能返回较少数据，应用逐次推进并处理 EOF。写入同样按实际返回值推进，避免重复写已完成的部分。",
+        "cite": {
+          "source": "SP-X",
+          "at": "§1.2 I/O and File descriptors 中的 read/write 返回值"
+        }
+      },
+      {
+        "wrong": "管道的写进程退出后，读端一定马上收到 EOF。",
+        "right": "若另一进程还持有写端，或者缓冲区还有数据，读端可能先读数据或继续等待。要确认所有写端引用都已关闭且缓冲已读完。",
+        "cite": {
+          "source": "SP-X",
+          "at": "§1.3 Pipes，使用进程管道示例中关闭 p[1] 的说明"
+        }
+      },
+      {
+        "wrong": "两个线程各读一次、加一次、写一次，结果一定是两个增量相加。",
+        "right": "两线程可能同时读到旧值，各自计算后后写覆盖先写。将读改写放进同一互斥区，并用并发测试验证写入次数和最终值。",
+        "cite": {
+          "source": "SP-O",
+          "at": "公开章节目录第 26 章 Concurrency and Threads、第 28 章 Locks"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给定字节序与类型宽度，画出整数的字节或数组元素的地址，并区分对象的三种生存期。",
+    "用两个 C 编译单元重现未定义符号的链接失败，再通过提供一个匹配定义使可执行程序输出期望值。",
+    "实现处理短读写和中断的循环，用注入的返回值判断处理了哪些字节以及应当何时停止。",
+    "对含 open、dup、顺序读和定位的程序，计算每个描述符下一次读取的位置，并用临时文件核验。",
+    "用子进程返回状态和单向管道编写最小通信测试，说明关闭未使用端点与读完之间的关系。",
+    "枚举并发读改写的合法交错，比较加锁前后的可能结果，并测出一个受互斥锁保护的计数器增量。"
+  ],
+  "coreTopics": [
+    "字节序、地址和内存生存期",
+    "编译单元、符号与链接",
+    "系统调用边界和错误处理",
+    "文件描述符与打开文件描述",
+    "短读短写、偏移与关闭",
+    "进程创建、执行、等待和管道",
+    "线程交错和互斥锁"
+  ],
+  "syllabus": [
+    {
+      "title": "字节表示与对象生存期",
+      "topics": [
+        "字节序决定多字节对象怎样排列。数组步长由元素类型决定，只能在本数组范围和末端后一位置上形成指针。",
+        "自动、静态与动态分配的对象有不同生存期。示例用栈与堆作常见布局，讨论语言规则时以对象是否仍有效为准。",
+        "阅读 [SP-C] 的 Machine Programming 与 Dynamic Memory Allocation 讲次入口以及 [SP-O] 第 13、14 章目录，完成 SP-E01、E02、E10。"
+      ]
+    },
+    {
+      "title": "从源文件到目标文件和可执行程序",
+      "topics": [
+        "声明给编译器参数与返回类型，定义提供代码实体。不同 C 文件可各自编成目标文件，链接器再解析引用、组织输出。",
+        "未定义符号在链接时才出现，不等同于语法错误。先保留每个编译单元的输出，再比较链接命令的输入。",
+        "阅读 [SP-C] 的 Linking 讲次，完成 SP-E03。"
+      ]
+    },
+    {
+      "title": "系统调用与字节 I/O",
+      "topics": [
+        "系统调用由内核完成受保护的操作，常见 libc 包装会按接口约定报告返回值和 errno。用户态缓冲 I/O 与不带语言缓冲的描述符 I/O 对读写时机的承诺不同。",
+        "对 read/write 循环处理实际字节数；EOF、可重试的中断和不可恢复错误各用不同分支。",
+        "阅读 [SP-X] §1.2 的字节 I/O 段落，完成 SP-E04、E11。"
+      ]
+    },
+    {
+      "title": "文件描述符、偏移与独立打开",
+      "topics": [
+        "描述符是进程中的编号，打开文件描述保存偏移与状态。dup 共享打开描述，重新 open 建立新描述。",
+        "关闭一个描述符不会废弃其他有效引用。尝试在每次操作后用 lseek 的 SEEK_CUR 查询已知可定位文件的偏移。",
+        "阅读 [SP-D] 的 DESCRIPTION 与 [SP-F] 的 NOTES，完成 SP-E05。"
+      ]
+    },
+    {
+      "title": "进程、执行、等待和管道",
+      "topics": [
+        "fork 创建子进程，父子得到不同的返回值，exec 在成功时替换当前程序映像。waitpid 用于等待子进程并检查正常退出或信号终止。",
+        "管道可以把一端的字节交给另一端。读端是否返回 EOF 取决于缓冲还有多少以及其他进程是否仍持有写端。",
+        "阅读 [SP-X] §1.1、§1.3 与 [SP-S] 第 9–11 讲，完成 SP-E06、E07、E12。"
+      ]
+    },
+    {
+      "title": "线程共享、交错与节点边界",
+      "topics": [
+        "同一地址空间内的两个线程可访问同一对象。对共享对象的读取与后续写入可能被另一线程插入，导致更新丢失。",
+        "让每次读改写持有同一互斥锁，才能使这个具体临界区一次只由一个线程执行。内核调度、页表、存储实现及安全机制留给操作系统与后续专题。",
+        "阅读 [SP-O] 第 26 章和第 28 章，并从 [SP-S] 线程材料补充一处实现，完成 SP-E08、E09。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "公开课",
+      "title": "[SP-C] CMU 15-213/15-513/14-513 Introduction to Computer Systems：课程安排",
+      "institution": "Carnegie Mellon University",
+      "url": "https://www.cs.cmu.edu/~213/schedule.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[SP-O] Operating Systems: Three Easy Pieces：公开章节目录",
+      "institution": "University of Wisconsin–Madison",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[SP-S] Stanford CS111 Operating Systems Principles：讲次和练习",
+      "institution": "Stanford University",
+      "url": "https://web.stanford.edu/class/cs111/",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[SP-X] xv6: a simple, Unix-like teaching operating system：第 1 章",
+      "institution": "MIT",
+      "url": "https://pdos.csail.mit.edu/6.1810/2024/xv6/book-riscv-rev4.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SP-D] Linux man-pages：dup(2)",
+      "institution": "Linux man-pages project",
+      "url": "https://man7.org/linux/man-pages/man2/dup.2.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SP-F] Linux man-pages：open(2)",
+      "institution": "Linux man-pages project",
+      "url": "https://man7.org/linux/man-pages/man2/open.2.html",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "SP-E01｜题目：将无符号 32 位整数 0x0A12B4C6 按小端序存成低地址到高地址四个字节。若把这四字节按大端序读回来，值是什么？\n解析：切成从最高到最低的 0A、12、B4、C6。小端序低地址放最低字节，所以排列为 C6、B4、12、0A。同序列按大端读成 0xC6B4120A。\n掌握检查：始终标注读写采用的字节序和按地址排列的方向。"
+    },
+    {
+      "type": "综合题",
+      "description": "SP-E02｜题目：C 函数体依次是 static unsigned count=2，unsigned local=5，unsigned *p=malloc(sizeof *p)，在成功分配时写 *p=9，随后 free(p) 并返回 local+count。按对象生存期分类，求返回值。\n解析：count 有静态生存期，执行完仍存在。local 和变量 p 有自动生存期，退出函数时结束。p 指向的独立分配对象从成功分配到 free，释放后不能再解引用。返回只读 local 和 count，值为 7。\n掌握检查：列出 p 与 *p 两类对象，明确 free 作用到哪一个。"
+    },
+    {
+      "type": "编程题",
+      "description": "SP-E03｜题目：main.c 声明 unsigned twice(unsigned)，同时定义 main 以 printf(\"%u\\n\",twice(21)) 打印结果。helper.c 定义 unsigned twice(unsigned n) { return 2*n; }。用 C 编译器先分别编成目标文件，再比较只链接 main.o 与同时链接两文件。\n解析：main.c 加 #include <stdio.h>。用 cc -c main.c 和 cc -c helper.c 生成目标文件。cc main.o -o demo 缺少 twice 的定义，链接失败。cc main.o helper.o -o demo 补齐定义，运行 demo 输出 42 和换行。Windows 可把输出命名 demo.exe。\n掌握检查：验证第二条链接的退出状态和程序 stdout。链接失败时保留两个源文件，先检查实际参与链接的目标文件。"
+    },
+    {
+      "type": "编程题",
+      "description": "SP-E04｜题目：为非空字节串 ABCDEF 写一个循环。测试写接口对剩余输入依次返回 2、1、3。列出每次传给接口的字节和更新后的偏移。\n解析：用 pos=0，调用 write(data[pos:])，以正返回值推进 pos。三次输入是 ABCDEF、CDEF、DEF，偏移为 2、3、6。pos 等于总长度时退出。若接口在非空请求上返回 0，应报告无法前进，遇到异常按约定处理。\n掌握检查：测试应能发现重复写入 AB 的实现，并补测返回 0 时立即结束。"
+    },
+    {
+      "type": "编程题",
+      "description": "SP-E05｜题目：用临时文件写入 abcdefgh。a 和 c 分别独立打开，b=dup(a)。顺序读 b 的两字节、a 的三字节、c 的一字节，查询三者偏移，再关闭 a 并读 b 一字节。\n解析：b 从 0 得 ab，共享偏移为 2。a 从 2 得 cde，共享偏移为 5。c 从 0 得 a，自有偏移为 1。查询偏移依次为 (5,5,1)。关闭 a 后 b 有效，从 5 读 f。\n掌握检查：用 os.lseek(fd,0,os.SEEK_CUR) 查询而不移动。读前检查 os.open 两次均使用相同路径但返回独立描述符。"
+    },
+    {
+      "type": "综合题",
+      "description": "SP-E06｜题目：在 POSIX 示例中设置 x=4，成功 fork。子进程把 x 加 3 后 _exit(x)，父进程保持 x 并 waitpid 得正常退出状态。父进程的 x、子进程退出码和退出状态的读取方法分别是什么？\n解析：子进程在自己的地址空间把 x 算成 7，正常退出。父进程的 x 仍是 4。waitpid 返回子进程 ID，另将编码状态写入 status；确认 WIFEXITED(status) 后，WEXITSTATUS(status)=7。\n掌握检查：区分 waitpid 的 PID 返回值与退出码。可用 Python subprocess 启动返回 7 的短程序交叉核对退出码。"
+    },
+    {
+      "type": "编程题",
+      "description": "SP-E07｜题目：用 Python 的 os.pipe() 建一个管道，先写入三个 ASCII 字节 kiw，关闭写端，再循环每次请求两字节直到 EOF。输出每次读取结果。\n解析：解包读端 r 与写端 w，写 3 个字节后关闭 w。在此小样例，以两字节为块收到 b\"ki\"、b\"w\"、b\"\"。末次返回空字节串，表示数据已耗尽且无写端，退出并关闭 r。\n掌握检查：单独记录写端关闭和短读，不把第二次返回一字节当成 EOF。"
+    },
+    {
+      "type": "综合题",
+      "description": "SP-E08｜题目：共享 x=4，假定每次单独读或写是原子的。线程 A 执行读 Aᵣ、写回它读到的值加 2 的 A𝑤，线程 B 对应加 3。有六种保持各线程内部顺序的交错。找出所有可能最终值，并为每一种给一个交错。\n解析：AᵣA𝑤BᵣB𝑤 让 B 读到 6，最终为 9。AᵣBᵣA𝑤B𝑤 的两个读都得 4，最后 B 写得 7。AᵣBᵣB𝑤A𝑤 最后 A 写入 6。另三条由交换线程次序得到，可能值为 {6,7,9}。\n掌握检查：逐条写出每次读取得的局部值，核对加法基于哪一次读。"
+    },
+    {
+      "type": "实验题",
+      "description": "SP-E09｜题目：Python 中初始化共享计数 x=4，创建两个线程，各执行固定 37 次加一。用 threading.Lock 保护临界区，实现 join 后的可复查测试。\n解析：把读取 x、计算 x+1、写回都放进同一 with lock 语句块。启动两个线程，对两个都调用 join，再读取计数。总增量为 2·37=74，最终是 78。可分别记录两个线程完成计数，辅助定位提前读结果。\n掌握检查：测试要等两个线程结束，且两线程持有同一个锁。不要用一次没加锁的实测成功当作正确性证明。"
+    },
+    {
+      "type": "基础题",
+      "description": "SP-E10｜题目：在假定可用地址数值表示的示例中，数组 a 有四个 4 字节元素，首地址为 1000。求首元素、a[2] 和 a+4 的地址，说明能解引用哪些。\n解析：元素步长为 4，因此首地址 1000，a[2] 地址 1008。a+4 位于 1016，是数组末端后一位置，可以用于边界比较；不能读其元素。首元素与 a[2] 都在数组内。\n掌握检查：区分 a+4 合法用作指针和 * (a+4) 合法读值。"
+    },
+    {
+      "type": "编程题",
+      "description": "SP-E11｜题目：把读取接口模拟为四次响应 b\"Q\"、InterruptedError、b\"RS\"、b\"\"。实现 read_all，重试中断并在 EOF 结束，报告正文和读取次数。\n解析：用可增长字节缓冲。每次读取前计数。中断时直接回到循环，非空结果追加，空结果返回全部字节。在给定输入下读四次，得到 b\"QRS\"。其他错误应向调用者传播。\n掌握检查：确认中断和短数据都不会提早结束，并用一个不同的错误核对传播。"
+    },
+    {
+      "type": "实验题",
+      "description": "SP-E12｜题目：设计一个父程序测试子程序的参数检查。子程序只接受一个文本参数；长度至少 3 时输出长度并返回 0，其他情况不输出并返回 2。测试参数 \"ki\"、\"iris\"、无参数，分别记录退出码与 stdout。\n解析：Python 父程序可用 subprocess.run 抓取 stdout 和返回码。按规则第一组 (2,空)，第二组 (0,\"4\\n\")，第三组 (2,空)。POSIX C 中父进程分开收集管道输出和编码状态。把空输出与退出码作为独立断言。\n掌握检查：运行三次独立子进程，短输入和无输入均应表明失败，即使没有输出。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "实现可检验的小型字节复制器",
+      "description": "以 SP-E04、E05、E11 的状态循环为起点，在临时目录复制普通文件到新路径。支持字节精确、不吞短写、正确报告不可恢复错误和关闭描述符。测试空文件、包含零字节的二进制、跨多个块的输入与一个可注入的失败。记录写入的总字节数、读写调用次数、错误返回和项目实际运行平台。",
+      "deliverable": "源程序、创建临时数据的测试脚本、逐样本的字节比对与失败状态表。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 SP-E01–E12 中至少 9 道，其中 SP-E03、E05、E07、E08 必须正确。能画出描述符到打开描述的关系并计算下一次读的位置。",
+    "proficient": "完成 SP-E01–E12 和字节复制项目。再用两份未见输入模拟短读和短写，比对输出和返回状态，给出可复跑脚本。",
+    "researchReady": "复写 SP-E05 的偏移状态表以及 SP-E08 的全部交错，能记录平台和边界假设。从图谱相应前置继续操作系统、指令集体系结构或动态程序分析。本页的用例不证明跨平台 ABI 兼容或任意并发程序正确。"
+  },
+  "sources": [
+    {
+      "id": "SP-C",
+      "sourceType": "大学课程",
+      "title": "[SP-C] CMU 15-213/15-513/14-513 Introduction to Computer Systems：课程安排",
+      "institution": "Carnegie Mellon University",
+      "url": "https://www.cs.cmu.edu/~213/schedule.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "SP-O",
+      "sourceType": "教材",
+      "title": "[SP-O] Operating Systems: Three Easy Pieces：公开章节目录",
+      "institution": "University of Wisconsin–Madison",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "SP-S",
+      "sourceType": "大学课程",
+      "title": "[SP-S] Stanford CS111 Operating Systems Principles：讲次和练习",
+      "institution": "Stanford University",
+      "url": "https://web.stanford.edu/class/cs111/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "SP-X",
+      "sourceType": "教材",
+      "title": "[SP-X] xv6: a simple, Unix-like teaching operating system：第 1 章",
+      "institution": "MIT",
+      "url": "https://pdos.csail.mit.edu/6.1810/2024/xv6/book-riscv-rev4.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "SP-D",
+      "sourceType": "官方文档",
+      "title": "[SP-D] Linux man-pages：dup(2)",
+      "institution": "Linux man-pages project",
+      "url": "https://man7.org/linux/man-pages/man2/dup.2.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "SP-F",
+      "sourceType": "官方文档",
+      "title": "[SP-F] Linux man-pages：open(2)",
+      "institution": "Linux man-pages project",
+      "url": "https://man7.org/linux/man-pages/man2/open.2.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "SP-OP",
+      "sourceType": "教材",
+      "title": "[SP-OP] OSTEP 第 5 章 Process API",
+      "institution": "University of Wisconsin–Madison",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-api.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "SP-S7",
+      "sourceType": "大学课程",
+      "title": "[SP-S7] CS111 第 7 讲 Filesystem system calls and file descriptors",
+      "institution": "Stanford University",
+      "url": "https://web.stanford.edu/class/archive/cs/cs111/cs111.1272/lectures/7/Lecture7.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "SP-S10",
+      "sourceType": "大学课程",
+      "title": "[SP-S10] CS111 第 10 讲 Interprocess Communication with Pipes",
+      "institution": "Stanford University",
+      "url": "https://web.stanford.edu/class/archive/cs/cs111/cs111.1272/lectures/10/Lecture10.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "SP-POSIX",
+      "sourceType": "官方文档",
+      "title": "[SP-POSIX] The Open Group：dup 页面",
+      "url": "https://pubs.opengroup.org/onlinepubs/9799919799/functions/dup.html",
+      "verification": "待核验"
+    }
+  ]
+}

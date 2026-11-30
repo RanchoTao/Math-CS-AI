@@ -1,0 +1,379 @@
+{
+  "schemaVersion": 2,
+  "slug": "storage-systems",
+  "title": "存储系统",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把文件的路径和字节范围映射到持久存储，处理崩溃恢复和多副本读取。学完能证明一个块级日志协议的恢复结果，核算日志结构清理写入量，并按故障域检验分块副本的可用性。",
+  "why": "数据库的日志、恢复和数据放置都受底层 I/O 与文件持久性约束。本页承接操作系统和数据库系统，讲本地文件系统、块级日志、追加写布局与分布式分块副本。数据库多事务调度由事务处理节点处理，跨节点的一般共识由分布式系统处理。开始前应能说明文件描述符与文件的区别，追踪一条文件读写并指出应用缓冲和设备的边界。先用 ST-E01–E03 从路径和偏移跟到块，再推导日志协议，做 ST-E04–E08 的恢复和清理，最后用 ST-E09–E12 比较放置和故障。习题与门槛是本项目编写的 draft，各校课程独立制定作业与考核方式。",
+  "lesson": {
+    "intuition": "在资料柜里取文件，先根据文件名找到卡片，再按卡片找装正文的抽屉。更新一份资料可能同时要换正文、卡片和空抽屉登记。有人半途中断工作时，回来得知道这次更新究竟应该全部做完，还是把旧资料继续当作当前状态。一种办法先把要换的内容和齐全的标记存起来，再动原本的抽屉。另一种办法把新版本放到连续的空抽屉，目录改指新地址，之后再收拾旧位置。若馆藏分在几栋楼，寻找位置和读取正文可以分别进行，副本放在哪栋楼决定了停电时还能读到哪些内容。",
+    "definitions": [
+      {
+        "term": "文件系统块、索引节点与目录",
+        "english": "filesystem block, inode, and directory",
+        "statement": "文件系统按块分配或读写。索引节点 inode 含文件元数据和由逻辑块到存储位置的映射信息。目录把一级名称映射到 inode 编号，路径解析逐级切换目录；名称可以有多个指向同一 inode。",
+        "cite": {
+          "source": "ST-X",
+          "at": "§10.1 Overview、图 10.1、§10.8 Inode layer、§10.11–10.12"
+        }
+      },
+      {
+        "term": "崩溃一致性与原子恢复",
+        "english": "crash consistency and atomic recovery",
+        "statement": "崩溃一致性要求重启恢复后的持久数据结构符合其约束。对一个指定原子事务，恢复后的更新要么都出现，要么全部缺席。记录了哪些块、什么被承诺持久化，取决于实际协议的范围。",
+        "cite": {
+          "source": "ST-X",
+          "at": "§10.4 Logging layer 的原子恢复讨论、§10.5 Log design"
+        }
+      },
+      {
+        "term": "块级重做日志",
+        "english": "block-level redo log",
+        "statement": "先把目标位置和完整新块写入稳定日志，再持久化提交标记，最后将新块安装到目标位置。恢复只重放有提交标记的事务。相同目标位置的相同新块可重放多次。",
+        "cite": {
+          "source": "ST-X",
+          "at": "§10.5 Log design、§10.6 Code: logging 的 commit 与 recovery"
+        }
+      },
+      {
+        "term": "日志结构文件系统与段清理",
+        "english": "log-structured file system and segment cleaning",
+        "statement": "把更新后的数据与索引写入追加的段，当前索引指向它们的新位置。清理时找到仍被当前索引引用的活块，压缩复制到别处，随后回收旧段或其中的整段空间。",
+        "cite": {
+          "source": "ST-O",
+          "at": "§43.1、§43.9 A New Problem: Garbage Collection、§43.10 Determining Block Liveness"
+        }
+      },
+      {
+        "term": "分块、副本与故障域",
+        "english": "chunk, replica, and failure domain",
+        "statement": "分布式存储用逻辑块号和块内偏移识别文件数据，副本的位置可以随系统状态改变。故障域是可能因共享资源同时离线的节点集合，如同一机架内使用同一交换机的机器。",
+        "cite": {
+          "source": "ST-G",
+          "at": "§2.3 Architecture、§2.4 Single Master、§4.2 Replica Placement"
+        }
+      },
+      {
+        "term": "校验与修复",
+        "english": "checksumming and repair",
+        "statement": "对持久数据存储校验值，读出时重新计算以检测变化。检测到损坏的副本可标记为不可供读，另外从有效副本恢复；短校验值本身无法保证新鲜性或修复任意数据。",
+        "cite": {
+          "source": "ST-G",
+          "at": "§4.3 Creation, Re-replication, Rebalancing、§5.2 Data Integrity"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "证明提交标记把重做日志的恢复分成完整旧状态和完整新状态",
+      "claim": "在给定的断电模型中，单个重做事务恢复后只会看到全部旧目标块或全部新目标块。若已提交，重复中断和重放不会引入一半更新的最终状态。",
+      "assumptions": [
+        "一次只有一个未结束事务。日志记录是目标块号及固定新像，同一事务内每个位置只有一个最终新像。断电时每个模型块原子持久化，且按照列出的写序完成。",
+        "提交标记归属于当前日志，只有日志内容全部持久化后才写。未提交时不改主区，安装全部完成后才清标记；标记清空后才能重用日志。恢复独占运行，完成前不向读者暴露主区。"
+      ],
+      "steps": [
+        "把主区旧状态记为 S₀，按重做记录覆盖后定义 S₁。因为尚未改主区，写入任意未完成的日志前缀都保持主区为 S₀。",
+        "若崩溃发生在提交标记持久化前，恢复读到空标记并忽略日志，返回 S₀。提交标记持久化的那一刻，完整重做新像都已存在。",
+        "在提交后至清标记前，主区可以包含任意已安装前缀。恢复读到有效标记，把所有新像重新定址写入，全部安装后结果为 S₁。已安装的块写同样的字节，值保持。",
+        "若恢复安装时再中断，标记仍在，日志也未重用。下一次恢复仍可从头应用同样的写入，最终完整完成时得到 S₁。",
+        "清标记写在所有安装持久化之后。若崩溃时标记已经清空，主区已经是 S₁，跳过重放同样正确。"
+      ],
+      "conclusion": "提交前的崩溃恢复到 S₀，提交后的崩溃在恢复完成时得到 S₁。证明依赖真实的持久化顺序以及主区安装完成前的恢复隔离。",
+      "cite": {
+        "source": "ST-X",
+        "at": "§10.4 恢复前后分类，§10.5 日志头，§10.6 write_log、write_head、install_trans、recover_from_log"
+      }
+    },
+    "example": {
+      "title": "用九个断电边界核对一次文件扩展",
+      "problem": "玩具文件扩展要联动数据块 D、索引 I、位图 M。从 (空,0,0) 更新成 (tile,1,1)，I=1 代表已引用 D，M=1 代表已分配。日志按 D、I、M 写新像，再写提交标记，依次安装 D、I、M，最后清标记。列出每个动作边界的恢复类别。",
+      "steps": [
+        "八个持久动作依次为日志 D、日志 I、日志 M、置标记、主区 D、主区 I、主区 M、清标记。按持久动作数 k=0,…,8 放置九个断电点。",
+        "k=0–3 的四个断点未置标记，且主区未动。恢复跳过日志，输出 (空,0,0)。",
+        "k=4–7 的四个断点标记可见，恢复覆盖三个块，输出 (tile,1,1)。k=8 时标记已经清空，完整新状态已在主区。",
+        "例如 k=6 时主区是 (tile,1,0)，若返回给读者会提示文件引用一个仍显示空闲的块。恢复补 M 并再次写同样的 D、I，最终 (tile,1,1)。"
+      ],
+      "answer": "四个断点恢复到旧状态，五个断点恢复到新状态。无中间状态作为恢复结果。",
+      "check": "在每个断点比较恢复后的三元组，要求只出现给定的旧和新两种。再模拟重放安装部分块后中断，恢复结果应一致。",
+      "cite": {
+        "source": "ST-X",
+        "at": "§10.5–10.6 的日志头与四个持久阶段；块值与八动作例为本页构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "write 返回或缓存已有内容，说明数据已经抗断电。",
+        "right": "写入可能停留在非持久缓冲，提交点取决于设备和文件系统的持久化规则。一旦换了模型，就要重新核对写序和可用保证。",
+        "cite": {
+          "source": "ST-X",
+          "at": "§10.1 的 struct buf 状态、§10.6 的提交点"
+        }
+      },
+      {
+        "wrong": "文件系统开日志后，任何数据写入都一起获得提交时的保障。",
+        "right": "检查数据和元数据是否都进入保护范围。例如 ext4 默认只把文件系统元数据写过日志，切换数据模式会影响保证。",
+        "cite": {
+          "source": "ST-E",
+          "at": "§3.6 Journal (jbd2) 开头的数据模式段"
+        }
+      },
+      {
+        "wrong": "日志结构里有同一文件块的多个版本，扫描看到的都要搬走。",
+        "right": "检查当前 inode 或映射是否仍指向该物理位置，只有活块需要复制。旧版本可在更新后的索引可持久恢复时回收。",
+        "cite": {
+          "source": "ST-O",
+          "at": "§43.9–43.10 的段清理和 inode 指针比较"
+        }
+      },
+      {
+        "wrong": "三个副本总能抵抗任意两个机架离线。",
+        "right": "副本需分散到不同故障域。三台同机架服务器可能被一次共享断电同时影响，且能否读出还依赖元数据路径可用。",
+        "cite": {
+          "source": "ST-G",
+          "at": "§2.4 的位置查询与 §4.2 机架放置"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给定文件块尺寸、映射表和字节区间，列出数据块访问及各段偏移。",
+    "从磁盘持久化顺序证明一个块级日志的崩溃恢复原子性，并实现断点枚举。",
+    "区分提交标记、主区安装及日志重用，检测非幂等更新导致的重复应用。",
+    "按当前索引找出日志结构中的活块，并核算净回收、设备写比和总 I/O 比。",
+    "给定分块和机架放置，计算副本空间以及故障后仍可用的放置集合。",
+    "用校验值和可达性过滤读源，写出一次可复现的故障实验和测量口径。"
+  ],
+  "coreTopics": [
+    "路径、inode 与块映射",
+    "缓冲、布局和 I/O 成本",
+    "日志事务与崩溃原子性",
+    "恢复重放与幂等",
+    "日志结构和段清理",
+    "分布式分块与故障域",
+    "校验、修复和观测"
+  ],
+  "syllabus": [
+    {
+      "title": "从名字到逻辑块和物理块",
+      "topics": [
+        "逐段解析目录名，经 inode 把 L 字节的块映射到存储位置。每次读写的偏移应先在逻辑文件计算，设备请求才使用物理块号。",
+        "读 [ST-X] §10.1、§10.8–10.12 和 [ST-W] File Systems 印刷页 23、26、29，做 ST-E01、E02。"
+      ]
+    },
+    {
+      "title": "缓存、布局及设备请求",
+      "topics": [
+        "缓冲能聚合近邻请求并批量写入。一批大请求会减少固定开销，实际速度仍与设备、队列和同时请求有关。",
+        "读 [ST-X] §10.1–10.3、[ST-I] 缓存及 read-ahead 段，做 ST-E03。"
+      ]
+    },
+    {
+      "title": "本地持久化与重做日志",
+      "topics": [
+        "日志体先可靠保存，再持久化提交标记，先安装再清标记并复用。写返回、事务提交及恢复后可见的保证应明确各自范围。",
+        "读 [ST-X] §10.4–10.6、[ST-E] §3.6 开头和 §3.6.8，做 ST-E04–E06、E12。"
+      ]
+    },
+    {
+      "title": "日志结构文件系统与段清理",
+      "topics": [
+        "日志结构把新版本的位置直接变成文件布局的一部分。清理旧段时按当前引用判活，区分读、复制写和应用写。",
+        "读 [ST-O] §43.9–43.12、[ST-L] §3.2–3.4，做 ST-E07、E08。"
+      ]
+    },
+    {
+      "title": "本机条带与网络副本",
+      "topics": [
+        "条带按块分散数据，镜像向不同磁盘写完整副本。分布式文件把名称解析与数据块读取分开，放在不同故障域可降低同一事件同时破坏多个副本的风险。",
+        "读 [ST-I] RAID 小节、[ST-G] §2.3–2.5、§4.2，做 ST-E09、E10。"
+      ]
+    },
+    {
+      "title": "完整性、可用性和修复",
+      "topics": [
+        "读取要检查副本是否可达、版本是否满足要求、校验是否正确。校验负责检错，修复需要其它经过验证的来源，是否承诺某次写入还要看协议。",
+        "读 [ST-G] §2.7、§4.3、§5.2，做 ST-E11。"
+      ]
+    },
+    {
+      "title": "性能与恢复实验",
+      "topics": [
+        "对同一工作负载分别记录前台时间、后台改写、恢复动作和最终状态。实验应写出持久点、是否覆盖断电与复合故障，以及哪些延迟来自模型。",
+        "读 [ST-L] §3.4 的成本分母和 [ST-W] File Systems 印刷页 31–32，完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[ST-X] xv6: a simple, Unix-like teaching operating system · Chapter 10 File system",
+      "institution": "MIT PDOS",
+      "url": "https://pdos.csail.mit.edu/6.S081/2025/xv6/book-riscv-rev5.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[ST-W] CS 350 Operating Systems Course Notes, Part 2 · File Systems",
+      "institution": "University of Waterloo",
+      "url": "https://student.cs.uwaterloo.ca/~cs350/S14/notes/CS350-Course-Notes-S14Part2.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[ST-O] Operating Systems: Three Easy Pieces · Chapter 43 Log-structured File Systems",
+      "institution": "Remzi H. Arpaci-Dusseau、Andrea C. Arpaci-Dusseau",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/file-lfs.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[ST-L] The Design and Implementation of a Log-Structured File System",
+      "institution": "Mendel Rosenblum、John K. Ousterhout",
+      "url": "https://web.stanford.edu/~ouster/cgi-bin/papers/lfs.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[ST-G] The Google File System",
+      "institution": "Sanjay Ghemawat、Howard Gobioff、Shun-Tak Leung",
+      "url": "https://pdos.csail.mit.edu/6.824/papers/gfs.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[ST-E] Linux Kernel Documentation · Journal (jbd2)",
+      "institution": "Linux kernel documentation",
+      "url": "https://docs.kernel.org/filesystems/ext4/journal.html",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "ST-X",
+      "sourceType": "教材",
+      "title": "[ST-X] xv6: a simple, Unix-like teaching operating system · Chapter 10 File system",
+      "institution": "MIT PDOS",
+      "url": "https://pdos.csail.mit.edu/6.S081/2025/xv6/book-riscv-rev5.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "ST-W",
+      "sourceType": "教师讲义",
+      "title": "[ST-W] CS 350 Operating Systems Course Notes, Part 2 · File Systems",
+      "institution": "University of Waterloo",
+      "url": "https://student.cs.uwaterloo.ca/~cs350/S14/notes/CS350-Course-Notes-S14Part2.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "ST-O",
+      "sourceType": "教材",
+      "title": "[ST-O] Operating Systems: Three Easy Pieces · Chapter 43 Log-structured File Systems",
+      "institution": "Remzi H. Arpaci-Dusseau、Andrea C. Arpaci-Dusseau",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/file-lfs.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "ST-L",
+      "sourceType": "其他",
+      "title": "[ST-L] The Design and Implementation of a Log-Structured File System",
+      "institution": "Mendel Rosenblum、John K. Ousterhout",
+      "url": "https://web.stanford.edu/~ouster/cgi-bin/papers/lfs.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "ST-G",
+      "sourceType": "其他",
+      "title": "[ST-G] The Google File System",
+      "institution": "Sanjay Ghemawat、Howard Gobioff、Shun-Tak Leung",
+      "url": "https://pdos.csail.mit.edu/6.824/papers/gfs.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "ST-E",
+      "sourceType": "官方文档",
+      "title": "[ST-E] Linux Kernel Documentation · Journal (jbd2)",
+      "institution": "Linux kernel documentation",
+      "url": "https://docs.kernel.org/filesystems/ext4/journal.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "ST-I",
+      "sourceType": "教材",
+      "title": "[ST-I] CS 341 Coursebook · Filesystems",
+      "institution": "University of Illinois Urbana-Champaign",
+      "url": "https://cs341.cs.illinois.edu/coursebook/Filesystems",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "ST-E01｜题目：文件块长 4096 字节，前三个逻辑块的物理块号依次为 7、21、22。文件至少有 8196 字节，从偏移 4093 读取 4103 字节，无洞。只计算数据块，列出物理块及每块的区间。\n解析：区间是半开 [4093,8196)。先访问物理块 7 的块内 [4093,4096)，取 3 字节；接着物理块 21 的 [0,4096)，取 4096 字节；最后物理块 22 的 [0,4)，取 4 字节。合计 3+4096+4=4103。\n掌握检查：先对文件偏移除以块长，再查物理编号。区间的右边界是排除的，跨块头尾不能都取整块。"
+    },
+    {
+      "type": "编程题",
+      "description": "ST-E02｜题目：实现简化路径查询。根 inode 2 的目录项 lab→11，inode 11 下 run→38，inode 38 下 a.dat→57；57 是普通文件。对三个输入分别查找。输入一是 /lab/run/a.dat。输入二是 /lab/run/missing。输入三是 /lab/run/a.dat/x。输出最终 inode 或首个错误。\n解析：从根 2 按段读目录项，成功路径依次到 11、38、57，做了 3 次名称查找。第二条在 38 的目录中找不到 missing。第三条已查到 57，处理 x 前发现当前 inode 不是目录并报错。每次从根重置当前 inode，切分时去掉起始空段。\n掌握检查：缺少目录项和中间组件的 inode 类型错误要区分。只有中间位置才要求当前目标能继续作为目录。"
+    },
+    {
+      "type": "综合题",
+      "description": "ST-E03｜题目：合成设备模型中，每个独立 I/O 有 2 ms 固定开销，传每块再用 0.04 ms。读取同样 8 个块，比较一个连续请求与 8 个串行小请求的耗时和慢速倍数。\n解析：连续读取一次固定开销加 8 块，即 2+0.32=2.32 ms。分开读取是 8·(2+0.04)=16.32 ms，慢速倍数 16.32/2.32=204/29，约 7.03。设备简化模型按请求次数收固定成本。\n掌握检查：两种情况都传同样字节。并行、缓存命中和排队可能改变实际结果，题目只给顺序执行且每请求固定开销。"
+    },
+    {
+      "type": "证明题",
+      "description": "ST-E04｜题目：在主例状态 k=2、4、6、8 时断电，给出恢复前的主区、标记有无和恢复后状态。其中哪些恢复会写主区？\n解析：k=2 时主区 (空,0,0)、无标记，恢复跳过。k=4 时主区仍旧、标记存在，重放到新。k=6 时主区 (tile,1,0)、标记存在，重放到新。k=8 时主区 (tile,1,1)、标记已清，跳过。恢复写主区的正是 k=4、6。\n掌握检查：k=4 刚提交，主区尚旧；k=8 无标记却已有新值，观察标记前要区分它处于哪一轮。"
+    },
+    {
+      "type": "综合题",
+      "description": "ST-E05｜题目：在玩具重做设备上，单事务含 4 个不同的目标块。日志每个新像占一块，设置和清空提交标记各写一块。计算无崩溃时写块数。若分成四个独立的一块事务，写入数和原子范围怎样变化？\n解析：组合提交是日志 4、提交 1、安装 4、清标记 1，共 10 个持久块动作。拆成四个事务，各需 1+1+1+1=4，共 16。组合提交把 4 个目标归为一次原子更新；拆开后，崩溃可能留下完整提交过的事务前缀。模型内把所有块写动作计数，不对真实耗时附加线性假设。\n掌握检查：只数日志体加安装会漏标记成本。批量好处和四个变更的独立完成语义需一起评估。"
+    },
+    {
+      "type": "证明题",
+      "description": "ST-E06｜题目：日志回放的一个目标值原为 10，需要变为 13。比较记录「结果是 13」与「在当前值上加 3」。模拟同一记录重复回放两次，说明幂等条件。\n解析：覆盖固定值第一次得 13，第二次仍为 13，满足 R(R(S))=R(S)。相对加法第一次得 13、第二次得 16；只有另加可靠的已应用判断或其它约束，才能重试不加两遍。块级新像采用固定覆盖。\n掌握检查：持久化标记和数据写的中断可能使已安装块被再处理。应比较重复回放前后整个被保护的值。"
+    },
+    {
+      "type": "综合题",
+      "description": "ST-E07｜题目：两个旧段各 8 块，分别含 2、5 个活块。采用块级计数，允许把两段活块互相紧凑排布，不计元数据和段尾舍入。两段都读全，搬完后用所有净空位写新数据。计算清理读、复制写、净空位、写放大和总 I/O 比。\n解析：读取 16 块，活块共 7，复制 7。净空位 16−7=9，因此应用新增写 9 块。设备总写 7+9=16，写放大 16/9；总读写是 16+16=32，总 I/O 比为 32/9。源论文的成本口径含读取，与只计设备写入的写放大分开。\n掌握检查：分母是 9 块应用新增写，不能用 16 块原段容量。若设备只能分配整段，需要另纳入舍入。"
+    },
+    {
+      "type": "编程题",
+      "description": "ST-E08｜题目：当前索引为 (A,0)→44、(A,1)→37、(B,0)→42。旧段摘要依次列出 35:(A,0)、37:(A,1)、41:(B,0)、42:(B,0)、43:(B,1)。输出活块列表和保留比例。\n解析：逐条比较摘要里的地址和当前索引的地址。35 被后写的 44 替代，41 被 42 替代，43 的逻辑键已经不在当前索引。37、42 仍被直接引用，所以搬这两块，当前摘要的记录中保留 2/5。\n掌握检查：同一个逻辑键在摘要中出现两次很正常。只用键存在检验会把旧版本也搬走。"
+    },
+    {
+      "type": "综合题",
+      "description": "ST-E09｜题目：4 块 2 TiB 盘组成两个镜像组 (D0,D1)、(D2,D3)，再按逻辑块号 k mod 2 选择镜像组，组内位置 ⌊k/2⌋。求可用容量、逻辑块 11 的两个位置及六种双盘故障中可完整保留数据的个数。\n解析：每组可用 2 TiB，合计 4 TiB。11 mod 2=1，所以盘 D2、D3 的组内位置 5 都有它。六种失效对中，同组的 (D0,D1)、(D2,D3) 分别消除一个镜像组；另四种跨组失效各留下每组一个副本，故数据可完整保留。\n掌握检查：镜像副本占容量，条带则分散逻辑块。故障对只计数据仍存在，实际装置还涉及控制器可用性。"
+    },
+    {
+      "type": "综合题",
+      "description": "ST-E10｜题目：一个受 GFS 启发的模型用 64 MiB 分块，一个文件为 150 MiB，按需分配末块。每块有 3 个独立副本，位置分别在三个机架。算块长、总有效载荷大小，并判断任意一个机架失效后每块剩几个数据副本。\n解析：两块写满各 64 MiB，末块 22 MiB，共 3 块。复制有效载荷 3·150=450 MiB，忽略块头、填充和索引。每个机架对每块各有一个副本，所以任一机架失效时每块少一个，剩 2 个。能读还需元数据可达及版本合适。\n掌握检查：结尾不用占一个完整的 64 MiB 载荷。多复制的是有效长度，故障域要对每个块分别核对。"
+    },
+    {
+      "type": "实验题",
+      "description": "ST-E11｜题目：离线检查某块的三个回复：A 版本 4 但校验不符，B 版本 3 且校验相符，C 版本 4 且校验相符。客户端过滤策略只接受版本 4 和校验通过的回复。能从谁读？若模型规定写确认需要两个合格副本，眼下能承诺吗？\n解析：A 排除在完整性门外，B 排除在版本门外，只有 C 可读。合格数为 1，达不到写确认所需的 2。可以先以 C 为修复数据来源并在新副本验校验、验版本，再重新计算满足范围的可用数；用合成数据模拟 A 的改变测试检测。\n掌握检查：版本落后和数据损坏是两个独立原因。校验相符只支持该副本的当前字节是否和它的记录匹配。"
+    },
+    {
+      "type": "编程题",
+      "description": "ST-E12｜题目：把主例与三个主区块直接依次覆盖作故障对照。每个动作边界都独立断电，重启完成恢复后，把状态分成旧、新、混合三类。再检查有标记时，在恢复写到任一块边界再次断电。\n解析：直接覆盖只有 D、I、M 三个动作，四个断点分别给旧状态、(tile,0,0)、(tile,1,0)、新状态，所以有 2 个混合状态。日志有 9 个断点，得到旧 4、新 5、混合 0。对 k=4–7 的四个有标记状态，恢复动作依次覆盖三块、清标记，有 5 个再断点，20 个双重断点最终都得新状态。\n掌握检查：每次断电使用独立的初始输入。区分数据库或文件系统逻辑模型的中断覆盖与真实设备硬件测试。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "块级恢复及多副本演练",
+      "description": "实现一个内存模拟的块设备，记录每个持久动作，用旧状态、新状态和日志约束检查全部单次和恢复中再次断电的边界。加两个跨机架的合成分块放置方案，枚举单机架不可达时的可读副本，记录日志写量和段清理量。验收时只在完成恢复后读取，断点夹具应可重放。",
+      "deliverable": "单文件 Python 或等价模拟脚本、持久动作顺序、每类断点统计、放置矩阵、读写量和模型假设。"
+    }
+  ],
+  "completion": {
+    "basic": "独立做对 ST-E01–E12 中至少 9 题，ST-E01、E04、E06、E07、E10、E12 必须正确。能标明主例的提交点和必需写序。",
+    "proficient": "完成 ST-E01–E12 和项目。换一组存储段的活块比例、另加一个恢复断点，用脚本与手算交叉检查日志和分布式放置。",
+    "researchReady": "复做 ST-E05、E07、E10–E12 并提交持久点、故障域、测量分母与复现实验。满足相关前置后可继续系统专题；本页结论的依据是简化设备假设和给定数据放置，生产设备的断电、性能及协议保证需要独立验证。"
+  }
+}

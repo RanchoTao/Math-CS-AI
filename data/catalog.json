@@ -2385,7 +2385,7 @@
    "cluster": "c-systems",
    "stage": 2,
    "type": "course",
-   "summary": "系统程序设计的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从 C 程序的字节表示、内存生存期和链接（linking）出发，练习用系统调用（system call）管理文件、进程和通信。学完能追踪共享文件偏移，写出处理短读写的循环，并找出并发交错下的错误结果。",
    "prerequisites": [
     "programming-fundamentals",
     "computer-organization"
@@ -2405,7 +2405,7 @@
    "cluster": "c-systems",
    "stage": 3,
    "type": "course",
-   "summary": "操作系统的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用进程（process）、线程（thread）、虚拟内存（virtual memory）和文件系统（file system）解释操作系统怎样管理计算机资源。学完能追踪调度与地址翻译，分析同步和崩溃恢复，并用小程序复现关键状态。",
    "prerequisites": [
     "systems-programming",
     "computer-organization"
@@ -2425,7 +2425,7 @@
    "cluster": "c-systems",
    "stage": 3,
    "type": "course",
-   "summary": "计算机网络的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "沿一段应用数据追踪以太网、IP 与 TCP 怎样分工。学完能判断每跳该发给谁，计算分组到达与排队时刻，并用字节确认和窗口解释可靠交付与拥塞控制。",
    "prerequisites": [
     "operating-systems"
    ],
@@ -2444,7 +2444,7 @@
    "cluster": "c-systems",
    "stage": 4,
    "type": "course",
-   "summary": "分布式系统的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究多个节点通过消息协作时，怎样在延迟、崩溃和分区下复制状态、规定读写顺序与达成共识。学完能检查线性一致性和多数派证明，并编写可重放的故障用例。",
    "prerequisites": [
     "operating-systems",
     "computer-networks",
@@ -2465,7 +2465,7 @@
    "cluster": "c-systems",
    "stage": 4,
    "type": "course",
-   "summary": "存储系统的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把文件的路径和字节范围映射到持久存储，处理崩溃恢复和多副本读取。学完能证明一个块级日志协议的恢复结果，核算日志结构清理写入量，并按故障域检验分块副本的可用性。",
    "prerequisites": [
     "operating-systems",
     "database-systems"
@@ -2485,7 +2485,7 @@
    "cluster": "c-systems",
    "stage": 3,
    "type": "course",
-   "summary": "数据库系统的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "追踪数据库如何把表中的行放进页、用索引定位记录、选择连接执行计划，并用事务和日志保护并发更新。通过手算页读次数和运行小型模拟器验证这些机制。",
    "prerequisites": [
     "data-structures",
     "programming-fundamentals"
@@ -2505,7 +2505,7 @@
    "cluster": "c-systems",
    "stage": 4,
    "type": "course",
-   "summary": "云计算的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从共享资源池按需求获得计算能力。学完能区分云服务的管理边界，估算弹性副本与排队积压，并按租户隔离和冷启动条件比较容器服务与无服务器计算（serverless computing）。",
    "prerequisites": [
     "distributed-systems",
     "virtualization-containers"
@@ -2525,7 +2525,7 @@
    "cluster": "c-systems",
    "stage": 4,
    "type": "course",
-   "summary": "虚拟化与容器的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从虚拟硬件和共享内核两种执行方式出发，分析虚拟机、容器镜像、资源隔离与实例生命周期。学完能实现两类资源的离线准入模型，并手算副本替换时需要的容量。",
    "prerequisites": [
     "operating-systems",
     "computer-architecture"
@@ -2545,7 +2545,7 @@
    "cluster": "c-systems",
    "stage": 4,
    "type": "course",
-   "summary": "并行计算的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把计算拆成可同时执行的任务，用工作量与关键路径推算加速上限。学习共享内存同步、消息交换和并行归约，并用本机程序检验任务分配及通信的成本。",
    "prerequisites": [
     "computer-architecture",
     "algorithm-design"
@@ -2565,7 +2565,7 @@
    "cluster": "c-systems",
    "stage": 5,
    "type": "course",
-   "summary": "高性能计算的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "分析并加速需要多核、多个进程或 GPU 的数值程序。学完能量化任务负载、内存流量和跨进程消息的成本，解释强弱扩展曲线，并对照串行参考检查并行结果。",
    "prerequisites": [
     "parallel-computing",
     "numerical-linear-algebra"
@@ -2585,7 +2585,7 @@
    "cluster": "c-systems",
    "stage": 4,
    "type": "practice",
-   "summary": "可靠性与可观测性的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从用户可见的请求结果定义服务可靠性目标，计算错误预算及消耗，并用指标、日志与追踪定位影响。练习通过本地事件回放检查告警规则和故障恢复。",
    "prerequisites": [
     "software-engineering",
     "distributed-systems"
