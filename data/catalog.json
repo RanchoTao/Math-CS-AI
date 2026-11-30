@@ -924,7 +924,7 @@
    "cluster": "m-algebra",
    "stage": 7,
    "type": "frontier",
-   "summary": "导出范畴的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "先按链同伦识别复形中的态射，再把拟同构变成可逆箭头，以统一处理导出函子。学完能计算映射锥和截断，并用特征三角形与心组织上同调。",
    "prerequisites": [
     "homological-algebra",
     "category-theory"

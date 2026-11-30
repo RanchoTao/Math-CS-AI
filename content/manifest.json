@@ -1781,6 +1781,12 @@
       "title": "自主科研系统",
       "aliases": [],
       "path": "./content/pages/autonomous-science.json"
+    },
+    {
+      "slug": "derived-categories",
+      "title": "导出范畴",
+      "aliases": [],
+      "path": "./content/pages/derived-categories.json"
     }
   ]
 }
