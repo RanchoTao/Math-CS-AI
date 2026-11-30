@@ -5138,7 +5138,7 @@
    "cluster": "a-generative",
    "stage": 5,
    "type": "course",
-   "summary": "变分自编码器的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "变分自编码器（variational autoencoder，VAE）通过潜变量生成模型和共享编码器联合学习分布。学完能推导 ELBO、复算对角高斯的损失和重参数化梯度，并用重建、先验样本和潜变量诊断评价模型。",
    "prerequisites": [
     "variational-inference",
     "generative-models"

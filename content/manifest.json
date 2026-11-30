@@ -143,6 +143,12 @@
       "title": "Normalizing Flow",
       "aliases": [],
       "path": "./content/pages/normalizing-flows.json"
+    },
+    {
+      "slug": "variational-autoencoders",
+      "title": "变分自编码器",
+      "aliases": [],
+      "path": "./content/pages/variational-autoencoders.json"
     }
   ]
 }
