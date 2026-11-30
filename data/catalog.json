@@ -685,7 +685,7 @@
    "cluster": "m-analysis",
    "stage": 7,
    "type": "frontier",
-   "summary": "微局部分析的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在余切空间标记分布奇性的地点和余方向。学完能求简单分布的波前集、从主符号判定椭圆方向，并沿 Hamilton 流跟踪双特征线。",
    "prerequisites": [
     "distribution-theory",
     "harmonic-analysis",
@@ -706,7 +706,7 @@
    "cluster": "m-analysis",
    "stage": 7,
    "type": "frontier",
-   "summary": "几何分析的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用曲率、变分和偏微分方程解释流形上的谱、极小曲面与曲率流。学完能从一个几何能量写出方程，从 Bochner 恒等式推导谱下界，并比较两类圆球流。",
    "prerequisites": [
     "pde",
     "differential-geometry",

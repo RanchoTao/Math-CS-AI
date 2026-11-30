@@ -1,0 +1,330 @@
+{
+  "schemaVersion": 2,
+  "slug": "microlocal-analysis",
+  "title": "微局部分析",
+  "aliases": [],
+  "kind": "frontier",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "在余切空间标记分布奇性的地点和余方向。学完能求简单分布的波前集、从主符号判定椭圆方向，并沿 Hamilton 流跟踪双特征线。",
+  "why": "分布理论提供测试函数，调和分析给出 Fourier 局部频率，偏微分方程给出需要追踪的奇性。开始前先算截断 Dirac 分布的 Fourier 变换，再写一个常系数方程的主符号。本页研究光滑内点和实主型的传播，边界反射以及几何分析中的非线性曲率流另行处理。先读 [MI-M]、[MI-R] 完成 MI-E01–E06，再读 [MI-W]、[MI-S] 做 E07–E12，最后用微分和特征值检验所有方向。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "沿一条光滑直线有跳变时，沿线方向很平滑，跨线的法方向却含有高频。仅标记位置会漏掉这种差异。把一小片空间乘上光滑截断，再观察高频锥内的衰减，可以给每个余切方向一个可检验的光滑条件。在波方程中，这类方向还决定奇性随着时间沿哪条路径前进。",
+    "definitions": [
+      {
+        "term": "光滑波前集",
+        "english": "smooth wavefront set",
+        "statement": "(x₀,ξ₀) 在 WF(u) 外，当存在 x₀ 邻近的非零截断 χ 与含 ξ₀ 的开锥，使 Fourier(χu) 在锥内比任意负幂更快衰减。",
+        "cite": {
+          "source": "MI-M",
+          "at": "Definition 8.4，式 (8.5)"
+        }
+      },
+      {
+        "term": "符号",
+        "english": "symbol",
+        "statement": "在局部紧集上，(ρ,δ)=(1,0) 的 m 阶符号估计要求每次 ξ 导数降低相应增长阶，x 导数保持该阶。",
+        "cite": {
+          "source": "MI-M",
+          "at": "Definitions 2.1、2.4 中 (ρ,δ)=(1,0)"
+        }
+      },
+      {
+        "term": "伪微分算子",
+        "english": "pseudodifferential operator",
+        "statement": "将符号 a(x,ξ) 放进 Fourier 反演积分，必要时以振荡积分延拓。",
+        "cite": {
+          "source": "MI-M",
+          "at": "Definition 2.7"
+        }
+      },
+      {
+        "term": "主符号和特征集",
+        "english": "principal symbol and characteristic set",
+        "statement": "主符号记录模低一阶的最高阶信息。经典标量算子在非零余切纤维上，特征集由齐次主符号的零点给出。",
+        "cite": {
+          "source": "MI-M",
+          "at": "Definition 2.5、Lemma 9.4"
+        }
+      },
+      {
+        "term": "微局部参数解",
+        "english": "microlocal parametrix",
+        "statement": "在椭圆余方向构造局部逆，乘积与恒等的差在指定锥中平滑。",
+        "cite": {
+          "source": "MI-M",
+          "at": "Theorem 9.5"
+        }
+      },
+      {
+        "term": "零双特征线",
+        "english": "null bicharacteristic",
+        "statement": "实主符号 p 的 Hamilton 场 Hₚ=(∂ξp,−∂ₓp) 在 p=0 上的积分曲线。",
+        "cite": {
+          "source": "MI-M",
+          "at": "Definition 9.9，式 (9.8)"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从参数解推出微局部椭圆正则性",
+      "claim": "若 A 在 (x₀,ξ₀) 椭圆且 Au 在该点微局部光滑，则 u 也在那里微局部光滑。",
+      "assumptions": [
+        "在局部坐标使用适当支撑的经典标量伪微分算子及分布 u。",
+        "固定一个主符号有椭圆下界的锥，参数解只要求在该锥微局部平滑余项。"
+      ],
+      "steps": [
+        "在这个锥以 χ/pₘ 作为逆符号的首项，用逐次低阶修正消除乘积误差。",
+        "参数解定理给 B 与 R=I−BA，R 在指定点微局部平滑。",
+        "恒等式 u=BAu+Ru。伪微分算子微局部性给 WF(BAu)⊂WF(Au)。",
+        "两项都在目标余方向光滑，所以 u 也在该方向光滑。逐点可得 WF(u)⊂WF(Au)∪Char(A)。",
+        "因此 Au 光滑时，u 的奇性只会出现在特征集。实主型下还可追踪其沿 Hamilton 流的传播。"
+      ],
+      "conclusion": "椭圆性排除某些余方向，传播定理描述特征方向内的相邻点。",
+      "cite": {
+        "source": "MI-M",
+        "at": "Theorem 9.5、Corollary 9.6、Theorem 9.13"
+      }
+    },
+    "example": {
+      "title": "速度 3 的移动跳变",
+      "problem": "令 u(t,x)=H(x−3t−2)，P=Dₜ+3Dₓ，D=(1/i)∂。求波前与过 (0,2) 的传播。",
+      "steps": [
+        "令 y=x−3t−2，则 u 仅依赖 y，奇性在 y=0，余方向是非零倍的 dy=dx−3dt。",
+        "主符号 p=τ+3ξ。在这些方向 (τ,ξ)=λ(−3,1)，代入 p=0。",
+        "Hamilton 方程为 t′=1、x′=3、τ′=ξ′=0。从 (0,2) 出发得到 (s,2+3s)。例如 s=2 时位置为 (2,8)。"
+      ],
+      "answer": "WF(u)={(t,3t+2;−3λ,λ):λ≠0}。两侧频率都保留。",
+      "check": "法余向量 (−3,1) 与沿线切向量 (1,3) 的配对是零。",
+      "cite": {
+        "source": "MI-M",
+        "at": "Definition 8.4 后的 Heaviside 例、Definition 9.9，速度与偏移为本站构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "波前集中的方向是切向量。",
+        "right": "它是余切向量。平滑界面的跳变沿其法余空间出现。",
+        "cite": {
+          "source": "MI-M",
+          "at": "Definition 8.4 后的 Heaviside 例"
+        }
+      },
+      {
+        "wrong": "一个频率点变小就可排除波前。",
+        "right": "需要在开锥的所有高频中按任意幂控制。",
+        "cite": {
+          "source": "MI-R",
+          "at": "§5.11 Explicit formulations"
+        }
+      },
+      {
+        "wrong": "算子总支撑保持原样才称为微局部。",
+        "right": "描述的是 WF(Pu)⊂WF(u)。一般伪微分算子可改变普通支撑。",
+        "cite": {
+          "source": "MI-W",
+          "at": "Theorem 4.7 后的 microlocality 段落"
+        }
+      },
+      {
+        "wrong": "满足 p=0 立即推出该处必有奇性。",
+        "right": "椭圆正则性只给包容。端点有实际波前时才应用传播约束。",
+        "cite": {
+          "source": "MI-W",
+          "at": "Theorem 4.6、Theorem 4.11"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "为局部截断和开锥写全光滑波前的量词。",
+    "计算点质量、平直界面与移动跳变的余方向。",
+    "从给定微分算子或乘子抽取主符号和特征集。",
+    "用参数解证明椭圆方向上的光滑性传递。",
+    "用 Hamilton 方程求简单实主符号的零双特征线。",
+    "区分波前定理能排除的方向、允许的方向及实际观察到的奇性。"
+  ],
+  "coreTopics": [
+    "锥与 Fourier 衰减",
+    "奇异支撑与波前",
+    "符号阶",
+    "微局部性",
+    "参数解与椭圆方向",
+    "双特征线",
+    "传播的假设"
+  ],
+  "syllabus": [
+    {
+      "title": "截断和余方向",
+      "topics": [
+        "空间截断后比较开锥内的 Fourier 高频。由波前投影恢复奇异支撑。",
+        "阅读 [MI-M] Definition 8.4、[MI-R] §5.11，完成 MI-E01–E03。"
+      ]
+    },
+    {
+      "title": "符号和量子化",
+      "topics": [
+        "抽取最高阶项，低阶项保留在完整符号中。对齐 D=∂/i 与 Fourier 相位。",
+        "阅读 [MI-M] Definitions 2.1、2.7、[MI-S] §2.9，完成 MI-E04、E05。"
+      ]
+    },
+    {
+      "title": "特征集与微局部正则性",
+      "topics": [
+        "非特征点上可用参数解。分析误差时注明微局部平滑和全局平滑的区别。",
+        "阅读 [MI-M] Theorem 9.5、Corollary 9.6、[MI-R] §5.10，完成 MI-E06、E07。"
+      ]
+    },
+    {
+      "title": "Hamilton 流",
+      "topics": [
+        "对 p 求纤维和基变量偏导。利用 Hₚp=0 检查初始点是否留在 p=0。",
+        "阅读 [MI-M] Definition 9.9，复算主例及 MI-E08、E09。"
+      ]
+    },
+    {
+      "title": "传播奇性",
+      "topics": [
+        "在实主型和光滑源条件下，WF 沿零双特征线传播。波方程的两支由 τ 的符号区分。",
+        "阅读 [MI-M] Theorem 9.13 与 [MI-W] Theorem 4.11，完成 MI-E10、E11。"
+      ]
+    },
+    {
+      "title": "传播边界",
+      "topics": [
+        "非光滑源、物理边界以及多重特征都需要核对新的条件。用内点的特征曲线做测试，严格区分局部结论和全局解。",
+        "阅读 [MI-W] §4.2 Theorem 4.11 的模型与假设，完成 MI-E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[MI-M] Lecture notes for pseudodifferential operators and microlocal analysis",
+      "institution": "Shiqi Ma",
+      "url": "https://arxiv.org/pdf/2107.12839",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[MI-R] Introduction to Microlocal Analysis：Microlocalization",
+      "institution": "Richard Melrose，MIT",
+      "url": "https://math.mit.edu/~rbm/iml/Chapter5.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[MI-W] Microlocal Analysis and Evolution Equations",
+      "institution": "Jared Wunsch，CMI/ETH 夏校讲义",
+      "url": "https://arxiv.org/pdf/0812.3181",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MI-S] Introduction to Microlocal Analysis：Pseudodifferential operators on Euclidean space",
+      "institution": "Richard Melrose，MIT",
+      "url": "https://math.mit.edu/~rbm/iml/Chapter2.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "MI-M",
+      "sourceType": "教师讲义",
+      "title": "[MI-M] Lecture notes for pseudodifferential operators and microlocal analysis",
+      "institution": "Shiqi Ma",
+      "url": "https://arxiv.org/pdf/2107.12839",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "MI-R",
+      "sourceType": "教师讲义",
+      "title": "[MI-R] Introduction to Microlocal Analysis：Microlocalization",
+      "institution": "Richard Melrose，MIT",
+      "url": "https://math.mit.edu/~rbm/iml/Chapter5.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "MI-W",
+      "sourceType": "教师讲义",
+      "title": "[MI-W] Microlocal Analysis and Evolution Equations",
+      "institution": "Jared Wunsch，CMI/ETH 夏校讲义",
+      "url": "https://arxiv.org/pdf/0812.3181",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "MI-S",
+      "sourceType": "教师讲义",
+      "title": "[MI-S] Introduction to Microlocal Analysis：Pseudodifferential operators on Euclidean space",
+      "institution": "Richard Melrose，MIT",
+      "url": "https://math.mit.edu/~rbm/iml/Chapter2.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "证明题",
+      "description": "MI-E01｜题目：设 χ(2)=1，求 Fourier(χδ₂)(ξ)，采用 e^(−ixξ) 核，给出波前。\n解析：χδ₂=δ₂，变换为 e^(−2iξ)，模恒为 1。任何在 2 非零的截断只改非零常数，正负频率都在波前；别处无奇性。\n掌握检查：说明对所有允许截断都不能消去点质量。"
+    },
+    {
+      "type": "证明题",
+      "description": "MI-E02｜题目：对 u(x,y)=δ(x−2) 取 χ(x,y)=φ(x)ψ(y)，φ(2)=ψ(y₀)=1，说明在 y 余频非零方向为什么光滑。\n解析：变换等于 e^(−2iξ) Fourier(ψ)(η)。若中心 η≠0，可选锥使 |η|≥c|(ξ,η)|，因此 ψ 的快速衰减控制锥内全频率。\n掌握检查：若中心余频 η=0，这个估计无法成立。"
+    },
+    {
+      "type": "综合题",
+      "description": "MI-E03｜题目：直线 x+2y=3 上的跳变，判定余向量 (1,2)、(2,−1)、(−2,−4) 哪些是法余方向。\n解析：法余方向是 d(x+2y−3)=(1,2) 的非零倍。第一和第三是，第二与切方向平行，配对检验可排除。\n掌握检查：比例可负。两侧频率均可出现。"
+    },
+    {
+      "type": "综合题",
+      "description": "MI-E04｜题目：P=2Dₓ²+3DₓDᵧ+4Dᵧ²+7Dₓ，给主符号并判断其是否在 (ξ,η)=(2,−1) 椭圆。\n解析：二阶项是 2ξ²+3ξη+4η²，在给定方向为 8−6+4=6，故椭圆。一次项不影响二阶主符号。\n掌握检查：先筛阶数再求值。"
+    },
+    {
+      "type": "综合题",
+      "description": "MI-E05｜题目：在 1 维取乘子 a(ξ)=(1+ξ²)⁻¹，计算 ξ=3 时的 a 和 a′，给出高频阶。\n解析：a=1/10，a′=−2ξ/(1+ξ²)²=−3/50。两者分别是 O(|ξ|⁻²)、O(|ξ|⁻³)。\n掌握检查：分频率值和对频率的阶数讨论。"
+    },
+    {
+      "type": "证明题",
+      "description": "MI-E06｜题目：设 P=Dₓ，在 (ξ,η)=(0,1) 不椭圆。以 u=δ(y−4) 检查 Pu=0 不能推出 u 光滑。\n解析：u 不依赖 x，故 Pu=0。对横断 y=4 的局部乘积分解可将 E02 的证明交换 x、y，波前就在 (0,η) 方向。\n掌握检查：同时给出 u 的奇性位置和符号零方向。"
+    },
+    {
+      "type": "证明题",
+      "description": "MI-E07｜题目：A 在一锥椭圆且 WF(Au) 在该锥为空。写出从局部参数解到 WF(u) 的集合推理。\n解析：u=BAu+Ru。指定锥内 WF(Ru) 为空，且 WF(BAu) 包含在 WF(Au) 中，故交该锥也为空。取并集上界排除 u 的波前。\n掌握检查：无需声称余项在锥外平滑。"
+    },
+    {
+      "type": "综合题",
+      "description": "MI-E08｜题目：若 p=τ+4ξ，给出通过 (t,x;τ,ξ)=(1,−2;−8,2) 的零双特征线，取参数 s=3 时求位置。\n解析：p=0，速度 (1,4)，余变量常数，轨道为 (1+s,−2+4s;−8,2)。s=3 位置是 (4,10)。\n掌握检查：Hamilton 参数与时空时间的初始值分别记录。"
+    },
+    {
+      "type": "证明题",
+      "description": "MI-E09｜题目：对一般光滑实 p，沿 Hₚ 轨道证明 p 不变。\n解析：d/ds p=∇ₓp·∇ξp+∇ξp·(−∇ₓp)=0。若 p 初始为零则始终为零，直到轨道在讨论区域外。\n掌握检查：给出负号，保留解的定义区间。"
+    },
+    {
+      "type": "综合题",
+      "description": "MI-E10｜题目：取 p=τ²−4ξ²，计算在 ξ=3 两个特征分支的 τ 与物理速度 dx/dt。\n解析：τ=±6。Hamilton 场给 t′=2τ、x′=−8ξ，故速度 −4ξ/τ。τ=6 时 −2，τ=−6 时 +2。\n掌握检查：参数 s 上的 x′ 不能直接当成 dx/dt。"
+    },
+    {
+      "type": "实验题",
+      "description": "MI-E11｜题目：在 τ、ξ 取 −2、−1、0、1、2 的网格上，给 p=τ²−ξ² 计数。去掉原点后有多少特征频点？\n解析：四个非零 ξ 各有 τ=±|ξ| 两解，共 8 个。其余 16 个非零点都可由椭圆条件排除。\n掌握检查：有限网格只能展示主符号的零点，不能用来证明实际波前。"
+    },
+    {
+      "type": "研究型问题",
+      "description": "MI-E12｜题目：给定 Pu 的波前与某零双特征线相交。在该相交点不能直接套何结论？如何继续分析？\n解析：不能直接把整段视作光滑源条件下的全有全无。先取与 WF(Pu) 不相交的连通子段，再核对局部传播的假设，源点附近单独做局部分析。\n掌握检查：指明是哪项定理假设失效，并保留余方向而非只查位置。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "从频率网格到精确 Hamilton 轨道",
+      "description": "用常系数运输与波方程作算例，输出主符号零点、样本轨道及余方向。将三种对象分别对照解析解中的奇异支撑、椭圆区域与实际波前。",
+      "deliverable": "可运行代码、符号与轨道图、精确样本表和关于光滑源条件的说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 MI-E01–E12 至少九题，MI-E02、E04、E07、E10 正确。",
+    "proficient": "完成 MI-E01–E12 与项目，换一个运输速度和初始超平面给出解析与数值对照。",
+    "researchReady": "用 MI-E07–E12 的椭圆性和传播证据进入 Fourier 积分算子与双曲方程阅读。边界、多重特征与非光滑源各需新的定理假设。"
+  }
+}

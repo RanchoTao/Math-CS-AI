@@ -1793,6 +1793,18 @@
       "title": "Hodge 理论",
       "aliases": [],
       "path": "./content/pages/hodge-theory.json"
+    },
+    {
+      "slug": "geometric-analysis",
+      "title": "几何分析",
+      "aliases": [],
+      "path": "./content/pages/geometric-analysis.json"
+    },
+    {
+      "slug": "microlocal-analysis",
+      "title": "微局部分析",
+      "aliases": [],
+      "path": "./content/pages/microlocal-analysis.json"
     }
   ]
 }
