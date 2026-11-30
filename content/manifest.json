@@ -179,6 +179,12 @@
       "title": "Score-based 生成",
       "aliases": [],
       "path": "./content/pages/score-based-models.json"
+    },
+    {
+      "slug": "reasoning-models",
+      "title": "推理模型",
+      "aliases": [],
+      "path": "./content/pages/reasoning-models.json"
     }
   ]
 }
