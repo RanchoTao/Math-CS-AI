@@ -1829,6 +1829,12 @@
       "title": "推理模型",
       "aliases": [],
       "path": "./content/pages/reasoning-models.json"
+    },
+    {
+      "slug": "digital-life",
+      "title": "数字生命",
+      "aliases": [],
+      "path": "./content/pages/digital-life.json"
     }
   ]
 }

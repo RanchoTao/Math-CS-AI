@@ -1,0 +1,314 @@
+{
+  "schemaVersion": 2,
+  "slug": "digital-life",
+  "title": "数字生命",
+  "aliases": [],
+  "kind": "frontier",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "在有限模拟里研究个体边界怎样维持、内部状态怎样改变动作价值、扰动前后怎样追踪同一过程。学完能给出可反驳的存续与身份指标，并用有界实验区分稳定性、修复与跨时延续。",
+  "why": "人工生命给出虚构环境和局部规则，世界模型预测扰动结果，记忆系统记录跨时状态，控制理论给出反馈和不变集。开始前先为一个离散状态定义可达集合，再写出相同时间步的两份状态怎样可比。本页用有限数组和数值控制模型定义可检验的现象，开放式学习另研究长期生成任务与迁移。先读 [DI-C]、[DI-T] 做 DI-E01–E04，再读 [DI-K] 做 E05–E09，最后以扰动记录对照 E10–E12。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "一个网格图案的单元可以不断改变，边界或运动形态却可能持续存在。只看两帧相似，无法判断它是否从原来那帧延续而来。可以同时记录在扰动下恢复的时间、内部变量保持的范围，以及逐步连接两帧的证据。这样即使结果是失败，也能指出究竟是哪条操作性条件被破坏。",
+    "definitions": [
+      {
+        "term": "局部演化规则",
+        "english": "local update rule",
+        "statement": "格点状态随有限邻域改变。Lenia 将局部卷积变为增长量，再把状态裁剪回指定区间。",
+        "cite": {
+          "source": "DI-C",
+          "at": "§2.1.3 式 (7)–(9)"
+        }
+      },
+      {
+        "term": "个体边界指标",
+        "english": "individual boundary measure",
+        "statement": "以事先指定的分割和几何量记录模拟中的候选个体。例如用质量、体积或密度量化边界内状态。",
+        "cite": {
+          "source": "DI-C",
+          "at": "§2.4.2 Quantitative Analysis"
+        }
+      },
+      {
+        "term": "维持与修复",
+        "english": "maintenance and repair",
+        "statement": "比较个体遭遇扰动之前、之后及恢复阶段的组织。区分模拟规则硬写入的保护和动态恢复。",
+        "cite": {
+          "source": "DI-T",
+          "at": "§2.1 Robustly reproductive individuals"
+        }
+      },
+      {
+        "term": "内部状态偏离",
+        "english": "homeostatic drive",
+        "statement": "内部状态相对参考点的距离，可决定同一输入在不同状态下的评价。",
+        "cite": {
+          "source": "DI-K",
+          "at": "Results，Equation (1)、Figure 1"
+        }
+      },
+      {
+        "term": "驱力减小信号",
+        "english": "drive reduction reward",
+        "statement": "在简化的确定性教学模型中，用当前偏离减去动作后的偏离定义一次反馈。",
+        "cite": {
+          "source": "DI-K",
+          "at": "Results，Equation (2)"
+        }
+      },
+      {
+        "term": "跨时身份的操作性判据",
+        "english": "operational identity criterion",
+        "statement": "给定匹配规则、追踪窗口和允许的形变，从轨迹证据定义延续。本页用对齐重叠和状态历史，不把外观相似直接当成因果连续。",
+        "cite": {
+          "source": "DI-C",
+          "at": "§2.2.3 Pattern Storage、§2.4.3 Spatiotemporal Analysis，判据为本站设计"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "有界扰动下的内部状态维持",
+      "claim": "给定 xₜ₊₁=¾xₜ+1+dₜ，|dₜ|≤1/2。若 x₀∈[2,6]，则对所有非负整数 t，xₜ∈[2,6]。",
+      "assumptions": [
+        "x 是无量纲模拟状态，参考点为 4，扰动可随时间变化但始终满足界。",
+        "采用无饱和的标量反馈，证明的对象仅是这个给定递推。"
+      ],
+      "steps": [
+        "令 eₜ=xₜ−4，代入得到 eₜ₊₁=¾eₜ+dₜ。",
+        "三角不等式给 |eₜ₊₁|≤¾|eₜ|+|dₜ|。",
+        "若 |eₜ|≤2，右边≤3/2+1/2=2。",
+        "初值满足此界，由归纳知道整个轨迹在集合内。",
+        "若扰动取消，n 步后偏离乘 (3/4)ⁿ。可在模拟中另测恢复窗口。"
+      ],
+      "conclusion": "用一条不变集证明覆盖所有容许扰动，轨迹重放只展示其中有限样本。",
+      "cite": {
+        "source": "DI-K",
+        "at": "Results Figure 1 和 Equation (1) 提供偏离框架，具体反馈与不变集为本站构造"
+      }
+    },
+    "example": {
+      "title": "三个合成扰动后的内部状态",
+      "problem": "取 x₀=5，依次施加 d=1/2、−1/2、0，求 x₁–x₃ 和距参考点的最终偏离。",
+      "steps": [
+        "x₁=(3/4)·5+1+1/2=21/4。",
+        "x₂=(3/4)·(21/4)+1−1/2=71/16。",
+        "x₃=(3/4)·(71/16)+1=277/64，故偏离为 21/64。"
+      ],
+      "answer": "三个状态都在 [2,6]，最终偏离为 21/64。",
+      "check": "每步使用该时刻的扰动，保留有理数才能复核完整轨迹。",
+      "cite": {
+        "source": "DI-K",
+        "at": "Results Figure 1 的状态反馈，数值与控制律为本站构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "单帧的外观足以标记延续。",
+        "right": "记录连续轨迹、允许变换和失配。不同过程可以产生相同形态。",
+        "cite": {
+          "source": "DI-C",
+          "at": "§2.4.3 Spatiotemporal Analysis"
+        }
+      },
+      {
+        "wrong": "所有模拟个体的边界功能都由其自身维持。",
+        "right": "比较去除环境预设保护或局部反馈后的变化。内部恢复与全局限制作用不同。",
+        "cite": {
+          "source": "DI-T",
+          "at": "§2.1 的 robustness 与 hard-wiring 讨论"
+        }
+      },
+      {
+        "wrong": "同一动作的内部价值固定。",
+        "right": "在依赖参考点的驱力函数中，原有状态变了，动作可能由接近变为越过参考点。",
+        "cite": {
+          "source": "DI-K",
+          "at": "Results，Equations (1)–(2)"
+        }
+      },
+      {
+        "wrong": "发现很多不同图案就证明长期开放演化。",
+        "right": "多样性、持续时间、扰动下存续和后续创新有各自的观察口径。",
+        "cite": {
+          "source": "DI-T",
+          "at": "§2.1–2.2"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "为固定更新规则和阈值计算集合质量、覆盖与对齐重叠。",
+    "证明标量内部状态的扰动不变集。",
+    "实现有限轨迹的恢复时间和跨帧匹配。",
+    "计算同一控制动作在不同内部状态下的驱力变化。",
+    "用消融隔离反馈、预测与显示阈值的影响。",
+    "在轨迹不能确定身份时记录失配与未知条件。"
+  ],
+  "coreTopics": [
+    "局部格点规则",
+    "形态与边界指标",
+    "扰动恢复",
+    "内部偏离与反馈",
+    "不变集合",
+    "跨时追踪",
+    "有限证据边界"
+  ],
+  "syllabus": [
+    {
+      "title": "从局部规则到可观测形态",
+      "topics": [
+        "用已知邻域和增长映射生成数值状态。将状态区间、质量和形态掩模分开记录。",
+        "阅读 [DI-C] §2.1.3、§2.4.2，完成 DI-E01、E02。"
+      ]
+    },
+    {
+      "title": "边界与扰动恢复",
+      "topics": [
+        "给扰动强度、时间窗和恢复阈值，检验局部反馈是否改变存续。",
+        "阅读 [DI-T] §2.1、[DI-C] §2.4.2，完成 DI-E03、E04。"
+      ]
+    },
+    {
+      "title": "内部值和状态反馈",
+      "topics": [
+        "使用参考状态和可计算偏离。区分一次奖励、时间序列和真实维持条件。",
+        "阅读 [DI-K] Results，Equations (1)–(2)，复算主例与 DI-E05、E06。"
+      ]
+    },
+    {
+      "title": "不变集和预测误差",
+      "topics": [
+        "从递推构造有界扰动集合，另在指定输入下比较预测和观测误差。",
+        "阅读 [DI-K] Figure 1 的反馈模型，完成 DI-E07–E09。"
+      ]
+    },
+    {
+      "title": "跨时间匹配",
+      "topics": [
+        "并行保存模拟状态、匹配规则和计算轨迹。检验平移后重叠，再检查是否有唯一候选。",
+        "阅读 [DI-C] §2.2.3、§2.4.3，完成 DI-E10、E11。"
+      ]
+    },
+    {
+      "title": "有限实验与节点边界",
+      "topics": [
+        "报告控制律、状态裁剪、时间窗和噪声，避免从模拟指标跨到无关的生物或心理结论。开放式学习另关心课程演化。",
+        "阅读 [DI-T] §2.1–2.2 与 [DI-C] §2.4.1–2.4.3，完成 DI-E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[DI-C] Lenia — Biology of Artificial Life",
+      "institution": "Bert Wang-Chak Chan",
+      "url": "https://arxiv.org/pdf/1812.05433",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[DI-T] Requirements for Open-Ended Evolution in Natural and Artificial Systems",
+      "institution": "Tim Taylor",
+      "url": "https://www.tim-taylor.com/papers/taylor2015requirements.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[DI-K] Homeostatic reinforcement learning for integrating reward collection and physiological stability",
+      "institution": "Mehdi Keramati、Boris Gutkin",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4270100/",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "DI-C",
+      "sourceType": "其他",
+      "title": "[DI-C] Lenia — Biology of Artificial Life",
+      "institution": "Bert Wang-Chak Chan",
+      "url": "https://arxiv.org/pdf/1812.05433",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "DI-T",
+      "sourceType": "其他",
+      "title": "[DI-T] Requirements for Open-Ended Evolution in Natural and Artificial Systems",
+      "institution": "Tim Taylor",
+      "url": "https://www.tim-taylor.com/papers/taylor2015requirements.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "DI-K",
+      "sourceType": "其他",
+      "title": "[DI-K] Homeostatic reinforcement learning for integrating reward collection and physiological stability",
+      "institution": "Mehdi Keramati、Boris Gutkin",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4270100/",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "编程题",
+      "description": "DI-E01｜题目：三个格点状态为 1/5、3/5、4/5，质量定义为和，掩模阈值为 ≥1/2。输出质量和入选位置，从 0 编号。\n解析：质量为 8/5，位置是 1、2。若把阈值改为 4/5，则仅位置 2 入选。\n掌握检查：阈值改变只影响这里的掩模，质量基于原始状态。"
+    },
+    {
+      "type": "综合题",
+      "description": "DI-E02｜题目：邻域状态 0、1/2、1 带权 (1/4,1/2,1/4)。求卷积值，并计算当前状态 4/5、增长 1/2、步长 1/2 的裁剪更新。\n解析：潜势和为 1/2。更新前为 4/5+1/4=21/20，裁剪至 1。\n掌握检查：势值、增长和裁剪后的状态有不同定义。"
+    },
+    {
+      "type": "实验题",
+      "description": "DI-E03｜题目：某面积轨迹在扰动后为 2、3、4、4，扰动前为 5。定义目标为连续两帧至少达原面积的 4/5，求首次确认。\n解析：门槛为 4，第三帧首次过。第四帧确认连续两帧合格。\n掌握检查：区分首次观察和确认时刻。"
+    },
+    {
+      "type": "实验题",
+      "description": "DI-E04｜题目：20 个配对输入，反馈开启成功 17、关闭成功 12，共同成功 11。求净改善与方向。\n解析：开启独赢 6，关闭独赢 1，净改善 5/20=1/4；两组都失败 2。\n掌握检查：按同一扰动实例配对，披露反向实例。"
+    },
+    {
+      "type": "综合题",
+      "description": "DI-E05｜题目：D(x)=|x−4|。动作加 2，分别由 x=1 和 x=5 执行。算 D(当前)−D(下一步)。\n解析：1→3 的偏离由 3 到 1，得 +2。5→7 的偏离由 1 到 3，得 −2。\n掌握检查：同样的状态改变量有相反的驱力信号。"
+    },
+    {
+      "type": "证明题",
+      "description": "DI-E06｜题目：不折扣的总驱力差为 Σ(Dₜ−Dₜ₊₁)。先证明其望远镜形式，再取偏离序列 3、1、2、0 计算。\n解析：中间项相消，和为 D₀−Dₙ。本题各次为 2、−1、2，总和 3。路径上确有反弹，不能从总分判断每步都改善。\n掌握检查：这条消去式只用于题设的不折扣和。"
+    },
+    {
+      "type": "证明题",
+      "description": "DI-E07｜题目：将主例的扰动界改为 3/4，给所有容许扰动下的对称不变半径 R。\n解析：要求 (3/4)R+3/4≤R，得 R≥3，最小 R=3。取 e=R 且 d=3/4 可检查更小半径会越界。\n掌握检查：证明最小性要给边界处的反例。"
+    },
+    {
+      "type": "编程题",
+      "description": "DI-E08｜题目：无扰动且 e₀=2，计算第 4 步偏离，判断是否小于 1。\n解析：e₄=2(3/4)⁴=81/128，小于 1。输出每步有理数便于追踪。\n掌握检查：去掉的是 d，反馈系数仍为 3/4。"
+    },
+    {
+      "type": "实验题",
+      "description": "DI-E09｜题目：世界模型预测三步内部状态 4、4、4，实际为 3、5、8。求平均绝对误差和区间 [2,6] 越界次数。\n解析：误差为 1、1、4，均值 2。只有最后的 8 越界，次数为 1。\n掌握检查：平均误差和存续条件各自计算。"
+    },
+    {
+      "type": "编程题",
+      "description": "DI-E10｜题目：一维旧掩模 {0,1}，下一帧 {1,2}。计算未对齐 Jaccard，另将它左移一格再比较。\n解析：原交集大小 1，并集 3，相似度 1/3。左移后集合相等，相似度 1。\n掌握检查：位置和对齐形态的相似各自记录。"
+    },
+    {
+      "type": "综合题",
+      "description": "DI-E11｜题目：某追踪器在分裂后有两个候选，相似度均为 2/3。登记规则要求唯一最高且至少 1/2。输出身份状态。\n解析：两者均过阈值但最高不唯一，记录歧义。保留两个候选和前后快照，等待能区分的后续观测。\n掌握检查：阈值通过还须满足唯一性。"
+    },
+    {
+      "type": "研究型问题",
+      "description": "DI-E12｜题目：只看过无扰动的 100 步视频，如何检验图案自维持的主张？\n解析：先固定区域、扰动和恢复判据，再跑同等预算下有无局部反馈的配对模拟。报告裁剪影响、越界、恢复时间和跟踪歧义，把证据限定在已测环境。\n掌握检查：一段存续轨迹与对扰动的可复现响应是不同证据。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "有限格点个体的扰动试验",
+      "description": "在固定尺寸数组里用数值状态模拟局部响应。只由外部固定循环更新数组和记录。对照反馈、无反馈及仅改变观察阈值的三个版本，逐帧记录可见形态和内部状态，报告一次恢复失败及其证据。",
+      "deliverable": "本地模拟、固定扰动列表、状态表、跟踪歧义记录和有条件的结论。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 DI-E01–E12 至少九题，DI-E04、E06、E07、E10、E11 正确。",
+    "proficient": "完成 DI-E01–E12 和项目，换分割阈值重跑并给出可验证的失败分类。",
+    "researchReady": "用 DI-E07–E12 的不变集和干预资料开展有限模拟复现。跨时身份和存续证据都依赖预先指定的指标及观测范围。"
+  }
+}
