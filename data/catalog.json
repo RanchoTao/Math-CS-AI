@@ -3757,7 +3757,7 @@
    "cluster": "c-scientific",
    "stage": 5,
    "type": "course",
-   "summary": "计算经济学的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把市场、机制和策略互动写成可计算模型。学完能求解出清价格、核验有限博弈的均衡，比较拍卖规则和动态模拟结果。",
    "prerequisites": [
     "optimization",
     "probability",
