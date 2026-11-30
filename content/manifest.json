@@ -140,6 +140,12 @@
       "title": "边缘智能",
       "aliases": [],
       "path": "./content/pages/edge-ai.json"
+    },
+    {
+      "slug": "inference-systems",
+      "title": "推理系统",
+      "aliases": [],
+      "path": "./content/pages/inference-systems.json"
     }
   ]
 }

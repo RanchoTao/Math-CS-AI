@@ -5795,7 +5795,7 @@
    "cluster": "a-systems",
    "stage": 5,
    "type": "course",
-   "summary": "推理系统的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在模型和设备给定时，组织在线推理的请求队列、批和显存。学完能模拟批处理调度，按实际缓存形状计算容量，并用首词元时延和尾延迟分析吞吐取舍。",
    "prerequisites": [
     "ml-systems",
     "computer-networks",
