@@ -1,0 +1,371 @@
+{
+  "schemaVersion": 2,
+  "slug": "scientific-ml",
+  "title": "科学机器学习",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用已知物理关系、模拟程序和函数数据来构造学习问题。学完能写 PINN 的残差与边界损失，区分单个解和解算子，并检查可微仿真的梯度、离散误差和跨网格验证。",
+  "why": "深度学习提供函数逼近和自动微分，数值分析提供稳定性、离散误差和求解基线，偏微分方程提供残差、初边值及解的条件。入门前应能给候选热方程解计算时间、空间导数，并能用中心差分校对一个标量梯度。本页聚焦确定性低维方程、可微步进和算子评估，给 AI for Science 提供方法比较。科学发现的证据、领域数据和实验设计在后续专题展开。先读 [SML-R] 用解析解校验残差，再读 [SML-N]、[SML-F] 区分函数族和频率，最后以 [SML-A]、[SML-D] 复核离散梯度和边界条件。习题和完成门槛由本项目编写，处于 draft 状态，各来源另有考核。",
+  "lesson": {
+    "intuition": "给一条热传导曲线拟合数据时，可以同时检查它是否符合热方程。曲线是在一个区域内给出温度的函数，失配可能来自方程、初值、边界或数据，每项需要单独计算。若真正的任务是对许多种初始温度快速预测，想学习的对象则是从一个函数到另一个函数的算子。另一个做法是保留可信的步进程序，沿其计算过程回传误差，推断未知材料系数。三条路线给出的输出、耗时和可核验证据不同。用解析小例、未见输入和加密网格分别检查误差，能在扩大问题规模前发现漏项或不稳定。",
+    "definitions": [
+      {
+        "term": "物理信息神经网络",
+        "english": "physics-informed neural network",
+        "statement": "用 uθ(t,x) 近似解，在域内配点计算微分残差，同时用初值、边界及可用观测约束输出。物理项可作为损失，也可通过函数形式实现部分约束。",
+        "cite": {
+          "source": "SML-R",
+          "at": "Continuous Time Models 的式 (3)–(4)、初边值误差与配点误差"
+        }
+      },
+      {
+        "term": "方程残差与配点",
+        "english": "equation residual and collocation points",
+        "statement": "对 uₜ=κuₓₓ，残差 rθ=∂ₜuθ−κ∂ₓₓuθ。令所选时空点上的残差平方平均作为训练项。配点损失只是连续残差的采样值。",
+        "cite": {
+          "source": "SML-R",
+          "at": "Continuous Time Models 的式 (3)–(4)、初边值误差与配点误差"
+        }
+      },
+      {
+        "term": "前向与反演问题",
+        "english": "forward and inverse problems",
+        "statement": "前向问题给参数、初边值及外源，求态。反问题用选定的测量反求未知系数、初值或其他输入，必须检查哪些参数的作用可被测量区分。",
+        "cite": {
+          "source": "SML-P",
+          "at": "Data-driven Discovery of Nonlinear Partial Differential Equations 的 Continuous Time Models"
+        }
+      },
+      {
+        "term": "解算子与离散一致性",
+        "english": "solution operator and discretization invariance",
+        "statement": "解算子以初值、系数等函数为输入，输出指定问题的解函数。跨网格复用参数包括把同一函数在不同网格上采样，进一步检验网格细化是否趋向同一算子输出。",
+        "cite": {
+          "source": "SML-N",
+          "at": "Discretization-Invariant Models 的三个要求与 Definition 4"
+        }
+      },
+      {
+        "term": "傅里叶神经算子",
+        "english": "Fourier neural operator",
+        "statement": "一种算子层用傅里叶变换进入频域，对选择的模式施可学习线性变换，再逆变换回空间，并配合点态变换及非线性。频谱路径有限模式不代表完整网络只能给相同有限模式。",
+        "cite": {
+          "source": "SML-F",
+          "at": "Figure 2 Fourier layer 与附录 A.2 Spectral Analysis 的频率截断说明"
+        }
+      },
+      {
+        "term": "可微仿真",
+        "english": "differentiable simulation",
+        "statement": "将离散更新 xₖ₊₁=Fₖ(xₖ,θ) 及损失放入计算图。链式法则求该模拟程序的参数梯度，可再检查其对步长与连续模型的敏感性。",
+        "cite": {
+          "source": "SML-A",
+          "at": "讲义末尾的 differentiate-then-discretize 与 discretize-then-differentiate 两种方案"
+        }
+      },
+      {
+        "term": "反向传播与检查点",
+        "english": "reverse accumulation and checkpointing",
+        "statement": "从末态损失沿更新逆序积累导数。实现可记录前向所需状态，也可重计算部分状态，以在运行时间和保存数据量之间取舍。",
+        "cite": {
+          "source": "SML-D",
+          "at": "§3 的 two-scale automatic differentiation 与 Figure 2"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "在一个热方程模态上拆开物理损失",
+      "claim": "在 0≤x≤1 上令 uₜ=κuₓₓ、κ>0，零端点初值为 sin(πx)。对候选 u_a=e⁻ᵃᵗsin(πx)，非退化域内配点的加权平方残差最小点为 a=κπ²，得到精确解。",
+      "assumptions": [
+        "初值 u(0,x)=sin(πx)，边界 u(t,0)=u(t,1)=0。所有损失权重非负。至少一个正权方程配点的 x 位于 (0,1)。",
+        "只在有限实参数 a 的光滑试验族中演算。更一般的网络、配点和优化的唯一性需另证。"
+      ],
+      "steps": [
+        "对每个 a，初始时指数为 1，两个端点的正弦为零。初边值条件在函数表达式中已满足。",
+        "逐项求偏导，∂ₜu_a=−au_a，∂ₓₓu_a=−π²u_a。残差 r_a=(κπ²−a)u_a。",
+        "在至少一个内部点，有限 a 的指数严格为正，正弦不为零，所以该点 r_a=0 当且仅当 a=κπ²。",
+        "全部配点的平方残差系数均非负。令 a=κπ² 使所有项为零，其他有限 a 至少有一项严格为正。",
+        "在通用 PINN 中换成 uθ 时，按需增加独立的初边值、方程与观测损失。评估应同时查未用的时空点和独立参考解，不能从训练平方误差直接推出全域误差。"
+      ],
+      "conclusion": "精确示例给出导数、输入位置和约束是否实现的单元测试。一个模态的识别不代表任意参数化和非线性优化都可靠。",
+      "cite": {
+        "source": "SML-R",
+        "at": "Continuous Time Models 的式 (3)–(4)、初边值误差与配点误差；热方程的一模态证明为本页构造"
+      }
+    },
+    "example": {
+      "title": "在已知热模态上核对状态与导数",
+      "problem": "令 κ=1/π²。取正确指数 a 并算 t=ln 2、x=1/6 的状态、时间导数与 κ 倍空间二阶导数。若把指数误写成 a=2，也算该点的残差。",
+      "steps": [
+        "a=κπ²=1，且 sin(π/6)=1/2、e⁻ˡⁿ²=1/2，所以状态 1/4。",
+        "时间导数 −u=−1/4。空间二阶导是 −π²u，乘 κ 得 −1/4。相减为零。",
+        "错误候选在该点状态为 e⁻²ˡⁿ²/2=1/8，残差 (1−2)u=−1/8。它仍满足初边值，必须检查域内项。"
+      ],
+      "answer": "正确候选的状态为 1/4，两项导数均为 −1/4，残差 0。错误指数给残差 −1/8。",
+      "check": "指数符号、二阶导符号和周期尺度必须一致。仅核对两条边界会漏掉错误候选。",
+      "cite": {
+        "source": "SML-R",
+        "at": "Continuous Time Models 的式 (3)–(4)、初边值误差与配点误差；κ 和核对点均为本页算例"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "配点残差非常小，就已得到正确的场。",
+        "right": "要先检查初边值和配点覆盖，再对独立点和参考解计算误差。给定单个残差均值无法检验遗漏区域。",
+        "cite": {
+          "source": "SML-R",
+          "at": "Continuous Time Models 的式 (3)–(4)、初边值误差与配点误差"
+        }
+      },
+      {
+        "wrong": "输入和输出向量都使用同一个网格，就构成了可跨分辨率的神经算子。",
+        "right": "先明确函数层面的任务，再说明同一参数如何处理网格。能执行不同分辨率的输入还需要独立检验细化后的误差。",
+        "cite": {
+          "source": "SML-N",
+          "at": "Discretization-Invariant Models 的三个要求与 Definition 4"
+        }
+      },
+      {
+        "wrong": "能对仿真代码求梯度，就等于求出了连续方程的精确梯度。",
+        "right": "代码梯度对应具体步进、舍入和执行路径。连续方程的敏感度以及数值极限需分别验证。",
+        "cite": {
+          "source": "SML-A",
+          "at": "讲义末尾的 differentiate-then-discretize 与 discretize-then-differentiate 两种方案"
+        }
+      },
+      {
+        "wrong": "将傅里叶层截断意味着最终网络输出一定不含更高频。",
+        "right": "原模型还包含点态分支与非线性。谱支路的单层截断可单独验证，完整模型的高频误差须单测。",
+        "cite": {
+          "source": "SML-F",
+          "at": "Figure 2 Fourier layer 与附录 A.2 Spectral Analysis 的频率截断说明"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "推导候选解的 PDE 残差、导数和约束项，并写含权重的训练损失。",
+    "在一参数逆问题中检查测量的可识别性并求精确参数。",
+    "实现离散模拟的梯度计算，用前向递推与中心差分双向复核。",
+    "以模态和离散 Fourier 验证函数输入到函数输出的映射。",
+    "比较输入族、网格、误差目标与计算成本，设计独立验证切分。",
+    "识别残差、连续误差、离散稳定和训练开销各自的作用。"
+  ],
+  "coreTopics": [
+    "方程残差与配点",
+    "PINN 软硬约束",
+    "科学反问题与可识别性",
+    "可微时间步和离散伴随",
+    "数值稳定性与梯度检验",
+    "解算子和频域参数化",
+    "跨网格验证及计算摊销"
+  ],
+  "syllabus": [
+    {
+      "title": "初边值条件与 PINN 损失",
+      "topics": [
+        "从 PDE、初边值与观测分别定义误差。直接用函数形式满足约束时，应独立测物理残差。",
+        "读 [SML-R] Continuous Time Models 的式 (3)–(4)，完成主例、SML-E01–E04。"
+      ]
+    },
+    {
+      "title": "反问题与可识别性",
+      "topics": [
+        "明确哪些系数已知，哪些从观测推断。使用两个时刻和可测模态计算一个系数，用恒零边界说明不可识别的传感方式。",
+        "读 [SML-P] Data-driven Discovery 的连续时间部分，做 SML-E05。"
+      ]
+    },
+    {
+      "title": "可微仿真与离散梯度",
+      "topics": [
+        "展开离散状态更新，回传对终态损失的敏感度。比较先离散后求导、先求导后离散，并检查梯度与数值步长。",
+        "读 [SML-A] 的两种顺序、[SML-D] 的反向记录，做 SML-E06–E08。"
+      ]
+    },
+    {
+      "title": "函数族与神经算子",
+      "topics": [
+        "学习从函数到函数的解映射，输出要对未见输入函数验证。傅里叶结构可训练低频映射，再单独分析频率截断误差。",
+        "读 [SML-N] Definition 4 与 [SML-F] Figure 2，做 SML-E09、E10。"
+      ]
+    },
+    {
+      "title": "独立评估与误差",
+      "topics": [
+        "保留整条轨迹、系数或初值族作测试。分别报告参考离散误差、低范数样本的绝对误差、跨分辨率变化与观测噪声。",
+        "结合 [SML-N] 的离散一致性前提、[SML-A] 的离散误差讨论，做 SML-E07、E08、E11。"
+      ]
+    },
+    {
+      "title": "成本核对与节点边界",
+      "topics": [
+        "针对一次反演和重复预测分别记录模型训练、参考求解、推理和误差。不确定性、多物理耦合及更广的科学证据在相关节点处理。",
+        "对照 [SML-P] 与 [SML-F] 所研究的任务，做 SML-E12 并完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[SML-R] Physics Informed Deep Learning, Part I",
+      "institution": "Maziar Raissi、Paris Perdikaris、George E. Karniadakis",
+      "url": "https://arxiv.org/pdf/1711.10561",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SML-P] Physics Informed Deep Learning: Data-driven solutions and discovery",
+      "institution": "Maziar Raissi、Paris Perdikaris、George E. Karniadakis",
+      "url": "https://maziarraissi.github.io/PINNs/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SML-N] Neural Operator: Learning Maps Between Function Spaces With Applications to PDEs",
+      "institution": "Nikola Kovachki 等，JMLR",
+      "url": "https://www.jmlr.org/papers/volume24/21-1524/21-1524.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SML-F] Fourier Neural Operator for Parametric Partial Differential Equations",
+      "institution": "Zongyi Li 等，ICLR 2021",
+      "url": "https://arxiv.org/pdf/2010.08895",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SML-D] DiffTaichi: Differentiable Programming for Physical Simulation",
+      "institution": "Yuanming Hu 等，ICLR 2020",
+      "url": "https://openreview.net/pdf/6d9976c7113eb4ad907e38be6d4797388ff35a3b.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[SML-A] Matrix Calculus for Machine Learning and Beyond, Lecture 9",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-s096-matrix-calculus-for-machine-learning-and-beyond-january-iap-2023/mit18_s096iap23_lec09.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "SML-R",
+      "sourceType": "其他",
+      "title": "[SML-R] Physics Informed Deep Learning, Part I",
+      "institution": "Maziar Raissi、Paris Perdikaris、George E. Karniadakis",
+      "url": "https://arxiv.org/pdf/1711.10561",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SML-P",
+      "sourceType": "其他",
+      "title": "[SML-P] Physics Informed Deep Learning: Data-driven solutions and discovery",
+      "institution": "Maziar Raissi、Paris Perdikaris、George E. Karniadakis",
+      "url": "https://maziarraissi.github.io/PINNs/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SML-N",
+      "sourceType": "其他",
+      "title": "[SML-N] Neural Operator: Learning Maps Between Function Spaces With Applications to PDEs",
+      "institution": "Nikola Kovachki 等，JMLR",
+      "url": "https://www.jmlr.org/papers/volume24/21-1524/21-1524.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SML-F",
+      "sourceType": "其他",
+      "title": "[SML-F] Fourier Neural Operator for Parametric Partial Differential Equations",
+      "institution": "Zongyi Li 等，ICLR 2021",
+      "url": "https://arxiv.org/pdf/2010.08895",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SML-D",
+      "sourceType": "其他",
+      "title": "[SML-D] DiffTaichi: Differentiable Programming for Physical Simulation",
+      "institution": "Yuanming Hu 等，ICLR 2020",
+      "url": "https://openreview.net/pdf/6d9976c7113eb4ad907e38be6d4797388ff35a3b.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SML-A",
+      "sourceType": "教师讲义",
+      "title": "[SML-A] Matrix Calculus for Machine Learning and Beyond, Lecture 9",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-s096-matrix-calculus-for-machine-learning-and-beyond-january-iap-2023/mit18_s096iap23_lec09.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "证明题",
+      "description": "SML-E01｜题目：令 κ=1/π²，候选 u=e⁻²ᵗsin(πx)。检查主推导的初值和端点，再计算 t=ln 2、x=1/2 的方程残差。\n解析：初值及零端点均成立。两导为 uₜ=−2u、κuₓₓ=−u，所以 r=−u。在指定点 u=e⁻²ˡⁿ²=1/4，残差 −1/4。时间衰减过快。\n掌握检查：满足初边值只是部分条件。域内残差须独立计算。"
+    },
+    {
+      "type": "证明题",
+      "description": "SML-E02｜题目：在区间 [0,1] 的零初边值模型内，取硬约束候选 u(t,x)=t x(1−x)，κ=1/10。验证约束、推导残差并算 t=1/5、x=1/2 的值。\n解析：t=0 或任一端点都给零，满足约束。uₜ=x(1−x)，uₓₓ=−2t，故 r=x(1−x)+t/5。所给点为 1/4+1/25=29/100。\n掌握检查：乘入约束因子后，微分必须作用于整个候选函数。此函数满足边界，也可在方程上失配。"
+    },
+    {
+      "type": "综合题",
+      "description": "SML-E03｜题目：方程、初值、边界三类残差分别为 (1,−2)、(1/2,0)、(0,−1/2)。各组先取均方，再按 (1,4,2) 加权。算各项及总损失。\n解析：平方均值为 5/2、1/8、1/8，乘权后为 5/2、1/2、1/4，总为 13/4。若三项保留不同物理单位，应先选有意义的归一化或量纲配权。\n掌握检查：每组自己的样本数进入均值。拼接后一次平均属于不同损失。"
+    },
+    {
+      "type": "证明题",
+      "description": "SML-E04｜题目：考虑 u′+2u=0，u(0)=1。限制候选 u=a e⁻ᵗ，在 t=0、ln 2 取平均平方残差，并加初值平方差。求 a 的训练最优值与最小损失。\n解析：残差为 a e⁻ᵗ，方程项为 (a²+a²/4)/2=5a²/8。总损失为 5a²/8+(a−1)²，一阶条件 (13/4)a−2=0，得 a=8/13，严格凸保证唯一最小值 5/13。若只用残差则选 a=0。\n掌握检查：试验族没有真实 e⁻²ᵗ 轨迹。低损失仍受表示偏差和配权影响。"
+    },
+    {
+      "type": "综合题",
+      "description": "SML-E05｜题目：已知热解只有第一正弦模态，测得其幅度 A(0)=2、A(2)=1/2。推断 κ。若两个传感器都在零温度端点，还能否从同样两次采样识别？\n解析：由 A(T)/A(0)=exp(−κπ²T)，得到 κ=−ln(1/4)/(2π²)=ln 2/π²。边界在所有时刻、任意 κ 都为零，只看端点的映射不是单射，无法识别。\n掌握检查：对幅比取对数时应除以时间间隔和模态波数平方。极小幅度时噪声可主导。"
+    },
+    {
+      "type": "编程题",
+      "description": "SML-E06｜题目：离散系统 xₖ₊₁=(1−hκ)xₖ，x₀=3、h=1/4、κ=2，走两步。终态目标 1/2，损失为误差平方的一半。实现前向与反向递推，算状态、损失和 dL/dκ。\n解析：倍率 1/2，前向为 x₁=3/2、x₂=3/4，误差 1/4，损失 1/32。反向 λ₂=1/4，λ₁=(1/2)λ₂=1/8。两步参数项为 λ₂(−hx₁)=−3/32 和 λ₁(−hx₀)=−3/32，总 −3/16。由 x₂=3(1−hκ)² 也得 dx₂/dκ=−3/4。\n掌握检查：同一参数参加了两个更新，反向贡献必须累加。损失导数还要乘终态误差。"
+    },
+    {
+      "type": "实验题",
+      "description": "SML-E07｜题目：对连续模型 x′=−κx、x₀=3、κ=2，到 T=1/2。比较显式 Euler 的 2 步与 4 步终态及其 κ 导数，并给较细步长是否更接近解析值。\n解析：n 步为 x_n=3(1−κT/n)ⁿ，有限步导数 −3T(1−κT/n)ⁿ⁻¹。n=2 得 3/4、−3/4；n=4 得 243/256、−81/128。解析真值为 3/e、−3/(2e)，约 1.103638、−0.551819，四步的绝对误差均较小。\n掌握检查：固定终止时间细化步长，再核对状态和梯度。一次改进不足以说明所有未知参数范围均稳定。"
+    },
+    {
+      "type": "证明题",
+      "description": "SML-E08｜题目：偶数点周期网格用显式 Euler 和中心差分解热方程，κ=1/20、Δx=1/10。对空间交替模态，比较 Δt=0.08 与 0.12 的放大因子和数值稳定性。\n解析：设 r=κΔt/Δx²，得到 0.4、0.6。更新用 (1−2r)u_j+r(u_{j−1}+u_{j+1})。交替模态邻点为负，因子 1−4r 为 −0.6、−1.4。首种绝对值小于 1，第二种放大。对所有周期模态，因子 1−4r sin²(ω/2)，故首种满足全频稳定，后者在最高模态失败。\n掌握检查：自动微分能给不稳定离散程序的梯度，仍须独立识别数值放大。"
+    },
+    {
+      "type": "综合题",
+      "description": "SML-E09｜题目：零端点热方程取 κ=1/π²、T=ln 2。输入初值函数是 2sin(πx)−sin(2πx)。求解算子输出的两个模态系数及 x=1/4 的值。\n解析：第 k 模态随时间乘 e⁻ᵏ²ᵀ，两个倍率 1/2、1/16，故输出系数为 (1,−1/16)。在 x=1/4 处两正弦为 √2/2、1，得 √2/2−1/16。\n掌握检查：解算子处理整个初值函数。第二模态用波数平方 4，不能套用第一模态的同一倍率。"
+    },
+    {
+      "type": "编程题",
+      "description": "SML-E10｜题目：八点周期网格 xⱼ=j/8，输入 uⱼ=1+2cos(2πxⱼ)+(1/2)cos(6πxⱼ)。对单一傅里叶支路只保留 |k|≤1 且乘子为 1。实现离散变换，求截断相对平方能量与重建 RMSE。\n解析：网格均值平方范数中，常数贡献 1，余弦项分别贡献 2、1/8，交叉项正交。被删的只是频率 ±3，总损失能量 1/8，占原能量 (1/8)/(25/8)=1/25。重建 RMSE=√(1/8)=√2/4。\n掌握检查：实余弦的一正一负频率都参与重建。该误差只属于本题的单支路，不是完整 FNO 的保证。"
+    },
+    {
+      "type": "实验题",
+      "description": "SML-E11｜题目：场样本 1 的真向量为 (3,4)，预测 (2.7,4.4)。样本 2 的真向量为 (0,0)，预测 (0.1,0)。给以欧氏范数计的绝对误差和适用的相对误差，再设计测试切分。\n解析：首例误差向量 (−0.3,0.4)，范数 0.5，真值范数 5，故相对误差 0.1。第二例绝对误差 0.1，真值为零时相对误差无定义，应声明分母策略。按整个初值函数或轨迹切训练和测试，避免同一真解的时空点穿越切分。\n掌握检查：对不同分辨率应选一致的物理积分权重。零场应单独汇报绝对误差。"
+    },
+    {
+      "type": "实验题",
+      "description": "SML-E12｜题目：一个经典基准每次求解用 2 秒。算子模型训练花 90 秒，相同报告精度下推理用 0.2 秒每例。只计这些时间，多少次查询起可严格节省？写出可信成本实验需补的量。\n解析：90+0.2N<2N 等价 N>50，整数从 51 次开始。N=50 时两边均 100 秒。加入数据生成、搜索、独立验证、硬件和批大小，还要约定相同误差门槛、解的范围及失败重试的成本。\n掌握检查：分别报告训练成本和在线推理。只比较每次推理的速度不足以说明总成本下降。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "用热方程做残差、算子和梯度对照",
+      "description": "用两至三个正弦模态生成一族合成初值，给解析解及一个经网格细化的差分基线。实现一条含边界的学习路线和一个可微步进反演，分别在未见初值、网格及观测时刻上检查误差。将训练或拟合耗时与重复求解分开记录。",
+      "deliverable": "可运行代码、数据生成器、残差与梯度断言、网格与切分表、精度和成本报告。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 SML-E01–E12 中至少九题，SML-E02、E03、E06、E07、E09、E10 必须正确。",
+    "proficient": "完成 SML-E01–E12 和项目，为一个新参数给离散梯度对照，给一个未见函数或网格给独立误差表。",
+    "researchReady": "能用 SML-E05–E12 为 AI for Science 指定前向、反演和多次查询的基线。解析小例上的复现不能替代真实数据、物理适用性及领域验证。"
+  }
+}

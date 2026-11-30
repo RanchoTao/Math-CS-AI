@@ -1,0 +1,371 @@
+{
+  "schemaVersion": 2,
+  "slug": "privacy-ml",
+  "title": "隐私机器学习",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "分析一条记录或一个用户如何影响模型训练和发布，并用裁剪、随机扰动和隐私会计限制这种影响。学完能手算差分隐私随机梯度更新，核查联邦训练的保护单位，并独立报告效用损失和审计证据。",
+  "why": "隐私计算给出了邻接、发布和协议可见性，本页把这些概念用于机器学习训练，为可信人工智能中的模型评估准备可复核的保证。开始前应能从一项聚合中指出保护单位，并能从梯度和学习率算一次参数更新。先读 [PML-D] 和 [PML-S]，做裁剪与敏感度题，再读会计和联邦论文，按题解复查预算与审计。关注训练和发布，安全聚合协议细节归隐私计算，系统级治理归后续可信人工智能。习题和完成门槛由本项目编写，处于 draft 状态，各来源另有考核。",
+  "lesson": {
+    "intuition": "普通小批量训练会把一组梯度汇成一个更新。若一条记录恰好产生很大的梯度，这个汇总可能过度依赖它。给每条记录的梯度规定长度上限，就能算出增删一条记录时汇总最多移动多少。用随机噪声进一步限制这个移动反映在输出分布上的程度。一位用户若贡献许多记录，限制每条记录的影响与限制整个用户的影响是不同的任务。训练多轮后，保证还取决于采样、重复访问和实际对外发布哪些结果。审计数据和任务准确率可以找出实现异常与效用损失，数学保证由机制和会计假设给出。",
+    "definitions": [
+      {
+        "term": "记录级和用户级邻接",
+        "english": "record-level and user-level adjacency",
+        "statement": "邻接规定一次改变的单位。记录级增删一条训练记录，用户级增删某一用户的全部训练记录。同一个预算数值要联系邻接解释。",
+        "cite": {
+          "source": "PML-F",
+          "at": "§1 的用户级邻接与 §2 Algorithm 1"
+        }
+      },
+      {
+        "term": "差分隐私",
+        "english": "differential privacy",
+        "statement": "对所有相邻数据集 D∼D′ 和可测输出事件 S，P[M(D)∈S]≤exp(ε)P[M(D′)∈S]+δ。邻接对称，交换 D、D′ 也适用。",
+        "cite": {
+          "source": "PML-D",
+          "at": "§2.3 Definition 2.4 Differential Privacy"
+        }
+      },
+      {
+        "term": "逐单位梯度裁剪",
+        "english": "per-unit gradient clipping",
+        "statement": "对非零向量 g 用 g·min(1,C/‖g‖₂) 替换，零向量按原值保留。聚合前完成裁剪，确保每项的 L² 范数至多 C。",
+        "cite": {
+          "source": "PML-S",
+          "at": "§3.1 Differentially Private SGD Algorithm，Algorithm 1"
+        }
+      },
+      {
+        "term": "噪声倍率",
+        "english": "noise multiplier",
+        "statement": "若裁剪阈值为 C，以每坐标标准差 σC 给裁剪和加入各向同性高斯扰动，则 σ 是相对 C 的倍率。固定公开分母同时缩放信号与噪声。",
+        "cite": {
+          "source": "PML-S",
+          "at": "§3.1 Differentially Private SGD Algorithm，Algorithm 1"
+        }
+      },
+      {
+        "term": "Rényi 差分隐私",
+        "english": "Rényi differential privacy",
+        "statement": "给定阶数 α>1，若相邻输出分布的 α 阶 Rényi 散度至多 ρ，则记作 (α,ρ)-RDP。同一阶数的会计量可按组合条件累加，再转换到 (ε,δ)。",
+        "cite": {
+          "source": "PML-R",
+          "at": "Definition 4、Propositions 1 和 3"
+        }
+      },
+      {
+        "term": "采样与隐私会计",
+        "english": "subsampling and privacy accounting",
+        "statement": "会计输入包括保护单位、采样机制、噪声、轮数及其他私有发布。每个单位独立入样与每轮抽取固定个数是不同的随机机制。",
+        "cite": {
+          "source": "PML-W",
+          "at": "§1 关于采样方案的脚注和 Theorem 9"
+        }
+      },
+      {
+        "term": "隐私审计",
+        "english": "privacy auditing",
+        "statement": "估计相邻输入下同一事件的输出概率，检查某类输出行为是否异常。成员推断风险关乎参与状态被区分。有限审计的证据需与对所有事件的保证区分。",
+        "cite": {
+          "source": "PML-A",
+          "at": "§1 Introduction，式 (1) 后关于保证上界和审计下界的说明"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从逐样本裁剪推导梯度和的灵敏度",
+      "claim": "固定当前训练状态和公开正数 B，在给定条件下，逐样本裁剪和在增删邻接的 L² 灵敏度至多 C，在替换邻接至多 2C。除以 B 后两界相应缩放。",
+      "assumptions": [
+        "每条梯度只依赖固定状态和自身记录，且整向量先裁剪。预处理、采样和分母为预先声明的机制；这个基础推导不计入子采样放大。",
+        "相邻运行比较单步时使用相同的历史状态。训练跨步读取数据的隐私保证按符合假设的组合方法核算。"
+      ],
+      "steps": [
+        "对每条梯度求范数。若范数超过 C，乘上 C/‖gᵢ‖₂，否则保留 gᵢ。由此得到 ‖ḡᵢ‖₂≤C。",
+        "比较相邻数据的两份裁剪和，共有记录的项逐一抵消。增删一条时只剩一项，差的范数不超过 C。",
+        "替换一条时差为 ḡ−ḡ′，由三角不等式得上界 2C。取一对相反的长度 C 向量可达此界。",
+        "在裁剪和上添加 Z∼N(0,s²I)，然后除以公开 B。平均值中的噪声标准差为 s/B，灵敏度也除以 B。",
+        "用该平均值执行公开学习率的梯度更新属于已核算结果的后处理。下一轮重新读取私有记录时进入组合会计；含私有批统计的流程必须重新确认逐项抵消是否成立。"
+      ],
+      "conclusion": "裁剪粒度、邻接和噪声尺度需要联合核对。只知道阈值或噪声倍率时，仍需确认分组、采样及发布，才能解释总预算。",
+      "cite": {
+        "source": "PML-S",
+        "at": "§3.1 Differentially Private SGD Algorithm，Algorithm 1；两种邻接灵敏度为本页推导"
+      }
+    },
+    "example": {
+      "title": "算一次二维裁剪与参数更新",
+      "problem": "梯度为 (3,4)、(−1,0)、(0,2)，C=2，σ=3/2，固定公开分母 B=3。用给定的一次教学噪声样本 (3/10,−3/5) 计算平均梯度。从 θ=(1,1) 用学习率 1/5 更新。",
+      "steps": [
+        "范数为 5、1、2，第二、三项原样保留。第一项乘以 2/5 得 (6/5,8/5)。",
+        "裁剪和为 (1/5,18/5)。按统一尺度 σC=3 生成各坐标噪声。本例用指定样本加在裁剪和上，得 (1/2,3)。",
+        "除以固定 B 得 (1/6,1)，乘以学习率得 (1/30,1/5)。从每个旧参数分量减对应的步长。"
+      ],
+      "answer": "噪声化平均为 (1/6,1)，更新后 θ=(29/30,4/5)。",
+      "check": "确认先裁剪每一条、再求和加噪，分母同时缩放两部分。固定教学噪声只用于验证一次算术。",
+      "cite": {
+        "source": "PML-S",
+        "at": "§3.1 Differentially Private SGD Algorithm，Algorithm 1；梯度和噪声样本为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "在批平均的梯度上裁剪，可以直接使用逐样本裁剪推导。",
+        "right": "逐样本裁剪使共同项抵消并分别限制每条记录的贡献。先汇总再裁剪时，必须单独求所得机制的灵敏度。",
+        "cite": {
+          "source": "PML-S",
+          "at": "§3.1 Differentially Private SGD Algorithm，Algorithm 1"
+        }
+      },
+      {
+        "wrong": "做了联邦训练，就可以直接声称有用户级差分隐私。",
+        "right": "用户级声明必须指定参与者邻接、更新界、噪声及会计。安全求和与模型输出分布属于不同约束。",
+        "cite": {
+          "source": "PML-F",
+          "at": "§1 的用户级邻接与 §2 Algorithm 1"
+        }
+      },
+      {
+        "wrong": "采样率相同，任何采样机制都能使用同一个会计界。",
+        "right": "固定大小无放回抽样的界有其专门假设。应按实现的随机机制、邻接与采样率复核适用条件。",
+        "cite": {
+          "source": "PML-W",
+          "at": "§1 的采样方式脚注与 Theorem 9 的前提"
+        }
+      },
+      {
+        "wrong": "一次审计通过就证明了指定的差分隐私上界。",
+        "right": "数学上界来自机制分析。有限审计只覆盖其测试事件、模型和条件，证据要报告估计不确定性。",
+        "cite": {
+          "source": "PML-A",
+          "at": "§1 Introduction，式 (1) 后关于保证上界和审计下界的说明"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "在训练方案中指定记录级或用户级邻接，并列出可见的训练和发布结果。",
+    "推导裁剪和的增删、替换灵敏度，手算加入给定噪声后的一步随机梯度更新。",
+    "用 Python 复现逐单位裁剪、给定噪声样本和公开分母的计算。",
+    "比较固定阶 RDP 组合、跨阶转换结果与朴素预算相加的适用条件。",
+    "计算公共权重下联邦更新的用户级灵敏度，检查权重和分母条件。",
+    "用合成汇总算分组效用及审计指标，解释样本估计与数学保证的证据差异。"
+  ],
+  "coreTopics": [
+    "保护单位和邻接",
+    "逐单位梯度裁剪",
+    "高斯噪声与公开分母",
+    "RDP 组合与转换",
+    "采样假设",
+    "联邦用户级更新",
+    "效用差异与防御性审计"
+  ],
+  "syllabus": [
+    {
+      "title": "选择保护单位与发布边界",
+      "topics": [
+        "用相邻数据的同一输出事件定义差分隐私。把训练模型、私有验证指标与仅从已发布模型导出的结果分别列入发布表。",
+        "读 [PML-D] §2.3 与 §3.5、[PML-F] §2 的用户级邻接，做 PML-E01、E07。"
+      ]
+    },
+    {
+      "title": "裁剪与高斯更新",
+      "topics": [
+        "逐样本梯度先按 L² 范数裁剪，再在和上加噪并除以固定公开分母。比较增删和替换邻接的灵敏度界。",
+        "读 [PML-S] §3.1 Algorithm 1，做主例和 PML-E02、E03。"
+      ]
+    },
+    {
+      "title": "隐私会计和采样",
+      "topics": [
+        "相同阶数的 RDP 会计量可组合，选同一个 δ 比较转换后的 ε。无抽样的高斯练习与实际子采样会计各自使用对应假设。",
+        "读 [PML-R] Propositions 1、3、7 和 [PML-W] Theorem 9，做 PML-E04–E06。"
+      ]
+    },
+    {
+      "title": "用户级联邦更新",
+      "topics": [
+        "客户端完成本地训练后对用户贡献做裁剪。重新审查权重、分母、可见更新和中间发布，再决定适用的聚合保证。",
+        "读 [PML-F] §2 和 Algorithm 1，做 PML-E01、E11。"
+      ]
+    },
+    {
+      "title": "效用指标与审计证据",
+      "topics": [
+        "从合成汇总计算整体表现、分组差距和阈值变化。用抽样计数检查有限审计证据，用精确概率分析 DP 不等式。",
+        "读 [PML-A] §1 和 [PML-D] §2.3，做 PML-E08–E10、E12。"
+      ]
+    },
+    {
+      "title": "节点边界与复现",
+      "topics": [
+        "用可重复实验报告采样方式、保护单位、累计预算、置信区间需求和没有覆盖的威胁。将安全聚合协议留给隐私计算，将系统级风险综合留给可信人工智能。",
+        "复读 [PML-S] §3.1 与 [PML-A] §1，完成本页项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[PML-D] The Algorithmic Foundations of Differential Privacy",
+      "institution": "Cynthia Dwork、Aaron Roth",
+      "url": "https://www.cis.upenn.edu/~aaroth/Papers/privacybook.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[PML-S] Deep Learning with Differential Privacy",
+      "institution": "Martín Abadi 等",
+      "url": "https://arxiv.org/pdf/1607.00133",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[PML-R] Rényi Differential Privacy",
+      "institution": "Ilya Mironov",
+      "url": "https://arxiv.org/pdf/1702.07476",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[PML-W] Subsampled Rényi Differential Privacy and Analytical Moments Accountant",
+      "institution": "Yu-Xiang Wang、Borja Balle、Shiva Kasiviswanathan",
+      "url": "https://proceedings.mlr.press/v89/wang19b/wang19b.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[PML-F] Learning Differentially Private Recurrent Language Models",
+      "institution": "H. Brendan McMahan 等",
+      "url": "https://arxiv.org/pdf/1710.06963",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[PML-A] Privacy Auditing with One (1) Training Run",
+      "institution": "Thomas Steinke、Milad Nasr、Matthew Jagielski",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2023/file/9a6f6e0d6781d1cb8689192408946d73-Paper-Conference.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "PML-D",
+      "sourceType": "教材",
+      "title": "[PML-D] The Algorithmic Foundations of Differential Privacy",
+      "institution": "Cynthia Dwork、Aaron Roth",
+      "url": "https://www.cis.upenn.edu/~aaroth/Papers/privacybook.pdf",
+      "checkedAt": "2026-11-30",
+      "verification": "已核验"
+    },
+    {
+      "id": "PML-S",
+      "sourceType": "其他",
+      "title": "[PML-S] Deep Learning with Differential Privacy",
+      "institution": "Martín Abadi 等",
+      "url": "https://arxiv.org/pdf/1607.00133",
+      "checkedAt": "2026-11-30",
+      "verification": "已核验"
+    },
+    {
+      "id": "PML-R",
+      "sourceType": "其他",
+      "title": "[PML-R] Rényi Differential Privacy",
+      "institution": "Ilya Mironov",
+      "url": "https://arxiv.org/pdf/1702.07476",
+      "checkedAt": "2026-11-30",
+      "verification": "已核验"
+    },
+    {
+      "id": "PML-W",
+      "sourceType": "其他",
+      "title": "[PML-W] Subsampled Rényi Differential Privacy and Analytical Moments Accountant",
+      "institution": "Yu-Xiang Wang、Borja Balle、Shiva Kasiviswanathan",
+      "url": "https://proceedings.mlr.press/v89/wang19b/wang19b.pdf",
+      "checkedAt": "2026-11-30",
+      "verification": "已核验"
+    },
+    {
+      "id": "PML-F",
+      "sourceType": "其他",
+      "title": "[PML-F] Learning Differentially Private Recurrent Language Models",
+      "institution": "H. Brendan McMahan 等",
+      "url": "https://arxiv.org/pdf/1710.06963",
+      "checkedAt": "2026-11-30",
+      "verification": "已核验"
+    },
+    {
+      "id": "PML-A",
+      "sourceType": "其他",
+      "title": "[PML-A] Privacy Auditing with One (1) Training Run",
+      "institution": "Thomas Steinke、Milad Nasr、Matthew Jagielski",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2023/file/9a6f6e0d6781d1cb8689192408946d73-Paper-Conference.pdf",
+      "checkedAt": "2026-11-30",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "PML-E01｜题目：用户 A 有两条梯度 (3,0)、(3,0)，B 有一条 (−1,0)，阈值 C=2。比较逐记录裁剪之和与每用户先求和再裁剪之和，并算删除 A 时各自的变化范数。\n解析：逐记录先得 (2,0)、(2,0)、(−1,0)，和为 (3,0)，删除 A 后为 (−1,0)，差范数 4。逐用户先得原始和 (6,0)、(−1,0)，裁剪后合计 (1,0)，删除 A 后差范数 2。\n掌握检查：以用户为保护单位时，把同一人的贡献作为整体限制。"
+    },
+    {
+      "type": "证明题",
+      "description": "PML-E02｜题目：阈值 C=3、公开分母 B=10。求裁剪和与对应平均在增删邻接、替换邻接下的 L² 灵敏度上界。若噪声标准差为和的灵敏度界的两倍，分别算尺度。\n解析：增删只有一个范数至多 3 的项，界为 3。替换是两项之差，界为 6。公开分母将两界变成 3/10、3/5，各坐标在和上的噪声标准差为 6、12。单个长度 3 的向量及一对相反的长度 3 向量分别达到两界。\n掌握检查：同一公开分母用于两边，也要区分在和与在平均上报告噪声。"
+    },
+    {
+      "type": "编程题",
+      "description": "PML-E03｜题目：实现函数 step(grads,C,B,noise)。用 grads=[(0,0),(2,0),(0,−3)]、C=1、B=4 和 noise=(1/5,−1/5) 测试返回的噪声化平均。\n解析：对每个向量用 hypot 计算范数，先处理零向量，再按 min(1,C/范数) 乘各坐标。裁剪向量为 (0,0)、(1,0)、(0,−1)，逐坐标加总与加噪得 (6/5,−6/5)，输出 (3/10,−3/10)。\n掌握检查：包含零向量、固定分母与裁剪越界测试。固定噪声单元测试只验证计算。"
+    },
+    {
+      "type": "证明题",
+      "description": "PML-E04｜题目：全批高斯机制 Δ=1、s=2、α=4，同样的设置连续访问三次，取 δ=0.01。求共同阶数的 RDP 和及转换后的 ε 界。\n解析：每次 ρ=αΔ²/(2s²)=1/2；三次相加为 3/2。用 ε=ρ+ln(1/δ)/(α−1) 得 3/2+ln(100)/3≈3.035057。\n掌握检查：先在同一阶数上组合，再做一次转换。题设没有抽样放大。"
+    },
+    {
+      "type": "综合题",
+      "description": "PML-E05｜题目：沿用 PML-E04 的三步和 δ。比较 α=2、4、8 的 ε 界，给出这三个阶数中最小者。\n解析：ρ=3α/8。因此依次为 3/4+ln(100)≈5.355170，3/2+ln(100)/3≈3.035057，3+ln(100)/7≈3.657881。在三个候选中 α=4 最小。\n掌握检查：比较时 δ 保持相同。一个候选集合的最小值只在该集合内最优。"
+    },
+    {
+      "type": "综合题",
+      "description": "PML-E06｜题目：每轮 1000 个公开候选中的每条记录独立以概率 0.02 入样，重复 50 轮。求每轮期望批大小、单条记录期望参与次数、它从未入样的概率。\n解析：用期望线性，单轮 1000×0.02=20，单条 50×0.02=1。跨轮独立使未入样概率为 0.98⁵⁰≈0.364170。固定抽取 20 条的采样在单轮具有相同期望，轮内包含事件的相关结构不同。\n掌握检查：参与概率是采样统计量。差分隐私声明还需指定输出机制和会计界。"
+    },
+    {
+      "type": "综合题",
+      "description": "PML-E07｜题目：同一私有训练数据上，三个满足同一邻接的可组合发布为训练 (0.7,10⁻⁶)、验证 (0.15,2×10⁻⁶)、选择 (0.2,0)。求基本组合。ε 上限为 1 时怎样判断？\n解析：各坐标相加得 (1.05,3×10⁻⁶)，该组合证明超过 ε 上限，发布前应使用合规方案。若第三项只由已经发布的输出和公开数据计算，属于后处理，此时保守组合为 (0.85,3×10⁻⁶)。这不推出原机制的最小 ε 恰为 1.05。\n掌握检查：先建立第三项是否再次访私的条件，再判断预算。"
+    },
+    {
+      "type": "实验题",
+      "description": "PML-E08｜题目：合成评估有两组，样本数为 (60,40)。基线正确数为 (54,32)，私有训练版为 (51,26)。计算整体准确率、组间差距和每组损失。\n解析：基线整体 86%，两组分别 90%、80%。私有版整体 77%，两组 85%、65%。两组损失依次为 5、15 个百分点，差距从 10 增到 20 个百分点。用组的真实分母复核，并在增加种子重复后报告变动范围。\n掌握检查：整体下降 9 个百分点不能反映每组损失，准确率数据也不能确认预算。"
+    },
+    {
+      "type": "实验题",
+      "description": "PML-E09｜题目：给定合成审计汇总，一项预先固定的二值事件在有记录的 100 次运行出现 80 次，在无记录的 100 次运行出现 20 次。计算两种频率及把事件视为阳性的平衡准确率，说明证据边界。\n解析：两种频率为 0.8、0.2。真阳性率与真阴性率的均值是 (0.8+1−0.2)/2=0.8。这里只统计预先给出的汇总。为比较实际事件概率，需要独立确认运行设计并计算估计不确定性，同时注明模型、邻接和被测事件。\n掌握检查：一个候选事件的有限频率既不能证明普遍保证，也不足以单独确认违反。"
+    },
+    {
+      "type": "证明题",
+      "description": "PML-E10｜题目：与 PML-E09 的有限计数不同，设某个纯合成机制的精确无记录事件概率为 0.1。给定 ε=ln 2、δ=0.01，算有记录时的精确概率允许的上界。若实际精确值为 0.3，判断。\n解析：直接代入 DP 的事件式，有记录概率≤2×0.1+0.01=0.21。0.3>0.21，故这对精确概率已经违反所声明参数的一条必要不等式。若取值低于界，还需检查反向比较及其他事件。\n掌握检查：先确认输入相邻且两概率对应同一个事件。"
+    },
+    {
+      "type": "证明题",
+      "description": "PML-E11｜题目：三个客户端的公开固定权重为 (0.1,0.2,0.7)，每用户更新范数至多 C=1.5。固定参与集合并替换一个用户更新，计算首、末客户端的灵敏度界，和三人等权比较。\n解析：第 i 项变化为 wᵢ(u−v)，范数≤2wᵢC。首项界为 0.3，末项为 2.1；取长度 C 的相反向量可达各界。固定三人等权后各界为 1。若权重依私有样本数变化，共有项可能有不同系数，须重新推导。\n掌握检查：核对被替换的单位、权重和分母是否和机制假设一致。"
+    },
+    {
+      "type": "实验题",
+      "description": "PML-E12｜题目：合成梯度范数为 0、0.5、1、1.5、2、2.5，噪声倍率 σ=1.2。比较阈值 C=1、2 下的被裁剪比例、和上噪声标准差及全批增删 RDP 界是否改变。\n解析：只有范数严格超过阈值才缩短，比例依次为 3/6、1/6；标准差为 1.2、2.4。全批增删和的标准灵敏度界取 C，在 α 固定时 ρ=αC²/(2σ²C²)=α/(2σ²) 相同。结果表还应检查裁剪引入的更新偏差或效用变化。\n掌握检查：比较预算前检查噪声与界是否同倍缩放。噪声绝对尺度和效用可能变化。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "本地合成梯度与预算对照",
+      "description": "用可固定种子的模拟生成两组梯度和虚拟用户，只用合成记录。分别实现逐记录与逐用户裁剪、固定分母的高斯更新及全批 RDP 基准，用断言核对 PML-E02–E05。比较两种裁剪阈值的被裁剪比例与分组更新误差，写明采样、权重与发布范围。用给定计数检查审计指标与报告要求。",
+      "deliverable": "Python 脚本、合成样本生成和回归用例、公开会计参数表、分组效用对照及审计局限说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 PML-E01–E12 中至少九题，PML-E01、E02、E03、E04、E09、E11 必须正确。能读出每道题的保护单位和公开分母。",
+    "proficient": "完成 PML-E01–E12 及项目，另在一次记录级和一次用户级的合成变体中独立复算灵敏度并解释总体指标变化。",
+    "researchReady": "能依据 PML-E07–E12 给后续可信人工智能整理保护单位、异常审计和效用风险。示例会计与有限审计的结论限于指定假设和被测机制。"
+  }
+}

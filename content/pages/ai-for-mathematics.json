@@ -1,0 +1,362 @@
+{
+  "schemaVersion": 2,
+  "slug": "ai-for-mathematics",
+  "title": "AI for Mathematics",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "把模型的语言建议转为可检索、可搜索和可验证的数学对象。学完能区分命题翻译、证书搜索与猜想生成，实现小型证明核验和反例程序，并报告适用的证据与基准设计。",
+  "why": "定理证明与证明助手提供形式语言和核验规则，大语言模型提供候选提示或战术，神经符号 AI 支持模型与符号搜索之间的交互。入门前应会读「Γ ⊢ P」并能为普遍命题说明反例要求。这里讨论形式化、前提检索、证明搜索与构造评价。自动演绎内核的设计沿用前置，跨学科实验和自主科研流程属于相邻节点。先读 [AM-L]、[AM-P] 把命题定清，再用 [AM-D]、[AM-A] 验证证书，最后按 [AM-M]、[AM-F] 做评价和猜想反例。习题和完成门槛由本项目编写，处于 draft 状态，各来源另有考核。",
+  "lesson": {
+    "intuition": "模型提议「应用某个引理」，就像交给证明者一条可试的路。引理是否可见、能否匹配当前目标，以及组合得到的对象是否真的证明了给定命题，还要一项项核对。如果翻译把整数换成自然数，证明验证通过也可能回答另一道题。另一类流程用模型提议构造，检查器可以证明某个实例确实可行，但从这些实例进一步得到一般上界或新定理，仍需独立证明。",
+    "definitions": [
+      {
+        "term": "自动形式化",
+        "english": "autoformalization",
+        "statement": "把自然语言数学陈述转换成形式陈述。类型检查只要求陈述可解释，语义检查还要核对论域、变量依赖、量词与假设。",
+        "cite": {
+          "source": "AM-P",
+          "at": "§4.1 Autoformalization methods 及实验的 typecheck rate 与语义准确率"
+        }
+      },
+      {
+        "term": "证明状态、证明项与内核",
+        "english": "proof state, proof term, and kernel",
+        "statement": "当前局部假设与目标构成证明状态。策略产生候选证明项，内核按固定类型和公理检查其能否证明目标。",
+        "cite": {
+          "source": "AM-L",
+          "at": "§3.1 Propositions as Types、§3.2 Working with Propositions as Types；依赖检查另见 [AM-A]"
+        }
+      },
+      {
+        "term": "前提检索",
+        "english": "premise retrieval",
+        "statement": "从当前环境可用的声明中找与目标相关的引理。先确定模块和可见性，再用相关度排序，不能把同文件后出现的定理放进当前候选。",
+        "cite": {
+          "source": "AM-D",
+          "at": "LeanDojo 的 accessible premises 与 ReProver 检索"
+        }
+      },
+      {
+        "term": "受预算的证明搜索",
+        "english": "budgeted proof search",
+        "statement": "从初始证明状态生成多项战术，按分数与可验证的后继搜索。一个失败、循环或预算耗尽的分支不会使原命题变假。",
+        "cite": {
+          "source": "AM-D",
+          "at": "LeanDojo Benchmark 的 novel_premises 切分、ReProver 的战术生成和最佳优先搜索"
+        }
+      },
+      {
+        "term": "公理来源与可再验收证书",
+        "english": "axiom provenance and checkable certificate",
+        "statement": "固定库和工具链时检查最终声明、已使用公理和实际证明对象。可以用 #print axioms 检查声明依赖，再由独立工具重新验证。",
+        "cite": {
+          "source": "AM-A",
+          "at": "§12 的 #print axioms 及 Quot.sound 依赖示例"
+        }
+      },
+      {
+        "term": "猜想、构造与可行性评价",
+        "english": "conjecture, construction, and feasibility evaluation",
+        "statement": "模型可生成待证关系或构造。可计算 evaluator 检查质量或可行性，普遍定理还需完整证明，上界还需全范围论证。",
+        "cite": {
+          "source": "AM-F",
+          "at": "图 1 的程序搜索循环、Specification 的 evaluate 与后续程序评估"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "证明小型蕴涵证书的验证规则可靠",
+      "claim": "设输入只含原子前提和形如 P→Q 的已认可规则。接受一个证书的条件是每步要么引用原子前提，要么从前面已出现的 P 与可用 P→Q 推出 Q。则每个接受的原子都被这些前提语义蕴涵。",
+      "assumptions": [
+        "原子由符号标记，规则集合固定并可见。证书按顺序列出推导，只允许一元前件的肯定前件规则。",
+        "可靠性结论关于这一小逻辑和所有使输入前提为真的赋值。实际证明助手还能检查量词、归约、依赖类型等构造。"
+      ],
+      "steps": [
+        "取任意使全部原子前提和蕴涵规则为真的赋值。最早由前提引用产生的原子必真。",
+        "若当前证据是引用原子前提，继续保持真。若是从一个先前原子 P 与 P→Q 推出，按归纳 P 真，按规则赋值 P→Q 真，从而 Q 真。",
+        "对证书长度归纳，全部推导出的原子在任意这样的赋值都真。末个目标可以是任意已推出的原子。",
+        "因此搜索模型给出的文本或排序无需可信，实际接受需要每一步引用正确规则和此前的已知项。",
+        "在这个受限图中，按已见原子去重的前向遍历会终止，并找到全部从已知原子沿规则可达的目标。一般逻辑没有由这段证明推出的相同搜索保证。"
+      ],
+      "conclusion": "局部验收的逻辑必要条件可以与搜索策略分开。可核验证书说明给定前提推出目标，还需复查前提及形式命题符合研究意图。",
+      "cite": {
+        "source": "AM-L",
+        "at": "§3.1 Propositions as Types、§3.2 Working with Propositions as Types；此处的受限规则和证明为本页自拟"
+      }
+    },
+    "example": {
+      "title": "验证两步和三步的两张证书",
+      "problem": "给已知 A，可用规则 A→B、B→D、A→C、C→E、E→D。以一步应用一条规则计，求从 A 到 D 的最短证书，并检查「由 A 用 E→D 得 D」。",
+      "steps": [
+        "从 A 可一步得 B 或 C，均未达到 D。",
+        "从 B 用 B→D 再走一步即可得到 D，证书为 A,B,D。另一支是 A,C,E,D，长度 3。",
+        "错误提案引用 E→D 前没有 E。检查器拒绝，即使最终目标 D 可经其他证书达成。"
+      ],
+      "answer": "最短证书 2 步，另一证书 3 步。直接引用 E→D 的提案失败。",
+      "check": "区分可达和当前这条证书合法。模拟器只核对本页的原子蕴涵规则。",
+      "cite": {
+        "source": "AM-L",
+        "at": "§3.1 Propositions as Types、§3.2 Working with Propositions as Types；图与目标为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "自动形式化的陈述通过类型检查，就表明译文与原命题相同。",
+        "right": "类型检查不验证外部自然语言意图。需核对量词、论域、边界和相互可推导的陈述。",
+        "cite": {
+          "source": "AM-P",
+          "at": "§4.1 Autoformalization methods 及实验的 typecheck rate 与语义准确率"
+        }
+      },
+      {
+        "wrong": "能看见一段证明文件的后续引理，就可以当作当前证明的检索候选。",
+        "right": "检索集合必须由工具链当前环境和声明顺序决定，并记录索引版本。",
+        "cite": {
+          "source": "AM-D",
+          "at": "LeanDojo 的 accessible premises 与数据切分"
+        }
+      },
+      {
+        "wrong": "模型在固定搜索预算内失败，就能够确定命题为假。",
+        "right": "失败只说明配置与预算内未找到证书。可能缺少引理、排序不佳、分支处理不足或翻译不合。",
+        "cite": {
+          "source": "AM-D",
+          "at": "LeanDojo Benchmark 的 novel_premises 切分、ReProver 的战术生成和最佳优先搜索"
+        }
+      },
+      {
+        "wrong": "通过几十个例子或得到一个新可行构造，就可声称一般最优性。",
+        "right": "可行性证书证明明确的一次构造。一般最优还需上界或穷举覆盖证书，普遍断言还要证明。",
+        "cite": {
+          "source": "AM-F",
+          "at": "图 1 的程序搜索循环、Specification 的 evaluate 与后续程序评估"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "对同一自然语言陈述逐项核对论域、量词和假设，构造坏翻译的反例。",
+    "实现小型证明搜索和独立证书验证，展示失败分支的错误位置。",
+    "从合法语言环境中过滤前提，并计算排序的召回和倒数排名。",
+    "把已验证声明、实际公理依赖和待证文本分别标记，复算预算化成功率。",
+    "对候选猜想设计有限反例搜索和一般证明，对构造写可行性核验。",
+    "按题族、库版本和计算预算设计基准，报告数据污染风险及分层指标。"
+  ],
+  "coreTopics": [
+    "陈述自动形式化",
+    "类型检查与语义核对",
+    "证明状态和证书",
+    "前提检索及可见性",
+    "搜索预算和失败诊断",
+    "猜想、反例与构造评价",
+    "题族切分与基准复现"
+  ],
+  "syllabus": [
+    {
+      "title": "目标、论域和形式化",
+      "topics": [
+        "从原文对齐量词、类型和缺省定义。类型检查与独立语义审读各有验收。",
+        "读 [AM-P] §4.1 和 [AM-L] §3.1–3.2，做 AM-E01、E02。"
+      ]
+    },
+    {
+      "title": "证明状态和候选搜索",
+      "topics": [
+        "候选动作只有通过规则才创建后继。对相同状态去重，并使用明确预算。",
+        "读 [AM-D] LeanDojo 的 tactic 交互与 ReProver 搜索，做主例及 AM-E03、E05。"
+      ]
+    },
+    {
+      "title": "前提检索、授权上下文和依赖",
+      "topics": [
+        "先按库环境确定可见声明，再按内容检索。正式验收时检查实际公理和版本。",
+        "读 [AM-D] accessible premises 和 [AM-A] 的 #print axioms，做 AM-E04、E12。"
+      ]
+    },
+    {
+      "title": "证明和形式化的评估",
+      "topics": [
+        "区分成功声明、重复样本和允许预算。按题族或引理使用分组并记录复验环境。",
+        "读 [AM-M] 基准构造和试验、[AM-D] novel_premises，做 AM-E06、E07、E11。"
+      ]
+    },
+    {
+      "title": "反例搜索、构造与猜想",
+      "topics": [
+        "精确的有限检查可推翻普遍猜想或给出一个候选构造。更强结论所需证明另列。",
+        "读 [AM-F] Specification 与 evaluator，做 AM-E08–E10。"
+      ]
+    },
+    {
+      "title": "证据报告与节点边界",
+      "topics": [
+        "记录声明、证明对象、环境、原假设与完整性检查。对搜索的失败保留可再现的状态，不把题集成绩推广为一般能力。",
+        "回看 [AM-D] 评估及 [AM-P] 类型检查与语义准确率，做 AM-E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[AM-L] Theorem Proving in Lean 4: Propositions and Proofs",
+      "institution": "Lean project",
+      "url": "https://lean-lang.org/theorem_proving_in_lean4/Propositions-and-Proofs/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[AM-A] Theorem Proving in Lean 4: Axioms and Computation",
+      "institution": "Lean project",
+      "url": "https://lean-lang.org/theorem_proving_in_lean4/Axioms-and-Computation/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[AM-D] LeanDojo: Theorem Proving with Retrieval-Augmented Language Models",
+      "institution": "Kaiyu Yang 等",
+      "url": "https://arxiv.org/pdf/2306.15626",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[AM-P] ProofNet: Autoformalizing and Formally Proving Undergraduate-Level Mathematics",
+      "institution": "Zhangir Azerbayev 等",
+      "url": "https://arxiv.org/pdf/2302.12433",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[AM-M] miniF2F: A Cross-System Benchmark for Formal Olympiad-Level Mathematics",
+      "institution": "Kunhao Zheng、Jesse Michael Han、Stanislas Polu",
+      "url": "https://arxiv.org/pdf/2109.00110",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[AM-F] Mathematical Discoveries from Program Search with Large Language Models",
+      "institution": "Bernardino Romera-Paredes 等",
+      "url": "https://storage.googleapis.com/deepmind-media/DeepMind.com/Blog/funsearch-making-new-discoveries-in-mathematical-sciences-using-large-language-models/Mathematical-discoveries-from-program-search-with-large-language-models.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "AM-L",
+      "sourceType": "教材",
+      "title": "[AM-L] Theorem Proving in Lean 4: Propositions and Proofs",
+      "institution": "Lean project",
+      "url": "https://lean-lang.org/theorem_proving_in_lean4/Propositions-and-Proofs/",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AM-A",
+      "sourceType": "教材",
+      "title": "[AM-A] Theorem Proving in Lean 4: Axioms and Computation",
+      "institution": "Lean project",
+      "url": "https://lean-lang.org/theorem_proving_in_lean4/Axioms-and-Computation/",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AM-D",
+      "sourceType": "其他",
+      "title": "[AM-D] LeanDojo: Theorem Proving with Retrieval-Augmented Language Models",
+      "institution": "Kaiyu Yang 等",
+      "url": "https://arxiv.org/pdf/2306.15626",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AM-P",
+      "sourceType": "其他",
+      "title": "[AM-P] ProofNet: Autoformalizing and Formally Proving Undergraduate-Level Mathematics",
+      "institution": "Zhangir Azerbayev 等",
+      "url": "https://arxiv.org/pdf/2302.12433",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AM-M",
+      "sourceType": "其他",
+      "title": "[AM-M] miniF2F: A Cross-System Benchmark for Formal Olympiad-Level Mathematics",
+      "institution": "Kunhao Zheng、Jesse Michael Han、Stanislas Polu",
+      "url": "https://arxiv.org/pdf/2109.00110",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AM-F",
+      "sourceType": "其他",
+      "title": "[AM-F] Mathematical Discoveries from Program Search with Large Language Models",
+      "institution": "Bernardino Romera-Paredes 等",
+      "url": "https://storage.googleapis.com/deepmind-media/DeepMind.com/Blog/funsearch-making-new-discoveries-in-mathematical-sciences-using-large-language-models/Mathematical-discoveries-from-program-search-with-large-language-models.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "证明题",
+      "description": "AM-E01｜题目：自然语言说「每个整数都有一个更小的整数」。用带域的量词形式写出并证明。若模型误写为自然数，给反例。\n解析：原式 ∀z∈ℤ, ∃y∈ℤ, y<z。取 y=z−1，总在整数域且严格小。把两域换成 ℕ 后取 z=0，在包含零的自然数约定中不存在更小元素。\n掌握检查：译文可以完全合法且表达不同命题。自然数取零起始或一开始时，都有最小元作为反例。"
+    },
+    {
+      "type": "证明题",
+      "description": "AM-E02｜题目：局部假设 hp:P、hPQ:P→Q、hQR:Q→R，目标 R。写一个带类型的证书，判断 hQR(hp) 是否合格。\n解析：先应用 hPQ 到 hp 得 Q 的证明 hq，再 hQR(hq) 得 R。合并项为 hQR(hPQ(hp))。hQR(hp) 的参数类型 P 与需要的 Q 不同，在原子相异且无额外转换下拒绝。\n掌握检查：不要仅对最终输出的符号 R 做文本匹配。每个应用的输入类型须一致。"
+    },
+    {
+      "type": "编程题",
+      "description": "AM-E03｜题目：扩展成允许同时需要多个前提的规则。初始已知 A、C，规则为 {A,C}→B、B→G、A→D、D→E、E→G。实现按已知集合广度优先，计算到 G 最少步；若初始只有 A 呢？\n解析：有 C 时使用两前提规则先得 B，再得 G，共 2 步。无 C 时 B 无法得，沿 A→D→E→G 需 3 步。状态是已知集合，因此不同规则顺序产生相同状态时可去重。\n掌握检查：规则的所有前提都要在当前集合内。采用逐步最短搜索时按已知集合而非最后一个原子表示状态。"
+    },
+    {
+      "type": "编程题",
+      "description": "AM-E04｜题目：原排名 [later0,l1,l4,l3,l2]，环境只允许 l1–l4，标注相关项 {l2,l3}。过滤后求 top-3 是谁、召回与首个相关的倒数排名。\n解析：删除未可用的 later0，前 3 为 l1,l4,l3。命中 l3，召回 1/2。首项相关排名为 3，倒数 1/3。相关性标注可以不穷尽所有有效证明。\n掌握检查：先筛可见性再截 top-k。倒数排名只取第一个匹配，不是对所有相关项取倒数平均。"
+    },
+    {
+      "type": "编程题",
+      "description": "AM-E05｜题目：主例检查器收到证书 [A,B,D]、[A,C,E,D]、[A,D] 和 [A,E,C,D]。分别接受还是拒绝？\n解析：前两条每跳有方向一致的合法规则，接受。第三条缺 A→D，拒绝。第四条第一跳 A→E 不在规则集，拒绝并报告位置。验收数为 2/4。\n掌握检查：拒绝错误证书不推出命题不成立。反向使用蕴涵需要别的规则。"
+    },
+    {
+      "type": "证明题",
+      "description": "AM-E06｜题目：独立生成并核验 6 个候选，2 个通过。由不放回选 3 个的组合估计至少一个通过的 pass@3，并给单次通过比例。\n解析：总有 C(6,3)=20 个三元子集，全失败有 C(4,3)=4。补事件给 pass@3=1−4/20=4/5，单次比例 2/6=1/3。不同模型比较要固定候选预算和验证规则。\n掌握检查：候选从固定试验集合组合选取。若搜索共用分支或采样相关，不宜直接当独立概率解释。"
+    },
+    {
+      "type": "实验题",
+      "description": "AM-E07｜题目：自建题库有三族 (a1,a2)、(b1,b2)、(c1,c2)。已训练 a1、b1、c1，测试 a2、b2、c2。算共享族比例，改成训练两整族测试一族。\n解析：原 3 个测试题都来自训练过的族，共享 3/3。若训练 a1,a2,b1,b2，测试 c1,c2，测试有 2 题，族交集为空。还应检索跨族的重复陈述和同义改写。\n掌握检查：按族号检查泄漏。测试集减少后，比较方差和覆盖的主题也要报告。"
+    },
+    {
+      "type": "实验题",
+      "description": "AM-E08｜题目：模型猜想「对非负整数 n，n²+n+11 总是质数」。用程序找从 0 开始的首个反例，并说明怎样得到一批可直接验证的反例。\n解析：逐个试除到平方根，n=0 至 9 都通过，n=10 时为 121=11²，首反例为 10。若 n≡−1 模 11 且 n≥10，值被 11 整除并大于 11，故全为反例。\n掌握检查：小样本通过没有证成普遍命题。这里发现首反例后还给出了真正的模同余论证。"
+    },
+    {
+      "type": "证明题",
+      "description": "AM-E09｜题目：验证 n=0 至 6 时前 n 个正奇数之和，再给对任意 n≥0 的证明。\n解析：计算和为 0、1、4、9、16、25、36，对应 n²。归纳基 n=0，若和为 n²，下一项 2n+1，合计 n²+2n+1=(n+1)²。样本只用来提出或检查模式。\n掌握检查：把空和基例和任意 n 的归纳步都写出来。只列平方值不是证明。"
+    },
+    {
+      "type": "编程题",
+      "description": "AM-E10｜题目：候选在 {1,…,6} 中选尽量多且不相邻。实现验证器，测试 {1,3,5}、{1,3,5,6}，并证明第一个达到最优。\n解析：第一组相邻差都大于 1，有效且大小 3；第二组含 5、6，无效。将全集分成 (1,2)、(3,4)、(5,6)，每对最多取一个，给上界 3，因此第一组最优。\n掌握检查：有效数目提供下界。最终最优性来自独立的上界，或覆盖全部子集的正确枚举。"
+    },
+    {
+      "type": "实验题",
+      "description": "AM-E11｜题目：20 道留出题中有 9 道与训练族相似、11 道独立族。成功数分别 8、3。算总通过和分组通过，再说明如何对照。\n解析：合计 11/20=55%；相似族 8/9≈88.89%，独立族 3/11≈27.27%。对同一题、同一前提库、同一搜索预算比较系统，重复种子并报告类别与来源。\n掌握检查：总分无法显示组间差。两个小组的比例有样本误差，不能据此证明普遍泛化结论。"
+    },
+    {
+      "type": "综合题",
+      "description": "AM-E12｜题目：四个自拟结果分别为「准确陈述并通过依赖白名单」「类型合法但论域错」「准确陈述但证书依赖额外公理」「给正确命题的搜索超时」。按严格证明验收标记。\n解析：只有第一项满足陈述忠实、证书通过和依赖合规。第二是形式化错误，第三是依赖条件不符，第四是预算内未证实。可把第三项报告为带额外前提的结果，但不纳入原命题通过。\n掌握检查：把内核通过和依赖白名单分别记录。不要把超时归为数学反例。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "隔离搜索和核验的小型数学基准",
+      "description": "自拟若干小命题族，固定语言、可用规则与核验协议。实现提议、前提过滤、搜索和独立检查，并求一个猜想的反例与一个构造可行性的证书。比较检索有无及两种切分，记录失败类别和预算。可延伸到固定版本的证明助手。",
+      "deliverable": "简体任务说明、合成题库及切分、可运行代码、证明与反例日志、分组指标和复验环境。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 AM-E01–E12 至少九题，AM-E01–E05、E08 和 E12 必须正确。",
+    "proficient": "完成 AM-E01–E12 和项目，独立重验一个证书及一个反例，并解释可见性和预算为何影响评估。",
+    "researchReady": "能用 AM-E06–E12 为神经符号数学、证明检索或猜想生成建立可复验协议。小型逻辑验收和考试题集成绩无法证明任意未见数学任务的调查能力。"
+  }
+}
