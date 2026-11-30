@@ -1,0 +1,314 @@
+{
+  "schemaVersion": 2,
+  "slug": "symplectic-geometry",
+  "title": "辛几何",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "研究闭且非退化的 2-形式怎样决定局部坐标和 Hamilton 流。学完能检查保辛映射、构造余切丛上的 Lagrangian 子流形，并解释周期轨道怎样进入 Floer 理论。",
+  "why": "光滑流形给出微分形式和拉回，动力系统给出向量场的流，代数拓扑提供区分全局辛形式的上同调工具。开始前，先用给定线性映射拉回平面面积形式，再说明一个精确形式为什么闭。本页集中于辛形式、局部标准型和 Hamilton 周期轨道，Riemann 几何处理度量和曲率，高级 Floer 构造留作选读。先读 [SY-C] 做 SY-E01–E06，再读 [SY-M] 复算主例并做 SY-E07–E11，最后读 [SY-F] 做 SY-E12 并逐项对照解析。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "在位置 q 和动量 p 的平面上，变换可以把小方块拉长、压窄，却保持带方向的面积。在更高维，要保留的是所有切向量对的辛配对。某个坐标表示下看似变化的配对，局部常能通过更换坐标恢复标准形式，闭曲面上的总积分却会阻碍全局变换。Hamilton 方程使用同一个配对把能量的微分转换成运动方向。",
+    "definitions": [
+      {
+        "term": "辛形式",
+        "english": "symplectic form",
+        "statement": "光滑 2-形式 ω 满足 dω=0 且每点的 v↦ιᵥω 为到余切空间的同构。维数为 2n。",
+        "cite": {
+          "source": "SY-M",
+          "at": "§3.1 Definition 3.1 与 §5.3 Theorem 5.10"
+        }
+      },
+      {
+        "term": "余切丛典范形式",
+        "english": "canonical cotangent form",
+        "statement": "投影 π:T*Q→Q 上，α_(q,p)(v)=p(dπ(v))；取 ω=−dα，坐标中为 Σdqᵢ∧dpᵢ。",
+        "cite": {
+          "source": "SY-C",
+          "at": "Lecture 2 的 tautological 1-form 点态公式与 Proposition 2.1"
+        }
+      },
+      {
+        "term": "辛同胚",
+        "english": "symplectomorphism",
+        "statement": "光滑可逆映射 φ 满足 φ*ω₂=ω₁。这个条件固定整个 2-形式。",
+        "cite": {
+          "source": "SY-C",
+          "at": "Lecture 18 Claim 的拉回等式"
+        }
+      },
+      {
+        "term": "Lagrangian 子流形",
+        "english": "Lagrangian submanifold",
+        "statement": "在 2n 维辛流形中为 n 维且包含映射使 ω 的拉回为零。闭 1-形式的图像是余切丛中的模型。",
+        "cite": {
+          "source": "SY-C",
+          "at": "§3.2 Definition 3.3 与 Proposition 3.4"
+        }
+      },
+      {
+        "term": "Hamilton 向量场",
+        "english": "Hamiltonian vector field",
+        "statement": "取约定 ι_(X_H)ω=dH。非退化性保证唯一，闭性使其流保辛。",
+        "cite": {
+          "source": "SY-C",
+          "at": "Lecture 18 Definition 18.1、保辛的 Claim 与 Hamilton equations"
+        }
+      },
+      {
+        "term": "Darboux 坐标",
+        "english": "Darboux coordinates",
+        "statement": "邻域上的坐标将任意辛形式写成 Σdqᵢ∧dpᵢ。局部定理允许局部转换，整体上还要核对上同调等条件。",
+        "cite": {
+          "source": "SY-M",
+          "at": "§5.3 Theorem 5.10"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "由收缩方程推出 Hamilton 方程和两个守恒律",
+      "claim": "在标准坐标 ω=Σdqᵢ∧dpᵢ 中，X_H 给出 q̇ᵢ=∂H/∂pᵢ、ṗᵢ=−∂H/∂qᵢ。自治 H 的流保持 H 与 ω。",
+      "assumptions": [
+        "H 为光滑、时间无关的函数。流仅在积分曲线有定义的时间区间内考虑。",
+        "约定 ι_Xω(v)=ω(X,v)。与使用负号的资料对照时需同时转换向量场及括号。"
+      ],
+      "steps": [
+        "写 X_H=Σ(aᵢ∂qᵢ+bᵢ∂pᵢ)，则 ι_(X_H)ω=Σ(aᵢdpᵢ−bᵢdqᵢ)。",
+        "将该式与 dH 的各坐标系数分别匹配，得到 aᵢ=H_pᵢ、bᵢ=−H_qᵢ。",
+        "沿其积分曲线求 dH/dt=dH(X_H)=ω(X_H,X_H)=0，故 H 保持。",
+        "由 Cartan 公式，L_(X_H)ω=d(ι_(X_H)ω)+ι_(X_H)dω=d²H+0=0。",
+        "因 d(φₜ*ω)/dt=φₜ*L_(X_H)ω=0，初始拉回是 ω，故沿流恒等。取 n 次外积还得 Liouville 体积保持。"
+      ],
+      "conclusion": "方程的符号直接由收缩约定决定。能量守恒使用自治性，保辛性来自生成向量场和闭性。",
+      "cite": {
+        "source": "SY-C",
+        "at": "Lecture 18 Definition 18.1、保辛的 Claim 与 Hamilton equations"
+      }
+    },
+    "example": {
+      "title": "椭圆能量面上的四分之一周期",
+      "problem": "在标准相平面取 H(q,p)=q²+p²/4，初值 (1,2)。求 t=π/2 的状态和能量。",
+      "steps": [
+        "Hamilton 方程 q̇=p/2、ṗ=−2q，故 q″=−q。",
+        "由 q(0)=1、q̇(0)=1 得 q=cos t+sin t，p=2(−sin t+cos t)。",
+        "代入 t=π/2 得 (1,−2)，能量仍为 1+4/4=2。"
+      ],
+      "answer": "状态 (1,−2)，能量 2，非零轨道的最小周期 2π。",
+      "check": "从初值算出的初速度是 (1,−2)，与时间 π/2 的状态数值相同是本例巧合。检查 p=2q̇ 的比例。",
+      "cite": {
+        "source": "SY-C",
+        "at": "Lecture 18 的 Hamilton equations，二次能量及初值为本站构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "非退化的反对称 2-形式自动闭。",
+        "right": "非退化是点态线性条件，闭性由外导数检验。四维例中可让系数沿另一坐标变化而破坏闭性。",
+        "cite": {
+          "source": "SY-M",
+          "at": "§5.3 Theorem 5.10"
+        }
+      },
+      {
+        "wrong": "保体积在每个偶数维都足以推出保辛。",
+        "right": "二维的体积形式就是 ω，高维则体积只由 ω 的最高外幂构成。直接检验拉回的 2-形式。",
+        "cite": {
+          "source": "SY-C",
+          "at": "Lecture 18 Definition 18.1、保辛的 Claim 与 Hamilton equations"
+        }
+      },
+      {
+        "wrong": "Darboux 整平局部形式后，所有全局辛结构都等价。",
+        "right": "整平只在邻域给出坐标。闭曲面若总辛面积不同，则全局保辛微分同胚不可能。",
+        "cite": {
+          "source": "SY-M",
+          "at": "§5.3 Theorem 5.10"
+        }
+      },
+      {
+        "wrong": "局部保辛向量场必有全局单值 Hamilton 函数。",
+        "right": "保辛只要求收缩所得 1-形式闭；全局 Hamilton 场要求它精确。第一上同调可给出障碍。",
+        "cite": {
+          "source": "SY-M",
+          "at": "§4.1 Proposition 4.1 与紧接的 H¹ 结论"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "写出 2-形式的矩阵及外导数，在给定区域验证非退化与闭性。",
+    "用余切丛典范形式判定给定 1-形式图像是否 Lagrangian。",
+    "按收缩约定推导 Hamilton 方程、能量导数和保辛条件。",
+    "对矩阵映射分别检验体积和辛形式，并构造反例。",
+    "用 Moser 方程验证一条形式路径的局部拉回，并给出全局障碍。",
+    "把时间一映射的不动点连到周期轨道，识别非退化条件。"
+  ],
+  "coreTopics": [
+    "辛线性代数与非退化",
+    "闭 2-形式与拉回",
+    "余切丛和 Lagrangian 图像",
+    "Hamilton 方程和 Poisson 括号",
+    "流、能量和保辛性",
+    "Moser 变形与 Darboux",
+    "整体障碍和 Floer 入口"
+  ],
+  "syllabus": [
+    {
+      "title": "辛形式的两项检验",
+      "topics": [
+        "在偶数维空间核对形式矩阵的行列式和外导数。区分保面积、保体积与保辛。",
+        "阅读 [SY-M] Definition 2.1 和 Theorem 5.10，完成 SY-E01、E02。"
+      ]
+    },
+    {
+      "title": "余切丛和图像",
+      "topics": [
+        "从投影的微分定义典范 1-形式。将 1-形式图像的辛拉回写成其负外导数。",
+        "阅读 [SY-C] Lecture 2 和 §3.2 Definition 3.3、Proposition 3.4，完成 SY-E03、E04。"
+      ]
+    },
+    {
+      "title": "Hamilton 运动与守恒",
+      "topics": [
+        "从收缩方程得到坐标速度并用 Cartan 公式证保辛。本文以 {F,H}=dF(X_H) 为括号约定。",
+        "阅读 [SY-C] Lecture 18 与 [SY-M] §4.1、Corollary 4.6，做主例和 SY-E05–E07。"
+      ]
+    },
+    {
+      "title": "演化拉回与局部标准型",
+      "topics": [
+        "用 ι_(Xₜ)ωₜ=−βₜ 抵消 ∂ₜωₜ=dβₜ。检查形变全过程非退化，并确认时变流在所需时间内存在。",
+        "阅读 [SY-C] §7.2 Theorems 7.2–7.3 和 [SY-M] §5.3 Theorem 5.10，完成 SY-E08、E09。"
+      ]
+    },
+    {
+      "title": "全局区分与闭形式",
+      "topics": [
+        "用闭曲面总面积和 1-形式绕圈积分给出两个全局障碍。辨别闭与精确。",
+        "阅读 [SY-C] §7.2 同调条件、[SY-M] §4.1 Proposition 4.1，完成 SY-E10、E11。"
+      ]
+    },
+    {
+      "title": "周期轨道与节点边界",
+      "topics": [
+        "对周期 Hamilton 系统，时间一映射的不动点对应周期轨道。在球面类上的辛面积为零时，可在可缩环路上定义作用量，其一阶变分在且仅在周期轨道处为零。完整 Floer 链复形和紧致性另行学习。",
+        "阅读 [SY-F] §1 Eqs. (4)–(8)，完成 SY-E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[SY-C] Lectures on Symplectic Geometry",
+      "institution": "Ana Cannas da Silva",
+      "url": "https://people.math.ethz.ch/~acannas/Papers/lsg.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[SY-M] Symplectic Geometry · Fall 2024",
+      "institution": "Eckhard Meinrenken",
+      "url": "https://www.math.utoronto.ca/mein/teaching/LectureNotes/symplectic.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[SY-F] Floer Homology: Lecture 1",
+      "institution": "Utrecht University",
+      "url": "https://webspace.science.uu.nl/~crain101/Floer/fl1.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "SY-C",
+      "sourceType": "教材",
+      "title": "[SY-C] Lectures on Symplectic Geometry",
+      "institution": "Ana Cannas da Silva",
+      "url": "https://people.math.ethz.ch/~acannas/Papers/lsg.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "SY-M",
+      "sourceType": "教师讲义",
+      "title": "[SY-M] Symplectic Geometry · Fall 2024",
+      "institution": "Eckhard Meinrenken",
+      "url": "https://www.math.utoronto.ca/mein/teaching/LectureNotes/symplectic.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "SY-F",
+      "sourceType": "教师讲义",
+      "title": "[SY-F] Floer Homology: Lecture 1",
+      "institution": "Utrecht University",
+      "url": "https://webspace.science.uu.nl/~crain101/Floer/fl1.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "SY-E01｜题目：在坐标 (q₁,p₁,q₂,p₂) 中取 ω=dq₁∧dp₁+exp(q₁)dq₂∧dp₂。检查非退化和闭性。\n解析：两个反对称块的行列式分别为 1、exp(2q₁)，乘积处处正。dω=exp(q₁)dq₁∧dq₂∧dp₂ 非零，因此该 2-形式非退化但不闭。\n掌握检查：外导数作用在变系数上，也要按楔积顺序确认号。"
+    },
+    {
+      "type": "证明题",
+      "description": "SY-E02｜题目：仍用配对顺序，将坐标分别乘 (2,1,1/2,1)。对标准辛形式比较体积保持和保辛。\n解析：雅可比行列式 2×1×(1/2)×1=1，体积保持。拉回的两块系数是 2 和 1/2，2-形式改变，因此不是辛同胚。\n掌握检查：对每个共轭坐标对算乘积，不能只取全矩阵行列式。"
+    },
+    {
+      "type": "证明题",
+      "description": "SY-E03｜题目：在 T*R² 上取 1-形式 α=q₂dq₁+2q₁dq₂，求其图像的辛拉回。\n解析：图像坐标是 p₁=q₂、p₂=2q₁。标准 ω 拉回为 dq₁∧dq₂+2dq₂∧dq₁=−dq₁∧dq₂，与 −dα 一致。它非零，所以图像不是 Lagrangian。\n掌握检查：图像维数已经等于 2；还要单独检查 ω 的限制为零。"
+    },
+    {
+      "type": "综合题",
+      "description": "SY-E04｜题目：取 F(q₁,q₂)=q₁²q₂+q₂²。写 dF 的图像，在 (2,1) 求动量并验为 Lagrangian。\n解析：p=(2q₁q₂,q₁²+2q₂)，在 (2,1) 为 (4,6)。图像拉回为 −d(dF)=0 且维数为 2。也可逐项用相等的混合偏导消去交叉项。\n掌握检查：点上的动量由两个偏导给出，图像保辛条件检验的是整个区域。"
+    },
+    {
+      "type": "综合题",
+      "description": "SY-E05｜题目：在平面取 H=qp、初值 (2,3)，计算 t=ln 2 的状态和能量。\n解析：q̇=q、ṗ=−p，解为 (2exp(t),3exp(−t))，代入得 (4,3/2)。乘积保持 6。\n掌握检查：两个指数符号相反，验证初值与整个流的行列式。"
+    },
+    {
+      "type": "基础题",
+      "description": "SY-E06｜题目：仍取 H=qp，定义 {F,H}=F_qH_p−F_pH_q，若 F=q²+p²，求 (2,3) 处的导数。\n解析：{F,H}=2q·q−2p·p=2q²−2p²，在 (2,3) 为 −10。所以 F 一般沿流变化。\n掌握检查：本页括号的顺序为观测量在前、Hamilton 函数在后。"
+    },
+    {
+      "type": "证明题",
+      "description": "SY-E07｜题目：若 H(t,q,p)=tq，写方程及初值 (3,2) 在 t=2 的状态，并求沿线 H 的变化。\n解析：q̇=0、ṗ=−t，因此 q=3、p=2−t²/2，t=2 得 (3,0)。H=3t，从 0 变 6。相同 t 的整体映射只是动量平移，仍拉回标准 ω 为自身。\n掌握检查：保辛可以适用于时变流；自治能量守恒的证明还要计显式时间偏导。"
+    },
+    {
+      "type": "证明题",
+      "description": "SY-E08｜题目：在 |q|<1 的坐标块取 ωₜ=(1+tq)dq∧dp，0≤t≤1。取 βₜ=(q²/2)dp，解 Moser 方程并检查非退化。\n解析：系数 1+tq>0，故路径全程非退化，且 ∂ₜωₜ=dβₜ。设 Xₜ=a∂q+b∂p，则 ι_(Xₜ)ωₜ=(1+tq)(a dp−b dq)。匹配 −βₜ 得 a=−q²/[2(1+tq)]、b=0。\n掌握检查：Moser 的负号来自抵消形式本身的时间导数。局部证明还须缩小坐标域让流可达 t=1。"
+    },
+    {
+      "type": "综合题",
+      "description": "SY-E09｜题目：继续 SY-E08。证明沿时变流有 q(t)+tq(t)²/2=q(0)，并从 q(0)=5/8、p(0)=2 算 t=1 的值。\n解析：对组合求导得 (1+tq)q̇+q²/2=0，故守恒。t=1 解 q+q²/2=5/8，有 q=1/2 或 −5/2。连续的局部流留在 |q|<1，取 1/2，p 保持 2。\n掌握检查：初值为正且随 t 下降，始终在此坐标块。另一根违反区域条件。"
+    },
+    {
+      "type": "证明题",
+      "description": "SY-E10｜题目：同一连通闭有向曲面上设 ω₁=3ω₀，且 ∫ω₀=2。能否有 φ*ω₁=ω₀？\n解析：若有，则 φ 保存由正面积形式定义的方向，换元得 ∫φ*ω₁=∫ω₁=6，与 ∫ω₀=2 矛盾。仍可分别在每一点附近找 Darboux 坐标。\n掌握检查：换元作用于整个闭曲面。局部标准型不会迫使总面积相等。"
+    },
+    {
+      "type": "证明题",
+      "description": "SY-E11｜题目：在 2π 周期的圆柱角坐标 θ 和实数 p 上取 ω=dθ∧dp。判断 X=∂p 是否全局 Hamilton。\n解析：ι_Xω=−dθ。它闭，故 X 保辛；沿一圈积分 −2π，精确 1-形式沿闭路积分应为零，所以无全局单值 H。角度提升到实线后可取 H=−θ。\n掌握检查：圆柱上的 dθ 是良定义的全局 1-形式，角度 θ 本身只局部单值。"
+    },
+    {
+      "type": "研究型问题",
+      "description": "SY-E12｜题目：把主例 H 乘 2π。对每个非零初值判断时间一映射是否固定该点，并检查 Dφ₁−I 是否可逆。\n解析：速度整体乘 2π，于是非零轨道的最小周期由 2π 变为 1。时间一映射在全平面为恒等，包括原点。其微分也为恒等，Dφ₁−I 为零矩阵，固定点均退化。\n掌握检查：周期轨道存在与非退化是两条判断。用它作为 Floer 入门反例时，还要单独记录相空间和全局假设。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "比较三个相平面时间步的几何误差",
+      "description": "在主例 Hamilton 系统实现精确流、显式 Euler、逐变量更新的辛 Euler。计算每一步的矩阵、拉回与能量，比较同一轨道上的误差及长期能量。再选一个改变面积的映射让形式检查器返回失败。",
+      "deliverable": "可运行代码、三个方法的矩阵与辛性判定、轨道和能量误差图。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 SY-E01–E12 至少九题，SY-E02、E04、E05、E08、E11 正确。",
+    "proficient": "完成 SY-E01–E12 和项目，换用另一组二次能量并复核两种守恒性。",
+    "researchReady": "用 SY-E07–E12 区分时变流、局部标准型和全局周期问题，可以继续阅读 Floer 作用量的构造。项目只检验指定平面模型的性质。"
+  }
+}

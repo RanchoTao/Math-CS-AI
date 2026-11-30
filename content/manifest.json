@@ -1046,6 +1046,81 @@
       "title": "多智能体强化学习",
       "aliases": [],
       "path": "./content/pages/multi-agent-rl.json"
+    },
+    {
+      "slug": "analytic-geometry",
+      "title": "解析几何",
+      "aliases": [],
+      "path": "./content/pages/analytic-geometry.json"
+    },
+    {
+      "slug": "point-set-topology",
+      "title": "点集拓扑",
+      "aliases": [
+        "拓扑空间基础",
+        "Point-Set Topology"
+      ],
+      "path": "./content/pages/point-set-topology.json"
+    },
+    {
+      "slug": "algebraic-topology",
+      "title": "代数拓扑",
+      "aliases": [],
+      "path": "./content/pages/algebraic-topology.json"
+    },
+    {
+      "slug": "smooth-manifolds",
+      "title": "光滑流形",
+      "aliases": [],
+      "path": "./content/pages/smooth-manifolds.json"
+    },
+    {
+      "slug": "differential-geometry",
+      "title": "微分几何",
+      "aliases": [],
+      "path": "./content/pages/differential-geometry.json"
+    },
+    {
+      "slug": "advanced-algebraic-topology",
+      "title": "高级代数拓扑",
+      "aliases": [],
+      "path": "./content/pages/advanced-algebraic-topology.json"
+    },
+    {
+      "slug": "complex-geometry",
+      "title": "复几何",
+      "aliases": [],
+      "path": "./content/pages/complex-geometry.json"
+    },
+    {
+      "slug": "geometric-group-theory",
+      "title": "几何群论",
+      "aliases": [],
+      "path": "./content/pages/geometric-group-theory.json"
+    },
+    {
+      "slug": "geometric-measure-theory",
+      "title": "几何测度论",
+      "aliases": [],
+      "path": "./content/pages/geometric-measure-theory.json"
+    },
+    {
+      "slug": "geometric-topology",
+      "title": "几何拓扑",
+      "aliases": [],
+      "path": "./content/pages/geometric-topology.json"
+    },
+    {
+      "slug": "riemannian-geometry",
+      "title": "Riemann 几何",
+      "aliases": [],
+      "path": "./content/pages/riemannian-geometry.json"
+    },
+    {
+      "slug": "symplectic-geometry",
+      "title": "辛几何",
+      "aliases": [],
+      "path": "./content/pages/symplectic-geometry.json"
     }
   ]
 }

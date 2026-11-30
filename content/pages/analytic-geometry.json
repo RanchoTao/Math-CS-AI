@@ -1,0 +1,219 @@
+{
+  "schemaVersion": 2,
+  "slug": "analytic-geometry",
+  "title": "解析几何",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把距离、垂直与对称条件写成坐标方程，再从方程读出直线、圆和几种二次曲线。用精确代入判断交点，并把同样的方法迁移到空间向量、直线和平面。",
+  "why": "计算几何、计算机图形学和三维视觉都会用坐标表达位置、距离、相交和方向。本页从初等几何的勾股关系和代数的方程出发，练习直线、圆、轴与坐标轴平行的二次曲线，以及三维点、向量和线面交点。初等几何提供图形性质，本页把它们写成可计算条件。图形算法、相机模型和一般二次曲线的坐标轴旋转留给后续学习。入门前用直角边 5 和 12 求斜边，再将 x²−6x 改写为完全平方减去常数。先读 [AG1] 的直线与圆，再读 [AG2] 的二次曲线；先在方格纸上标出已知点，做对应题组后用坐标代入核对解析。习题和完成门槛是本项目编写的草稿（draft），并非任何学校的作业或评分标准。",
+  "lesson": {
+    "intuition": "想象在方格纸上画一条通道和一圈边界。讨论通道和边界有没有交点时，可以先找离圆心最近的通道位置。如果最近的位置也在圆外，整条通道都碰不到圆。若它恰在圆上，就只有一个接触点；若它在内部，向两侧沿同一条通道前进就各会穿过一次边界。把这个画图判断写进坐标后，斜着画和竖着画的通道都能用同一种方法算。最后把算出的坐标带回两条条件，可以发现画图看不出来的符号和距离错误。",
+    "definitions": [
+      {
+        "term": "直角坐标、位移与距离",
+        "english": "Cartesian coordinates, displacement, and distance",
+        "statement": "取彼此垂直的坐标轴并固定单位。点有位置，向量表示位移。从 P 到 Q 的位移 Q−P 逐坐标相减；长度平方为各坐标差的平方和，距离取非负平方根。在平面和三维都这样计算。",
+        "cite": { "source": "AG1", "at": "FLAP MATH 2.2 §2.1 坐标轴、§2.6 公式 8、§4.1 公式 16" }
+      },
+      {
+        "term": "直线的法向量",
+        "english": "normal vector of a line",
+        "statement": "对 ax+by+c=0，a、b 不同时为零，n=(a,b) 是与直线方向垂直的法向量，v=(−b,a) 是可用的方向向量。两向量的点积（dot product）是对应分量乘积之和。非零向量点积为零当且仅当两者垂直。",
+        "cite": { "source": "AG7", "at": "Calculus Volume 3 §2.3 Theorem 2.5 Orthogonal Vectors；直线一般式见 [AG1] §2.4 公式 6" }
+      },
+      {
+        "term": "圆和圆的标准方程",
+        "english": "circle and standard equation",
+        "statement": "圆是到同一给定点 C=(h,k) 的距离等于 r>0 的点集。它的方程是 (x−h)²+(y−k)²=r²。若把右端改为 0，解集只剩 C；右端为负则没有实点。",
+        "cite": { "source": "AG3", "at": "Paul's Notes Algebra §3.3 Circles 的开头定义、标准式及 Example 3 的配方；零和负右端见 [AG9] Table 1" }
+      },
+      {
+        "term": "到焦点与准线等距的抛物线",
+        "english": "parabola by focus and directrix",
+        "statement": "抛物线是到固定点 F 与固定直线的距离相等的点集，F 不在该直线上。F 称焦点，固定直线称准线。到直线的距离取垂线段长度；顶点位于焦点与其在准线上的垂足的中点。",
+        "cite": { "source": "AG4", "at": "Precalculus 2e §10.3 The Parabola 开头轨迹定义、Figure 3 与 Table 2" }
+      },
+      {
+        "term": "椭圆与双曲线的双焦点条件",
+        "english": "two-focus definitions of ellipse and hyperbola",
+        "statement": "设两个焦点相距 2c>0。两段焦距的和恒为 2a 且 a>c 时得到椭圆；两段焦距的差的绝对值恒为 2a 且 0<a<c 时得到双曲线。椭圆的圆形情形可用重合的两个焦点描述。",
+        "cite": { "source": "AG5", "at": "Precalculus 2e §10.1 Deriving the Equation of an Ellipse Centered at the Origin；双曲线见 [AG6] §10.2 Figure 3 前的焦距差定义" }
+      },
+      {
+        "term": "空间直线和平面的坐标表示",
+        "english": "parametric line and point-normal plane",
+        "statement": "空间直线可记作 P₀+t·v，其中 t 为实数且方向 v 非零；0≤t≤1 给出 P₀ 到 P₀+v 的线段。过 Q₀ 且法向量为 n≠0 的平面由 n·(Q−Q₀)=0 表示，其中 Q 为平面上的任意点。",
+        "cite": { "source": "AG8", "at": "Calculus Volume 3 §2.5 公式 2.13 的参数式、Example 2.46 线段、公式 2.17–2.18 平面" }
+      }
+    ],
+    "derivation": {
+      "title": "先求垂足，再求直线与圆的交点",
+      "claim": "圆心 C=(h,k)、半径 r>0，直线 L 为 ax+by+c=0。记 q=a²+b²、u=ah+bk+c 与 Δ=r²q−u²。Δ>0、=0、<0 时分别有两个、一个、零个交点。Δ≥0 时，交点为 H±(√Δ/q)(−b,a)，其中 H=C−(u/q)(a,b)。",
+      "assumptions": [
+        "平面采用同一长度单位的直角坐标。a、b 为实数且不同时为零，所以 q>0。",
+        "直线没有端点限制，圆指边界上的点集。"
+      ],
+      "steps": [
+        "把候选点 H=C−(u/q)(a,b) 代入直线左端，得到 u−(u/q)(a²+b²)=0。因此 H 在 L 上，C−H 沿法向量；若 C 本来在 L 上，H 就是 C。",
+        "取 v=(−b,a)。沿 v 前进不会改变 ax+by+c，因为 a(−b)+ba=0。反过来，任意 L 上的点与 H 的坐标差满足 aΔx+bΔy=0；a≠0 时可从 Δy 取 t=Δy/a，a=0 时必有 b≠0，可从 Δx 取 t=−Δx/b。因此 L 上各点恰好写成 H+t·v。",
+        "从 C 到 H+t·v 的向量为 −(u/q)(a,b)+t·v。两项的对应分量平方展开时交叉项相消，距离平方等于 u²/q+q t²。t=0 时取最小值，H 是最近点。",
+        "在圆上要求距离平方为 r²，等价于 t²=Δ/q²。因 q²>0，Δ 小于零时无实数 t，Δ 等于零时只得 0，Δ 大于零时有两个不同的 t。",
+        "代回 H+t·v，得到所求交点。若 Δ=0，唯一交点为 H，且经过 H 的圆半径垂直于 L，所以 L 是切线。"
+      ],
+      "conclusion": "Δ 的符号等价于将半径平方与圆心到直线的最短距离平方比较。公式只除以正数 q，因此水平线与竖直线同样可算。",
+      "cite": { "source": "AG1", "at": "FLAP MATH 2.2 §3.2 Tangents to a circle、Figure 12 的三种相交情况；本页独立用垂足与方向向量推导统一公式" }
+    },
+    "example": {
+      "title": "求一个平移圆与斜线的两个精确交点",
+      "problem": "求圆 (x−1)²+(y+2)²=13 与直线 3x+4y+15=0 的交点。写出垂足并说明为何恰有两个交点。",
+      "steps": [
+        "从方程读出 C=(1,−2)、r²=13。由直线得 n=(3,4)、v=(−4,3)，q=25，u=3−8+15=10。",
+        "沿法向量减去 (10/25)(3,4)，得 H=(−1/5,−18/5)。最短距离平方为 100/25=4，小于 13。",
+        "计算 Δ=25×13−100=225，因此 t=±15/25=±3/5。将两值代入 H+t(−4,3)。",
+        "分别得到 (−13/5,−9/5) 与 (11/5,−27/5)。两点都在线上，且与圆心的平方距离同为 13。"
+      ],
+      "answer": "垂足为 (−1/5,−18/5)。两个交点是 (−13/5,−9/5) 与 (11/5,−27/5)。",
+      "check": "将两个点分别代入原直线与原圆。再取它们的坐标平均，应恰得垂足 H。",
+      "cite": { "source": "AG1", "at": "FLAP MATH 2.2 §3.2 Figure 12(a) 两交点情形；平移圆、系数和交点均为本项目自拟" }
+    },
+    "misconceptions": [
+      {
+        "wrong": "每一条直线都能写成 y=mx+b，竖直线的斜率取一个很大的数即可。",
+        "right": "同一横坐标在竖直线上允许多个纵坐标，不能由有限斜率的函数表示。可用 x=d 或一般式表示。",
+        "cite": { "source": "AG1", "at": "FLAP MATH 2.2 §2.4 General form of the equation of a straight line，Example 1" }
+      },
+      {
+        "wrong": "标准式 (x−h)²+(y+k)²=r² 的圆心是 (h,k)。",
+        "right": "令两项同时为零，坐标读作 (h,−k)。圆心处左端取最小值，圆上的点取值 r²。",
+        "cite": { "source": "AG3", "at": "Paul's Notes Algebra §3.3 Example 2(c) 的圆心符号" }
+      },
+      {
+        "wrong": "双曲线也把较大分母放在两顶点所在的轴上。",
+        "right": "椭圆的长轴沿较大分母的方向。双曲线把右端化成 1 后，顶点所在轴是正平方项对应方向，无论该分母更大或更小。",
+        "cite": { "source": "AG6", "at": "Precalculus 2e §10.2 Standard Forms of the Equation of a Hyperbola with Center (h,k)，比较两种取向" }
+      },
+      {
+        "wrong": "只要 x² 和 y² 的系数异号，就一定是一条双曲线。",
+        "right": "配方后还要检查右端。例如 x²−y²=0 分解成 (x−y)(x+y)=0，是两条相交直线。",
+        "cite": { "source": "AG9", "at": "Precalculus 2e §10.4 Identifying Nondegenerate Conics in General Form，Table 1 与 Table 2 后的退化例" }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "由两点坐标计算位移、中点和距离，用原几何条件检查结果。",
+    "给定点与方向或两个不同点，写出直线方程，并判定两直线的垂直、平行或重合。",
+    "通过配方恢复圆心与半径，判别方程只有一个点或没有实点的情形。",
+    "对任意方向的给定直线，计算圆心垂足、交点数与可能的交点。",
+    "从准线与焦点推导轴向抛物线方程，从椭圆或双曲线的标准式读出中心、顶点、焦点及适用的渐近线。",
+    "用分量和点积写空间直线或平面，按代入后系数判定线面交点。",
+    "对一道新几何题把构图条件写成坐标等式，再将求出的点代回全部等式进行核对。"
+  ],
+  "coreTopics": [
+    "直角坐标、位移与平方距离",
+    "直线、法向量与垂直",
+    "圆的配方与退化判别",
+    "垂足与直线圆交点",
+    "抛物线的焦点与准线",
+    "椭圆的双焦点与两条轴",
+    "双曲线的两支与渐近线",
+    "空间向量与线面相交"
+  ],
+  "syllabus": [
+    {
+      "title": "用坐标测距离与找中点",
+      "topics": [
+        "逐坐标相减得位移，逐坐标取平均得两点中点。平面距离平方是两项坐标差的平方和，可由勾股定理得到。",
+        "点的坐标随原点改变，同一坐标轴方向和单位下的两点位移保持不变。读 [AG1] §2.1 与 §2.6，做 AG-E01。"
+      ]
+    },
+    {
+      "title": "用一般式处理所有方向的直线",
+      "topics": [
+        "过 P 的直线可用点和非零方向 v 写作 P+t·v，也可用垂直于 v 的法向量写成 ax+by+c=0。非竖直时，斜率等于两点纵坐标差除以横坐标差。",
+        "两法向量成比例时还要比常数项，才分得开平行与重合。两非零向量 u、v 的点积为零，等价于它们的差的长度平方等于两个长度平方之和，可用勾股定理及其逆定理判断垂直。读 [AG1] §2.2–2.5 与 [AG7] Theorem 2.5，做 AG-E02、AG-E03。"
+      ]
+    },
+    {
+      "title": "用配方读出圆的中心与大小",
+      "topics": [
+        "二次项为 x²+y² 时，分别对 x、y 配方。读出使两项平方最小的中心，右端为正时取平方根得到半径。",
+        "若右端为零或负数，利用平方非负确定点集。读 [AG3] Example 2–3 与 [AG1] §3.1，做 AG-E04。"
+      ]
+    },
+    {
+      "title": "从垂足判断相交、相切与相离",
+      "topics": [
+        "过圆心沿法向量找垂足，再将直线上的点写成垂足加方向的倍数。点到圆心的平方距离是沿法向和沿切向的两项平方和。",
+        "用垂足证明有几组实交点，再把点代回两式。反射也可用垂足两侧的等长关系。读 [AG1] §3.2 Figure 12，做 AG-E05、AG-E12。"
+      ]
+    },
+    {
+      "title": "由等距条件构造抛物线",
+      "topics": [
+        "顶点为 (h,k)、焦点为 (h+p,k)、准线为 x=h−p 时，平方两段非负距离后得到 (y−k)²=4p(x−h)。p≠0，符号决定开口方向。",
+        "由等距到方程后，要检查反向也成立。准线距离取绝对值，横向与纵向开口交换 x、y 的作用。读 [AG4] Table 1–2 与 [AG2] §2.3，做 AG-E06。"
+      ]
+    },
+    {
+      "title": "从标准式读椭圆与双曲线",
+      "topics": [
+        "椭圆的两平方项相加，长短半轴 a>b>0 满足 c²=a²−b²。双曲线两项相减，正项分母 a² 对应顶点方向，且焦距参数满足 c²=a²+b²。",
+        "把双曲线标准式右端换成零可找渐近线，原方程也可能本身就是一对直线。读 [AG5] 与 [AG6] 平移标准式、[AG2] §4.1 及 [AG9] 退化案例，做 AG-E07 至 AG-E09。"
+      ]
+    },
+    {
+      "title": "把点、方向和正交搬到三维",
+      "topics": [
+        "在三维按分量做位移、长度和点积。直线参数式 P+t·v 与平面的点法式 n·(Q−Q₀)=0 联立后只剩关于 t 的一次式。",
+        "若 t 的系数为零，检查剩余常数来区分整线在面内和无交点。只用三维分量与初等方程，坐标旋转和更一般的变换可在后续学习。读 [AG1] §4.1–4.3、[AG8] 公式 2.13、2.17–2.18，做 AG-E10、AG-E11。"
+      ]
+    }
+  ],
+  "resources": [
+    { "type": "主教材", "title": "[AG1] FLAP MATH 2.2：直线、圆与三维坐标", "institution": "University of Reading", "url": "https://www.met.reading.ac.uk/pplato2/h-flap/math2_2.html", "verification": "已核验" },
+    { "type": "主教材", "title": "[AG2] FLAP MATH 2.3：二次曲线", "institution": "University of Reading", "url": "https://www.met.reading.ac.uk/pplato2/h-flap/math2_3.html", "verification": "已核验" },
+    { "type": "讲义", "title": "[AG3] Paul Dawkins Algebra：§3.3 圆与配方", "institution": "Lamar University", "url": "https://tutorial.math.lamar.edu/classes/alg/Circles.aspx", "verification": "已核验" },
+    { "type": "主教材", "title": "[AG4] OpenStax Precalculus 2e：§10.3 抛物线", "institution": "OpenStax", "url": "https://openstax.org/books/precalculus-2e/pages/10-3-the-parabola", "verification": "已核验" },
+    { "type": "主教材", "title": "[AG5] OpenStax Precalculus 2e：§10.1 椭圆", "institution": "OpenStax", "url": "https://openstax.org/books/precalculus-2e/pages/10-1-the-ellipse", "verification": "已核验" },
+    { "type": "主教材", "title": "[AG6] OpenStax Precalculus 2e：§10.2 双曲线", "institution": "OpenStax", "url": "https://openstax.org/books/precalculus-2e/pages/10-2-the-hyperbola", "verification": "已核验" }
+  ],
+  "exercises": [
+    { "type": "基础题", "description": "AG-E01｜题目：给 A=(−5,6)、B=(1,−2)。求从 A 到 B 的位移、线段中点和长度，并用两段相等的位移复核中点。\n解析：B−A=(6,−8)。取每维平均得 M=(−2,2)。长度为 √(36+64)=10。M−A 与 B−M 都是 (3,−4)，因此两段共线且方向、长短相同。\n掌握检查：位移按终点减起点，算反时长度不变但两分量符号会反过来。" },
+    { "type": "基础题", "description": "AG-E02｜题目：过 A=(−2,−3)、B=(−2,5) 作直线 L，再过 P=(4,1) 作 L 的垂线 M。给出两条方程与交点。\n解析：A、B 横坐标相同，L 为 x=−2，方向可取 (0,1)。垂线为水平线，经 P 得 y=1。联立后唯一交点是 (−2,1)。\n掌握检查：把 A、B 代入 L，把 P 代入 M。x 恒定的竖直线不需要用无穷斜率表示。" },
+    { "type": "综合题", "description": "AG-E03｜题目：比较 L 为 3x−2y−5=0，M 为 6x−4y+1=0，N 为 2x+3y−7=0。判断 L 与 M 的关系及 L 与 N 的夹角，求 L、N 交点。\n解析：M 的一次项系数是 L 的两倍，常数却不是 −10，故 L 与 M 平行且不重合。L 和 N 的法向量点积为 3×2+(−2)×3=0，两直线垂直。联立 3x−2y=5 与 2x+3y=7，分别乘 3、2 后相加得 13x=29，回代得 y=11/13，交点为 (29/13,11/13)。\n掌握检查：比较直线方程是否为同一个非零倍数时，不能漏掉常数项。" },
+    { "type": "基础题", "description": "AG-E04｜题目：把 x²+y²−8x+6y+16=0 配成标准式，给出中心和半径。若常数 16 改成 25 或 26，各是什么点集？\n解析：设原常数为 K。配方后 (x−4)²+(y+3)²=25−K。K=16 时右端 9，圆心 (4,−3)，半径 3。K=25 时只能是圆心一个点；K=26 时右端 −1，无实点。\n掌握检查：展开平方会引入 16 和 9，必须一起移到右端。读取半径时还需开平方。" },
+    { "type": "综合题", "description": "AG-E05｜题目：圆心为 (2,1)、半径 5，分别和 y=4、y=6、y=7 联立。逐个给出交点并说明哪个是切线。\n解析：方程为 (x−2)²+(y−1)²=25。y=4 时 (x−2)²=16，得 (−2,4)、(6,4)。y=6 时 (x−2)²=0，只有 (2,6) 一点，所以相切。y=7 时 (x−2)²=−11，无实点。\n掌握检查：y=4 的横坐标关于 2 对称。y=6 的交点到圆心的半径是竖直的。" },
+    { "type": "证明题", "description": "AG-E06｜题目：焦点 (1,−1)、准线 x=−5。证明其等距轨迹的标准方程，找顶点，并求曲线上 y=5 的点。\n解析：两距离非负，等距等价于 (x−1)²+(y+1)²=(x+5)²。移项得 (y+1)²=12(x+2)，每步可逆。取 y=−1 得左端为零、x 最小为 −2，故顶点是 (−2,−1)。y=5 时 36=12(x+2)，得 (1,5)，两段距离同为 6。\n掌握检查：到准线的距离是 |x+5|，而非带符号的 x+5。平方步骤在两边非负时保留等价。" },
+    { "type": "综合题", "description": "AG-E07｜题目：椭圆的焦点为 (−5,2) 和 (3,2)，长轴长 10。写标准方程及四个轴端点，用上方端点核对焦距和。\n解析：焦点中点 (−1,2) 为中心，焦点到中心距离 c=4，半长轴 a=5，故 b²=25−16=9。方程是 (x+1)²/25+(y−2)²/9=1。长轴两端为 (−6,2)、(4,2)，短轴两端为 (−1,−1)、(−1,5)。上端到两焦点的距离均 √(16+9)=5，和为 10。\n掌握检查：长轴长是 2a，焦点在长轴方向但离中心比顶点近。" },
+    { "type": "综合题", "description": "AG-E08｜题目：给双曲线 (y−2)²/16−(x+3)²/9=1。求中心、顶点、焦点和渐近线。核对 P=(−3/4,7) 所在分支与它到正斜率渐近线在同一 x 处的纵坐标差。\n解析：中心 (−3,2)，正项在 y，a=4、b=3、c=√(16+9)=5。顶点为 (−3,6)、(−3,−2)，焦点为 (−3,7)、(−3,−3)。将右端改为 0 解得 y−2=±(4/3)(x+3)。P 代入得 25/16−9/16=1 且在上支。同一 x 时正斜率渐近线的 y=5，故纵坐标差为 2。\n掌握检查：两渐近线经过中心。题目求同一横坐标的纵差，垂直于斜线的最短距离是另一量。" },
+    { "type": "证明题", "description": "AG-E09｜题目：证明 x²−4x−y²−2y+3=0 描述两条直线的并集，并写出两直线及交点。\n解析：配方得 (x−2)²−(y+1)²=0。因式分解为 (x−2−y−1)(x−2+y+1)=0。实数乘积为零当且仅当至少一因子为零，所以直线是 y=x−3 或 y=1−x。令两式相等得 x=2、y=−1。反过来，两直线上任一点使相应因子为零，也满足原式。\n掌握检查：两直线的并集包含只满足其中一式的点，不能把两式一起作为所有解必须满足的条件。" },
+    { "type": "基础题", "description": "AG-E10｜题目：三维中 P=(1,−2,3)、Q=(5,0,−1)。求 P 到 Q 的位移、距离、中点，以及从 P 出发走到 Q 的四分之一处。检验位移是否与 w=(1,0,1) 垂直。\n解析：Q−P=(4,2,−4)，长度 √(16+4+16)=6。中点 P+(Q−P)/2=(3,−1,1)。四分之一处 P+(Q−P)/4=(2,−3/2,2)。与 w 的点积为 4+0−4=0，故垂直。\n掌握检查：起点要在缩放位移后加回。将 Q 的坐标直接除以 4 得到的是从原点量起的另一个点。" },
+    { "type": "综合题", "description": "AG-E11｜题目：取 P=(−1,4,0)，直线 P+t(2,−1,3) 与平面 x+2y+z=5 是否相交？求参数与点。方向改为 (2,−1,0) 后再判定。\n解析：代入第一条得 7+3t=5，t=−2/3，点为 (−7/3,14/3,−2)，回代等于 5。第二方向的系数是 2−2+0=0，平面左端总是 7，故整条线与平面平行而无交点。\n掌握检查：系数为零时必须同时看常数。第一问允许 t<0，因为题目取整条直线。" },
+    { "type": "证明题", "description": "AG-E12｜题目：点 P=(7,−1) 关于直线 2x−y−5=0 反射。利用正文垂足证明反射点坐标，并核对中点和距离。\n解析：将圆心的通用垂足式应用于 P，此时 u=10、q=5、n=(2,−1)，垂足 H=P−2n=(3,1)。在线另一侧的 P′=H−(P−H)=2H−P=(−1,3)。中点 H 满足直线方程，P−H=(4,−2) 为法向量的倍数，H 到两点的平方距离均 20。因此直线是 PP′ 的垂直平分线。\n掌握检查：H 自身不是反射点。带回两点的直线左端应为 10 与 −10。" }
+  ],
+  "projects": [
+    {
+      "title": "把一张圆形边界图转成精确交点表",
+      "description": "在方格纸上自定一个不在原点的圆心和正半径，画一条割线、一条切线和一条相离直线，其中至少一条竖直、一条斜向。先用平方距离判别，再算交点；将坐标系统一起平移后重新计算，比较交点随坐标变换的变化。验收时逐一将交点代回线和圆，标记变换前后各直线交点个数。",
+      "deliverable": "两张带刻度和方程的图、一张含垂足及交点的精确计算表、逐点回代与平移核对。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 AG-E01 至 AG-E12 至少 9 题，且 AG-E03、AG-E04、AG-E05、AG-E06、AG-E08、AG-E11 正确。每道交点题至少做一次原式核对。",
+    "proficient": "完成 AG-E01 至 AG-E12 和圆形边界项目。为 AG-E05、AG-E11 各补一条取向不同的输入，写出交点数判据，并验证 AG-E12 的反射关系在自选斜线和点上仍成立。",
+    "researchReady": "根据 AG-E05、AG-E09、AG-E11 为一个新的相交问题写坐标模型并列出退化情形。满足其他前置后可继续计算几何、计算机图形学与三维视觉；本页核验的是精确的初等坐标推理，实际图形计算的舍入与误差处理在后续学习。"
+  },
+  "sources": [
+    { "id": "AG1", "sourceType": "教材", "title": "[AG1] PPLATO / FLAP MATH 2.2 Introducing co–ordinate geometry", "institution": "University of Reading", "url": "https://www.met.reading.ac.uk/pplato2/h-flap/math2_2.html", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "AG2", "sourceType": "教材", "title": "[AG2] PPLATO / FLAP MATH 2.3 Conic sections", "institution": "University of Reading", "url": "https://www.met.reading.ac.uk/pplato2/h-flap/math2_3.html", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "AG3", "sourceType": "大学课程", "title": "[AG3] Paul Dawkins Algebra §3.3 Circles", "institution": "Lamar University", "url": "https://tutorial.math.lamar.edu/classes/alg/Circles.aspx", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "AG4", "sourceType": "教材", "title": "[AG4] OpenStax Precalculus 2e §10.3 The Parabola", "institution": "OpenStax", "url": "https://openstax.org/books/precalculus-2e/pages/10-3-the-parabola", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "AG5", "sourceType": "教材", "title": "[AG5] OpenStax Precalculus 2e §10.1 The Ellipse", "institution": "OpenStax", "url": "https://openstax.org/books/precalculus-2e/pages/10-1-the-ellipse", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "AG6", "sourceType": "教材", "title": "[AG6] OpenStax Precalculus 2e §10.2 The Hyperbola", "institution": "OpenStax", "url": "https://openstax.org/books/precalculus-2e/pages/10-2-the-hyperbola", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "AG7", "sourceType": "教材", "title": "[AG7] OpenStax Calculus Volume 3 §2.3 The Dot Product", "institution": "OpenStax", "url": "https://openstax.org/books/calculus-volume-3/pages/2-3-the-dot-product", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "AG8", "sourceType": "教材", "title": "[AG8] OpenStax Calculus Volume 3 §2.5 Equations of Lines and Planes in Space", "institution": "OpenStax", "url": "https://openstax.org/books/calculus-volume-3/pages/2-5-equations-of-lines-and-planes-in-space", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "AG9", "sourceType": "教材", "title": "[AG9] OpenStax Precalculus 2e §10.4 无需旋转的方程与退化例", "institution": "OpenStax", "url": "https://openstax.org/books/precalculus-2e/pages/10-4-rotation-of-axes", "verification": "已核验", "checkedAt": "2026-11-30" }
+  ]
+}

@@ -1,0 +1,315 @@
+{
+  "schemaVersion": 2,
+  "slug": "complex-geometry",
+  "title": "复几何",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "研究具有全纯坐标过渡的流形及其 Hermitian 和 Kähler 度量。学完能计算型分解与 Dolbeault 算子，验证度量从局部拼成全局，并用射影直线和复环面检验闭性及体积。",
+  "why": "复分析给出全纯函数与复导数，光滑流形给出图、余切和微分形式。入门前应能写出两个图之间的坐标过渡，并计算一元全纯函数的导数。本页聚焦复结构、型分解、Hermitian 形式与 Kähler 条件，为 Hodge 理论准备工具；辛几何研究一般闭非退化二形式，代数几何处理概形。本页点明紧 Kähler 的上同调后果。先读 [CG-S] 的流形与型分解，再沿 [CG-D] 算标准形式，用 [CG-J] 对照范围并做题。习题和完成门槛是本项目编写的 draft，课程来源另有考核。",
+  "lesson": {
+    "intuition": "射影直线的一张复平面坐标缺一个无穷远点，另一张图补上它。两图坐标互为倒数，局部欧氏度量的系数不会保持不变。选择合适的正系数，使其和坐标导数的平方恰好抵消，便能在两个图上得到同一个几何对象。Kähler 条件再要求相应二形式闭合，才足以联系复结构和微分形式的全局不变量。",
+    "definitions": [
+      {
+        "term": "复流形",
+        "english": "complex manifold",
+        "statement": "局部坐标取值于 ℂⁿ 的开集，重叠图的过渡双全纯。其底层实维数为 2n。",
+        "cite": {
+          "source": "CG-S",
+          "at": "Definition 4.5 与 Charts and atlases 中 Proposition 4.6"
+        }
+      },
+      {
+        "term": "型分解",
+        "english": "type decomposition",
+        "statement": "复化余切由 dzⱼ、d z̄ⱼ 形成两类基。一项含 p 个前类因子与 q 个后类因子，称为 (p,q) 型。",
+        "cite": {
+          "source": "CG-S",
+          "at": "Class 7 的局部 ∂̄ 公式及 Class 8 的 ∂̄-Poincaré lemma"
+        }
+      },
+      {
+        "term": "Dolbeault 算子",
+        "english": "Dolbeault operator",
+        "statement": "d=∂+∂̄ 按型拆分，∂ 提高第一个次数，∂̄ 提高第二个次数。由 d²=0 的各型分量得 ∂̄²=0。",
+        "cite": {
+          "source": "CG-S",
+          "at": "Class 7 的局部 ∂̄ 公式及 Class 8 的 ∂̄-Poincaré lemma"
+        }
+      },
+      {
+        "term": "Dolbeault 上同调",
+        "english": "Dolbeault cohomology",
+        "statement": "H^{p,q} 以 ∂̄ 闭的 (p,q) 形式除以 ∂̄ 恰当形式。局部可解性支持全局复形的构造。",
+        "cite": {
+          "source": "CG-S",
+          "at": "The anti-holomorphic Laplacian 段落中的 H^{p,q}=ker ∂̄/im ∂̄，Theorem 14.3 之前"
+        }
+      },
+      {
+        "term": "Hermitian 度量与 Kähler 形式",
+        "english": "Hermitian metric and Kähler form",
+        "statement": "用约定 ω=(i/2)Σhⱼₖ dzⱼ∧d z̄ₖ，h 为正定 Hermitian 矩阵。若 ω 还满足 dω=0，度量为 Kähler。",
+        "cite": {
+          "source": "CG-D",
+          "at": "§0 Preliminary material 中 Definition 的 Hermitian 与 Kähler 条件，在体积公式 (0.2) 之前；本页将系数记入 i/2 的约定"
+        }
+      },
+      {
+        "term": "Kähler 势",
+        "english": "Kähler potential",
+        "statement": "若实函数 φ 满足 ω=(i/2)∂∂̄φ 且其复 Hessian 正定，就在该坐标域定义 Kähler 度量。可在重叠域相差实部型的项。",
+        "cite": {
+          "source": "CG-J",
+          "at": "Lecture 4 的 Kähler potentials 和 Fubini–Study metric"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从局部势拼合射影直线的 Fubini–Study 形式",
+      "claim": "令 φ(z)=log(1+|z|²)。在射影直线两图分别使用同一个势公式，ω=(i/2π)∂∂̄φ 拼成全局正闭二形式。",
+      "assumptions": [
+        "齐次坐标为 [Z₀:Z₁]，两个图分别用 z=Z₁/Z₀ 与 w=Z₀/Z₁。在重叠域 z≠0，w=1/z。",
+        "局部计算视 z 和 z̄ 为独立变量，采用 dz∧d z̄=−2i dx∧dy。"
+      ],
+      "steps": [
+        "对 φ 求 φ_z=z̄/(1+|z|²)，再对 z̄ 求导，得 φ_{z z̄}=1/(1+|z|²)²。",
+        "因该系数正，ω=(i/2π)φ_{z z̄}dz∧d z̄ 是正实 (1,1) 形式。",
+        "由 w=1/z 得 log(1+|w|²)=log(1+|z|²)−log|z|²。重叠域内 ∂∂̄log|z|²=0，故两张图的表达一致。",
+        "由 ∂²=∂̄²=0 和 ∂∂̄+∂̄∂=0 得 d∂∂̄φ=0。局部表达均闭且相容，所得全局形式闭。",
+        "射影图中势的单个函数可以变化，微分后二形式才是比较对象。"
+      ],
+      "conclusion": "在所选归一化下，局部势定义全局 Kähler 形式，随图变化的因子可以用势的差或雅可比直接核对。",
+      "cite": {
+        "source": "CG-S",
+        "at": "Class 9 的 Fubini–Study 局部公式及射影图相容说明"
+      }
+    },
+    "example": {
+      "title": "复平面图中一块射影面积",
+      "problem": "采用上述归一化。求 z=1+i 处的 φ_{z z̄}，以及 z 图内 |z|≤3 的 ω 面积。",
+      "steps": [
+        "点上 |z|²=2，故 φ_{z z̄}=1/9。",
+        "由 i dz∧d z̄=2 dx∧dy，ω=(1/π)(1+r²)⁻²dx∧dy。角度积分后是 ∫₀³ 2r/(1+r²)² dr。",
+        "取原函数 −1/(1+r²)，得 1−1/10=9/10。"
+      ],
+      "answer": "复 Hessian 的一维系数为 1/9，归一化面积为 9/10。",
+      "check": "极坐标面积元带 r，且 (i/2π) 与 dz∧d z̄ 合成 1/π。让半径增大时结果趋于 1。",
+      "cite": {
+        "source": "CG-D",
+        "at": "§0 Example (0.4) Fubini–Study 归一化；该点与半径为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "光滑过渡的实 Jacobian 可逆就足以给出双全纯过渡。",
+        "right": "还须检查过渡函数的 Cauchy–Riemann 条件。复共轭在实坐标可逆，导数却不是复线性的。",
+        "cite": {
+          "source": "CG-S",
+          "at": "Definition 4.5 与 Charts and atlases 中 Proposition 4.6"
+        }
+      },
+      {
+        "wrong": "正定 Hermitian 度量在任意维数下自动 Kähler。",
+        "right": "正定性是逐点的，闭性是微分条件。复维数一由次数得到闭性，从复维数二开始需要另查。",
+        "cite": {
+          "source": "CG-D",
+          "at": "§0 Preliminary material 中 Definition 的 Hermitian 与 Kähler 条件，在体积公式 (0.2) 之前"
+        }
+      },
+      {
+        "wrong": "Kähler 势在每张图上应拼成同一个全局函数。",
+        "right": "势的 ∂∂̄ 有意义。重叠域差一个 ∂∂̄ 为零的函数时定义同一个形式。",
+        "cite": {
+          "source": "CG-S",
+          "at": "Class 9 的 Fubini–Study 局部公式及射影图相容说明"
+        }
+      },
+      {
+        "wrong": "∂̄ 闭的形式在图上局部恰当就保证全局恰当。",
+        "right": "局部原函数在交叠上可能相差闭形式。全局上同调记录这种可能性。",
+        "cite": {
+          "source": "CG-S",
+          "at": "Class 7 的局部 ∂̄ 公式及 Class 8 的 ∂̄-Poincaré lemma；全局商空间见 Theorem 14.3 前的定义"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "为射影图写出过渡、复导数与定义域。",
+    "把外形式分解为 (p,q) 型，计算带系数形式的 ∂̄ 并追踪符号。",
+    "对局部 Hermitian 矩阵验证正定性，直接检查关联形式是否闭。",
+    "推导射影线的势如何拼合，并精确计算图块的面积。",
+    "验证平坦复环面上常系数 Kähler 形式的平移不变性及体积。",
+    "核对全纯线丛的局部标架变换，用 Stokes 证明非零类。"
+  ],
+  "coreTopics": [
+    "双全纯坐标",
+    "复切丛与型分解",
+    "Dolbeault 复形",
+    "Hermitian 正定性",
+    "Kähler 闭性及势",
+    "Fubini–Study 形式",
+    "复环面与全纯线丛",
+    "全局积分与上同调"
+  ],
+  "syllabus": [
+    {
+      "title": "复坐标与转换",
+      "topics": [
+        "逐图使用双全纯过渡。投影坐标需说明分母非零的域，同时区分复维和实维。",
+        "读 [CG-S] Definition 4.5、Proposition 4.6，完成 CG-E01、E02。"
+      ]
+    },
+    {
+      "title": "复化余切与 Dolbeault",
+      "topics": [
+        "把 d 按型分解，逐项追踪外积次序。用 ∂̄ 闭与 ∂̄ 恰当构造商空间。",
+        "读 [CG-S] Class 7–8 与 Theorem 14.3 前的定义，完成 CG-E03–E06。"
+      ]
+    },
+    {
+      "title": "Hermitian 与 Kähler 条件",
+      "topics": [
+        "从正定系数矩阵得到实 (1,1) 形式，再独立检查 dω。复维数一与高维的次数约束不同。",
+        "读 [CG-D] §0 的 Hermitian 与 Kähler 条件，完成 CG-E07。"
+      ]
+    },
+    {
+      "title": "势的拼接和射影体积",
+      "topics": [
+        "在射影图用复 Hessian 生成 ω。采用相同的归一化比较过渡及面积。",
+        "读 [CG-S] Class 9 的 Fubini–Study 构造及 [CG-D] Example (0.4)，完成主例、CG-E08、E09。"
+      ]
+    },
+    {
+      "title": "复环面和全纯线丛",
+      "topics": [
+        "常系数形式能通过格点平移下降。射影线丛纤维由复直线给出，标架变换控制局部度量系数。",
+        "读 [CG-D] Example (0.5)、§1 与 [CG-J] Lecture 6，完成 CG-E10、E11。"
+      ]
+    },
+    {
+      "title": "全局类、紧性与后续",
+      "topics": [
+        "闭 Kähler 形式在紧流形上可用体积证明其 de Rham 类非零。Hodge 理论处理调和代表和进一步分解。",
+        "读 [CG-D] §0 紧 Kähler 的 cohomology 后果与 [CG-J] Lecture 4–5，完成 CG-E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[CG-S] Complex Manifolds, Fall 2024",
+      "institution": "Christian Schnell，Stony Brook University",
+      "url": "https://math.stonybrook.edu/~cschnell/pdf/notes/complex-manifolds.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CG-D] Analytic techniques in algebraic geometry",
+      "institution": "Jean-Pierre Demailly，Institut Fourier",
+      "url": "https://www-fourier.univ-grenoble-alpes.fr/~demailly/manuscripts/mahdia.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[CG-J] Complex manifolds and Kähler Geometry",
+      "institution": "Dominic Joyce，University of Oxford 教师主页",
+      "url": "https://people.maths.ox.ac.uk/joyce/Nairobi2019/KahlerGeom.html",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "CG-S",
+      "sourceType": "教师讲义",
+      "title": "[CG-S] Complex Manifolds, Fall 2024",
+      "institution": "Christian Schnell，Stony Brook University",
+      "url": "https://math.stonybrook.edu/~cschnell/pdf/notes/complex-manifolds.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "CG-D",
+      "sourceType": "教师讲义",
+      "title": "[CG-D] Analytic techniques in algebraic geometry",
+      "institution": "Jean-Pierre Demailly，Institut Fourier",
+      "url": "https://www-fourier.univ-grenoble-alpes.fr/~demailly/manuscripts/mahdia.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "CG-J",
+      "sourceType": "大学课程",
+      "title": "[CG-J] Complex manifolds and Kähler Geometry",
+      "institution": "Dominic Joyce，University of Oxford 教师主页",
+      "url": "https://people.maths.ox.ac.uk/joyce/Nairobi2019/KahlerGeom.html",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "CG-E01｜题目：对点 [2:1+i] 求两个仿射图坐标并验证其乘积，判断两个分母是否可用。\n解析：Z₀=2、Z₁=1+i 都非零。z=(1+i)/2，w=2/(1+i)=1−i。乘积为 1。\n掌握检查：两张图的同一点用互为倒数的坐标表示。"
+    },
+    {
+      "type": "证明题",
+      "description": "CG-E02｜题目：F(z₁,z₂)=(z₁+z₂²,z₂)。写全纯逆和在 (2,i) 的复 Jacobian 及行列式。\n解析：逆为 (w₁−w₂²,w₂)。Jacobian 两行为 (1,2i)、(0,1)，行列式 1。逆是全纯多项式，因此整个图间过渡都双全纯。\n掌握检查：导数矩阵为复维 2 的矩阵，保持第一行第二列的 2i。"
+    },
+    {
+      "type": "基础题",
+      "description": "CG-E03｜题目：在 ℂ 的 z=x+iy 图中，求 dz∧d z̄ 及 (i/2)dz∧d z̄ 的实坐标表达。\n解析：展开 (dx+i dy)∧(dx−i dy)，同项平方为零，交叉项相加得 −2i dx∧dy。再乘 i/2 得 dx∧dy。\n掌握检查：dy∧dx=−dx∧dy，得到的是正的实定向面积。"
+    },
+    {
+      "type": "基础题",
+      "description": "CG-E04｜题目：f=z₁² z̄₂+z̄₁ z₂²。在 (1+i,2) 计算 ∂̄f 的两个系数。\n解析：对 z̄₁ 的偏导为 z₂²=4，对 z̄₂ 的偏导为 z₁²=2i。因此 ∂̄f=4d z̄₁+2i d z̄₂。\n掌握检查：当作独立变量求偏导；不能把它算成 ∂f。"
+    },
+    {
+      "type": "证明题",
+      "description": "CG-E05｜题目：设 α=z̄₂d z̄₁。判断 α 型别，算 ∂̄α 并复核 ∂̄²α。\n解析：α 是 (0,1) 型。∂̄α=d z̄₂∧d z̄₁=−d z̄₁∧d z̄₂，非零。再求 ∂̄ 时系数 −1 为常数，故为零。\n掌握检查：指定次序 d z̄₁ 在前，保留负号。型别不能自动保证闭性。"
+    },
+    {
+      "type": "证明题",
+      "description": "CG-E06｜题目：对 β=z₁d z̄₂，构造一个复函数 u 使 ∂̄u=β，并说明 u 的一个自由度。\n解析：取 u=z₁z̄₂。对 z̄₂ 求导为 z₁，对 z̄₁ 求导为 0。再加任意全纯函数 h 保持 ∂̄u 不变。\n掌握检查：恰当性应给显式原函数，且结论在这张坐标域成立。"
+    },
+    {
+      "type": "证明题",
+      "description": "CG-E07｜题目：在 ℂ² 取 ω=(i/2)[dz₁∧d z̄₁+(1+|z₁|²)dz₂∧d z̄₂]。验证正定并判断在 z₁=1 处闭性。\n解析：系数矩阵为 diag(1,1+|z₁|²)，两值总为正。实坐标为 dx₁∧dy₁+(1+x₁²+y₁²)dx₂∧dy₂。z₁=1 处 dω=2dx₁∧dx₂∧dy₂，非零，故这个度量非 Kähler。\n掌握检查：明确考察的是该度量；同一个 ℂ² 还有别的 Kähler 度量。"
+    },
+    {
+      "type": "基础题",
+      "description": "CG-E08｜题目：在 z=2 处，以 w=1/z 把局部 Fubini–Study 形式系数 (1+|w|²)⁻² 换回 z 图，忽略公因子 i/2π。\n解析：w=1/2，w 图系数 16/25。dw/dz=−1/4，二形式乘 |dw/dz|²=1/16，回到 z 图系数 1/25。\n掌握检查：两类因子同时拉回，使用平方模。"
+    },
+    {
+      "type": "基础题",
+      "description": "CG-E09｜题目：在 z 图上求 1≤|z|≤2 的归一化 Fubini–Study 面积。\n解析：以极坐标积分 ∫₁² 2r/(1+r²)² dr=[−1/(1+r²)]₁²=1/2−1/5=3/10。\n掌握检查：不能把分母一次方当成面积密度。"
+    },
+    {
+      "type": "证明题",
+      "description": "CG-E10｜题目：取 ℂ²/ℤ[i]²，令 h=diag(2,3)。说明关联形式下降至商，求其 ω²/2 在单位基本域上的积分。\n解析：格点平移的导数为恒等，形式系数常数且 dω=0。ω=2dx₁∧dy₁+3dx₂∧dy₂，平方交叉项出现两次，除以 2 得系数 6。因此基本域积分为 6。\n掌握检查：方向取 (x₁,y₁,x₂,y₂)，不能漏掉二形式楔积的交叉项。"
+    },
+    {
+      "type": "证明题",
+      "description": "CG-E11｜题目：在射影直线的 𝒪(−1) 上取局部标架 e_z=(1,z)、e_w=(w,1)。写转换关系并在 z=1+i 比较两标架平方范数。\n解析：重叠域 e_w=w e_z。用 ℂ² 标准内积，‖e_z‖²=1+|z|²=3，‖e_w‖²=1+|w|²=3/2，其中 |w|²=1/2。所得比值确为 |w|²。\n掌握检查：比较标架度量时用转换因子的平方模；截面的坐标系数按相反关系变换。"
+    },
+    {
+      "type": "证明题",
+      "description": "CG-E12｜题目：设紧致无边界的非空复二维流形有 Kähler 形式 ω。用顶次积分判断 [ω]∈H²_dR 能否为零。\n解析：若 [ω]=0，则 ω=dη。由 dω=0，ω²=d(η∧ω)。Stokes 给 ∫ω²=0。另一方面 ω²/2 是正体积元，积分严格大于零，矛盾。\n掌握检查：指出紧性、无边界、正定及闭性的具体作用。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "复算射影线的图间度量和面积",
+      "description": "用两个仿射图分别将归一化度量写成坐标函数，在至少四个非零复数处验证拉回；数值积分圆盘、环域并与精确面积对比。补一个正定且不闭的复二维例。",
+      "deliverable": "推导手稿、直接可运行的计算程序、位点和面积误差表、正定与闭性的判定。"
+    }
+  ],
+  "completion": {
+    "basic": "完成 CG-E01–E12 至少九题，且 CG-E03–E05、E07–E09 与 E12 正确。",
+    "proficient": "完成 CG-E01–E12 和项目，用同一归一化复现两个图的坐标变换、复 Hessian 和面积。",
+    "researchReady": "能以 CG-E05–E12 的计算进入 Hodge 理论，辨认型分解、紧性、闭性和体积分别用在哪里。局部势与有限点取样不能代替全局 Hodge 分解或嵌入定理。"
+  }
+}
