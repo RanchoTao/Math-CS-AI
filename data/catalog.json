@@ -4345,7 +4345,7 @@
    "cluster": "a-theory",
    "stage": 5,
    "type": "course",
-   "summary": "用随机样本估计积分和后验期望。学完能比较独立采样、马尔可夫链和粒子更新，构造小型采样器，并分别检查波动、混合和权重退化。",
+   "summary": "用随机样本来估计积分和后验期望。学完能比较独立采样、马尔可夫链和粒子更新这三种方式，构造小型的采样器，并分别检查估计的波动、链的混合程度和权重的退化。",
    "prerequisites": [
     "rigorous-probability",
     "bayesian-inference",
@@ -4935,7 +4935,7 @@
    "cluster": "a-decision",
    "stage": 5,
    "type": "course",
-   "summary": "从真实交互估计动力学，再用模型预测后果、改进策略。学完能实现小规模规划和 Dyna 更新（Dyna update），计算模型误差怎样进入价值，并设计对照检验模型何时可靠。",
+   "summary": "先从真实的交互中估计环境的动力学，再用这个模型预测行动的后果、改进策略。学完能实现小规模的规划和 Dyna 式更新，计算模型误差怎样传递到价值估计里，并设计对照实验检验模型在什么时候可靠。",
    "prerequisites": [
     "reinforcement-learning",
     "dynamical-systems"
@@ -5035,7 +5035,7 @@
    "cluster": "a-decision",
    "stage": 5,
    "type": "course",
-   "summary": "每次观测状态后重新求带约束的有限时域控制问题。学完能构造线性二次规划、核对下一步可行性和代价下降条件，并设计明确求解时限的闭环数值实验。",
+   "summary": "每次观测到新的状态后，都重新求解一个带约束的有限时域控制问题。学完能构造线性二次规划问题，核对下一步的可行性和代价下降的条件，并设计一个明确规定求解时限的闭环数值实验。",
    "prerequisites": [
     "optimal-control",
     "numerical-analysis"
@@ -5816,7 +5816,7 @@
    "cluster": "a-systems",
    "stage": 5,
    "type": "course",
-   "summary": "把模型变成有明确输入约定、版本与容量的服务。学完能区分就绪和存活，估算扩缩容与灰度暴露，设计按版本比较的放量和回滚步骤。",
+   "summary": "把一个模型变成一项有明确的输入约定、版本和容量的服务。学完能分清就绪检查和存活检查，估算扩缩容和灰度发布中的流量暴露，并设计按版本对比的逐步放量和回滚步骤。",
    "prerequisites": [
     "inference-systems",
     "cloud-computing"
@@ -5836,7 +5836,7 @@
    "cluster": "a-systems",
    "stage": 5,
    "type": "course",
-   "summary": "在质量和设备预算之间比较量化（quantization）、剪枝（pruning）与知识蒸馏（knowledge distillation）。学完能手算低精度乘加、检查裁剪与数据布局，并用同一测试协议判断压缩收益。",
+   "summary": "在模型质量和设备预算之间，比较量化、剪枝和知识蒸馏这三种做法。学完能手算低精度的乘加运算，检查剪枝的方式和数据的存储布局，并用同一套测试协议判断压缩到底带来了多少收益。",
    "prerequisites": [
     "deep-learning",
     "inference-systems"

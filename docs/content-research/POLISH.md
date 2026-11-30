@@ -51,3 +51,4 @@
 | 37 | 2026-12-01 | extremal-combinatorics, foundation-models, functional-analysis, geometric-deep-learning, geometric-processing |
 | 38 | 2026-12-01 | harmonic-analysis, heterogeneous-computing, high-performance-computing, homological-algebra, inference-systems |
 | 39 | 2026-12-01 | information-theoretic-learning, interpretability, lattice-theory, martingales, matroid-theory |
+| 40 | 2026-12-01 | model-based-rl, model-compression, model-predictive-control, model-serving, monte-carlo-methods |
