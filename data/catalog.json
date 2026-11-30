@@ -645,7 +645,7 @@
    "cluster": "m-analysis",
    "stage": 5,
    "type": "course",
-   "summary": "变分法的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在满足边界或积分约束的函数中寻找使能量最小的候选。学完能推导 Euler–Lagrange 方程和自然边界条件，并用直接法验证极小值的存在。",
    "prerequisites": [
     "real-analysis-2",
     "functional-analysis"
