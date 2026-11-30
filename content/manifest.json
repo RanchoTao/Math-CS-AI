@@ -1823,6 +1823,12 @@
       "title": "模形式",
       "aliases": [],
       "path": "./content/pages/modular-forms.json"
+    },
+    {
+      "slug": "reasoning-models",
+      "title": "推理模型",
+      "aliases": [],
+      "path": "./content/pages/reasoning-models.json"
     }
   ]
 }

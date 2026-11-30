@@ -5341,7 +5341,7 @@
    "cluster": "a-generative",
    "stage": 7,
    "type": "frontier",
-   "summary": "推理模型的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究语言模型如何用额外推理时计算生成、比较与修订候选答案。学完能分开量化候选覆盖、筛选质量和纠错收益，并实现带确定性检查的有预算推理流程。",
    "prerequisites": [
     "large-language-models",
     "planning-ai",
