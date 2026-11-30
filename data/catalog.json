@@ -5672,7 +5672,7 @@
    "cluster": "a-systems",
    "stage": 4,
    "type": "course",
-   "summary": "机器学习系统的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把数据快照、训练框架、实验记录、模型服务和反馈接成可复现的机器学习系统。通过小型追踪与负载实验定位训练瓶颈，检验部署前后的数据一致性，按延迟和质量指标判断方案。",
    "prerequisites": [
     "operating-systems",
     "database-systems",
@@ -5693,7 +5693,7 @@
    "cluster": "a-systems",
    "stage": 4,
    "type": "course",
-   "summary": "大规模数据流水线的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把采集、验证和聚合组织成可分片、可重放的数据流水线。学完能推导跨分片的精确统计，解释缓存与发布的边界，并用质量账本发现重复、乱序和滞后。",
    "prerequisites": [
     "data-engineering-ai",
     "distributed-systems"
@@ -5713,7 +5713,7 @@
    "cluster": "a-systems",
    "stage": 4,
    "type": "course",
-   "summary": "GPU 计算的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把数组和矩阵算子映射到 GPU 内核，验证分块、归约和融合的正确性。学完能估算工作量与数据移动，设计同口径设备计时，并说明性能上界的假设。",
    "prerequisites": [
     "gpu-architecture",
     "parallel-computing"
@@ -5733,7 +5733,7 @@
    "cluster": "a-systems",
    "stage": 5,
    "type": "course",
-   "summary": "分布式训练的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把一次学习更新分派到多张设备或多个进程，用集体通信同步梯度并控制显存。学完能核对分布式更新与单机更新，算通信量，比较数据、张量和流水线并行。",
    "prerequisites": [
     "ml-systems",
     "distributed-systems",
@@ -5754,7 +5754,7 @@
    "cluster": "a-systems",
    "stage": 6,
    "type": "course",
-   "summary": "大模型并行的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把大模型的权重、激活和计算分配到多张设备。学完能推导分片矩阵的通信，计算流水线空闲时间与专家流量，并对给定拓扑做可检验的布局比较。",
    "prerequisites": [
     "distributed-training",
     "foundation-models"
@@ -5774,7 +5774,7 @@
    "cluster": "a-systems",
    "stage": 6,
    "type": "course",
-   "summary": "AI 编译器的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把高层张量程序降到适合目标设备的实现。学完能核对形状和索引，推导融合与存储复用的条件，编写分块与差分验证，并评价自动调优的正确性及成本。",
    "prerequisites": [
     "compilers",
     "gpu-architecture",
@@ -5795,7 +5795,7 @@
    "cluster": "a-systems",
    "stage": 5,
    "type": "course",
-   "summary": "推理系统的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在模型和设备给定时，组织在线推理的请求队列、批和显存。学完能模拟批处理调度，按实际缓存形状计算容量，并用首词元时延和尾延迟分析吞吐取舍。",
    "prerequisites": [
     "ml-systems",
     "computer-networks",
@@ -5816,7 +5816,7 @@
    "cluster": "a-systems",
    "stage": 5,
    "type": "course",
-   "summary": "模型服务与部署的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把模型变成有明确输入约定、版本与容量的服务。学完能区分就绪和存活，估算扩缩容与灰度暴露，设计按版本比较的放量和回滚步骤。",
    "prerequisites": [
     "inference-systems",
     "cloud-computing"
@@ -5836,7 +5836,7 @@
    "cluster": "a-systems",
    "stage": 5,
    "type": "course",
-   "summary": "模型压缩的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在质量和设备预算之间比较量化（quantization）、剪枝（pruning）与知识蒸馏（knowledge distillation）。学完能手算低精度乘加、检查裁剪与数据布局，并用同一测试协议判断压缩收益。",
    "prerequisites": [
     "deep-learning",
     "inference-systems"
@@ -5856,7 +5856,7 @@
    "cluster": "a-systems",
    "stage": 4,
    "type": "course",
-   "summary": "MLOps的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "机器学习运维（machine learning operations, MLOps）把模型训练、验收和发布连成可追溯的流程。从固定数据和运行环境开始，复现训练产物，比较候选与当前版本，并在离线模拟中完成分批放量和回退。",
    "prerequisites": [
     "software-engineering",
     "ml-systems"
@@ -5876,7 +5876,7 @@
    "cluster": "a-systems",
    "stage": 4,
    "type": "course",
-   "summary": "模型监控的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用版本化参考窗监测线上数据、延迟标签和模型误差。学完能算分布距离与分组误差，识别整体变化的来源，并实现带低样本判定的告警规则。",
    "prerequisites": [
     "mlops",
     "ai-evaluation"
@@ -5896,7 +5896,7 @@
    "cluster": "a-systems",
    "stage": 5,
    "type": "course",
-   "summary": "边缘智能的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把训练好的模型放在靠近数据源的设备上运行，并按内存、时延和能量选择端侧或协同执行。学完能复算定点推理，设计端到端测量和离线方案。",
    "prerequisites": [
     "model-compression",
     "embedded-systems"

@@ -1,0 +1,348 @@
+{
+  "schemaVersion": 2,
+  "slug": "distributed-training",
+  "title": "分布式训练",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把一次学习更新分派到多张设备或多个进程，用集体通信同步梯度并控制显存。学完能核对分布式更新与单机更新，算通信量，比较数据、张量和流水线并行。",
+  "why": "机器学习系统提供训练循环，分布式系统提供进程和通信，GPU 计算给出设备内存及执行顺序。本页学习如何分批、聚合和计量开销，最后检查正确性与扩展性。直接后续大模型并行深入讨论多种并行维度组合、通信拓扑和大型调度。入门应能算一个小批次的均值梯度，并能区分通信字节数与传输时间。先读 [DT-P]、[DT-N] 做梯度和通信题，再读 [DT-S]、[DT-G]、[DT-Z] 做模型切分与容量题。习题和完成门槛为本项目编写的 draft，课程和项目有自己的考核。",
+  "lesson": {
+    "intuition": "如果几个人一起改同一份表格，各人可以用一组样本算出一份修改建议。合并时要看每人处理了多少有效样本，否则只有一个样本的人可能得到和处理一大片数据的人一样的权重。也可以让不同设备各自保存同一层权重的一部分，或者分别负责不同的层。换一个切法，就会改成移动梯度、激活或一块权重。把一次训练拆成具体的计算和通信事件，再看通信是否压在耗时最长的路径上，才知道应优化哪一步。",
+    "definitions": [
+      {
+        "term": "同步数据并行",
+        "english": "synchronous data parallelism",
+        "statement": "每个进程持有同一模型的副本，在各自样本上计算梯度。聚合梯度后，从相同参数和优化器状态执行一次更新。",
+        "cite": {
+          "source": "DT-P",
+          "at": "DDP 内部流程的 Backward Pass 与 Optimizer Step"
+        }
+      },
+      {
+        "term": "集体通信与秩",
+        "english": "collective communication and rank",
+        "statement": "秩是通信组内的进程编号。全归约（AllReduce）按元素归约并让组内每个秩得到完整结果。归约散播（ReduceScatter）给每秩一份归约块，全收集（AllGather）拼回各秩持有的块。",
+        "cite": {
+          "source": "DT-N",
+          "at": "AllReduce、AllGather、ReduceScatter 三节"
+        }
+      },
+      {
+        "term": "分桶与重叠",
+        "english": "bucketing and overlap",
+        "statement": "把梯度按组打包，某桶就绪后开始异步归约。已传完的桶可与余下反传重叠，更新之前仍需确保归约完成。",
+        "cite": {
+          "source": "DT-P",
+          "at": "DDP 内部流程的 Construction、Backward Pass 和桶索引顺序提醒"
+        }
+      },
+      {
+        "term": "张量并行",
+        "english": "tensor parallelism",
+        "statement": "把一层中的权重矩阵沿某个维度切开。列切分给不同输出列，输入共享时可拼接输出。行切分把输入维度分配给各秩，经部分积求和得到完整结果。",
+        "cite": {
+          "source": "DT-S",
+          "at": "tensor_parallelism_main 的权重切分、局部乘积与 all_gather"
+        }
+      },
+      {
+        "term": "流水线并行与空转",
+        "english": "pipeline parallelism and pipeline bubbles",
+        "statement": "把不同层放在不同阶段，对微批流水执行。流水线充填、排空和阶段不均衡可造成空转，必须用调度与计时量化。",
+        "cite": {
+          "source": "DT-G",
+          "at": "§2 的 Figure 2(c) 与讨论 bubble overhead 的段落"
+        }
+      },
+      {
+        "term": "模型状态分片",
+        "english": "model state sharding",
+        "statement": "把优化器状态、梯度或参数分摊保存。需要完整部分时临时通信。比较时区分持久模型状态、激活和通信缓冲。",
+        "cite": {
+          "source": "DT-Z",
+          "at": "Figure 1 与 §5.1–5.3 的三种分片"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从不等本地批次得到等价的全局梯度",
+      "claim": "对样本损失可加且各秩计算同一参数梯度时，全局均值梯度是本地均值按有效样本数加权的平均。",
+      "assumptions": [
+        "该次更新的有效样本在 p 个进程间划分，进程 j 有 nⱼ>0 个样本，N=Σⱼnⱼ。",
+        "各进程使用相同参数和逐样本损失。没有跨样本的特殊损失或会改变样本定义的批统计，先忽略浮点舍入。"
+      ],
+      "steps": [
+        "全局损失 L=(1/N)ΣⱼΣᵢℓⱼᵢ。求梯度后按进程分组，得到 g=(1/N)ΣⱼΣᵢ∇ℓⱼᵢ。",
+        "令 gⱼ=(1/nⱼ)Σᵢ∇ℓⱼᵢ，则本地梯度和为 nⱼgⱼ，故 g=Σⱼ(nⱼ/N)gⱼ。",
+        "如果所有 nⱼ 相同，权重简化为 1/p。普通进程均值聚合即可获得全局样本均值。",
+        "若进程梯度归约器默认输出各进程均值，可先把本地平均损失乘 p nⱼ/N。归约后得到 Σⱼ(nⱼ/N)gⱼ。",
+        "另一种实现是归约本地梯度和与有效样本数，最后除以全局计数。梯度累积跨微批也按有效样本数做同一归一化。"
+      ],
+      "conclusion": "同步更新还要求优化器配置、状态及更新频次一致。对不等批次，先写清损失的分母，再选择聚合方式。",
+      "cite": {
+        "source": "DT-P",
+        "at": "Backward Pass 的跨进程均值。有效样本权重为本页求导"
+      }
+    },
+    "example": {
+      "title": "算一遍不等本地批次的 SGD 更新",
+      "problem": "两秩在 θ=2 上处理的逐样本梯度分别为 (−1,3) 与 (2,4,6)。学习率为 1/10，求全局样本均值梯度及一次更新，比较直接平均进程均值。",
+      "steps": [
+        "两个局部梯度和为 2、12，样本数为 2、3。局部均值为 1、4。",
+        "正确的全局梯度是 (2+12)/5=14/5。更新 θ′=2−(1/10)(14/5)=43/25。",
+        "若先算两个局部均值，再等权平均得到 (1+4)/2=5/2，更新为 7/4。",
+        "若框架只给进程均值，校正局部损失的系数分别为 4/5、6/5，再平均会得到 14/5。"
+      ],
+      "answer": "样本均值梯度 14/5，θ′=43/25。未经加权的进程平均更新到 7/4。",
+      "check": "用总计 5 个样本归一化。局部均值的加权分母与梯度值逐一对应。",
+      "cite": {
+        "source": "DT-P",
+        "at": "Backward Pass 的平均语义，逐样本值为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "进程梯度均值总等于所有样本的梯度均值。",
+        "right": "只有各进程的计数相同或梯度恰好抵消权重差时成立。可以同时聚合梯度和及有效样本数。",
+        "cite": {
+          "source": "DT-P",
+          "at": "Backward Pass 的跨进程平均"
+        }
+      },
+      {
+        "wrong": "同一批集体通信可以在各秩按不同顺序调用。",
+        "right": "进程需要调用同一序列的集体操作。匹配顺序错误可导致结果错误或等待。",
+        "cite": {
+          "source": "DT-P",
+          "at": "Backward Pass 和 Optimizer Step 后的 bucket index order 说明"
+        }
+      },
+      {
+        "wrong": "把模型状态分片后，峰值显存一定正好按秩数缩小。",
+        "right": "参数预取、激活和通信缓冲仍有峰值。ZeRO 各式先统计模型状态，峰值还需测量。",
+        "cite": {
+          "source": "DT-Z",
+          "at": "Figure 1 与 §5.3 临时获取参数"
+        }
+      },
+      {
+        "wrong": "阶段越多、微批越小，流水线一定越快。",
+        "right": "微批数量影响空转，也影响每设备的计算效率和通信开销。阶段不均衡时还要比较各阶段耗时。",
+        "cite": {
+          "source": "DT-G",
+          "at": "Figure 2(c) 之后的 bubble overhead 和 imbalanced partitions 讨论"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "根据本地梯度分母推导全局梯度，并用一次更新和单进程做对照。",
+    "在给定数据并行度、累积步数和局部批大小时计算有效全局批次。",
+    "对给定张量手算三种集体通信的输出，并估计理想环的传输量。",
+    "根据梯度就绪时间画出串行通信流，计算没有被计算掩盖的时延。",
+    "实现一层矩阵乘法的列切分和行切分，核验与完整矩阵相乘一致。",
+    "在固定全局工作量下报告吞吐、扩展效率、空转预算和估计所依赖的条件。"
+  ],
+  "coreTopics": [
+    "同步数据并行和损失归一化",
+    "梯度累积和有效批次",
+    "全归约与分片集体操作",
+    "分桶重叠与理想通信量",
+    "张量并行的矩阵乘法",
+    "微批流水线及空转",
+    "优化器状态和梯度分片",
+    "强扩展实验"
+  ],
+  "syllabus": [
+    {
+      "title": "同步更新与有效样本",
+      "topics": [
+        "从同一初始模型计算本地梯度。只做一次更新时，先把每批和微批的梯度分母合在一起。",
+        "读 [DT-P] 的 Backward Pass、Optimizer Step，做 DT-E01–E03、E12。"
+      ]
+    },
+    {
+      "title": "集体操作与成本",
+      "topics": [
+        "用归约散播加全收集还原全归约的结果。区分每秩发送量、接收量及所有设备的合计。",
+        "读 [DT-N] 的三个集体操作，做 DT-E04、E05。"
+      ]
+    },
+    {
+      "title": "分桶与通信重叠",
+      "topics": [
+        "按各桶就绪时间排队，单个通信流可能要在反向结束后继续。比较可重叠时间和更新实际需等的尾部。",
+        "读 [DT-P] 的 bucket 说明，做 DT-E06。"
+      ]
+    },
+    {
+      "title": "切一层和切多层",
+      "topics": [
+        "张量切分改变激活或部分积通信。按层做流水线时，用微批填充阶段，并观察空转。",
+        "读 [DT-S] 中 tensor_parallelism_main、pipeline_parallelism_main 与 [DT-G] Figure 2，做 DT-E07–E09。"
+      ]
+    },
+    {
+      "title": "显存和扩展评估",
+      "topics": [
+        "分别统计参数、梯度、优化器状态和激活。对固定全局负载比较吞吐，并记录规模、网络和同步方式。",
+        "读 [DT-Z] Figure 1 和 §5.1–5.3，做 DT-E10、E11。"
+      ]
+    },
+    {
+      "title": "项目与节点边界",
+      "topics": [
+        "小规模对照可先在 CPU 跑。拓扑感知、多维并行和真实加速器扩展留给大模型并行。",
+        "完成项目并用 [DT-S] 各并行示例核对传输方向。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[DT-P] PyTorch 2.12 Distributed Data Parallel",
+      "institution": "PyTorch",
+      "url": "https://docs.pytorch.org/docs/2.12/notes/ddp.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[DT-N] NCCL Collective Operations",
+      "institution": "NVIDIA",
+      "url": "https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/usage/collectives.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[DT-S] Stanford CS336 · Lecture 7: Parallelism",
+      "institution": "Stanford University",
+      "url": "https://github.com/stanford-cs336/lectures/blob/main/lecture_07.py",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[DT-G] GPipe: Easy Scaling with Micro-Batch Pipeline Parallelism",
+      "institution": "Yanping Huang 等，Google",
+      "url": "https://arxiv.org/pdf/1811.06965",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[DT-Z] ZeRO: Memory Optimizations Toward Training Trillion Parameter Models",
+      "institution": "Samyam Rajbhandari 等，Microsoft",
+      "url": "https://arxiv.org/html/1910.02054",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "DT-P",
+      "sourceType": "其他",
+      "title": "[DT-P] PyTorch 2.12 Distributed Data Parallel",
+      "institution": "PyTorch",
+      "url": "https://docs.pytorch.org/docs/2.12/notes/ddp.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DT-N",
+      "sourceType": "其他",
+      "title": "[DT-N] NCCL Collective Operations",
+      "institution": "NVIDIA",
+      "url": "https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/usage/collectives.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DT-S",
+      "sourceType": "大学课程",
+      "title": "[DT-S] Stanford CS336 · Lecture 7: Parallelism",
+      "institution": "Stanford University",
+      "url": "https://github.com/stanford-cs336/lectures/blob/main/lecture_07.py",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DT-G",
+      "sourceType": "其他",
+      "title": "[DT-G] GPipe: Easy Scaling with Micro-Batch Pipeline Parallelism",
+      "institution": "Yanping Huang 等，Google",
+      "url": "https://arxiv.org/pdf/1811.06965",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DT-Z",
+      "sourceType": "其他",
+      "title": "[DT-Z] ZeRO: Memory Optimizations Toward Training Trillion Parameter Models",
+      "institution": "Samyam Rajbhandari 等，Microsoft",
+      "url": "https://arxiv.org/html/1910.02054",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "DT-E01｜题目：三个进程各取两个样本，梯度分别为 [1,3]、[2,6]、[−2,4]。求进程均值、跨进程均值，并与把六个数放在一起求均值对照。\n解析：进程均值为 2、4、1，其均值为 7/3。六个梯度的和为 14，直接平均也是 7/3。每个进程样本数相同，所以两种平均在精确算术下相等。\n掌握检查：比较两种均值需要知道每个进程的样本数。"
+    },
+    {
+      "type": "证明题",
+      "description": "DT-E02｜题目：一个进程分三次累积微批，样本数为 4、4、1，微批均值梯度为 2、4、8。仅在处理完后更新一次。求等价样本均值，与微批均值简单平均相比。\n解析：先恢复梯度和 8、16、8，再除以总数 9 得 32/9。三份均值等权会得 (2+4+8)/3=14/3，三次有效样本大小不同。可直接累计各微批的损失和，最后除以 9。\n掌握检查：归一化分母是有效样本数，不能把每次反向都按相同大小看待。"
+    },
+    {
+      "type": "基础题",
+      "description": "DT-E03｜题目：数据并行度为 8，各秩每个微批取 5 个样本，累计 3 个微批后更新一次。求每秩有效样本数、全局批次和每次累计的更新次数。\n解析：每秩有效样本数 5×3=15，全局为 8×15=120。假设每个样本只被处理一次，完成这轮累积全模型更新一次。\n掌握检查：各秩同步执行各自的优化器一步，整体仍是一次模型更新。"
+    },
+    {
+      "type": "编程题",
+      "description": "DT-E04｜题目：三个秩向量 (1,0,3)、(2,4,0)、(0,−1,2)。实现按元素求和的全归约，并模拟每秩持有一个坐标的归约散播接全收集。\n解析：按列求和得 (3,3,5)，全归约后每秩都有这一向量。归约散播后秩 0、1、2 分别持有 3、3、5。全收集以秩顺序重新拼得 (3,3,5)。\n掌握检查：归约与散播都必须恰好按索引匹配。同一数字出现在两个坐标并不代表可交换索引。"
+    },
+    {
+      "type": "综合题",
+      "description": "DT-E05｜题目：四秩理想环形全归约，一块长度 24 MiB 的缓冲拆成等大块。归约散播和全收集各执行 3 轮，每秩每轮同时向邻居发、收各一块。发收可重叠，有效带宽 6 MiB/ms，启动延迟每轮 0.05 ms。求每秩的发量、收量和总时长。\n解析：每块 6 MiB。六轮各发 6，各收 6，所以每秩发 36 MiB、收 36 MiB。每轮 6/6+0.05=1.05 ms，总时长 6.30 ms。理想模型已把接收与发送重叠。\n掌握检查：每秩发送与接收分开记。使用双向重叠条件时，不把接收量再转为一个额外的时间。"
+    },
+    {
+      "type": "实验题",
+      "description": "DT-E06｜题目：一次反向在 10 ms 结束，两个梯度桶按固定顺序分别在 5、9 ms 就绪。每次归约用 3 ms，通信流同一时刻只做一个。若允许就绪即开始，和等反向结束才开始相比，优化器分别还要等待多久？\n解析：重叠时归约占 [5,8] 与 [9,12]，更新在 12 开始，等待 2 ms。串行时是 [10,13] 与 [13,16]，等 6 ms。这个模型降低了 4 ms 的实际步时长。\n掌握检查：从整体完成时间减反向完成时间，得到露在计算之外的通信时间。"
+    },
+    {
+      "type": "编程题",
+      "description": "DT-E07｜题目：输入行 X=(1,2)，权重 W 的两行是 (2,1,−1,3)、(0,4,2,1)。把 W 沿四个输出列均分给两秩，输出局部矩阵乘结果和拼接值。\n解析：第一秩用前两列得到 (2,9)，第二秩用后两列得到 (3,5)。按列序拼接成 (2,9,3,5)，与完整 XW 相同。\n掌握检查：列切分的上下游布局用同一输出列顺序。"
+    },
+    {
+      "type": "编程题",
+      "description": "DT-E08｜题目：输入 X=(1,2,3,4)，W 的四行为 (1,0)、(2,1)、(−1,3)、(4,−2)。把输入特征和 W 的行按前后各两项切分，求两个局部部分积和完整输出。\n解析：前两行给 (1,0)+2(2,1)=(5,2)。后两行给 3(−1,3)+4(4,−2)=(13,1)。按元素相加得到 (18,3)，这里每秩的两个坐标对应相同输出。\n掌握检查：行切分的部分结果按输出坐标求和。按秩拼接会得到错误的输出形状。"
+    },
+    {
+      "type": "综合题",
+      "description": "DT-E09｜题目：设流水线有 3 个相同阶段。阶段内每次前向或反向占一时隙，先把全部前向做完，再做反向。忽略通信和更新。取 4 个及 8 个微批，求总时隙及设备空转比例。\n解析：前向与反向遍历分别需要 m+3−1=m+2 个时隙。每个设备每个方向真正工作 m 个时隙，故 m=4 时总时隙 12、空转比例 1/3，m=8 时为 20、1/5。两者比较只适用于这个平衡调度。\n掌握检查：空闲比例以可用设备时隙为分母，不能用空闲量除以已工作量。"
+    },
+    {
+      "type": "基础题",
+      "description": "DT-E10｜题目：模型有 2²⁰ 个参数。按混合精度示例，一个参数的训练权重、梯度、优化器相关状态分别占 2、2、12 字节。四个秩下分别求全复制、只分优化器状态、再分梯度、再分参数时每秩的持久模型状态。\n解析：依次为 16、7、5.5、4 MiB。只分状态为 2+2+12/4=7 字节/参数。再分梯度为 2+(2+12)/4=5.5。三类都分为 16/4=4。以 2²⁰ 字节为 1 MiB。\n掌握检查：这里是持久状态预算，训练峰值需加入激活、临时参数和通信缓存。"
+    },
+    {
+      "type": "实验题",
+      "description": "DT-E11｜题目：固定全局批次为 96，单设备一步 240 ms，四设备一步 80 ms。求两种吞吐、加速比和四设备的强扩展效率，并提出排查慢项的测量。\n解析：吞吐分别为 400、1200 样本/s。加速比为 3，效率 3/4=75%。可分别记录数据准备、前后向和未重叠的通信，汇报最慢秩和整体耗时。多次预热后对比相同批配置。\n掌握检查：强扩展要固定总工作量。效率用实际加速除以设备数。"
+    },
+    {
+      "type": "实验题",
+      "description": "DT-E12｜题目：实现标量平方损失 ℓ(w,x)=(w−x)²/2 的一次 SGD。w=1、步长 1/4，样本是 0、2、4、6、8、10。用单批及按相邻两样本分三秩两种办法运行，输出局部均值、全局梯度和更新。\n解析：三秩均值为 0、−4、−8。样本均值 x 为 5，全局梯度 w−5=−4，聚合也得 −4，因此 w′=1−(1/4)(−4)=2。可先用 CPU 模拟分组，若实测设备，再固定种子并比较数值容差。\n掌握检查：只有一次优化器更新。若每个局部样本都单独更新，后续样本会看到已改动的 w。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "对照并行训练的正确性和耗时",
+      "description": "实现小线性模型的一次单进程更新与分秩等价更新，至少测试一次不齐微批。把全归约、两种矩阵切法和三阶段流水线写成可复跑示例。用虚拟事件或真实计时报告通信尾部、吞吐和模型状态，标明哪些数据是模型估计及哪些是实测。",
+      "deliverable": "可复跑脚本和配置、单步梯度差、计时或模拟事件表、内存预算、结果与假设说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 DT-E01–E10 中至少八题，DT-E02、E04、E06、E08 必须正确。说明每份张量的形状和分母。",
+    "proficient": "完成 DT-E01–E12 和项目，交叉验证两种批处理的一次更新，能针对不同秩数重算 DT-E05、E10。",
+    "researchReady": "可以进入大模型并行，用 DT-E09、E11 的实验方法检查多级流水和拓扑。真实多设备的规模上限与吞吐须用对应硬件测量。"
+  }
+}

@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 2,
+  "slug": "model-compression",
+  "title": "模型压缩",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "在质量和设备预算之间比较量化（quantization）、剪枝（pruning）与知识蒸馏（knowledge distillation）。学完能手算低精度乘加、检查裁剪与数据布局，并用同一测试协议判断压缩收益。",
+  "why": "边缘智能常有内存、算力和尾延迟约束，需要能安装且可实测的模型。深度学习提供权重、激活和损失，推理系统提供执行路径、显存口径与端到端延迟。本页集中于低精度表示、减少计算结构和训练较小学生模型；算子内核编译和完整部署流程由相应节点讲解。入门应能算一个线性层的输出并核对权重形状，也能区分模型文件大小与一次推理的峰值内存。先读 [MC-Q]、[MC-O] 复算量化，接着读 [MC-H]、[MC-L]、[MC-D]，完成 MC-E01–E12 并对照解析。习题和完成门槛为本项目编写的 draft，各课程另有考核。",
+  "lesson": {
+    "intuition": "减小模型有几种不同做法。可以把每个数写得更短，也可以去掉一部分连接，或者让更小的模型学习原模型的输出。决定部署表现的还有文件怎样存、算子是否支持这种形状和精度，以及是否增加了转换开销。比如许多权重已经为零，若仍用原来的密集矩阵乘，设备照样处理这些位置。压缩时应先计算表示和状态变化，再在目标运行时用相同输入对照精度、内存与延迟。",
+    "definitions": [
+      {
+        "term": "仿射量化与零点",
+        "english": "affine quantization and zero-point",
+        "statement": "用比例 s>0 和整数零点 z 表示 x̂=s(q−z)。本文先对 x/s 舍入，再加 z 并裁剪至整数范围。q=z 精确表示实数零。",
+        "cite": {
+          "source": "MC-Q",
+          "at": "§2.1 量化方案式 (1) 与零点说明"
+        }
+      },
+      {
+        "term": "整数累加与再量化",
+        "english": "integer accumulation and requantization",
+        "statement": "将整数码减去各自零点做乘加，累加值的真实比例为 s_xs_w。若后续用整数表示，再按 (s_xs_w)/s_y 乘、舍入、加输出零点和裁剪。",
+        "cite": {
+          "source": "MC-Q",
+          "at": "§2.2 乘法式 (3)–(5)、§2.3 零点式 (7) 与 Figure 1.1"
+        }
+      },
+      {
+        "term": "训练后量化和量化感知训练",
+        "english": "post-training quantization and quantization-aware training",
+        "statement": "训练后量化（PTQ）以已经训练的模型为起点，静态激活量化用校准数据预定参数，动态量化运行时计算。量化感知训练（QAT）在训练图中模拟低精度误差，再导出目标表示。",
+        "cite": {
+          "source": "MC-O",
+          "at": "Dynamic Quantization、Static Quantization 与 Method selection；QAT 图示见 [MC-Q] Figure 1.1(b)"
+        }
+      },
+      {
+        "term": "非结构化与结构化剪枝",
+        "english": "unstructured and structured pruning",
+        "statement": "前者移除单个连接，后者删除通道或过滤器等整组元素，改变张量形状并须调整相连层。稀疏模型常需单列索引与布局成本。",
+        "cite": {
+          "source": "MC-L",
+          "at": "§3 Pruning Filters and Feature Maps 与 Figure 1；逐权重剪枝见 [MC-H] §2"
+        }
+      },
+      {
+        "term": "教师、学生与温度",
+        "english": "teacher, student and distillation temperature",
+        "statement": "教师与学生在同一输出类别上产生概率。软目标由 softmax(logits/T) 得到，T>0；同一温度下用教师分布训练学生，可同时加入标准温度下的真实标签损失。",
+        "cite": {
+          "source": "MC-D",
+          "at": "§2 Distillation 的温度 softmax、软目标和硬目标描述"
+        }
+      },
+      {
+        "term": "压缩效果的多口径测量",
+        "english": "compression evaluation metrics",
+        "statement": "分别记录储存字节、运行时峰值内存、质量与时延。用同样的设备、执行配置、图和工作负载比较。参数变少只说明结构变化，稀疏或低精度执行路径需要额外证据。",
+        "cite": {
+          "source": "MC-O",
+          "at": "Quantization Debugging 与 Why am I not seeing performance improvements? 的运行时说明"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "展开仿射量化点积的整数累加",
+      "claim": "设 x̂ᵢ=sₓ(qₓᵢ−zₓ)，ŵᵢ=s_w(q_wᵢ−z_w)。点积近似可用整数累加 A 后乘 sₓs_w，其中 A=Σqₓᵢq_wᵢ−z_wΣqₓᵢ−zₓΣq_wᵢ+nzₓz_w。",
+      "assumptions": [
+        "输入向量内部共享 sₓ、zₓ，权重向量内部共享 s_w、z_w。长度同为 n，示例忽略偏置。",
+        "在整数累加及零点修正中使用足够宽的类型。本文按最近整数舍入，恰半值取偶数。"
+      ],
+      "steps": [
+        "把两种反量化表达式代入 ŷ=Σx̂ᵢŵᵢ，比例 sₓs_w 对所有 i 相同，可提到和式外。",
+        "对每项展开 (qₓᵢ−zₓ)(q_wᵢ−z_w)=qₓᵢq_wᵢ−z_wqₓᵢ−zₓq_wᵢ+zₓz_w。",
+        "分别求和，常数项重复 n 次，得到四项整数累加式。直接中心化逐项乘与四项展开必须一致。",
+        "若输出要使用 s_y、z_y，计算 q_y=clip(round((sₓs_w/s_y)A)+z_y)，再由 s_y(q_y−z_y) 得输出表示值。",
+        "在没有裁剪的前提下，末次舍入的绝对误差至多 s_y/2。输入权重先前的量化、饱和与定点比例近似是另外的误差来源。"
+      ],
+      "conclusion": "零点修正决定整数和代表哪个真实点积。数值复核同时检查累加类型、比例与输出饱和。",
+      "cite": {
+        "source": "MC-Q",
+        "at": "§2.1 式 (1)、§2.2 式 (3)–(5) 和 §2.3 式 (7)"
+      }
+    },
+    "example": {
+      "title": "用两条计算路径核对一个量化点积",
+      "problem": "取 qₓ=(10,5,8)、sₓ=1/4、zₓ=8，q_w=(7,2,6)、s_w=1/2、z_w=4。输出范围 0 至 15，s_y=1/2、z_y=5。求累加量、点积与输出码。",
+      "steps": [
+        "中心化输入为 (2,−3,0)，权重为 (3,−2,2)。累加 A=2·3+(−3)(−2)+0·2=12。",
+        "用四项展开复算，原始点积 128，输入码加总 23、权重码加总 15，得到 128−4·23−8·15+3·8·4=12。",
+        "累加比例是 (1/4)(1/2)=1/8，表示点积为 12/8=3/2。输出原始码是 round((3/2)/(1/2))+5=8。",
+        "8 落在输出范围内，反量化为 (1/2)(8−5)=3/2，本例输出无额外舍入误差。"
+      ],
+      "answer": "累加为 12，点积为 3/2，输出码为 8。",
+      "check": "没有中心化的原始积和 128 不能直接乘联合比例。量化零点与输出零点是不同参数。",
+      "cite": {
+        "source": "MC-Q",
+        "at": "§2.2–2.3 的乘法与零点处理；向量和输出口径为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "相同位宽的所有张量可以共享同一个比例和零点。",
+        "right": "动态范围可以因层或通道变化。指定量化粒度、校准样本和布局以后才能复算对应参数。",
+        "cite": {
+          "source": "MC-O",
+          "at": "Static Quantization 的校准参数与 When to use reduce-range and per-channel quantization?"
+        }
+      },
+      {
+        "wrong": "整数裁剪后的误差永远不超过半个量化步。",
+        "right": "半步界针对最近点可表示的范围。超出表示范围的值会裁剪，误差可更大，需报告离群值及受影响算子。",
+        "cite": {
+          "source": "MC-Q",
+          "at": "§2.1 有界整数表示与 §3 的模拟量化区间"
+        }
+      },
+      {
+        "wrong": "权重里有许多零，密集算子就会按比例变快。",
+        "right": "非结构化剪枝保留原张量形状。实际收益取决于稀疏格式和内核；结构化裁掉输出通道还要改下一层的输入。",
+        "cite": {
+          "source": "MC-L",
+          "at": "摘要与 §3 Figure 1"
+        }
+      },
+      {
+        "wrong": "蒸馏只把教师预测的最大类别交给学生。",
+        "right": "软目标包含其余类别的概率，温度改变分布。学生的参数数目和执行性能仍由选择的结构与运行时决定。",
+        "cite": {
+          "source": "MC-D",
+          "at": "§1–§2 关于 soft targets 和 temperature 的说明"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给输入、比例和整数范围，计算量化码、反量化值、饱和与误差。",
+    "推导并实现整数点积、零点修正与输出再量化，检查累加范围。",
+    "比较张量级、通道级校准在不同动态范围下的误差。",
+    "手算剪枝后张量形状、稀疏存储成本和相邻层参数变化。",
+    "在给定温度下计算教师软目标与蒸馏梯度。",
+    "设计同一设备上量化或剪枝前后的配对质量与时延实验。"
+  ],
+  "coreTopics": [
+    "仿射比例、零点与饱和",
+    "整数乘加、累加位宽与再量化",
+    "校准、通道粒度、PTQ 与 QAT",
+    "非结构化稀疏与索引成本",
+    "结构化过滤器和形状调整",
+    "软目标与带温度的知识蒸馏",
+    "端到端质量、容量与尾延迟"
+  ],
+  "syllabus": [
+    {
+      "title": "数值表示与误差",
+      "topics": [
+        "从比例和零点编码与解码。区分表示区间、已舍入码和裁剪，检查低动态范围通道的误差。",
+        "读 [MC-Q] §2.1、[MC-O] Static Quantization，做 MC-E01–E03。"
+      ]
+    },
+    {
+      "title": "整数乘加和运行路径",
+      "topics": [
+        "比较先还原成实数与先用整数累加两条计算路径。校准或感知训练后仍需记录导出的算子和执行精度。",
+        "读 [MC-Q] §§2.2–2.4 与 Figure 1.1，做主例和 MC-E04、E05。"
+      ]
+    },
+    {
+      "title": "剪枝与布局",
+      "topics": [
+        "非结构化剪枝保留形状并引入稀疏索引，结构化剪枝改变通道。实际指标依赖下一层形状、实际内核及数据。",
+        "读 [MC-H] §2、[MC-L] §3 Figure 1，做 MC-E06–E08。"
+      ]
+    },
+    {
+      "title": "蒸馏的目标和梯度",
+      "topics": [
+        "对教师和学生使用同一软温度计算交叉熵。将软标签分布与硬标签项的作用分开，再验证梯度缩放。",
+        "读 [MC-D] §2 及 Matching logits，做 MC-E09、E10。"
+      ]
+    },
+    {
+      "title": "测试预算和质量差异",
+      "topics": [
+        "要求模型在固定输入集和硬件条件下达到先定的质量、内存和延迟线。保留配对样本，定位误差是否集中。",
+        "读 [MC-O] Quantization Debugging，做 MC-E11、E12。"
+      ]
+    },
+    {
+      "title": "项目和节点边界",
+      "topics": [
+        "记录模型格式、执行设备与是否存在量化转回路径。边缘智能进一步处理受限内存、功耗和长期运行，本页完成压缩本身的实验。",
+        "对照 [MC-O] Method selection 及性能 FAQ，完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[MC-Q] Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference",
+      "institution": "Benoit Jacob 等",
+      "url": "https://arxiv.org/pdf/1712.05877",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MC-H] Deep Compression: Compressing Deep Neural Networks with Pruning, Trained Quantization and Huffman Coding",
+      "institution": "Song Han、Huizi Mao、William J. Dally",
+      "url": "https://arxiv.org/pdf/1510.00149",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MC-L] Pruning Filters for Efficient ConvNets",
+      "institution": "Hao Li 等",
+      "url": "https://arxiv.org/pdf/1608.08710",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MC-D] Distilling the Knowledge in a Neural Network",
+      "institution": "Geoffrey Hinton、Oriol Vinyals、Jeff Dean",
+      "url": "https://arxiv.org/pdf/1503.02531",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[MC-O] ONNX Runtime：Quantize ONNX Models",
+      "institution": "ONNX Runtime 项目",
+      "url": "https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "MC-Q",
+      "sourceType": "其他",
+      "title": "[MC-Q] Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference",
+      "institution": "Benoit Jacob 等",
+      "url": "https://arxiv.org/pdf/1712.05877",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MC-H",
+      "sourceType": "其他",
+      "title": "[MC-H] Deep Compression: Compressing Deep Neural Networks with Pruning, Trained Quantization and Huffman Coding",
+      "institution": "Song Han、Huizi Mao、William J. Dally",
+      "url": "https://arxiv.org/pdf/1510.00149",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MC-L",
+      "sourceType": "其他",
+      "title": "[MC-L] Pruning Filters for Efficient ConvNets",
+      "institution": "Hao Li 等",
+      "url": "https://arxiv.org/pdf/1608.08710",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MC-D",
+      "sourceType": "其他",
+      "title": "[MC-D] Distilling the Knowledge in a Neural Network",
+      "institution": "Geoffrey Hinton、Oriol Vinyals、Jeff Dean",
+      "url": "https://arxiv.org/pdf/1503.02531",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MC-O",
+      "sourceType": "其他",
+      "title": "[MC-O] ONNX Runtime：Quantize ONNX Models",
+      "institution": "ONNX Runtime 项目",
+      "url": "https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "MC-E01｜题目：用 s=1/4、z=4、整数范围 0 至 7 量化 x=(−1.2,−0.6,0,0.37,0.9)。给出整数码、反量化和绝对误差。\n解析：舍入加零点后为 (−1,2,4,5,8)，裁剪得 (0,2,4,5,7)。表示值为 (−1,−0.5,0,0.25,0.75)，绝对误差是 (0.2,0.1,0,0.12,0.15)。\n掌握检查：第一与第五项发生裁剪。它们的误差可大于半步 0.125。"
+    },
+    {
+      "type": "综合题",
+      "description": "MC-E02｜题目：校准区间 [−3,5] 用整数 0 至 15。令 s=(上界−下界)/15，选最近整数 z=round(3/s)。求比例、零点和两个极端整数的表示值。\n解析：s=8/15，3/s=45/8，故 z=6。q=0 和 q=15 的表示值分别为 −16/5、24/5。它们与原端点各相差 1/5。零点取整后仍有 q=6 精确表示 0。\n掌握检查：区分校准看到的极值与对齐零点后的整数表示区间。"
+    },
+    {
+      "type": "综合题",
+      "description": "MC-E03｜题目：权重两通道 A=(0.1,0.2)、B=(1,7)，整数范围 −7 至 7、z=0，以最大绝对值除 7 作比例。比较共享比例与每通道比例，恰半值按偶数舍入。\n解析：共享 s=1，A 两项全量化为 0，误差分别 0.1、0.2，B 无误差。逐通道时 A 的比例为 1/35，两码为 4、7，反量化为 4/35、1/5，误差 1/70、0。B 仍按比例 1。\n掌握检查：0.1/(1/35)=3.5，按本题舍入得到 4。"
+    },
+    {
+      "type": "编程题",
+      "description": "MC-E04｜题目：给整数累加 A=13 和 −17，联合比例 1/8，输出比例 1/5、零点 0，输出范围 −8 至 7。实现再量化并求绝对误差。\n解析：真实表示点积为 13/8 和 −17/8。分别除以 1/5 得 65/8、−85/8，最近整数 8、−11，均需裁剪到 7、−8。反量化为 7/5、−8/5，绝对误差 9/40、21/40。\n掌握检查：先按输出比例缩放，再舍入与裁剪。正侧的最大整数是 7。"
+    },
+    {
+      "type": "证明题",
+      "description": "MC-E05｜题目：令每个中心化操作数的绝对值至多 127，累加长度 n 的点积且无偏置。求 n=4096 的最坏绝对值上界和 int32 对所有这类输入安全的最大 n。\n解析：每积至多 127²=16 129。n=4096 时上界是 66 064 384。同号输入可达到上界，故最大安全 n 为 ⌊(2³¹−1)/16 129⌋=133 144。负端多一个整数不增加对所有输入的安全上限。\n掌握检查：上界只覆盖中心化乘积和，不覆盖额外偏置或宽类型之前的其它中间式。"
+    },
+    {
+      "type": "编程题",
+      "description": "MC-E06｜题目：W 两行为 (1,0,−2,0.5)、(0,3,−0.2,4)。把绝对值严格小于 1 的非零权重置零，用 x=(1,2,−1,1) 计算剪枝前后输出、非零数和输出差平方和。\n解析：非零数从 6 变 4，保留原形状，零的比例为 4/8=1/2。原输出 (3.5,10.2)，剪枝后 (3,10)，误差向量 (0.5,0.2)，平方和 0.29。\n掌握检查：边界权重 1 保留。这里的稀疏率包括原来就为零的两项。"
+    },
+    {
+      "type": "综合题",
+      "description": "MC-E07｜题目：对上一题的剪枝矩阵，对比 FP32 密集存储与 CSR（压缩稀疏行）形式。每个值和每个索引都占 4 B，行指针长度为行数加一，忽略其它元数据。\n解析：密集需要 2·4·4=32 B。CSR 保存 4 个值、4 个列索引和 3 个行指针，共 (4+4+3)·4=44 B，比密集多 12 B。\n掌握检查：存储成本包含索引。这个很小的例子不能外推到实际稀疏内核时延。"
+    },
+    {
+      "type": "综合题",
+      "description": "MC-E08｜题目：普通稠密卷积第一层有 3 输入、8 输出、3×3 核，后一层有 8 输入、16 输出、1×1 核，忽略偏置。结构化删除第一层 2 个输出通道，并删下一层相应输入通道，计算参数数和每空间位置的乘加变化。\n解析：原两层参数 3·8·9=216、8·16=128，共 344。删除后为 3·6·9=162、6·16=96，共 258，少 86，即 25%。按每层每输出位置的稠密计算模型，同样从总 344 次到 258 次乘加。\n掌握检查：两层都要改通道。若两层有不同空间位置数，总运算应分别乘各自位置数。"
+    },
+    {
+      "type": "证明题",
+      "description": "MC-E09｜题目：在同一温度 T=1 下，教师目标概率为 (1/4,3/4)，真实标签为第二类。软、硬交叉熵各占一半。推导折合目标分布与自由学生分布的最优解。\n解析：交叉熵对目标分布线性，加权后是对 p=(1/8,7/8) 的交叉熵。用 CE(p,q)=H(p)+D_KL(p‖q) 得最优 q=p。两项在不同温度计算时，由于学生概率的映射改变，不能直接套此折合。\n掌握检查：权重加在目标分布并归一。此处最优解针对单个自由概率向量。"
+    },
+    {
+      "type": "综合题",
+      "description": "MC-E10｜题目：教师 logits=(ln 9,0)，学生 logits=(0,0)。计算 T=1、2 的教师概率及损失 T²·CE(p_T,q_T) 对学生两个 logits 的梯度，学生用同一 T。\n解析：T=1 时指数比 9:1，学生概率均为 1/2，教师概率 (9/10,1/10)。T=2 时比 3:1，教师为 (3/4,1/4)。梯度由 log-softmax 得 T(q_T−p_T)，分别是 (−2/5,2/5)、(−1/2,1/2)。\n掌握检查：softmax 对 logits 先除以 T。梯度保留 1/T 链式项，再乘 T²。"
+    },
+    {
+      "type": "实验题",
+      "description": "MC-E11｜题目：假设相同设备的基线为 4 MB、准确率 90%、P95 12 ms。配置 A 为 (1 MB,89%,10 ms)，B 为 (1.2 MB,90%,14 ms)。若部署要求 ≤1.3 MB、准确率最多降 1 个百分点、P95≤12 ms，判断可用配置。\n解析：A 三项都满足，大小为基线 1/4。B 满足大小与准确率，但 P95 14 ms 超过 12 ms。实验应固定模型任务、请求形状、并发、预热和重复次数，记录实际执行内核。\n掌握检查：准确率下降用百分点。分别检查硬性阈值和吞吐或内存等附加指标。"
+    },
+    {
+      "type": "实验题",
+      "description": "MC-E12｜题目：在同一 50 个二分类样本上，基线与压缩都正确的有 42 个；只有基线正确的 3 个、只有压缩正确的 2 个、都错的 3 个。求两准确率、净变化与预测不一致比例，说明下一步验证。\n解析：基线正确 45 即 90%，压缩正确 44 即 88%，下降 2 个百分点。两种预测只在前后对错不同的 5 个样本上不同，比例 10%，因为任务为二分类。保留样本配对，按类别或输入特征再切分检查，不把总准确率差当成所有样本的情况。\n掌握检查：准确率净变化来自 2−3，预测不一致来自 2+3。多分类时两者都错也可能给不同标签。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "对一个小模型做可核验的压缩对照",
+      "description": "选定一个本地可推理的小模型和固定输入集，实施一次低精度参考转换与一次实际剪枝或蒸馏。拆开校准和评估。保存编码与零点，逐层比较输出，再用同一设备和请求配置记录模型文件、峰值内存、时延及配对预测。若目标设备缺少某个内核，把模拟数据与真实执行结果分别标明。",
+      "deliverable": "运行脚本、模型和数据口径、压缩参数、逐层误差样本、端到端统计表和一条按预算选配置的可复查判断。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 MC-E01–E10 中至少八题，MC-E03、E04、E07、E10 必须正确，写清舍入、整数范围和比较口径。",
+    "proficient": "完成 MC-E01–E12 和项目。加入一种新校准范围或剪枝布局，重复对照并解释变化。",
+    "researchReady": "能用 MC-E05、E08、E11、E12 为边缘智能设计压缩验收，区分数值有效性、质量和设备收益。实际硬件上的能耗、长尾和可靠性仍需验证。"
+  }
+}

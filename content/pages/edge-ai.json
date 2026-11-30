@@ -1,0 +1,363 @@
+{
+  "schemaVersion": 2,
+  "slug": "edge-ai",
+  "title": "边缘智能",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把训练好的模型放在靠近数据源的设备上运行，并按内存、时延和能量选择端侧或协同执行。学完能复算定点推理，设计端到端测量和离线方案。",
+  "why": "模型压缩提供量化与容量约束，嵌入式系统提供设备内存和执行环境。本页学习把模型与输入处理、缓冲和软件运行时接起来，覆盖单设备推理、能量测量和端云分工。同群推理系统着重批量和服务器规划，模型服务与部署深入版本发布。本页只用人工数据和低维分层模型，不展开大型集群和生产设备管理。入门应能估计量化权重文件大小，并能按设备的字节预算检查缓冲区。先读 [EA-L]、[EA-Q] 做内存和量化题，再读 [EA-T]、[EA-N] 做测量与切分。习题和完成门槛为本项目编写的 draft，课程有独立考核。",
+  "lesson": {
+    "intuition": "一个台架上的小设备每隔一段时间读一次振动信号，判断当前是匀速还是间歇。模型包可能能放进闪存，运行时却还要给输入、激活和栈留内存。推理耗时也只是等待的一部分，采样、预处理和写出结果都可能占掉期限。另一个选择是先在设备上算几层，再把中间结果发给服务器。中间结果可能比原始输入小，也可能更大。要比较这些办法，需要对同一批输入逐项记录内存、结束时间、能量和预测指标。",
+    "definitions": [
+      {
+        "term": "端侧推理",
+        "english": "on-device inference",
+        "statement": "在数据来源附近的设备执行预处理和模型调用，再由本地程序处理输出。转换得到的模型还需与设备端支持的算子和运行时匹配。",
+        "cite": {
+          "source": "EA-L",
+          "at": "Workflow、Limitations 两节"
+        }
+      },
+      {
+        "term": "张量内存池与峰值",
+        "english": "tensor arena and peak memory",
+        "statement": "张量内存池是运行时为张量和管理结构使用的缓冲。可按生存期复用非持久区，也要计持久、临时和对齐开销。程序还可能另用堆栈或外围缓冲。",
+        "cite": {
+          "source": "EA-M",
+          "at": "Tensor Arena、Head Section、Temporary Section、Tail Section"
+        }
+      },
+      {
+        "term": "仿射整数表示",
+        "english": "affine integer representation",
+        "statement": "实数近似 r̂=s(q−z)，比例 s>0，整数零点 z 表示实数零。量化需选舍入与范围裁剪。乘积累加前按相应零点修正。",
+        "cite": {
+          "source": "EA-Q",
+          "at": "8-bit quantization specification 中的 real_value 公式及 FULLY_CONNECTED 操作"
+        }
+      },
+      {
+        "term": "端到端单次延迟",
+        "english": "end-to-end single-inference latency",
+        "statement": "按工作负载确定开始和结束事件。应用延迟可纳入采样、预处理、调用和后处理。单流测量描述逐次输入的延迟，比较时同时报告质量、计时边界和分位数。",
+        "cite": {
+          "source": "EA-T",
+          "at": "Benchmarks 下的 single stream、latency 和 model quality 段"
+        }
+      },
+      {
+        "term": "每次推理能量",
+        "english": "energy per inference",
+        "statement": "在指定事件区间对设备功率积分，E=∫P(t)dt。长时间运行还需明确空闲、唤醒和数据传输是否纳入。",
+        "cite": {
+          "source": "EA-T",
+          "at": "Power Measurements 与 Energy Per Stream"
+        }
+      },
+      {
+        "term": "分层协同推理",
+        "english": "layer-wise collaborative inference",
+        "statement": "选择层边界 k，设备执行前缀，将边界数据送给边缘服务或云端执行后缀。按可用网络、输出体积和设备资源比较候选。",
+        "cite": {
+          "source": "EA-N",
+          "at": "Figure 10 与 Partition Point Selection 段"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从端侧、网络和服务器三段估计切分延迟",
+      "claim": "对串行完成且只上传一次的推理，候选切分的时延可按设备前缀、传输和云端后缀相加，并可求出超过本地基准的带宽门槛。",
+      "assumptions": [
+        "L 层模型在设备、服务端的每层耗时给定。切分 k 表示前 k 层在本地。",
+        "对 k<L，上传体积 Sₖ、有效带宽 B>0、固定开销 h 已知。忽略通信与计算重叠，回传小时延计入 h。"
+      ],
+      "steps": [
+        "若全在设备执行，T_loc 是设备各层耗时之和。它不受网络带宽影响。",
+        "对 k<L，把设备前缀时延 Aₖ 和服务端余下时延 Cₖ 加入固定开销 h，再加上传时延 Sₖ/B。",
+        "要求该切分不慢于本地等价于 Sₖ/B≤T_loc−Aₖ−h−Cₖ。若右侧为正，再移项得 B≥Sₖ/(T_loc−Aₖ−h−Cₖ)。",
+        "若右侧不大于零且 Sₖ>0，则无有限 B 达标。若还要满足内存或能量限制，先从候选中排除超限方案。",
+        "最后比较所有可行候选，包括全端与全云。B、排队和热状态若变化，应重新估算或量测。"
+      ],
+      "conclusion": "只测单层计算时间会漏掉传输和固定开销。分层切分需要同时保留层延迟、边界字节数和端上可用资源。",
+      "cite": {
+        "source": "EA-N",
+        "at": "Figure 10、Algorithm 1 与 Partition Point Selection。本文的串行公式为简化推导"
+      }
+    },
+    "example": {
+      "title": "在四个切分点中选择最短延迟",
+      "problem": "三层在端侧耗时 (8,12,18) ms，云端 (2,3,4) ms。全云、执行第 1 层后、第 2 层后各上传 80、16、6 KiB。带宽 2 KiB/ms，远端固定开销 4 ms，忽略重叠。比较四种方案。",
+      "steps": [
+        "全端 T=8+12+18=38 ms。",
+        "全云 T=4+80/2+(2+3+4)=53 ms。",
+        "第一层后切分 T=8+4+16/2+(3+4)=27 ms。",
+        "第二层后切分 T=8+12+4+6/2+4=31 ms。第一层后切分的时延最小。"
+      ],
+      "answer": "全端 38、全云 53、第一层后 27、第二层后 31 ms。此带宽下第一层后切分最快。",
+      "check": "上传大小是该切分点的实际边界数据，远端方案都含固定开销。",
+      "cite": {
+        "source": "EA-N",
+        "at": "Algorithm 1 的各候选切点比较。数字为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "模型文件能装进闪存，就已经满足片上运行的内存预算。",
+        "right": "还要统计运行时的激活、临时、持久和设备程序缓冲。比较每个阶段的高水位。",
+        "cite": {
+          "source": "EA-M",
+          "at": "Tensor Arena、Recording Memory APIs"
+        }
+      },
+      {
+        "wrong": "INT8 点积可以直接用量化整数乘法，输入零点随时可省。",
+        "right": "实际整数点积应使用去掉零点的数。对称权重零点可为 0，激活的零点按张量定义。",
+        "cite": {
+          "source": "EA-Q",
+          "at": "Symmetric vs asymmetric 段及 FULLY_CONNECTED 的 input、weight、bias"
+        }
+      },
+      {
+        "wrong": "度量结果只有平均推理延迟，足以说明每份输入都按时完成。",
+        "right": "单次延迟有分布，应报告与截止有关的分位数和超时比例，同时标明是否计入采样与联网。",
+        "cite": {
+          "source": "EA-T",
+          "at": "Benchmarks 中单流与延迟说明"
+        }
+      },
+      {
+        "wrong": "云端每层比设备快，全部交给云端就一定最省时。",
+        "right": "传输量、固定网络开销和服务端等待都可能改变排序。先算四类耗时再比较。",
+        "cite": {
+          "source": "EA-N",
+          "at": "Figure 10、Partition Point Selection"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "从转化、输入处理和设备运行三个部分画出端侧推理路径。",
+    "在给定张量生存期和静态预算时计算峰值内存。",
+    "按给定比例和零点计算整数表示、饱和和偏置点积。",
+    "复算端到端延迟、单次能量和给定输入集的质量指标。",
+    "比较不同带宽下的端云切分，并设计有截止时间的离线回退。",
+    "用固定输入、条件分层和设备计时比较一个量化候选或协同方案。"
+  ],
+  "coreTopics": [
+    "设备运行时与算子支持",
+    "张量生存期与内存高水位",
+    "INT8 仿射量化与累加",
+    "端到端时延与能量",
+    "带宽、边界张量与协同切分",
+    "离线回退与时限",
+    "条件分层与模型质量"
+  ],
+  "syllabus": [
+    {
+      "title": "从训练产物到设备",
+      "topics": [
+        "转换模型后核对受支持算子、输入预处理和输出解释。先建立能重复运行的本地基线。",
+        "读 [EA-L] Workflow、Limitations 与 [EA-H] Course description，做 EA-E01。"
+      ]
+    },
+    {
+      "title": "运行时内存与峰值",
+      "topics": [
+        "对数据、激活和持久部分分别计量，按生存期统计峰值。对齐和临时缓冲应记录到实测报告。",
+        "读 [EA-M] Tensor Arena、Recording Memory APIs，做 EA-E02。"
+      ]
+    },
+    {
+      "title": "仿射量化与数值误差",
+      "topics": [
+        "量化时记录比例、零点和饱和。在同一份输入上对比分数、类别及分组召回。",
+        "读 [EA-Q] 的表示公式和 FULLY_CONNECTED，做 EA-E03–E05、E11。"
+      ]
+    },
+    {
+      "title": "单次耗时与能量",
+      "topics": [
+        "分解采样、预处理、调用、传输和后处理。用分位数、截止未达比例与能量计算回答不同问题。",
+        "读 [EA-T] Benchmarks、Power Measurements，做 EA-E06、E07、E09。"
+      ]
+    },
+    {
+      "title": "端与边缘服务怎么分工",
+      "topics": [
+        "从本地基线出发比较带宽、切分体积和端侧期限。为断网和请求超时设置可量化的回退。",
+        "读 [EA-N] Figure 10、Algorithm 1，做 EA-E08、E10。"
+      ]
+    },
+    {
+      "title": "验证和节点边界",
+      "topics": [
+        "固定输入与测量窗口，报告质量、时延、能耗和内存。硬件加速与大系统部署由同群专题展开。",
+        "参照 [EA-H] 的部署任务跑项目，做 EA-E12。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[EA-L] LiteRT for Microcontrollers",
+      "institution": "Google AI Edge",
+      "url": "https://developers.google.com/edge/litert/microcontrollers/overview",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[EA-M] Memory Management in TensorFlow Lite Micro",
+      "institution": "TensorFlow Lite Micro",
+      "url": "https://github.com/tensorflow/tflite-micro/blob/main/docs/memory_management.md",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[EA-Q] LiteRT 8-bit quantization specification",
+      "institution": "Google AI Edge",
+      "url": "https://developers.google.com/edge/litert/conversion/tensorflow/quantization/quantization_spec",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[EA-T] MLPerf Inference: Tiny",
+      "institution": "MLCommons",
+      "url": "https://mlcommons.org/benchmarks/inference-tiny/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[EA-N] Neurosurgeon: Collaborative Intelligence Between the Cloud and Mobile Edge",
+      "institution": "Yiping Kang 等，ASPLOS 2017",
+      "url": "https://www.cl.cam.ac.uk/~ey204/teaching/ACS/R244_2019_2020/papers/kang_asplos_2017.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[EA-H] Deploying TinyML",
+      "institution": "Harvard University",
+      "url": "https://pll.harvard.edu/course/deploying-tinyml",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "EA-L",
+      "sourceType": "其他",
+      "title": "[EA-L] LiteRT for Microcontrollers",
+      "institution": "Google AI Edge",
+      "url": "https://developers.google.com/edge/litert/microcontrollers/overview",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EA-M",
+      "sourceType": "其他",
+      "title": "[EA-M] Memory Management in TensorFlow Lite Micro",
+      "institution": "TensorFlow Lite Micro",
+      "url": "https://github.com/tensorflow/tflite-micro/blob/main/docs/memory_management.md",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EA-Q",
+      "sourceType": "其他",
+      "title": "[EA-Q] LiteRT 8-bit quantization specification",
+      "institution": "Google AI Edge",
+      "url": "https://developers.google.com/edge/litert/conversion/tensorflow/quantization/quantization_spec",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EA-T",
+      "sourceType": "其他",
+      "title": "[EA-T] MLPerf Inference: Tiny",
+      "institution": "MLCommons",
+      "url": "https://mlcommons.org/benchmarks/inference-tiny/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EA-N",
+      "sourceType": "其他",
+      "title": "[EA-N] Neurosurgeon: Collaborative Intelligence Between the Cloud and Mobile Edge",
+      "institution": "Yiping Kang 等，ASPLOS 2017",
+      "url": "https://www.cl.cam.ac.uk/~ey204/teaching/ACS/R244_2019_2020/papers/kang_asplos_2017.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EA-H",
+      "sourceType": "大学课程",
+      "title": "[EA-H] Deploying TinyML",
+      "institution": "Harvard University",
+      "url": "https://pll.harvard.edu/course/deploying-tinyml",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "EA-E01｜题目：一个模型文件 56 KiB，闪存剩余 64 KiB。RAM 剩 40 KiB，要给常驻对象 12 KiB、两个同时存活的张量 16、8 KiB 和同阶段临时区 6 KiB。分别判断是否装得下。\n解析：闪存剩 8 KiB，模型文件可放入。RAM 峰值估计为 12+16+8+6=42 KiB，超出 2 KiB。若减少同时存活空间，应在目标运行时重新测高水位。\n掌握检查：把模型包、激活、临时区按所属存储分别算。"
+    },
+    {
+      "type": "编程题",
+      "description": "EA-E02｜题目：按离散时间扫描张量生存期。四个张量的 (起点,终点,KiB) 为 (0,3,20)、(1,2,12)、(2,4,16)、(3,4,8)，区间左闭右开，常驻 8 KiB。输出各时刻活跃大小和总体峰值下界。\n解析：t=0、1、2、3 的活跃大小分别为 20、32、36、24。加常驻后峰值下界为 44 KiB，出现在 t=2。实际分配还需考虑对齐、缓冲复用形状和临时栈。\n掌握检查：结束时刻已释放。先按区间匹配，再取最大值。"
+    },
+    {
+      "type": "基础题",
+      "description": "EA-E03｜题目：对 int8 量化取 s=1/4、z=−3，用 q=clip(round(r/s)+z,−128,127)。计算 r=−1、0.76、40 的 q 和反量化值。\n解析：得到 q=−7、0、127。用 s(q−z) 得 −1、0.75、32.5。第三项发生上限饱和，误差明显变大。\n掌握检查：整数零点 −3 对应真实零。截断应在加零点后检查。"
+    },
+    {
+      "type": "证明题",
+      "description": "EA-E04｜题目：量化输入整数 (1,4,−2)、零点 −1、比例 1/8。权重整数 (3,−2,4)、零点 0、比例 1/4。计算积和。若偏置的整数值为 12，比例为两个比例的乘积，给最终实数输出。\n解析：减掉输入零点后是 (2,5,−1)，点积为 6−10−4=−8。比例为 1/32，未加偏置的实数为 −1/4。加偏置整数 12 后累加器得 4，最终为 1/8。\n掌握检查：偏置需与累加器使用同一比例，加完才反量化。"
+    },
+    {
+      "type": "实验题",
+      "description": "EA-E05｜题目：z=0，从两种比例 1/10 与 1/4 中比较饱和。对 [−20,−2,3,30] 计算裁剪样本数，再求输入 0.13 在两种量化下的绝对误差。\n解析：比例 1/10 时量化前整数 −200、−20、30、300，有两次裁剪。比例 1/4 时是 −80、−8、12、120，无裁剪。输入 0.13 分别反量化到 0.10 和 0.25，绝对误差 0.03、0.12。需用代表性输入平衡步长与覆盖范围。\n掌握检查：裁剪率和未饱和时的舍入误差可以朝不同方向变化。"
+    },
+    {
+      "type": "基础题",
+      "description": "EA-E06｜题目：一次请求的采样、预处理、调用、后处理依次用 9、6、13、2 ms，相互串行。计算端到端耗时、只报调用时漏掉多少，以及 30 ms 截止时间的结局。\n解析：端到端 30 ms。调用计时 13 ms 漏掉 17 ms。如果规定小于等于 30 ms 为达标，这一次刚好达标，应继续测其它请求。\n掌握检查：先规定开始、结束与是否容许等于截止时间。"
+    },
+    {
+      "type": "基础题",
+      "description": "EA-E07｜题目：四个设备阶段耗时为 20、10、8、5 ms，测得平均功率分别 0.01、0.08、0.45、0.60 W。求各阶段能量、总能量和整个区间的平均功率。\n解析：功率乘毫秒得毫焦，阶段为 0.20、0.80、3.60、3.00 mJ，合计 7.60 mJ。总时长 43 ms，平均功率 7.60/43≈0.17674 W。\n掌握检查：各阶段时长不同。平均功率要做时间加权。"
+    },
+    {
+      "type": "综合题",
+      "description": "EA-E08｜题目：用主例的三层时延和上传量，分别取带宽 1/2、4/5、2 KiB/ms。每种情况下选最快方案，并求第一层后切分与第二层后切分打平的带宽。\n解析：方案最短时延依次为全端 38、第二层后 35.5、第一层后 27 ms。两个切分的时延分别为 19+16/B、28+6/B，令它们相等得 B=10/9 KiB/ms。选择时仍要和全端、全云一起比。\n掌握检查：带宽变化时逐个重算。断网时排除所有需要传输的方案。"
+    },
+    {
+      "type": "综合题",
+      "description": "EA-E09｜题目：20 次耗时为 18 次 8 ms、1 次 20 ms、1 次 48 ms。按最近秩约定求 p95、最大值和 25 ms 截止的超时率。\n解析：排序后取第 ceil(0.95×20)=19 个，p95=20 ms。最大值为 48 ms，超过 25 ms 的有一份，超时率 1/20=5%。\n掌握检查：即使 p95 达标也可能超时。说明分位数约定和样本数。"
+    },
+    {
+      "type": "综合题",
+      "description": "EA-E10｜题目：离线时须串行运行主例的全端模型，耗时 38 ms。总截止 45 ms。若云端失败才启动全端，网络最长等待 8 ms，判断能否保证截止，并给理想的等待上限。\n解析：串行最坏延迟 8+38=46 ms，可能超时。忽略额外开销时最多等 45−38=7 ms。系统可预先判断断网并直接走本地，或让网络和本地的预算各自可测。\n掌握检查：回退链路的超时仍计入同一份请求的总期限。"
+    },
+    {
+      "type": "编程题",
+      "description": "EA-E11｜题目：真实标签为 [A,A,A,B,B,B]。浮点结果为 [A,A,A,B,B,A]，量化结果为 [A,B,A,B,A,A]。分别计算总体准确率和两类召回率。\n解析：浮点有五次正确，准确率 5/6，召回率 A=1、B=2/3。量化三次正确，准确率 1/2，召回率 A=2/3、B=1/3。比较时保留相同输入与标签顺序。\n掌握检查：类召回率的分母是该类真实样本数。"
+    },
+    {
+      "type": "实验题",
+      "description": "EA-E12｜题目：三候选 (准确率,毫秒,毫焦,KiB) 为 A=(0.90,29,7,44)、B=(0.87,21,4,36)、C=(0.89,25,6,40)。要求准确率≥0.88、时延≤26、RAM≤42。找出可行者。假设热环境下各延迟增加 3 ms，再做筛选。\n解析：常温仅 C 通过，A 超时超内存，B 准确率不足。热环境下 C 变 28 ms，三者均不可行。若收集实测，按相同输入、预热次数、供电和温度条件记录延迟与质量。\n掌握检查：先按全部硬门槛筛选，再在可行集合按能量等目标排序。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "建立端侧振动分类的部署基线",
+      "description": "用自造短序列比较两个本地模型或同一模型的浮点和整数版本。统计中间张量的内存峰值、计时边界、准确率、每类召回与能耗预算。另做带网络失败的分层执行模拟，按统一截止时间比较协同和离线路径。可用实际设备测量。若用模拟输入，记录假设和适用范围。",
+      "deliverable": "可复跑用例、模型及运行配置、布局和内存预算、计时与能量表、质量指标和回退轨迹。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 EA-E01–E10 至少八题，EA-E02、E04、E07、E08 必须正确。所有结果标单位。",
+    "proficient": "完成 EA-E01–E12 和项目。在两种带宽和两类输入下复算限制，并对照总时延、能量和质量。",
+    "researchReady": "能进一步研究同群推理系统、模型监控及部署，能用 EA-E09、E12 设计更完整的设备验证。实际功耗和温度边界需要对应硬件测量。"
+  }
+}

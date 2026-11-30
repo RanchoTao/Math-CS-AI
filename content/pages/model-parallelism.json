@@ -1,0 +1,330 @@
+{
+  "schemaVersion": 2,
+  "slug": "model-parallelism",
+  "title": "大模型并行",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "把大模型的权重、激活和计算分配到多张设备。学完能推导分片矩阵的通信，计算流水线空闲时间与专家流量，并对给定拓扑做可检验的布局比较。",
+  "why": "分布式训练提供梯度同步和批量语义，基础模型提供分层权重、激活与注意力结构。开始前应能写出一个线性层的输入、权重、输出形状，并能区分全归约与点对点发送。本页讨论张量、流水线、专家和数据维度的组合，模型压缩研究改变表示，推理系统另讨论逐词生成、缓存和服务调度。先读 [MP-T] 手算主例，再读 [MP-P]、[MP-C]、[MP-E]，做 MP-E01–E12 后对照解析。习题与完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "一台设备放不下一个模型时，可以让两台各持一半线性层，也可以把前后层放在不同设备。前一种切法要在同一层合并部分乘积，后一种传的是切口激活，设备在等待前序工作时会空闲。若一层内有多个可选择的专家，输入先按专家目的地重排，个别专家可能收到远多于平均的词元。画张量形状、时隙与通信方向，才能从设备数进一步估计显存和吞吐。",
+    "definitions": [
+      {
+        "term": "列切分与行切分",
+        "english": "column and row tensor parallelism",
+        "statement": "对 XW 按 W 的输出列切分得到不重叠的输出片；沿收缩轴切分 X 与 W 则每片产生全输出形状的局部加数。",
+        "cite": {
+          "source": "MP-T",
+          "at": "§3 Model Parallel Transformers、式 (1)–(3) 和 Figure 3"
+        }
+      },
+      {
+        "term": "全归约",
+        "english": "all-reduce",
+        "statement": "组内各设备贡献局部值并取得约定归约结果。分片乘法中每个局部输出形状相同，可用求和全归约恢复复制输出。",
+        "cite": {
+          "source": "MP-T",
+          "at": "§3 Model Parallel Transformers、式 (1)–(3) 和 Figure 3 的 f、g"
+        }
+      },
+      {
+        "term": "流水线并行",
+        "english": "pipeline parallelism",
+        "statement": "按有序层组切成阶段，将小批次拆成微批次，前向传切口激活，反向传上游所需的梯度。",
+        "cite": {
+          "source": "MP-P",
+          "at": "§2.2 Algorithm、Figure 2c 与 §2.3 Performance Optimization"
+        }
+      },
+      {
+        "term": "流水线气泡",
+        "english": "pipeline bubble",
+        "statement": "阶段因填充、排空和依赖而等待的时间。给出比值时要注明以理想计算时长还是实际总时长为分母。",
+        "cite": {
+          "source": "MP-C",
+          "at": "§2.2.1 Schedule with Non-Interleaved Stages 的气泡模型及 1F1B"
+        }
+      },
+      {
+        "term": "专家并行",
+        "english": "expert parallelism",
+        "statement": "不同设备持有不同专家，按路由分发输入，算完按源位置回传并合并。容量与负载不均衡会改变填充、有效计算和丢弃。",
+        "cite": {
+          "source": "MP-E",
+          "at": "§2.2 Position-wise Mixture-of-Experts Layer 与 Algorithm 1、§5.3 Communication Microbenchmarks and Per-Operator Scalability 的 AllToAll"
+        }
+      },
+      {
+        "term": "并行组",
+        "english": "parallel group",
+        "statement": "在同一组坐标上进行一种集合通信。稠密版本可用数据副本、流水线阶段及张量秩标识，让同步只在参与该结果的设备间发生。",
+        "cite": {
+          "source": "MP-C",
+          "at": "§3.1 Notation 与 §3.2 Tensor and Pipeline Model Parallelism"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "配对一个列切分层与一个行切分层",
+      "claim": "设 A=[A₁ A₂] 沿输出列分片，B=[B₁; B₂] 沿匹配的输入行分片，对逐坐标激活 σ，有 σ(XA)B=σ(XA₁)B₁+σ(XA₂)B₂。",
+      "assumptions": [
+        "层内使用逐坐标激活，两设备都能读 X。第二层输出要求在两设备复制；这里没有偏置。",
+        "等式在精确算术下成立。实际数值比较需注明精度、归约次序和容差。"
+      ],
+      "steps": [
+        "A 的两个片分别持有不重叠的输出列，因此 XA 是 [XA₁ XA₂]。",
+        "σ 逐坐标作用，在各片独立执行即可重组成 [Y₁ Y₂]，其中 Yⱼ=σ(XAⱼ)。",
+        "B 按与 Y 的列片一致的边界沿输入行切分。每个设备计算形状相同的局部输出 YⱼBⱼ。",
+        "矩阵块乘给两个局部输出之和。用求和全归约就能在每台设备得到完整 Z。",
+        "反向给上游 dZ，按片算 dYⱼ 与偏导。共同输入 X 的梯度为两片贡献的和，再在对应组内归约。若有复制输出偏置，在归约后加一次。"
+      ],
+      "conclusion": "匹配的相邻分片节省中间拼接。给定下一算子要求的布局后，再确定局部乘积是在组内求和还是保持分片。",
+      "cite": {
+        "source": "MP-T",
+        "at": "§3 Model Parallel Transformers、式 (1)–(3) 和 Figure 3"
+      }
+    },
+    "example": {
+      "title": "逐块复算两层输出",
+      "problem": "X=(2,1)，A 的两行是 (1,−1,2,0)、(0,1,1,2)，B 的四行是 (1,0)、(0,1)、(1,1)、(−1,2)。按两个输出特征一片切 A，以 ReLU 激活，B 用匹配的两行一片。求 Z。",
+      "steps": [
+        "X A 分两片为 (2,−1)、(5,2)，ReLU 后为 (2,0)、(5,2)。",
+        "用各片 B 计算部分输出 (2,0) 和 (3,9)。两者都拥有两个输出坐标。",
+        "按坐标求和，Z=(5,9)。未切分的 (2,0,5,2)B 给同一结果。"
+      ],
+      "answer": "两个部分输出分别为 (2,0)、(3,9)，完整 Z=(5,9)。",
+      "check": "连接局部输出会得到四个数，违反预期的输出形状。",
+      "cite": {
+        "source": "MP-T",
+        "at": "§3 Model Parallel Transformers、式 (1)–(3) 和 Figure 3；本页自拟 ReLU 示例"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "每个矩阵切片都会产生可直接拼接的最终输出。",
+        "right": "区分输出坐标和收缩轴。输出列片可拼接，对收缩维作局部乘积应求和。",
+        "cite": {
+          "source": "MP-T",
+          "at": "§3 Model Parallel Transformers、式 (1)–(3) 和 Figure 3"
+        }
+      },
+      {
+        "wrong": "微批次越多，显存和运行时间就总是越小。",
+        "right": "增加微批可分摊填充开销，同时改变在途激活与局部计算形状，需以具体调度重算显存。",
+        "cite": {
+          "source": "MP-C",
+          "at": "§2.2.1 Schedule with Non-Interleaved Stages 的气泡模型及 1F1B"
+        }
+      },
+      {
+        "wrong": "专家数乘每个专家容量大于输入数就不会有溢出。",
+        "right": "看每个目的地的容量、负载和回退规则。全局空闲容量不能移给所有已满专家。",
+        "cite": {
+          "source": "MP-E",
+          "at": "§2.2 Position-wise Mixture-of-Experts Layer 与 Algorithm 1"
+        }
+      },
+      {
+        "wrong": "同一设备总数意味着相同的通信量与吞吐。",
+        "right": "按拓扑分别统计 TP 归约、PP 点对点、EP 重排，查明临界路径是否跨了慢链路。",
+        "cite": {
+          "source": "MP-C",
+          "at": "§3.1 Notation 与 §3.2 Tensor and Pipeline Model Parallelism"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "对一对矩阵块推导列切分后接行切分的前向与输入梯度。",
+    "按形状区分可截片、须拼接和须求和的张量。",
+    "用离散调度与两个时间口径计算流水线占用。",
+    "算固定容量下专家排队、溢出和跨设备传量。",
+    "为稠密模型的布局计算组数、全局批量与激活预算。",
+    "在固定训练设定下设计带梯度容差、显存和吞吐的对照。"
+  ],
+  "coreTopics": [
+    "按输出轴和收缩轴分片",
+    "张量并行归约",
+    "流水线与微批次",
+    "气泡、1F1B 与激活重算",
+    "专家路由、容量与重排",
+    "数据维与模型维组合",
+    "通信拓扑、吞吐与验收"
+  ],
+  "syllabus": [
+    {
+      "title": "张量分片与通信形状",
+      "topics": [
+        "从单机矩阵运算识别可独立的输出轴，沿收缩轴切分则构成部分和。按下一算子所需布局选择集合操作。",
+        "读 [MP-T] §3 和 Figure 3，做 MP-E01–E03。"
+      ]
+    },
+    {
+      "title": "两层与梯度传播",
+      "topics": [
+        "在匹配的输出列和输入行之间直接传局部激活。相加得到完整输出，反向累加共享输入的偏导。",
+        "读 [MP-T] §3 的 f、g 与 [MP-C] §2.3，完成主例、MP-E04。"
+      ]
+    },
+    {
+      "title": "流水线填充与排空",
+      "topics": [
+        "对齐前后依赖和相同参数版本，区分纯等待和临界路径。给气泡说明分母。",
+        "读 [MP-P] §2.2、[MP-C] §2.2.1，完成 MP-E05、E06。"
+      ]
+    },
+    {
+      "title": "激活内存与调度",
+      "topics": [
+        "比较所有前向后统一反向、冲刷式 1F1B 和激活重算。用同一硬件预算记录额外运算及峰值。",
+        "读 [MP-P] §2.3、[MP-C] §2.2.1–§2.2.2，做 MP-E07。"
+      ]
+    },
+    {
+      "title": "专家路由与负载",
+      "topics": [
+        "从路由表构造每设备的发送分组，匹配返回及合并。容量、热点和填充会改变有效利用率。",
+        "读 [MP-E] §2.2、Algorithm 1、§5.3，做 MP-E08、E09。"
+      ]
+    },
+    {
+      "title": "拓扑组合与边界",
+      "topics": [
+        "按组坐标、链路与梯度同步定布局。分配后以单机对照的数值容差、显存和固定训练量核验；生成服务的调度另见推理系统。",
+        "读 [MP-C] §3.1–§3.2 和 [MP-T] Appendix D.2，做 MP-E10–E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[MP-T] Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism",
+      "institution": "Mohammad Shoeybi 等",
+      "url": "https://arxiv.org/pdf/1909.08053",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MP-P] GPipe: Efficient Training of Giant Neural Networks using Pipeline Parallelism",
+      "institution": "Yanping Huang 等",
+      "url": "https://arxiv.org/pdf/1811.06965",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MP-C] Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM",
+      "institution": "Deepak Narayanan 等",
+      "url": "https://arxiv.org/pdf/2104.04473",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MP-E] GShard: Scaling Giant Models with Conditional Computation and Automatic Sharding",
+      "institution": "Dmitry Lepikhin 等",
+      "url": "https://arxiv.org/pdf/2006.16668",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "MP-T",
+      "sourceType": "其他",
+      "title": "[MP-T] Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism",
+      "institution": "Mohammad Shoeybi 等",
+      "url": "https://arxiv.org/pdf/1909.08053",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "MP-P",
+      "sourceType": "其他",
+      "title": "[MP-P] GPipe: Efficient Training of Giant Neural Networks using Pipeline Parallelism",
+      "institution": "Yanping Huang 等",
+      "url": "https://arxiv.org/pdf/1811.06965",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "MP-C",
+      "sourceType": "其他",
+      "title": "[MP-C] Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM",
+      "institution": "Deepak Narayanan 等",
+      "url": "https://arxiv.org/pdf/2104.04473",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "MP-E",
+      "sourceType": "其他",
+      "title": "[MP-E] GShard: Scaling Giant Models with Conditional Computation and Automatic Sharding",
+      "institution": "Dmitry Lepikhin 等",
+      "url": "https://arxiv.org/pdf/2006.16668",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "MP-E01｜题目：X 形状 3×4，W 形状 4×6。把 W 的输出列等分到三设备，各持相同 X。写每片 W、输出、拼接后的形状。\n解析：W 的列数变成 2，片形状 4×2。各片输出 3×2；沿最后一轴拼为 3×6。若下一层按匹配的行切分，可先保留分片。\n掌握检查：批量轴 3 在三片都存在，拼接的是输出特征轴。"
+    },
+    {
+      "type": "编程题",
+      "description": "MP-E02｜题目：X=(2,−1)，W 的两行是 (1,3)、(4,2)，偏置 (1,−1)。沿收缩维二分并在总输出加偏置，打印两片乘积和最终结果。\n解析：第一片贡献 (2,6)，第二片 (−4,−2)。归约得 (−2,4)，再加一次偏置得 (−1,3)。\n掌握检查：给两个片都加完整偏置会重复累计。用直接乘法检查形状与数值。"
+    },
+    {
+      "type": "证明题",
+      "description": "MP-E03｜题目：一个输出坐标的收缩分片贡献为 −2、3，激活为 ReLU。证明先激活再归约一般与先归约后激活不同。\n解析：先激活得 0+3=3。先归约得 1，再激活仍为 1，故不能交换。若各片给的是互不相交的输出坐标则可分片激活。\n掌握检查：题设只反驳沿同坐标求和时交换操作。检查是否属于拼接的情形。"
+    },
+    {
+      "type": "编程题",
+      "description": "MP-E04｜题目：用主例的 X、A、B，给同一 Z 的上游梯度 (1,−2)。求合在一起的 dY、ReLU 前的 d(XA) 及 dX。\n解析：dY=dZ Bᵀ=(1,−2,−1,−5)。第二个预激活值为 −1，故 d(XA)=(1,0,−1,−5)。分别用 A 的列片回传得到 (1,0) 与 (−2,−11)，相加给 dX=(−1,−11)。\n掌握检查：在每片先应用对应激活掩码，再归约共享输入梯度。"
+    },
+    {
+      "type": "基础题",
+      "description": "MP-E05｜题目：4 个均衡流水阶段，8 个微批。单阶段每微批前向 2、反向 3 时间单位，GPipe 式不重叠阶段切换规则，忽略通信。算单步完成时间和两种气泡比例。\n解析：理想时间 8(2+3)=40，额外空闲 3(2+3)=15，总时长 55。相对理想时间为 15/40=3/8，相对实际时间为 15/55=3/11。\n掌握检查：一个百分比可对应两种分母。求实际比时不能只除以微批数。"
+    },
+    {
+      "type": "编程题",
+      "description": "MP-E06｜题目：3 个前向阶段耗时 (1,3,2)，4 个微批按序进入。每阶段同一时刻只执行一份，忽略传输。按完成时间递推，写三行时刻。\n解析：Cⱼₖ=max(Cⱼ₋₁,ₖ,Cⱼ,ₖ₋₁)+tⱼ，边界时刻为 0。三行依次 (1,2,3,4)、(4,7,10,13)、(6,9,12,15)。最后完成于 15。\n掌握检查：只有前向。障碍是较慢阶段的依赖，不能套用均衡训练气泡公式。"
+    },
+    {
+      "type": "基础题",
+      "description": "MP-E07｜题目：一个阶段要同时保存 6 个微批的激活，每份完整激活 12 MiB。若每份只保存 3 MiB 边界数据，另外预留一次最多 12 MiB 的重算临时数据，峰值预算 32 MiB。分别验收两种方式。\n解析：直接保存需 72 MiB，超出 32。重算口径把长期边界和瞬时临时值相加，估计 6×3+12=30 MiB，在预算内。时间和实际分配器开销需要另外测。\n掌握检查：单位 MiB 为二进制，且题目仅计算这组激活字节。"
+    },
+    {
+      "type": "编程题",
+      "description": "MP-E08｜题目：简化的 top-1 路由有 8 个词元，按专家统计候选为 (5,2,1,0)，每专家容量 3，题设不重新路由。算实际接收量和溢出率。\n解析：逐专家截到 3，接收量 (3,2,1,0)，第一专家溢出 2 个。总容量 12，而溢出率仍为 2/8=1/4。\n掌握检查：要从各个专家算截断。题设 top-1 丢弃策略不同于 [MP-E] 的具体 top-2 规则。"
+    },
+    {
+      "type": "编程题",
+      "description": "MP-E09｜题目：每设备四个词元。设备 0 的目的地为 (0,1,1,1)，设备 1 的目的地为 (0,0,0,1)。每词元 256 元素，每元素 2 字节，按相同形状回传结果。求派发、回传的总跨设备载荷。\n解析：两个方向各派发 3 个，跨设备共 6 个词元，派发 6×256×2=3072 字节，回传 3072，总计 6144。排除同设备载荷、元数据、填充与通信协议开销。\n掌握检查：若报告单向或每设备流量要注明口径。全局总载荷无法直接给经过交换设备的实测字节。"
+    },
+    {
+      "type": "基础题",
+      "description": "MP-E10｜题目：用完整正交坐标给稠密模型布局 d=2、p=4、t=4。全局批量 192 样本，每副本单微批 3 样本。求设备总数和每条流水线微批数。\n解析：设备数 2×4×4=32。每个数据副本处理 96 个样本，每微批 3 个，得 32 个微批。TP 和 PP 同享该流水线的微批样本。\n掌握检查：不把总样本再除以张量或流水线秩。引入专家后要先查专家组是否复用某些设备维度。"
+    },
+    {
+      "type": "实验题",
+      "description": "MP-E11｜题目：切口传一个形状 2×512×1024 的张量，2 字节元素。单向有效带宽 8 GiB/s，启动 0.04 ms。用简单串行模型估算单次传输，比较乘法耗时 0.20 ms。\n解析：张量 2 MiB，纯传输为 2/(8×1024) 秒，约 0.2441 ms。加启动得约 0.2841 ms，大于 0.20 ms。重叠、链路共享和同时双向流量需在实测计入。\n掌握检查：GiB 与 MiB 按 1024 换算。通信延迟单独计算，不能从理论峰值得到端到端条目。"
+    },
+    {
+      "type": "实验题",
+      "description": "MP-E12｜题目：固定工作量，单卡基线吞吐 1200 词元/秒且每卡峰值 16 GiB，四卡方案为 3300 词元/秒且每卡峰值 7 GiB。求加速、效率、每卡和总显存变化，写功能验收。\n解析：加速 3300/1200=11/4，四卡效率 11/16。每卡峰值少 9 GiB；四卡各自峰值之和 28 GiB，比单卡高 12 GiB，该和不要求各卡同一时刻到峰。用同一输入对比未分片 logits、损失和一次更新，事先定容差。\n掌握检查：每卡可装下与全设备合计开销是两个指标。固定训练数据顺序、精度、批量和预热规则。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "比较小型稠密与专家布局",
+      "description": "用固定矩阵、合成词元和事件模拟器复现 TP、PP、EP 三种布局。给同一批输入保留单机结果，在两种链路预算下记录激活峰值、发送方向和临界路径。可用单进程模拟全部秩。",
+      "deliverable": "矩阵和路由复算脚本、布局及调度表、误差和流量报告、复现方式。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 MP-E01–E12 至少九题，MP-E02、E04–E06、E08–E10 正确。",
+    "proficient": "完成 MP-E01–E12 和项目，对新的微批量与容量生成第二份报告并通过未分片对照。",
+    "researchReady": "依据 MP-E05–E12 读并行系统实测结果并检查扩展口径。可将布局分析用于同群推理系统和 AI 编译器，模拟结论需要在给定设备和运行时复测。"
+  }
+}
