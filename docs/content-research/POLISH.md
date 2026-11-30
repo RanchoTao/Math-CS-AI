@@ -65,3 +65,4 @@
 | 51 | 2026-12-01 | homomorphic-encryption, instruction-tuning, large-language-models, memory-systems-ai, meta-learning |
 | 52 | 2026-12-01 | model-parallelism, model-theory, multi-agent-rl, multi-agent-systems, multimodal-foundation-models |
 | 53 | 2026-12-01 | neuro-symbolic-ai, nonlinear-analysis, operator-theory, post-quantum-cryptography, preference-optimization |
+| 54 | 2026-12-01 | proof-theory, ramsey-theory, retrieval-augmented-generation, riemannian-geometry, score-based-models |
