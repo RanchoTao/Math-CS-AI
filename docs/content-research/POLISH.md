@@ -39,3 +39,4 @@
 | 25 | 2026-12-01 | metric-learning, ml-systems, mlops, model-free-rl, model-monitoring |
 | 26 | 2026-12-01 | module-theory, network-security, nlp, numerical-linear-algebra, optimal-control |
 | 27 | 2026-12-01 | parallel-computing, query-processing, randomized-algorithms, reinforcement-learning, reliability-observability |
+| 28 | 2026-12-01 | representation-learning, rigorous-probability, scientific-computing, self-supervised-learning, smooth-manifolds |

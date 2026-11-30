@@ -1004,7 +1004,7 @@
    "cluster": "m-geometry",
    "stage": 4,
    "type": "course",
-   "summary": "用相容的局部坐标在球面、曲面以及抽象空间上做微积分。学完能证明切向速度与换坐标相容，求正则水平集的切空间，并用微分形式计算带定向的边界积分。",
+   "summary": "借助彼此相容的局部坐标，在球面、曲面以及更抽象的空间上做微积分。学完能证明切向速度在坐标变换下是相容的，求出正则水平集的切空间，并用微分形式计算带定向的边界积分。",
    "prerequisites": [
     "multivariable-calculus",
     "linear-algebra",
@@ -1268,7 +1268,7 @@
    "cluster": "m-probability",
    "stage": 4,
    "type": "course",
-   "summary": "用概率测度描述随机变量的分布、独立性和收敛。学完能按事件上的积分计算并验证条件期望，推导塔律，并用反例区分几乎必然、依概率、依分布和均值意义下的收敛。",
+   "summary": "用概率测度描述随机变量的分布、独立性和收敛。学完能按事件上的积分来计算并验证条件期望，推导塔性质，并用反例区分几乎必然收敛、依概率收敛、依分布收敛和均值意义下的收敛。",
    "prerequisites": [
     "measure-theory",
     "probability"
@@ -3676,7 +3676,7 @@
    "cluster": "c-scientific",
    "stage": 4,
    "type": "course",
-   "summary": "把连续问题离散成可运行的计算，分别检验方程残差、网格误差和模型与观测的差异。学完能实现一维有限差分，检查显式步进的稳定条件，并复现三组网格的误差表。",
+   "summary": "把连续的问题离散化，变成能够运行的计算，再分别检验方程的残差、网格带来的误差，以及模型和观测之间的差异。学完能实现一维有限差分，检查显式时间步进的稳定性条件，并重现三组网格下的误差表。",
    "prerequisites": [
     "numerical-analysis",
     "programming-fundamentals"
@@ -4548,7 +4548,7 @@
    "cluster": "a-deep",
    "stage": 4,
    "type": "course",
-   "summary": "把深度网络的中间输出当成可独立检验的表示，判断指定任务的信息能否恢复，核对不变性、等变性和解耦，再用冻结探针比较不同表示在受控条件下的表现。",
+   "summary": "把深度网络的中间输出当作一个可以单独检验的表示，判断某个任务需要的信息能否从中恢复，核对不变性、等变性和解耦，再用冻结的探针在受控条件下比较不同的表示。",
    "prerequisites": [
     "deep-learning",
     "information-theory"
@@ -4568,7 +4568,7 @@
    "cluster": "a-deep",
    "stage": 4,
    "type": "course",
-   "summary": "自监督学习（self-supervised learning）从原始数据构造训练目标，使深度网络在缺少人工任务标签时也能学习表示（representation）。学完能设计掩码预测（masked prediction）、对比学习（contrastive learning）或自回归（autoregression）任务，实现相应损失，并用受控的下游实验检验表示保留了哪些信息。",
+   "summary": "自监督学习从原始数据本身构造训练目标，让深度网络在没有人工任务标签的情况下也能学到表示。学完能设计掩码预测、对比学习或自回归任务，实现相应的损失函数，并用受控的下游实验检验表示里保留了哪些信息。",
    "prerequisites": [
     "representation-learning",
     "deep-learning"

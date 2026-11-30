@@ -6,34 +6,46 @@
   "tier": "标准页",
   "status": "draft",
   "kind": "course",
-  "summary": "自监督学习（self-supervised learning）从原始数据构造训练目标，使深度网络在缺少人工任务标签时也能学习表示（representation）。学完能设计掩码预测（masked prediction）、对比学习（contrastive learning）或自回归（autoregression）任务，实现相应损失，并用受控的下游实验检验表示保留了哪些信息。",
-  "why": "基础模型（foundation model）预训练常复用这里的目标构造与表示评估方法。表示学习关注怎样描述和评估表示，深度学习负责如何优化网络，本页聚焦训练信号怎样来自数据以及怎样验证迁移效果。模型规模、指令微调和大语言模型部署留给相应节点。开读前，试着在一张网络图中标出编码器（encoder）输出与任务头，并对三个给定分数计算一次交叉熵（cross-entropy）。先读 [SSL1] 的总览和 [SSL4] 的损失，手算课内例子，再按章节完成 SSL-E01–SSL-E12 后对照解析。习题和完成门槛是本项目编写的草稿（draft），并非任何学校的作业或评分标准。",
+  "summary": "自监督学习从原始数据本身构造训练目标，让深度网络在没有人工任务标签的情况下也能学到表示。学完能设计掩码预测、对比学习或自回归任务，实现相应的损失函数，并用受控的下游实验检验表示里保留了哪些信息。",
+  "why": "基础模型的预训练常常沿用这里的目标设计和表示评估方法。怎样描述和评估表示由表示学习负责，怎样优化网络由深度学习负责；本页聚焦训练信号怎样从数据本身产生，以及怎样验证迁移的效果。模型规模、指令微调和大语言模型的部署留给相应的节点。开始前，试着在一张网络结构图上标出编码器的输出和任务头，并对三个给定的分数算一次交叉熵。建议先读 [SSL1] 的总览和 [SSL4] 讲损失的部分，手算课内例子，再按章节完成 SSL-E01–SSL-E12 并对照解析。习题与完成门槛是本项目编写的草稿，不是任何学校的作业或评分标准。",
   "lesson": {
-    "intuition": "设想手边有大量未标注的设备读数。把一段读数遮掉，原记录仍然能告诉你正确答案。如果改成给出前半段，下一次读数也会给出训练目标。还可以对同一条记录做两种轻微变换，让模型在一组记录里认出谁和谁来自同一条。三个做法分别让网络练习补全、预测和辨认。同一个做法在不同任务上可能得到不同结果。例如把绝对音量改掉之后仍要求模型认出同一录音，可能有利于分辨音色。如果下游任务是检测过载，音量就是要保留的线索。真正需要检验的是编码器留下了哪些信息。可以冻结编码器，给所有候选表示配相同的简单分类头，再在训练时未见过的记录上比较。",
+    "intuition": "设想手边有大量没有标注的设备读数。把其中一段读数遮住，原始记录本身就告诉了你正确答案，这就是掩码预测。如果改成只给出前半段，让模型预测下一个读数，下一个读数同样能充当训练目标，这就是自回归。还可以对同一条记录做两种轻微的变换，让模型在一批记录里认出哪两条出自同一个来源，这就是对比学习。这三种做法分别让网络练习补全、预测和辨认。但同一种做法用在不同的下游任务上，效果可能截然不同。比如把绝对音量改掉之后，仍然要求模型认出同一段录音，这可能有助于分辨音色；可如果下游任务是检测过载，音量恰恰是必须保留的线索。所以真正需要检验的，是编码器到底留下了哪些信息。可以把编码器冻结，给所有候选表示配上同样简单的分类头，再在训练时没见过的记录上比较它们的表现。",
     "definitions": [
       {
         "term": "代理任务",
         "english": "pretext task",
         "statement": "规则从无人工任务标签的原始样本构造模型输入 u 与目标 y，例如让 u 是遮挡后的序列，y 是原序列被遮挡的内容。训练用 ℓ(f(u),y) 更新模型。由外部应用定义并用来评估或适配表示的任务称为下游任务（downstream task）。",
-        "cite": { "source": "SSL1", "at": "第 12 讲，第 9–11 张（Pretext Task／Downstream Task）" }
+        "cite": {
+          "source": "SSL1",
+          "at": "第 12 讲，第 9–11 张（Pretext Task／Downstream Task）"
+        }
       },
       {
         "term": "掩码词元预测",
         "english": "masked language modeling, MLM",
         "statement": "给定词元（token）序列 x 与非空有效位置集合 M，先将这些位置替换为掩码符号得到 x̃。离散词元的简化目标是最小化 L=−Σᵢ∈M ln pθ(xᵢ｜x̃)/|M|。答案取自扰动前的序列，未选位置可以作为上下文。",
-        "cite": { "source": "SSL3", "at": "§11.4.2.2，式 (11.4.1)" }
+        "cite": {
+          "source": "SSL3",
+          "at": "§11.4.2.2，式 (11.4.1)"
+        }
       },
       {
         "term": "温度缩放的归一化交叉熵",
         "english": "normalized temperature-scaled cross entropy, NT-Xent",
         "statement": "SimCLR 为每个原样本生成两份视图（view）。对锚点 i，来自同一原样本的另一视图 j 是正例，其余原样本的视图是批内负例。对非零投影向量定义余弦分数 sᵢₖ=zᵢᵀzₖ/(‖zᵢ‖‖zₖ‖)，温度 τ>0 时，单锚点损失为 −ln[exp(sᵢⱼ/τ)/Σₖ≠ᵢ exp(sᵢₖ/τ)]。批损失以两种方向计算每对并取平均。",
-        "cite": { "source": "SSL4", "at": "§2.1，式 (1) 与 Algorithm 1" }
+        "cite": {
+          "source": "SSL4",
+          "at": "§2.1，式 (1) 与 Algorithm 1"
+        }
       },
       {
         "term": "线性探测",
         "english": "linear probing",
         "statement": "从已训练编码器提取表示 h=f(x)，固定编码器参数及运行状态。仅用标注训练集拟合线性任务头，例如分类分数 Wh+b。在单独的标注留出集上计分，用结果量化给定任务的标签信息在表示中是否可被线性读取。",
-        "cite": { "source": "SSL4", "at": "§2.3 Evaluation Protocol，Dataset and Metrics" }
+        "cite": {
+          "source": "SSL4",
+          "at": "§2.3 Evaluation Protocol，Dataset and Metrics"
+        }
       }
     ],
     "derivation": {
@@ -52,7 +64,10 @@
         "若改为对原分数 sᵢₖ 求偏导，再乘 ∂aₖ/∂sᵢₖ=1/τ。"
       ],
       "conclusion": "在独立分数坐标上，梯度下降会提高正例分数，降低负例分数。给定当前概率，概率越大的负例对该行损失的分数梯度越大。所有缩放分数的梯度之和为零，对应平移整行分数时损失不变。",
-      "cite": { "source": "SSL4", "at": "§2.1，式 (1) 的单锚点损失（本页对分数求导）" }
+      "cite": {
+        "source": "SSL4",
+        "at": "§2.1，式 (1) 的单锚点损失（本页对分数求导）"
+      }
     },
     "example": {
       "title": "用三个候选手算对比交叉熵",
@@ -65,28 +80,43 @@
       ],
       "answer": "p=(4/7,2/7,1/7)，损失 ln(7/4)≈0.559616。对已缩放分数的梯度为 (−3/7,2/7,1/7)。",
       "check": "加总三项概率得 1，加总三个偏导得 0。固定其他候选，在任一缩放分数上分别加、减一个很小的量，用损失差除以两倍扰动量，可独立复核相应偏导。",
-      "cite": { "source": "SSL4", "at": "§2.1，式 (1) 的余弦损失（本页原创数值）" }
+      "cite": {
+        "source": "SSL4",
+        "at": "§2.1，式 (1) 的余弦损失（本页原创数值）"
+      }
     },
     "misconceptions": [
       {
         "wrong": "没有人工标签，损失只能靠网络自己猜。",
         "right": "掩码预测用原序列被遮住的位置作答案，自回归用下一词元作答案，SimCLR 用样本身份认出正例。构造规则和损失都是训练前定义的。",
-        "cite": { "source": "SSL1", "at": "第 12 讲，第 9–12 张（代理任务及示例）" }
+        "cite": {
+          "source": "SSL1",
+          "at": "第 12 讲，第 9–12 张（代理任务及示例）"
+        }
       },
       {
         "wrong": "既然锚点要排除自己，分母也该把同一原样本的另一份视图删掉。",
         "right": "式中的候选需要包含正确答案。若三候选的分数相等，正例概率是 1/3，删掉正例后得到的数值无法解释为这三个候选上的分类概率。",
-        "cite": { "source": "SSL4", "at": "§2.1，式 (1)" }
+        "cite": {
+          "source": "SSL4",
+          "at": "§2.1，式 (1)"
+        }
       },
       {
         "wrong": "训练时整段序列已知，每个位置就可以读取后来出现的词元。",
         "right": "自回归目标要求预测 xₜ 时只用 x₍₁:ₜ₋₁₎。如果位置可直接读取自己的答案，复制即可把损失做低。掩码预测则把答案位置从输入中遮住，允许使用未遮住的两侧上下文。",
-        "cite": { "source": "SSL3", "at": "§11.4.2.2，Figure 11.4.2 与式 (11.4.1)" }
+        "cite": {
+          "source": "SSL3",
+          "at": "§11.4.2.2，Figure 11.4.2 与式 (11.4.1)"
+        }
       },
       {
         "wrong": "只要掩码重建的误差最低，编码器的迁移能力就最好。",
         "right": "预训练误差衡量补全效果，下游指标衡量指定用途。例如保留附近采样值足以预测短缺口，但分类任务可能取决于长时段的形状。比较迁移效果需要相同的探测任务、划分与指标。",
-        "cite": { "source": "SSL1", "at": "第 12 讲，第 13–15 张（How to evaluate a self-supervised learning method?）" }
+        "cite": {
+          "source": "SSL1",
+          "at": "第 12 讲，第 13–15 张（How to evaluate a self-supervised learning method?）"
+        }
       }
     ]
   },
@@ -166,12 +196,47 @@
     }
   ],
   "resources": [
-    { "type": "讲义", "title": "[SSL1] Stanford CS231n 2025 第 12 讲《Self-Supervised Learning》", "institution": "Stanford University", "url": "https://cs231n.stanford.edu/slides/2025/lecture_12.pdf", "verification": "已核验" },
-    { "type": "公开课", "title": "[SSL2] MIT Learn 6.7960.4x 课程简介与学习目标", "institution": "MIT", "url": "https://learn.mit.edu/courses/course-v1:MITxT%2B6.7960.4x", "verification": "已核验" },
-    { "type": "主教材", "title": "[SSL3] Dive into Deep Learning §11.4.2.2：掩码词元训练目标", "url": "https://d2l.ai/chapter_transformers/encoders-decoders.html", "verification": "已核验" },
-    { "type": "参考资料", "title": "[SSL4] A Simple Framework for Contrastive Learning of Visual Representations：方法与评估", "institution": "PMLR", "url": "https://proceedings.mlr.press/v119/chen20j/chen20j.pdf", "verification": "已核验" },
-    { "type": "参考资料", "title": "[SSL5] Masked Autoencoders Are Scalable Vision Learners：重建与迁移", "institution": "Facebook AI Research", "url": "https://arxiv.org/pdf/2111.06377", "verification": "已核验" },
-    { "type": "参考资料", "title": "[SSL6] Improving Language Understanding by Generative Pre-Training：序列训练目标", "institution": "OpenAI", "url": "https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf", "verification": "已核验" }
+    {
+      "type": "讲义",
+      "title": "[SSL1] Stanford CS231n 2025 第 12 讲《Self-Supervised Learning》",
+      "institution": "Stanford University",
+      "url": "https://cs231n.stanford.edu/slides/2025/lecture_12.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[SSL2] MIT Learn 6.7960.4x 课程简介与学习目标",
+      "institution": "MIT",
+      "url": "https://learn.mit.edu/courses/course-v1:MITxT%2B6.7960.4x",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[SSL3] Dive into Deep Learning §11.4.2.2：掩码词元训练目标",
+      "url": "https://d2l.ai/chapter_transformers/encoders-decoders.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SSL4] A Simple Framework for Contrastive Learning of Visual Representations：方法与评估",
+      "institution": "PMLR",
+      "url": "https://proceedings.mlr.press/v119/chen20j/chen20j.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SSL5] Masked Autoencoders Are Scalable Vision Learners：重建与迁移",
+      "institution": "Facebook AI Research",
+      "url": "https://arxiv.org/pdf/2111.06377",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SSL6] Improving Language Understanding by Generative Pre-Training：序列训练目标",
+      "institution": "OpenAI",
+      "url": "https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf",
+      "verification": "已核验"
+    }
   ],
   "exercises": [
     {
@@ -236,11 +301,58 @@
     "researchReady": "完成项目，依据 SSL-E09、SSL-E11、SSL-E12 记录负例构造、测试隔离和输入可见性，报告固定预算下的重建与迁移指标后，可继续进入基础模型。结论限于所用数据、模型和任务，扩大规模或迁移到未知任务需要新的数据与评估。"
   },
   "sources": [
-    { "id": "SSL1", "sourceType": "教师讲义", "title": "[SSL1] Stanford CS231n 2025 Lecture 12: Self-Supervised Learning", "institution": "Stanford University", "url": "https://cs231n.stanford.edu/slides/2025/lecture_12.pdf", "verification": "已核验", "checkedAt": "2026-11-29" },
-    { "id": "SSL2", "sourceType": "大学课程", "title": "[SSL2] Deep Learning and Generative Models: Representations and Self-Supervised Learning", "institution": "MIT", "url": "https://learn.mit.edu/courses/course-v1:MITxT%2B6.7960.4x", "verification": "已核验", "checkedAt": "2026-11-29" },
-    { "id": "SSL3", "sourceType": "教材", "title": "[SSL3] Dive into Deep Learning §11.4 Encoders, Decoders, and Cross-Attention", "url": "https://d2l.ai/chapter_transformers/encoders-decoders.html", "verification": "已核验", "checkedAt": "2026-11-29" },
-    { "id": "SSL4", "sourceType": "其他", "title": "[SSL4] A Simple Framework for Contrastive Learning of Visual Representations", "institution": "PMLR", "url": "https://proceedings.mlr.press/v119/chen20j/chen20j.pdf", "verification": "已核验", "checkedAt": "2026-11-29" },
-    { "id": "SSL5", "sourceType": "其他", "title": "[SSL5] Masked Autoencoders Are Scalable Vision Learners", "institution": "Facebook AI Research", "url": "https://arxiv.org/pdf/2111.06377", "verification": "已核验", "checkedAt": "2026-11-29" },
-    { "id": "SSL6", "sourceType": "其他", "title": "[SSL6] Improving Language Understanding by Generative Pre-Training", "institution": "OpenAI", "url": "https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf", "verification": "已核验", "checkedAt": "2026-11-29" }
+    {
+      "id": "SSL1",
+      "sourceType": "教师讲义",
+      "title": "[SSL1] Stanford CS231n 2025 Lecture 12: Self-Supervised Learning",
+      "institution": "Stanford University",
+      "url": "https://cs231n.stanford.edu/slides/2025/lecture_12.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "SSL2",
+      "sourceType": "大学课程",
+      "title": "[SSL2] Deep Learning and Generative Models: Representations and Self-Supervised Learning",
+      "institution": "MIT",
+      "url": "https://learn.mit.edu/courses/course-v1:MITxT%2B6.7960.4x",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "SSL3",
+      "sourceType": "教材",
+      "title": "[SSL3] Dive into Deep Learning §11.4 Encoders, Decoders, and Cross-Attention",
+      "url": "https://d2l.ai/chapter_transformers/encoders-decoders.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "SSL4",
+      "sourceType": "其他",
+      "title": "[SSL4] A Simple Framework for Contrastive Learning of Visual Representations",
+      "institution": "PMLR",
+      "url": "https://proceedings.mlr.press/v119/chen20j/chen20j.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "SSL5",
+      "sourceType": "其他",
+      "title": "[SSL5] Masked Autoencoders Are Scalable Vision Learners",
+      "institution": "Facebook AI Research",
+      "url": "https://arxiv.org/pdf/2111.06377",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "SSL6",
+      "sourceType": "其他",
+      "title": "[SSL6] Improving Language Understanding by Generative Pre-Training",
+      "institution": "OpenAI",
+      "url": "https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    }
   ]
 }
