@@ -1763,6 +1763,12 @@
       "title": "世界模型",
       "aliases": [],
       "path": "./content/pages/world-models.json"
+    },
+    {
+      "slug": "type-theory-math",
+      "title": "类型论",
+      "aliases": [],
+      "path": "./content/pages/type-theory-math.json"
     }
   ]
 }
