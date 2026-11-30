@@ -543,7 +543,7 @@
    "cluster": "m-analysis",
    "stage": 5,
    "type": "course",
-   "summary": "泛函分析的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究赋范空间中向量列、连续线性泛函和算子的行为。学完能用完备性选择定理、计算正交投影，并构造区分弱收敛与范数收敛的例子。",
    "prerequisites": [
     "measure-theory",
     "linear-algebra",

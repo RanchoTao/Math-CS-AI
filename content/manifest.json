@@ -149,6 +149,12 @@
       "title": "分布理论",
       "aliases": [],
       "path": "./content/pages/distribution-theory.json"
+    },
+    {
+      "slug": "functional-analysis",
+      "title": "泛函分析",
+      "aliases": [],
+      "path": "./content/pages/functional-analysis.json"
     }
   ]
 }
