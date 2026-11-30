@@ -31,3 +31,4 @@
 | 17 | 2026-12-01 | programming-languages, real-analysis-i, real-analysis-2, software-testing, tree-ensembles（L3 全部完成） |
 | 18 | 2026-12-01 | advanced-algorithms, algebraic-topology, bayesian-inference, cloud-computing, coding-theory |
 | 19 | 2026-12-01 | complexity-theory, computability-cs, computational-geometry, computational-social-science, computer-animation |
+| 20 | 2026-12-01 | computer-architecture, computer-vision, control-theory, cryptography, data-pipelines-ai |
