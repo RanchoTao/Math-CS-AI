@@ -5567,7 +5567,7 @@
    "cluster": "a-agents",
    "stage": 6,
    "type": "course",
-   "summary": "神经符号 AI的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把神经网络的感知或候选分数与规则、可执行程序和形式检查连接起来。学完能复算可微查询，区分概率与软真值，并设计组合留出与分部误差评测。",
    "prerequisites": [
     "knowledge-representation",
     "deep-learning",

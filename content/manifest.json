@@ -140,6 +140,12 @@
       "title": "多智能体系统",
       "aliases": [],
       "path": "./content/pages/multi-agent-systems.json"
+    },
+    {
+      "slug": "neuro-symbolic-ai",
+      "title": "神经符号 AI",
+      "aliases": [],
+      "path": "./content/pages/neuro-symbolic-ai.json"
     }
   ]
 }
