@@ -218,7 +218,7 @@
    "cluster": "m-foundations",
    "stage": 0,
    "type": "course",
-   "summary": "用变量把数量关系写成方程（equation）、不等式（inequality）和函数（function）。学完能保持解集地改写表达式，解一元一次和二次方程，并从多项式的不同写法读出零点、最值和取值限制。",
+   "summary": "用字母代替未知的数，把数量关系写成方程、不等式和函数。学完能一步步变形而不丢掉、不多出解，会解一次和二次方程，并从多项式的不同写法里直接读出零点、最值和取值限制。",
    "prerequisites": [],
    "recommended": [],
    "topics": [
@@ -235,7 +235,7 @@
    "cluster": "m-foundations",
    "stage": 0,
    "type": "course",
-   "summary": "在欧氏平面（Euclidean plane）和日常空间中，用角度、全等（congruence）、相似（similarity）和勾股定理（Pythagorean theorem）推理。能在方格纸上求两点距离，在平面图中计算周长和面积，并用展开图核对直棱柱的表面积与体积。",
+   "summary": "在平面和日常空间里，用角度、全等、相似和勾股定理做推理和测量。学完能在方格纸上求两点间的距离，计算平面图形的周长和面积，并用展开图核对直棱柱的表面积与体积。",
    "prerequisites": [],
    "recommended": [],
    "topics": [
@@ -252,7 +252,7 @@
    "cluster": "m-foundations",
    "stage": 0,
    "type": "course",
-   "summary": "从直角三角形和单位圆（unit circle）定义正弦、余弦和正切。用角度、象限和恒等式计算精确值，读出正弦型图像的周期与振幅，并在指定区间内解简单三角方程。",
+   "summary": "从直角三角形和单位圆出发定义正弦、余弦和正切。学完能用角度、象限和恒等式算出精确值，从图像读出正弦型函数的周期与振幅，并在给定区间内解简单的三角方程。",
    "prerequisites": [
     "elementary-geometry"
    ],
@@ -271,7 +271,7 @@
    "cluster": "m-foundations",
    "stage": 0,
    "type": "course",
-   "summary": "把数列（sequence）看成按整数位置排列的函数值。用初值（initial condition）和递推关系（recurrence relation）逐项生成，用通项公式（explicit formula）直接查项，并比较等差（arithmetic）与等比（geometric）模型的增长和有限总量。",
+   "summary": "把数列看成按第 1、2、3……位排好的一串数。学完能用初值和递推关系一项项生成数列，用通项公式直接算任意一项，并比较等差和等比两种模型增长的快慢和有限项的总和。",
    "prerequisites": [
     "elementary-algebra"
    ],
@@ -1891,7 +1891,7 @@
    "cluster": "c-foundations",
    "stage": 0,
    "type": "course",
-   "summary": "用 Python 3 把明确的规则写成可运行的小程序。学完后能追踪变量（variable）和控制流（control flow），用函数（function）与模块（module）拆分任务，并用给定输入复核输出。",
+   "summary": "用 Python 3 把明确的规则写成能运行的小程序。学完能逐行追踪变量怎样变化、程序走哪条分支，会用函数和模块拆分任务，并用自己设计的输入检查输出对不对。",
    "prerequisites": [],
    "recommended": [],
    "topics": [
