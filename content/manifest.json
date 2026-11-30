@@ -1751,6 +1751,12 @@
       "title": "AI 对齐",
       "aliases": [],
       "path": "./content/pages/alignment.json"
+    },
+    {
+      "slug": "zero-knowledge",
+      "title": "零知识证明",
+      "aliases": [],
+      "path": "./content/pages/zero-knowledge.json"
     }
   ]
 }
