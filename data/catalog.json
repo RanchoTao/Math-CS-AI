@@ -4366,7 +4366,7 @@
    "cluster": "a-theory",
    "stage": 5,
    "type": "course",
-   "summary": "因果推断的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用潜在结果和结构因果模型刻画行动改变后的结果。学完能写出目标效应、判断可识别条件，并用调整与逆概率加权复算因果差异。",
    "prerequisites": [
     "probability",
     "mathematical-statistics",

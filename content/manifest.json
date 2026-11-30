@@ -114,6 +114,12 @@
         "Statistical Learning Theory"
       ],
       "path": "./content/pages/statistical-learning-theory.json"
+    },
+    {
+      "slug": "causal-inference",
+      "title": "因果推断",
+      "aliases": [],
+      "path": "./content/pages/causal-inference.json"
     }
   ]
 }
