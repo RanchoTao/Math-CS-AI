@@ -5076,7 +5076,7 @@
    "cluster": "a-decision",
    "stage": 5,
    "type": "course",
-   "summary": "机器人学的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把机器人的几何、动力学、感知和反馈连成可检查的系统。学完能对平面机械臂做正逆运动学与速度计算，对移动底盘做定位和自由空间规划，并用仿真检查跟踪误差。",
    "prerequisites": [
     "control-theory",
     "computer-vision",

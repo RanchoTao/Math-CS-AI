@@ -155,6 +155,12 @@
       "title": "离线强化学习",
       "aliases": [],
       "path": "./content/pages/offline-rl.json"
+    },
+    {
+      "slug": "robotics",
+      "title": "机器人学",
+      "aliases": [],
+      "path": "./content/pages/robotics.json"
     }
   ]
 }
