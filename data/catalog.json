@@ -2605,7 +2605,7 @@
    "cluster": "c-architecture",
    "stage": 1,
    "type": "course",
-   "summary": "数字逻辑的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用真值表（truth table）和布尔代数（Boolean algebra）描述逻辑门、选择器和加法器，再用时钟边沿上的状态更新描述寄存器和简单控制电路。学完能从行为要求推导门电路，用穷举核对组合输出，并用逐拍轨迹验证时序状态。",
    "prerequisites": [
     "logic-basics"
    ],
@@ -2624,7 +2624,7 @@
    "cluster": "c-architecture",
    "stage": 2,
    "type": "course",
-   "summary": "计算机组成原理的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "沿程序计数器、寄存器、运算部件和存储器追踪一条指令。用时钟周期、访存轨迹与设备寄存器解释单周期处理器、五级流水线、缓存和输入输出的基本工作方式。",
    "prerequisites": [
     "digital-logic",
     "programming-fundamentals"
@@ -2644,7 +2644,7 @@
    "cluster": "c-architecture",
    "stage": 3,
    "type": "course",
-   "summary": "指令集体系结构的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用指令集体系结构（instruction set architecture）描述软件可见的机器状态和指令效果。以 RV32I 为例编码、译码并跟踪寻址、分支、异常、特权之间的状态变化。",
    "prerequisites": [
     "computer-organization",
     "systems-programming"
@@ -2664,7 +2664,7 @@
    "cluster": "c-architecture",
    "stage": 3,
    "type": "course",
-   "summary": "流水线与缓存的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "追踪指令在流水线（pipeline）中的重叠执行，以及缓存（cache）怎样按块复用内存数据。学完能画停顿时序、逐次判定缓存命中，并在给定访存模型下估算平均耗时。",
    "prerequisites": [
     "computer-organization"
    ],
@@ -2683,7 +2683,7 @@
    "cluster": "c-architecture",
    "stage": 4,
    "type": "course",
-   "summary": "计算机体系结构的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究处理器在保持指令集语义的条件下怎样重叠执行与访存。给定指令依赖、缓存与地址翻译事件，能追踪乱序发射和顺序提交，并用周期数、命中率及对照实验解释性能差异。",
    "prerequisites": [
     "instruction-set-architecture",
     "pipeline-cache",
@@ -2704,7 +2704,7 @@
    "cluster": "c-architecture",
    "stage": 5,
    "type": "course",
-   "summary": "多核与一致性的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "解释多个处理器核怎样协调私有缓存，以及程序能观察到哪些访问次序。学完能手算缓存状态和弱序测试，估计目录与互连的通信和空间成本。",
    "prerequisites": [
     "computer-architecture",
     "parallel-computing"
@@ -2724,7 +2724,7 @@
    "cluster": "c-architecture",
    "stage": 4,
    "type": "course",
-   "summary": "GPU 体系结构的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从硬件角度解释一组 GPU 线程怎样执行指令与访问存储。学完能推导访存段数，手算发射、分体冲突和驻留上界，并判断哪些结论需要实机数据。",
    "prerequisites": [
     "computer-architecture",
     "parallel-computing"
@@ -2744,7 +2744,7 @@
    "cluster": "c-architecture",
    "stage": 5,
    "type": "course",
-   "summary": "异构计算的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把计算和数据放到特性不同的处理器上，分析主机（host）、设备（device）与链路共同决定的性能。学完能为 CPU/GPU 工作负载标注依赖，计算卸载与流水的成本，并设计跨平台的正确性和性能验证。",
    "prerequisites": [
     "gpu-architecture",
     "computer-architecture"
@@ -2764,7 +2764,7 @@
    "cluster": "c-architecture",
    "stage": 6,
    "type": "frontier",
-   "summary": "AI 加速器的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用专用阵列与数据流降低张量运算的搬运和控制开销。学完能复算阵列时序、分块容量、数据流量和量化积累位宽，并用算力、带宽和测得的性能解释瓶颈。",
    "prerequisites": [
     "gpu-architecture",
     "deep-learning",
@@ -2785,7 +2785,7 @@
    "cluster": "c-architecture",
    "stage": 6,
    "type": "frontier",
-   "summary": "软硬件协同设计的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "沿同一工作负载同时调整计算位置、数据布局、软硬件接口和资源预算。学完能推导卸载临界批量，复算流水与带宽瓶颈，并验证固定点结果、缓冲归属和能耗权衡。",
    "prerequisites": [
     "computer-architecture",
     "compilers"
@@ -5916,7 +5916,7 @@
    "cluster": "c-architecture",
    "stage": 4,
    "type": "course",
-   "summary": "嵌入式系统的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "围绕一个微控制器（microcontroller）采样器组织传感器接口、计时、并发与资源预算。学完能算出采样周期和缓冲容量，检查事件的响应与截止期，并用可运行的合成模型复现溢出和调度失约。",
    "prerequisites": [
     "computer-organization",
     "operating-systems"

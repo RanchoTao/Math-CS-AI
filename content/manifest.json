@@ -540,6 +540,75 @@
       "title": "Score-based 生成",
       "aliases": [],
       "path": "./content/pages/score-based-models.json"
+    },
+    {
+      "slug": "digital-logic",
+      "title": "数字逻辑",
+      "aliases": [],
+      "path": "./content/pages/digital-logic.json"
+    },
+    {
+      "slug": "computer-organization",
+      "title": "计算机组成原理",
+      "aliases": [],
+      "path": "./content/pages/computer-organization.json"
+    },
+    {
+      "slug": "instruction-set-architecture",
+      "title": "指令集体系结构",
+      "aliases": [],
+      "path": "./content/pages/instruction-set-architecture.json"
+    },
+    {
+      "slug": "pipeline-cache",
+      "title": "流水线与缓存",
+      "aliases": [],
+      "path": "./content/pages/pipeline-cache.json"
+    },
+    {
+      "slug": "computer-architecture",
+      "title": "计算机体系结构",
+      "aliases": [
+        "Computer Architecture",
+        "高级计算机体系结构"
+      ],
+      "path": "./content/pages/computer-architecture.json"
+    },
+    {
+      "slug": "embedded-systems",
+      "title": "嵌入式系统",
+      "aliases": [],
+      "path": "./content/pages/embedded-systems.json"
+    },
+    {
+      "slug": "gpu-architecture",
+      "title": "GPU 体系结构",
+      "aliases": [],
+      "path": "./content/pages/gpu-architecture.json"
+    },
+    {
+      "slug": "heterogeneous-computing",
+      "title": "异构计算",
+      "aliases": [],
+      "path": "./content/pages/heterogeneous-computing.json"
+    },
+    {
+      "slug": "multicore-architecture",
+      "title": "多核与一致性",
+      "aliases": [],
+      "path": "./content/pages/multicore-architecture.json"
+    },
+    {
+      "slug": "ai-accelerators",
+      "title": "AI 加速器",
+      "aliases": [],
+      "path": "./content/pages/ai-accelerators.json"
+    },
+    {
+      "slug": "hardware-software-codesign",
+      "title": "软硬件协同设计",
+      "aliases": [],
+      "path": "./content/pages/hardware-software-codesign.json"
     }
   ]
 }
