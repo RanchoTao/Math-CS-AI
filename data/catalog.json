@@ -4711,7 +4711,7 @@
    "cluster": "a-perception",
    "stage": 5,
    "type": "course",
-   "summary": "三维视觉的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "由相机投影、多张图的对应关系和已知几何推断三维位置。学完能手算标定后的投影、极线与立体深度，验证三角化结果，并报告多视图重建中的退化、尺度和像素误差。",
    "prerequisites": [
     "computer-vision",
     "analytic-geometry",

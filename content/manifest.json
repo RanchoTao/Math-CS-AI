@@ -153,6 +153,12 @@
       "title": "多模态学习",
       "aliases": [],
       "path": "./content/pages/multimodal-learning.json"
+    },
+    {
+      "slug": "three-d-vision",
+      "title": "三维视觉",
+      "aliases": [],
+      "path": "./content/pages/three-d-vision.json"
     }
   ]
 }

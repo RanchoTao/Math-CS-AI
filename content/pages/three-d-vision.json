@@ -1,0 +1,356 @@
+{
+  "schemaVersion": 2,
+  "slug": "three-d-vision",
+  "title": "三维视觉",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "由相机投影、多张图的对应关系和已知几何推断三维位置。学完能手算标定后的投影、极线与立体深度，验证三角化结果，并报告多视图重建中的退化、尺度和像素误差。",
+  "why": "计算机视觉提供图像对应和测量，解析几何提供直线、平面和交点，线性代数提供齐次坐标、矩阵变换及方程。入门前应能求两条已知直线的交点，并能把旋转后的三维向量代入一个线性投影。这里聚焦静态场景的针孔、多视图和三维结构。图像匹配细节沿用计算机视觉，动态跟踪、机器人定位和物理真实渲染另学。先读 [DV-O] 与 [DV-H] 做相机题，再读 [DV-S] 做三角化，最后按 [DV-B]、[DV-R] 核查尺度、重投影和离群点的条件。习题和完成门槛由本项目编写，处于 draft 状态，各来源另有考核。",
+  "lesson": {
+    "intuition": "在一张针孔图像里，某个像素只确定一条从相机中心出发的射线。同一条射线上的物体可能远也可能近。把相机横向移动一段已知距离，再找同一个点在第二张图的位置，两条射线就能约束空间位置。远处物体的两条射线几乎平行，所以同样一像素的误差对深度的影响会更大。真实图像还会受畸变、遮挡和错误对应影响。一个可检查流程先标出相机坐标和关联置信，利用极线缩小选择，再计算三角化、检查正深度，并把结果重新投到各图核对。",
+    "definitions": [
+      {
+        "term": "针孔投影和相机参数",
+        "english": "pinhole projection and camera parameters",
+        "statement": "世界坐标变换到相机得到 X_c=RX_w+t。深度 Z_c 为正时，将 X_c、Y_c 除以 Z_c 得归一化像点，再用内参 K 得像素。外参 (R,t) 依赖坐标方向。",
+        "cite": {
+          "source": "DV-O",
+          "at": "Camera Calibration and 3D Reconstruction 开头的针孔投影、K 及 [R|t]"
+        }
+      },
+      {
+        "term": "标定与畸变",
+        "english": "calibration and distortion",
+        "statement": "用带参考几何的观测估计内参、外参或畸变。径向畸变可在归一化像平面用 r²=x²+y² 的因子描述。",
+        "cite": {
+          "source": "DV-O",
+          "at": "针孔模型后的 Radial distortion 与 calibrateCamera()"
+        }
+      },
+      {
+        "term": "极线、本质矩阵与基础矩阵",
+        "english": "epipolar line, essential and fundamental matrices",
+        "statement": "若 X_R=RX_L+t，归一化对应 x_RᵀE x_L=0，其中 E=[t]×R。像素对应满足 p_RᵀF p_L=0，F=K_R⁻ᵀE K_L⁻¹。它们约束对应点落在线上。",
+        "cite": {
+          "source": "DV-O",
+          "at": "findEssentialMat() 与 findFundamentalMat() 的极线约束；矩阵关系由坐标代换"
+        }
+      },
+      {
+        "term": "极线校正与视差",
+        "english": "rectification and disparity",
+        "statement": "校正将对应点搬到便于搜索的公共行。对同内参和平行水平双目，d=u_L−u_R，基线长 B，深度 Z=fB/d。若主点不同需保留偏移项。",
+        "cite": {
+          "source": "DV-O",
+          "at": "stereoRectify 的 CALIB_ZERO_DISPARITY、水平 P₁、P₂ 和 Q"
+        }
+      },
+      {
+        "term": "三角化与正深度",
+        "english": "triangulation and cheirality",
+        "statement": "已知相机模型和至少两个对应点，可叠加 pᵢ×(PᵢX)=0 解齐次三维点。还要检查两相机中的正深度和重投影。",
+        "cite": {
+          "source": "DV-S",
+          "at": "§2 Triangulation，§2.1 线性方程与 §2.2 重投影目标"
+        }
+      },
+      {
+        "term": "从运动恢复结构",
+        "english": "structure from motion",
+        "statement": "在多张图像中用特征轨迹约束相机姿态和空间点。标定后未知实际基线时，重建一般仍有整体相似变换自由度。",
+        "cite": {
+          "source": "DV-B",
+          "at": "§1 的相机与结构联合参数、§9 的相似变换 gauge"
+        }
+      },
+      {
+        "term": "光束法平差与重投影误差",
+        "english": "bundle adjustment and reprojection error",
+        "statement": "同时调整相机和三维点，使已观察的像素与模型投影一致，常用平方或稳健损失。未知尺度必须另给锚点或约定。",
+        "cite": {
+          "source": "DV-B",
+          "at": "§1 的联合调整、§3 代价函数与 §9 Gauge Freedom"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "由平行双目投影推导视差到深度",
+      "claim": "理想校正双目有同一水平焦距 f>0、同一水平主点 cₓ，右相机中心在左相机坐标的 (B,0,0)，B>0。对可见且匹配正确的点 Z>0，有 d=u_L−u_R=fB/Z。",
+      "assumptions": [
+        "坐标轴平行且成像已去畸变。以左相机为世界系，右相机平移为 (−B,0,0)。基线 B 使用长度单位，焦距和视差以像素为单位。",
+        "主点一致，唯一正确对应来自同一个静态空间点。实际标定中可按具体 P₁、P₂ 处理主点差。"
+      ],
+      "steps": [
+        "左相机读物点坐标 (X,Y,Z)，右相机读 (X−B,Y,Z)。两相机深度一致。",
+        "针孔投影给 u_L=fX/Z+cₓ、u_R=f(X−B)/Z+cₓ。主点和未知横向坐标相减后消掉。",
+        "故 d=fB/Z，若 d>0，Z=fB/d。利用左图再算 X=Z(u_L−cₓ)/f、Y=Z(v_L−cᵧ)/f_y。",
+        "按 d 求导，dZ/dd=−fB/d²。相同大小的小视差误差在较小 d 时导致较大的绝对深度变化。",
+        "用计算所得三维点重投到两张图，检查两深度为正、对应残差在误差范围内。d 太小，或符号与模型不合，应记录是否退化或没有可靠匹配。"
+      ],
+      "conclusion": "可读深度依赖已知尺度和可分辨视差。校正简化搜索，并保留远点的数值敏感性。",
+      "cite": {
+        "source": "DV-O",
+        "at": "stereoRectify 的 CALIB_ZERO_DISPARITY、水平 P₁、P₂ 和 Q；同主点下的差分和误差传播为本页推导"
+      }
+    },
+    "example": {
+      "title": "由一对校正像素复算三维点",
+      "problem": "两个相机 fₓ=f_y=600 px，B=0.20 m，主点 (320,240)。匹配点左图 (350,250)，右图 (320,250)。求左相机坐标和两个图像的重投影。",
+      "steps": [
+        "视差为 350−320=30 px，所以 Z=600×0.20/30=4 m。",
+        "X=4×30/600=1/5 m，Y=4×10/600=1/15 m。右坐标横分量 X−B 为零，其余分量相同。",
+        "左图重投回 (350,250)，右图重投回 (320,250)。两相机深度均 4 m，且匹配行一致。"
+      ],
+      "answer": "左相机坐标为 (1/5,1/15,4) m，两图重投影分别为 (350,250)、(320,250)。",
+      "check": "B 和 X 使用同一长度单位。以右相机的像素代入左坐标公式会少算一段基线。",
+      "cite": {
+        "source": "DV-O",
+        "at": "stereoRectify 的 CALIB_ZERO_DISPARITY、水平 P₁、P₂ 和 Q；标定和像点为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "外参平移 t 就是相机中心在世界坐标的坐标。",
+        "right": "若定义 X_c=RX_w+t，令 X_c=0，中心是 −Rᵀt。给软件接口的变换方向必须独立核验。",
+        "cite": {
+          "source": "DV-O",
+          "at": "Camera Calibration and 3D Reconstruction 开头的针孔投影、K 及 [R|t]"
+        }
+      },
+      {
+        "wrong": "极线条件成立，就已经确定两图上的匹配与三维点。",
+        "right": "极线只约束一条线。线上的多个候选、遮挡或错误匹配仍需检验，恢复深度需要额外的多视角几何。",
+        "cite": {
+          "source": "DV-S",
+          "at": "§2 Triangulation 对已知对应、相机和观测误差的说明"
+        }
+      },
+      {
+        "wrong": "两张图的重投影误差小，所有点的米制深度就可靠。",
+        "right": "未知尺度可在全部图中保持相同投影，近乎平行的射线也易让深度不稳定。报告尺度锚定和几何条件。",
+        "cite": {
+          "source": "DV-B",
+          "at": "§9 Gauge Freedom 与 §10 Quality Control"
+        }
+      },
+      {
+        "wrong": "视差为零时，可以由除法恢复可信的极远深度。",
+        "right": "在有限基线同焦距的简化模型里 d=0 无有限解，实际还要排查纯旋转、错误对应或分辨率不足。",
+        "cite": {
+          "source": "DV-O",
+          "at": "stereoRectify 的 CALIB_ZERO_DISPARITY、水平 P₁、P₂ 和 Q"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "用给定内外参算图像点、相机中心以及径向畸变后的像素。",
+    "写归一化与像素坐标中的极线约束，验证给定对应。",
+    "推导校正视差深度和线性三角化，实施正深度与重投影校验。",
+    "用离群率估算独立抽样轮数，并阐明失败和退化的假设。",
+    "计算共同尺度变换、重投影残差和分距离评估指标。",
+    "设计隔离场景的合成前后对照，报告失配、无效深度和误差。"
+  ],
+  "coreTopics": [
+    "针孔、内参与外参",
+    "相机标定与畸变",
+    "极线约束与坐标变换",
+    "极线校正与视差",
+    "三角化和正深度",
+    "稳健对应与退化",
+    "从运动恢复结构及平差",
+    "重投影与深度评估"
+  ],
+  "syllabus": [
+    {
+      "title": "针孔、参考系与标定",
+      "topics": [
+        "写投影之前明确世界到相机的变换方向，再从归一化坐标乘内参。畸变与图像缩放都改变像素映射。",
+        "读 [DV-O] 开头与 [DV-H] 的 camera calibration，做 DV-E01–E03。"
+      ]
+    },
+    {
+      "title": "极线与对应",
+      "topics": [
+        "把两视角相机中心和射线放进同一平面。归一化坐标用 E，像素用 F，零平移使标准本质矩阵退化。",
+        "读 [DV-O] findEssentialMat()、findFundamentalMat()，做 DV-E04、E10。"
+      ]
+    },
+    {
+      "title": "双目校正、三角化与数值条件",
+      "topics": [
+        "对平行、同主点的校正模型由视差求深度，或堆叠齐次方程。为小视差、负深度和不相交射线定义输出策略。",
+        "读 [DV-O] stereoRectify() 与 [DV-S] §2–2.2，做主例、DV-E05、E06。"
+      ]
+    },
+    {
+      "title": "稳健对应与一致性",
+      "topics": [
+        "用最小子集构造候选并用其他观测核验。独立抽样次数只约束抽到全内点的机会，匹配也需做左右一致性检查。",
+        "读 [DV-R] RANSAC paradigm 和子集次数讨论，做 DV-E07、E11。"
+      ]
+    },
+    {
+      "title": "多视图重建、尺度与平差",
+      "topics": [
+        "从跟踪或匹配初始化相机和结构，三角化后联合最小化重投影损失。明确相似自由度和坐标锚定。",
+        "读 [DV-S] Structure from Motion 和 [DV-B] §1、§3、§9，做 DV-E08、E09。"
+      ]
+    },
+    {
+      "title": "重建评估与节点边界",
+      "topics": [
+        "报告场景与距离分组、输入条件、失败比例与有效像素。用已知三维参考区分像素拟合与米制精度。",
+        "读 [DV-B] §10，做 DV-E12 与项目。多姿态动态建图和神经三维表征作为延伸。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "官方文档",
+      "title": "[DV-O] OpenCV 4.13.0: Camera Calibration and 3D Reconstruction",
+      "institution": "OpenCV",
+      "url": "https://docs.opencv.org/4.13.0/d9/d0c/group__calib3d.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[DV-S] CS231A Course Notes 4: Stereo Systems and Structure from Motion",
+      "institution": "Stanford University",
+      "url": "https://web.stanford.edu/class/archive/cs/cs231a/cs231a.1214/course_notes/04-stereo-systems.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[DV-H] Multiple View Geometry Tutorial, Part 1",
+      "institution": "Richard Hartley、Andrew Zisserman",
+      "url": "https://www.robots.ox.ac.uk/~az/tutorials/tutoriala.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[DV-B] Bundle Adjustment: A Modern Synthesis",
+      "institution": "Bill Triggs、Philip McLauchlan、Richard Hartley、Andrew Fitzgibbon",
+      "url": "https://sites.ualberta.ca/~vis/courses/CompVis/readings/3DReconstruction/bundleadjustment.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[DV-R] Random Sample Consensus: A Paradigm for Model Fitting",
+      "institution": "Martin A. Fischler、Robert C. Bolles，SRI International",
+      "url": "https://www.sri.com/wp-content/uploads/2021/12/ransac-publication.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "DV-O",
+      "sourceType": "其他",
+      "title": "[DV-O] OpenCV 4.13.0: Camera Calibration and 3D Reconstruction",
+      "institution": "OpenCV",
+      "url": "https://docs.opencv.org/4.13.0/d9/d0c/group__calib3d.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DV-S",
+      "sourceType": "教师讲义",
+      "title": "[DV-S] CS231A Course Notes 4: Stereo Systems and Structure from Motion",
+      "institution": "Stanford University",
+      "url": "https://web.stanford.edu/class/archive/cs/cs231a/cs231a.1214/course_notes/04-stereo-systems.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DV-H",
+      "sourceType": "教师讲义",
+      "title": "[DV-H] Multiple View Geometry Tutorial, Part 1",
+      "institution": "Richard Hartley、Andrew Zisserman",
+      "url": "https://www.robots.ox.ac.uk/~az/tutorials/tutoriala.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DV-B",
+      "sourceType": "其他",
+      "title": "[DV-B] Bundle Adjustment: A Modern Synthesis",
+      "institution": "Bill Triggs、Philip McLauchlan、Richard Hartley、Andrew Fitzgibbon",
+      "url": "https://sites.ualberta.ca/~vis/courses/CompVis/readings/3DReconstruction/bundleadjustment.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DV-R",
+      "sourceType": "其他",
+      "title": "[DV-R] Random Sample Consensus: A Paradigm for Model Fitting",
+      "institution": "Martin A. Fischler、Robert C. Bolles，SRI International",
+      "url": "https://www.sri.com/wp-content/uploads/2021/12/ransac-publication.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "DV-E01｜题目：世界到相机绕 z 逆时针转 +90°，再加 t=(1,−1,2)。K 的焦距为 (600,900)，主点 (320,240)。求世界点 (2,1,4) 的相机坐标、像素和相机中心。\n解析：旋转后 (−1,2,4)，加 t 得 (0,1,6)。除以深度得 (0,1/6)，像素 (320,390)。将 t 用 Rᵀ 旋回得 (−1,−1,2)，取负得到世界坐标中心 (1,1,−2)。\n掌握检查：像素纵横焦距不同。用 RX_center+t=0 复查相机中心。"
+    },
+    {
+      "type": "证明题",
+      "description": "DV-E02｜题目：在相机坐标用 fₓ=f_y=500、主点 (300,200) 投影 (2,−1,4) 与 (1,−1/2,2)。再比较代数投影 (−2,1,−4) 和可见性。\n解析：前两点的归一化值都是 (1/2,−1/4)，像素 (550,75)，因为坐标按共同正因子缩放。第三点坐标是第一点的负数，代数比值仍一样，但深度为 −4，被正深度条件排除。\n掌握检查：齐次坐标存在投影等价，不代表物理相机能看到后方点。"
+    },
+    {
+      "type": "综合题",
+      "description": "DV-E03｜题目：归一化点 (0.3,0.4)，只用径向项比例 1+k₁r²，k₁=0.2。两焦距 400、主点 (320,240)。算畸变后的归一化点和像素偏移。\n解析：r²=0.09+0.16=0.25，倍率 1.05。归一化点变成 (0.315,0.42)，像素 (446,408)。无畸变的像素 (440,400)，偏移 (6,8)。\n掌握检查：r² 先在去掉 K 的坐标算，不能用到图像中心的像素距离代入同一 k₁。"
+    },
+    {
+      "type": "证明题",
+      "description": "DV-E04｜题目：两相机 R=I，右变换 t=(−1/4,0,0)。给左归一化点 (1/5,−1/10,1)，比较右候选 (1/10,−1/10,1) 和 (1/10,0,1) 的极线约束值。\n解析：由叉乘矩阵得 E 左点=(0,1/4,1/40)，即右极线。第一候选点积 −1/40+1/40=0，第二得 1/40。第一候选满足，第二不满足。\n掌握检查：使用左到右的变换，测试 x_RᵀE x_L。满足等式仅给必要几何条件。"
+    },
+    {
+      "type": "编程题",
+      "description": "DV-E05｜题目：理想归一化双目 B=2/5，左右点分别 (0.3,0.2)、(0.1,0.2)。实现解 X−0.3Z=0、X−B−0.1Z=0、Y−0.2Z=0，并验证正深度及重投影。\n解析：两横式相减得 0.2Z=B，因此 Z=2，X=0.6、Y=0.4。右横坐标 X−B=0.2，除以 Z 得 0.1，两图纵向除后均 0.2。若方程组无法唯一确定有限 Z 或正深度不成立，应返回失败状态。\n掌握检查：把同一未知空间坐标代入两个变换。若视差恰为零，不应算出有限解。"
+    },
+    {
+      "type": "证明题",
+      "description": "DV-E06｜题目：f=800 px、B=0.1 m，视差读数 4 px，有加性误差至多 0.5 px。求真深度可能区间和一阶误差。再比较读数 40 px 时同样误差的一阶影响。\n解析：近似深度 80/4=20 m，真视差在 [3.5,4.5]，单调取倒数得深度 [160/9,160/7] m。导数绝对值 80/16=5 m/px，一阶误差 2.5 m。读数 40 给深度 2 m，导数绝对值 80/1600=0.05 m/px，一阶误差 0.025 m。\n掌握检查：有限误差区间用非线性公式反序换端点。一阶近似不能替代精确区间。"
+    },
+    {
+      "type": "综合题",
+      "description": "DV-E07｜题目：假定某基础矩阵估计每轮需要 8 个对应，独立抽一条对应为内点的概率 0.7，各轮独立。求至少一轮全内点概率达到 0.99 的最少轮数。\n解析：每轮全内点概率 (0.7)⁸。m 轮全失败概率 (1−0.7⁸)ᵐ，要≤0.01。两边取对数并按负分母反向，m≥ln(0.01)/ln(1−0.7⁸)，向上取整得 78。该值只对抽到全内点作保证。\n掌握检查：实际不放回时应按采样分布核对全内点概率。即使全内点也可能是退化几何。"
+    },
+    {
+      "type": "证明题",
+      "description": "DV-E08｜题目：设镜头平行、归一化。基线 B=1/5，点 X=(1/5,1/10,4)。求左右观察，并把 B 和点的三个坐标一起乘 3 后重算，解释尺度。\n解析：左观察 (1/20,1/40)，右观察 (0,1/40)。把基线和点共同乘 3，各相机坐标也整体乘 3，归一化比值不变。观察本身不能选择 4 m 或 12 m 的尺度，需要已知基线或其他真实尺度。\n掌握检查：共同提高尺度不会改变内参。若 B 已独立固定为米制，不能再自由缩放。"
+    },
+    {
+      "type": "综合题",
+      "description": "DV-E09｜题目：三个二维重投影残差为 (3,4)、(0,−2)、(−1,2) px。求平方和、每次观察的二维 RMSE 和每坐标 RMSE。\n解析：二范数平方分别 25、4、5，总 34 px²。每观察先按二维范数计，RMSE=√(34/3)≈3.366502 px；每坐标共有 6 项，RMSE=√(34/6)≈2.380476 px。\n掌握检查：分母和单位要报告。重投影误差不能直接解释成米制空间误差。"
+    },
+    {
+      "type": "证明题",
+      "description": "DV-E10｜题目：同相机中心的两幅图之间仅有绕 z 正向 90° 旋转。点 (1,2,5) 与 (2,4,10) 分别投到两个归一化图像何处？说明深度可否区分。\n解析：两点在第一图都是 (1/5,2/5)。旋转后为 (−2,1,5) 和 (−4,2,10)，第二图都是 (−2/5,1/5)。没有基线，第二视图仍对应同一个中心的射线；E 公式中 t=0，矩阵退化为零，无法用平移视差分辨深度。\n掌握检查：图像坐标发生明显变化也可能全由旋转引起。不能把任意位移当成平行双目的视差。"
+    },
+    {
+      "type": "编程题",
+      "description": "DV-E11｜题目：水平校正后左右图分别保存正视差幅度。左点 x=10 的 d_L=3，对应右点 x=7 的 d_R=3.4；左点 x=20 的 d_L=4，在右 x=16 查得 d_R=5。实现以 0.5 px 作左右差阈值的判断。\n解析：用 x_R=x_L−d_L 查右图，差分别 |3−3.4|=0.4 和 |4−5|=1。第一项通过，第二项标为不一致。边界外、空洞和未定义查值需标无效。若两图的视差约定相反，应先统一符号。\n掌握检查：一致性通过只是过滤结果。对亚像素查值要说明取整或插值规则。"
+    },
+    {
+      "type": "实验题",
+      "description": "DV-E12｜题目：独立验证场景的真实深度 (1,2,4,8) m，预测 (1.1,1.8,4.5,6.0) m。算绝对相对误差均值、米制 RMSE，并比较前两点和后两点的绝对相对误差。\n解析：绝对误差为 (0.1,0.2,0.5,2)。逐项除深度得 (0.1,0.1,0.125,0.25)，平均 0.14375，近处 0.1、远处 0.1875。均方 (0.01+0.04+0.25+4)/4=1.075，RMSE≈1.036822 m。在多场景测试中，先按场景留出并冻结尺度、距离分段和有效点策略。\n掌握检查：分层后仍需报告有效点数。只评估成功重建的近点会隐藏远处空洞与失败。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "为小型合成场景重建并校验深度",
+      "description": "生成两个或三个相机和一组带已知坐标的静态点。实现投影、简单校正三角化、正深度和重投影检查。分别加入微小视差误差、错误匹配或纯旋转，报告几何退化、有效率及分距离误差。保留未参与阈值选择的场景。",
+      "deliverable": "可运行代码、相机与点生成器、视差与像素残差表、米制和无尺度条件的对照及失败图例。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 DV-E01–E12 中至少九题，DV-E01、E04、E05、E06、E08、E10 必须正确。",
+    "proficient": "完成 DV-E01–E12 和项目，另核对一个外参方向错误与一个低基线样例，能解释像素和深度误差差别。",
+    "researchReady": "能用 DV-E07–E12 为视频、机器人或三维建图任务定义相机、尺度、残差与留出评估。理想几何重建不能代替动态或跨设备验证。"
+  }
+}
