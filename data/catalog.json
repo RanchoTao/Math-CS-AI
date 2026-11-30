@@ -685,7 +685,7 @@
    "cluster": "m-analysis",
    "stage": 7,
    "type": "frontier",
-   "summary": "在余切空间标记分布奇性的地点和余方向。学完能求简单分布的波前集、从主符号判定椭圆方向，并沿 Hamilton 流跟踪双特征线。",
+   "summary": "在余切空间里，同时标记出一个分布的奇异性出现在哪个位置、指向哪个余方向。学完能求出简单分布的波前集，根据主符号判断哪些方向是椭圆的，并沿着哈密顿流追踪双特征线。",
    "prerequisites": [
     "distribution-theory",
     "harmonic-analysis",
@@ -706,7 +706,7 @@
    "cluster": "m-analysis",
    "stage": 7,
    "type": "frontier",
-   "summary": "用曲率、变分和偏微分方程解释流形上的谱、极小曲面与曲率流。学完能从一个几何能量写出方程，从 Bochner 恒等式推导谱下界，并比较两类圆球流。",
+   "summary": "用曲率、变分和偏微分方程来解释流形上的谱、极小曲面和曲率流。学完能从一个几何能量写出对应的方程，从博赫纳恒等式推导出谱的下界，并比较两类让圆球演化的曲率流。",
    "prerequisites": [
     "pde",
     "differential-geometry",
@@ -924,7 +924,7 @@
    "cluster": "m-algebra",
    "stage": 7,
    "type": "frontier",
-   "summary": "先按链同伦识别复形中的态射，再把拟同构变成可逆箭头，以统一处理导出函子。学完能计算映射锥和截断，并用特征三角形与心组织上同调。",
+   "summary": "先把复形之间的态射按照链同伦等同起来，再把拟同构变成可逆的箭头，从而统一地处理导出函子。学完能计算映射锥和截断，并用特征三角形和三角范畴的心来组织上同调。",
    "prerequisites": [
     "homological-algebra",
     "category-theory"
@@ -1186,7 +1186,7 @@
    "cluster": "m-geometry",
    "stage": 7,
    "type": "frontier",
-   "summary": "用椭圆 Laplacian 为 de Rham 上同调类选取调和代表，再利用 Kähler 度量按复型分解。学完能算具体形式的正交投影、用 Hodge 数检验拓扑约束，并检验硬 Lefschetz 映射。",
+   "summary": "借助椭圆型的拉普拉斯算子，为德拉姆上同调中的每个类选出一个调和代表，再利用凯勒度量按复的型对它们分解。学完能对具体的微分形式计算正交投影，用霍奇数检验拓扑上的约束，并检验硬莱夫谢茨映射。",
    "prerequisites": [
     "complex-geometry",
     "algebraic-topology",
@@ -6160,7 +6160,7 @@
    "cluster": "a-safety",
    "stage": 7,
    "type": "frontier",
-   "summary": "把提出假设、规划实验、评价结果与更新下一轮候选连接成可审计的计算科研闭环。学完能实现限额的合成搜索实验，保留负结果，并判断哪些结论有独立证据。",
+   "summary": "把提出假设、规划实验、评估结果和更新下一轮候选连接成一个可以审计的计算科研闭环。学完能实现一个有预算限制的合成搜索实验，完整保留负面结果，并判断哪些结论有独立的证据支撑。",
    "prerequisites": [
     "agent-systems",
     "ai-for-science",
