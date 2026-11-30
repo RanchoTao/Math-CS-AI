@@ -1,0 +1,314 @@
+{
+  "schemaVersion": 2,
+  "slug": "autonomous-science",
+  "title": "自主科研系统",
+  "aliases": [],
+  "kind": "frontier",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "把提出假设、规划实验、评价结果与更新下一轮候选连接成可审计的计算科研闭环。学完能实现限额的合成搜索实验，保留负结果，并判断哪些结论有独立证据。",
+  "why": "智能体系统提供状态与工具调度，AI for Science 提供科学问题的约束，机器学习实验设计提供基线、随机性和对照。开始前先为一个模拟任务区分探索集和确认集，再画出计划、执行、评估的状态流。本页安排合成计算实验，各领域的模型和测量仍由对应节点研究。先读 [AS-S] 与 [AS-L] 做 AS-E01–E06，再读 [AS-E] 做 E07–E12，逐项对照解析与运行记录。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "一个系统从合成回归数据中提出「删去某个特征会使误差下降」。它可依靠探索集来决定试什么，再用封存数据核验预先明确的比较。若同一结果既挑选赢家又承担确认，偶然取得的最高分也会被当成发现。保留失败和运行范围，才能把下一步搜索接到真实证据上。",
+    "definitions": [
+      {
+        "term": "可检验假设",
+        "english": "testable hypothesis",
+        "statement": "写明干预、基线、条件、可比较终点与可能推翻主张的观测。",
+        "cite": {
+          "source": "AS-L",
+          "at": "§3.2 Plan Formulation"
+        }
+      },
+      {
+        "term": "实验计划",
+        "english": "experiment plan",
+        "statement": "将问题变成数据、实现、指标和运行步骤。教学计划另冻结比较规则与确认范围。",
+        "cite": {
+          "source": "AS-L",
+          "at": "§3.2 Plan Formulation"
+        }
+      },
+      {
+        "term": "探索闭环",
+        "english": "iterative exploration",
+        "statement": "生成候选并从观测或错误获得反馈，在预算内更新后续计划。",
+        "cite": {
+          "source": "AS-S",
+          "at": "§3 Experiment Iteration"
+        }
+      },
+      {
+        "term": "级联评估",
+        "english": "evaluation cascade",
+        "statement": "用便宜检查筛去错误或低质量候选，再对剩余候选投入更高成本。",
+        "cite": {
+          "source": "AS-E",
+          "at": "§2.4 Evaluation cascade"
+        }
+      },
+      {
+        "term": "候选档案",
+        "english": "candidate archive",
+        "statement": "把候选对象与其分数和输出关联保存，供后续选择与再生成。",
+        "cite": {
+          "source": "AS-E",
+          "at": "§2.5 Evolution"
+        }
+      },
+      {
+        "term": "复现记录",
+        "english": "reproducibility record",
+        "statement": "将方法、数据与结果连到执行的代码快照和观测，保障第三方可回放。",
+        "cite": {
+          "source": "AS-S",
+          "at": "§8 Common Failure Modes，存储执行文件的段落"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "重复筛选扩大偶然命中概率",
+      "claim": "若 m 个无效候选的假阳性事件独立且概率均为 α，则至少一次偶然过关的概率为 1−(1−α)ᵐ。",
+      "assumptions": [
+        "本页推导规定每次候选检验有相同假阳性率，事件独立。真实自适应搜索通常要检查依赖。",
+        "探索期可调整候选。确认期预先冻结单一终点、候选、基线和独立数据。"
+      ],
+      "steps": [
+        "设 Fᵢ 为第 i 次虚假提升被判为通过的事件。",
+        "至少一次通过的补事件为每次都未通过。",
+        "由独立性，补事件概率为 ∏ᵢP(Fᵢᶜ)=(1−α)ᵐ。",
+        "减去补事件概率。若只知每项概率上界，联合界给 P(∪ᵢ Fᵢ)≤mα。",
+        "用探索结果定候选后，在独立确认数据上估计同一个预登记的配对差。"
+      ],
+      "conclusion": "早期打分只影响下一步动作。确认结果随新数据、事先写定的随机化和比较规则解释。",
+      "cite": {
+        "source": "AS-E",
+        "at": "§2.4 Evaluation cascade 提供循环语境，概率恒等式为本站推导"
+      }
+    },
+    "example": {
+      "title": "探索赢家在封存样本上回落",
+      "problem": "假设教学搜索的三个独立虚假候选各有 1/10 概率过关。探索部分两个方法 A、B 的基线减方法损失为 3/10、1/10。只将 A 送去确认，三个配对差为 1/10、−1/10、0。计算两部分。",
+      "steps": [
+        "探索试验有至少一次假阳性的模型概率为 1−(9/10)³=271/1000。",
+        "按探索得分选择 A。封存集差值总和为零，平均为零。",
+        "配对差是同一划分上的基线损失减方法损失。目标为正时，这组确认记录未达到提升目标。"
+      ],
+      "answer": "搜索误报模型给 271/1000，确认差的点估计为 0。",
+      "check": "零点估计不能证明效应精确等于零。检查终点方向、预算和确认集独立性。",
+      "cite": {
+        "source": "AS-E",
+        "at": "§2.4 Evaluation cascade，概率及配对数据为本站构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "自动打分高可以替代原始观测。",
+        "right": "判断是否支持主张要重看指标、数据和执行工件。写作或代码评分是另一种任务。",
+        "cite": {
+          "source": "AS-L",
+          "at": "§3.2 Running Experiments 的 Program Scoring"
+        }
+      },
+      {
+        "wrong": "运行失败应从所有记录删除。",
+        "right": "保留错误、超时和为修复而做的重试。这些结果解释了选择机制和实际预算。",
+        "cite": {
+          "source": "AS-S",
+          "at": "§3 Experiment Iteration"
+        }
+      },
+      {
+        "wrong": "所用模型改变或训练加长仍可直接归因于一个改动。",
+        "right": "控制其他因素或做消融，报告各组算力、参数、终点和数据。",
+        "cite": {
+          "source": "AS-S",
+          "at": "§8 Common Failure Modes"
+        }
+      },
+      {
+        "wrong": "执行结果一致就证明发现是新颖的。",
+        "right": "复现检查观测能否重建。新颖性还要核对文献的同一对象、条件和结论。",
+        "cite": {
+          "source": "AS-S",
+          "at": "§3 Idea Generation"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "把自然语言假设转成可反驳的配对指标和对照计划。",
+    "推导多次独立筛选的误报概率并在依赖情形改用联合界。",
+    "实现有预算的候选循环和失败分类。",
+    "冻结数据与版本，隔离探索和确认。",
+    "对确认结果做误差分析并写清证据范围。",
+    "从日志重建候选选择与报告中每条数值主张。"
+  ],
+  "coreTopics": [
+    "假设与反例",
+    "对照与配对设计",
+    "搜索选择效应",
+    "级联评估",
+    "预算和归档",
+    "独立确认",
+    "主张与证据回溯"
+  ],
+  "syllabus": [
+    {
+      "title": "问题规格与假设",
+      "topics": [
+        "问题、干预和终点各自可检验。先给出会推翻主张的结果，再锁定比较方向。",
+        "阅读 [AS-S] §3 Idea Generation 和 [AS-L] §3.2 Plan Formulation，完成 AS-E01、E02。"
+      ]
+    },
+    {
+      "title": "探索计划与搜索误报",
+      "topics": [
+        "按分工明确哪些数据供探索，哪些用于确认。独立条件下可算 1−(1−α)ᵐ，依赖时检查联合界。",
+        "阅读 [AS-E] §2.4 Evaluation cascade，复算主例和 AS-E03、E04。"
+      ]
+    },
+    {
+      "title": "执行和逐级评价",
+      "topics": [
+        "用固定入口验输出范围与约束，再按登记的成本和指标升级。每次失败也有消耗和状态。",
+        "阅读 [AS-E] §2.4、[AS-S] §3 Experiment Iteration，完成 AS-E05、E06。"
+      ]
+    },
+    {
+      "title": "状态与反馈",
+      "topics": [
+        "归档代码身份、数据和种子，探索策略只读取允许的结果。通过日志区分终点、选拔分数和约束。",
+        "阅读 [AS-E] §2.5 与 [AS-L] §3.2 Program Scoring，完成 AS-E07、E08。"
+      ]
+    },
+    {
+      "title": "确认和报告",
+      "topics": [
+        "复核封存数据上的配对结果，写明失败与不确定性。所有数字链接到运行工件和计算步骤。",
+        "阅读 [AS-L] §3.2 Results Interpretation、§3.3 Report Writing 和 [AS-S] §8，完成 AS-E09–E11。"
+      ]
+    },
+    {
+      "title": "复现与节点边界",
+      "topics": [
+        "让独立读者能根据计划与工件检查每个主张。自动化合成实验的证据适用于给定任务，领域验证在各自的方法节点展开。",
+        "阅读 [AS-S] §8 Common Failure Modes，完成 AS-E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[AS-S] The AI Scientist: Towards Fully Automated Open-Ended Scientific Discovery",
+      "institution": "Lu 等",
+      "url": "https://arxiv.org/html/2408.06292v1",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[AS-L] Agent Laboratory: Using LLM Agents as Research Assistants",
+      "institution": "Schmidgall 等",
+      "url": "https://arxiv.org/html/2501.04227v1",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[AS-E] AlphaEvolve: A coding agent for scientific and algorithmic discovery",
+      "institution": "Novikov 等，Google DeepMind",
+      "url": "https://arxiv.org/html/2506.13131v1",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "AS-S",
+      "sourceType": "其他",
+      "title": "[AS-S] The AI Scientist: Towards Fully Automated Open-Ended Scientific Discovery",
+      "institution": "Lu 等",
+      "url": "https://arxiv.org/html/2408.06292v1",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AS-L",
+      "sourceType": "其他",
+      "title": "[AS-L] Agent Laboratory: Using LLM Agents as Research Assistants",
+      "institution": "Schmidgall 等",
+      "url": "https://arxiv.org/html/2501.04227v1",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AS-E",
+      "sourceType": "其他",
+      "title": "[AS-E] AlphaEvolve: A coding agent for scientific and algorithmic discovery",
+      "institution": "Novikov 等，Google DeepMind",
+      "url": "https://arxiv.org/html/2506.13131v1",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "AS-E01｜题目：合成数据上测试「删掉噪声特征有用」。明确反事实比较与反驳标准。\n解析：配对使用同一划分和训练预算，比较全特征基线与删除单个指定特征的方法。用基线测试损失减方法测试损失，若确认期平均差未过预定正门槛，则记录该比较未获支持。\n掌握检查：说明哪项改变、谁是对照，如何用同一终点判断。"
+    },
+    {
+      "type": "编程题",
+      "description": "AS-E02｜题目：三对损失为 (4,3)、(2,2)、(5,3)，前者是基线。输出差与平均。\n解析：用同索引相减，得到 1、0、2，均值 1。若存在缺失对，先应用登记的缺失规则再聚合。\n掌握检查：不能把不同划分的最优值混成差。"
+    },
+    {
+      "type": "证明题",
+      "description": "AS-E03｜题目：四个独立无效候选单次误报率 1/5，求至少一个误报的概率。\n解析：全都未误报的概率是 (4/5)⁴=256/625，目标为 369/625。\n掌握检查：补事件是全不通过，条件要包含独立性。"
+    },
+    {
+      "type": "证明题",
+      "description": "AS-E04｜题目：四个检验均有误报上界 1/5，如果错误事件完全重合，求可达到的概率和联合界。\n解析：若四个事件相同且边际率恰为 1/5，至少一次的概率为 1/5。一般由联合界至多 4/5。\n掌握检查：严格区分实际概率、边际上界和独立示例。"
+    },
+    {
+      "type": "编程题",
+      "description": "AS-E05｜题目：廉价检查候选 A–D 的分数为 1、3、2、4，达 3 才升级，每项廉价检查耗 1，升级额外耗 4。算名单与总成本。\n解析：B、D 升级，初筛耗 4，升级耗 8，共 12。若预算为 11，需要按预定次序停下。\n掌握检查：升级复核的预算独立于首次打分。"
+    },
+    {
+      "type": "实验题",
+      "description": "AS-E06｜题目：A 用 3 单位成功，B 用 2 后超时，重跑用 3 仍失败。C 预计耗 4。总预算 11，是否能启动 C？\n解析：已消耗 8，余额 3 小于 4，不能启动。保留三条执行记录，分别记成功、超时、失败。\n掌握检查：失败和重跑同样计入预算，候选与执行尝试有不同标识。"
+    },
+    {
+      "type": "编程题",
+      "description": "AS-E07｜题目：用元组 (计划,代码,数据,种子) 标识执行。依次收到 (p,c,d,1)、(p,c,d,1)、(p,c,d,2)、(p,c2,d,1)。求去重个数与第二条处理。\n解析：有 3 个不同执行键。第二条是同键重放，可关联已有工件，显式复现则应再存独立尝试标识。\n掌握检查：换种子或代码会改变可比对象，不可按计划名去重。"
+    },
+    {
+      "type": "综合题",
+      "description": "AS-E08｜题目：聚合指标为 accuracy−cost/10。A 的 (accuracy,cost)=(9/10,3)，B=(4/5,1)。如要求 cost≤2，求选择。\n解析：A 得 3/5 且不满足约束，B 得 7/10 且满足。按先检查约束再排名选择 B。\n掌握检查：不能把硬条件降成任意权重。成本口径要相同。"
+    },
+    {
+      "type": "实验题",
+      "description": "AS-E09｜题目：原定只确认 A 的绝对差。看到确认结果后又添加 B 并改成相对差。怎样记录和修复？\n解析：保留原来 A 的预登记分析。B 和相对差另标为探索，补登记下轮计划，用新封存数据确认。若改动源于测量错误，要说明失效原因。\n掌握检查：明确原确认规则何时冻结，不能用事后改变追认原规则。"
+    },
+    {
+      "type": "编程题",
+      "description": "AS-E10｜题目：确认差为 −1、0、1、2，登记要求平均至少 1。计算均值和达到门槛的判定。\n解析：差总和 2，均值 1/2，未达到。保留四个差、条件和波动，不能只摘录正向配对。\n掌握检查：未达门槛属于这个实验的结果，不推出所有场景的效应为负。"
+    },
+    {
+      "type": "研究型问题",
+      "description": "AS-E11｜题目：三类结果：实验已失败、实验未运行、实验运行成功但结果和文章不匹配。分别写状态与后续。\n解析：失败保留错误状态；未运行记待补证据；不匹配冻结主张，复算原始工件，发现结果不同则改稿并记录原主张。\n掌握检查：每种结论回链到版本、数据键或清晰的缺失标记。"
+    },
+    {
+      "type": "实验题",
+      "description": "AS-E12｜题目：设计隔离复验，给定两次同种子结果 7/10 与 8/10，约定确定性实验应完全一致。计算差并指定排查。\n解析：差 1/10，未通过确定性检查。先核对数据、代码、依赖、种子传递和执行顺序。若方法允许非确定性，要重新登记容差和重复策略。\n掌握检查：复现失败要先查输入和运行环境，不应直接视作方法改善。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "有固定预算的合成候选闭环",
+      "description": "在合成回归上实现受限候选枚举。用便宜测试检查输出，再在探索集排名。记录每次失败、成本和输入键，冻结一个候选后只读封存数据一次，并报告正负结果与误差。",
+      "deliverable": "合成数据生成器、研究计划、可运行循环、不可变执行记录、确认表和逐条带工件链接的结论。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 AS-E01–E12 至少九题，AS-E02、E03、E06、E09、E10 正确。",
+    "proficient": "完成 AS-E01–E12 和项目。交换日志给另一位读者独立重建结果。",
+    "researchReady": "用 AS-E06–E12 的计划和工件审计开展独立的模拟科研复验。合成任务的结果适用于登记的模型、生成条件和指标。"
+  }
+}

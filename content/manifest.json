@@ -1769,6 +1769,18 @@
       "title": "类型论",
       "aliases": [],
       "path": "./content/pages/type-theory-math.json"
+    },
+    {
+      "slug": "trustworthy-ai",
+      "title": "可信人工智能",
+      "aliases": [],
+      "path": "./content/pages/trustworthy-ai.json"
+    },
+    {
+      "slug": "autonomous-science",
+      "title": "自主科研系统",
+      "aliases": [],
+      "path": "./content/pages/autonomous-science.json"
     }
   ]
 }
