@@ -167,6 +167,12 @@
       "title": "偏好优化",
       "aliases": [],
       "path": "./content/pages/preference-optimization.json"
+    },
+    {
+      "slug": "retrieval-augmented-generation",
+      "title": "检索增强生成",
+      "aliases": [],
+      "path": "./content/pages/retrieval-augmented-generation.json"
     }
   ]
 }

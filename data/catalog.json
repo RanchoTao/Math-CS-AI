@@ -5362,7 +5362,7 @@
    "cluster": "a-generative",
    "stage": 6,
    "type": "course",
-   "summary": "检索增强生成的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从外部语料取得片段，再生成可回溯到证据的答案。学完能实现小型检索与上下文构造，推导两类潜文档模型，并定位检索、生成和引证的失误。",
    "prerequisites": [
     "large-language-models",
     "information-retrieval"
