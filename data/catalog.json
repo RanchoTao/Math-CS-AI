@@ -1145,7 +1145,7 @@
    "cluster": "m-geometry",
    "stage": 6,
    "type": "course",
-   "summary": "研究闭且非退化的 2-形式怎样决定局部坐标和 Hamilton 流。学完能检查保辛映射、构造余切丛上的 Lagrangian 子流形，并解释周期轨道怎样进入 Floer 理论。",
+   "summary": "研究一个闭且非退化的二形式，怎样决定流形的局部坐标和哈密顿流。学完能检验一个映射是否保持辛结构，在余切丛上构造拉格朗日子流形，并解释周期轨道是怎样进入弗洛尔理论的。",
    "prerequisites": [
     "smooth-manifolds",
     "dynamical-systems",
@@ -1347,7 +1347,7 @@
    "cluster": "m-probability",
    "stage": 6,
    "type": "course",
-   "summary": "在给定信息流上构造对 Brownian 运动的积分，计算二次变差导致的链式法则修正。学完能推导 Itô 等距、核对乘积积分，并用密度换测度得到漂移变换。",
+   "summary": "在给定的信息流上，构造关于布朗运动的积分，并计算二次变差给链式法则带来的修正项。学完能推导伊藤等距，核对乘积的积分公式，并用密度过程变换测度，从而改变过程的漂移。",
    "prerequisites": [
     "martingales",
     "brownian-motion"
@@ -1367,7 +1367,7 @@
    "cluster": "m-probability",
    "stage": 6,
    "type": "course",
-   "summary": "从漂移和 Brownian 噪声规定随机过程的演化。学完能区分强解和弱解，解线性扩散，推导概率密度方程，并用共享噪声检验离散模拟。",
+   "summary": "用漂移项和布朗运动带来的噪声来规定一个随机过程怎样演化。学完能分清强解和弱解，求解线性的扩散方程，推导概率密度满足的方程，并用共享同一组噪声的方式检验离散模拟。",
    "prerequisites": [
     "stochastic-calculus",
     "ode"
@@ -2948,7 +2948,7 @@
    "cluster": "c-pl",
    "stage": 6,
    "type": "course",
-   "summary": "把定理写成证明助手能检查的命题，使用显式证明项、策略和自动搜索构造证明。学完能复现小型归纳证明、检查公理依赖，并定位失败的证明步骤。",
+   "summary": "把定理写成证明助手能够检查的命题，再用显式的证明项、证明策略和自动搜索来构造证明。学完能复现小型的归纳证明，检查证明依赖了哪些公理，并定位出错的证明步骤。",
    "prerequisites": [
     "formal-verification",
     "type-theory-math"
@@ -5465,7 +5465,7 @@
    "cluster": "a-agents",
    "stage": 6,
    "type": "course",
-   "summary": "把模型发出的结构化工具请求交给执行器，再用可追溯的返回值完成回答。学完能实现小型工具分发、核对调用是否有增益，并用有限重试处理可恢复错误。",
+   "summary": "把模型发出的结构化工具请求交给执行器去执行，再用可以追溯的返回值来完成回答。学完能实现小型的工具分发，核对一次工具调用是否真的带来了帮助，并用次数有限的重试来处理可以恢复的错误。",
    "prerequisites": [
     "agent-systems",
     "api-design"

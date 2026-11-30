@@ -66,3 +66,4 @@
 | 52 | 2026-12-01 | model-parallelism, model-theory, multi-agent-rl, multi-agent-systems, multimodal-foundation-models |
 | 53 | 2026-12-01 | neuro-symbolic-ai, nonlinear-analysis, operator-theory, post-quantum-cryptography, preference-optimization |
 | 54 | 2026-12-01 | proof-theory, ramsey-theory, retrieval-augmented-generation, riemannian-geometry, score-based-models |
+| 55 | 2026-12-01 | sde, stochastic-calculus, symplectic-geometry, theorem-proving, tool-use-ai |
