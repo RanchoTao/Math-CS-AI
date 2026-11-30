@@ -1,0 +1,331 @@
+{
+  "schemaVersion": 2,
+  "slug": "meta-learning",
+  "title": "元学习",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "从一组任务学习面对新任务时可以快速适应的初始化或度量。学完能推导内外层梯度、实现原型分类，并在任务留出和相同适应预算下检验泛化。",
+  "why": "机器学习提供样本划分与损失，机器学习优化提供梯度和链式法则。入门前应能对标量平方损失做一次梯度更新，并能解释为何调参应另留验证集。本页覆盖任务分布、少样本回合、双层目标和两个常见适应机制。同群的持续学习研究顺序训练后的保留，开放式学习研究更长时间和任务变化。先读 [META-M]、[META-R] 复算主例与 META-E01–E06，再用 [META-P]、[META-B] 完成其余题并对照解析。习题和门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "假设一批标定任务各有不同的传感器零点。训练得到的共享初值只须在拿到少量标定样本后迅速逼近各任务的正确值。于是内层看某次任务的支持样本，外层用同任务的另一组样本检验改动是否有用。换一个任务则重新从同一个初值出发。测试再换一批从未用来定初值或超参的任务，才能回答快速适应的问题。",
+    "definitions": [
+      {
+        "term": "任务分布与回合",
+        "english": "task distribution and episode",
+        "statement": "从任务分布抽取一个任务。回合包含适应所需的支持样本和用于给适应结果打分的查询样本。",
+        "cite": {
+          "source": "META-M",
+          "at": "§2.1 Meta-Learning Problem Set-Up 与 Algorithm 2"
+        }
+      },
+      {
+        "term": "N 类 K 样本",
+        "english": "N-way K-shot",
+        "statement": "单个分类任务有 N 个类别，每类提供 K 个已标记支持样本。查询样本数量另计，初始化也不应读到测试回合的查询标签。",
+        "cite": {
+          "source": "META-P",
+          "at": "§2.1、§2.2 的式 (1)–(2) 与 Algorithm 1 的支持、查询划分"
+        }
+      },
+      {
+        "term": "双层目标与可微适应",
+        "english": "bilevel objective and differentiable adaptation",
+        "statement": "内层用支持损失更新参数，外层把更新后的参数代入查询损失，将其梯度传回共享初值。内层在本页取有限步。",
+        "cite": {
+          "source": "META-M",
+          "at": "§2.2 的内层更新、元目标和 Hessian–向量积"
+        }
+      },
+      {
+        "term": "一阶 MAML",
+        "english": "first-order MAML",
+        "statement": "仍在适应后参数上求查询梯度，外层反传时把适应映射的 Jacobian 近似为恒等映射。",
+        "cite": {
+          "source": "META-R",
+          "at": "§2 Meta-Learning an Initialization 中 FOMAML 的恒等 Jacobian 近似"
+        }
+      },
+      {
+        "term": "Reptile",
+        "english": "Reptile",
+        "statement": "采样任务做若干更新，将共享初始化向任务终点移动；批量版可先平均同一起点出发的位移。",
+        "cite": {
+          "source": "META-R",
+          "at": "§3 Reptile 的 Algorithm 1 与式 (5)"
+        }
+      },
+      {
+        "term": "类别原型",
+        "english": "class prototype",
+        "statement": "在共同的嵌入空间取该类支持向量的均值，以到各原型距离的负值作为分类分数。",
+        "cite": {
+          "source": "META-P",
+          "at": "§2.1、§2.2 的式 (1)–(2) 与 Algorithm 1 的支持、查询划分"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "一个内层梯度步如何改变查询梯度",
+      "claim": "若 θ′=θ−α∇Lₛ(θ)，F(θ)=Lᵩ(θ′)，则 ∇F(θ)=(I−αHₛ(θ))ᵀ∇Lᵩ(θ′)。任务均值再对各任务的梯度平均。",
+      "assumptions": [
+        "内层支持损失在求导点二阶可微，查询损失在适应后位置可微。内层学习率 α 固定。",
+        "支持与查询按任务独立划分。用列向量表示梯度。"
+      ],
+      "steps": [
+        "在同一初值 θ 求支持梯度，记适应算子 U(θ)=θ−α∇Lₛ(θ)。",
+        "对 U 的各坐标求初值微分，dU=(I−αHₛ(θ)) dθ。",
+        "查询损失的微分为 dF=∇Lᵩ(U(θ))ᵀ dU。代入上一式并转置，得所列外梯度。",
+        "多个任务共享起点。对它们的适应后查询损失取算术平均时，外梯度也取算术平均。",
+        "多步时链乘各步 Jacobian，再以反向次序应用转置。FOMAML 近似移除这些曲率因子，仍保留实际内层步。"
+      ],
+      "conclusion": "查询梯度要在适应后求，精确外梯度还要乘回更新路径的 Jacobian。对照有限差分能发现误传或漏传。",
+      "cite": {
+        "source": "META-M",
+        "at": "§2.2 的内层更新、元目标和 Hessian–向量积；另对照 [META-R] §2 的近似"
+      }
+    },
+    "example": {
+      "title": "手算一次标量适应和一次外更新",
+      "problem": "Lₛ(θ)=(θ−1)²，Lᵩ(u)=(u−4)²/2。取 θ=2、内步长 α=1/4、外步长 β=1/5，求适应值、查询损失及精确外更新。",
+      "steps": [
+        "支持梯度 2(2−1)=2，适应后 u=2−(1/4)·2=3/2。",
+        "查询差为 3/2−4=−5/2，损失 25/8，查询导数 −5/2。",
+        "支持二阶导数 2，适应映射导数是 1−(1/4)·2=1/2。相乘得精确外梯度 −5/4。",
+        "外更新将共享 θ 改为 2−(1/5)(−5/4)=9/4。一阶近似的外梯度为 −5/2。"
+      ],
+      "answer": "u=3/2，查询损失 25/8，精确外梯度 −5/4，新初值 9/4。",
+      "check": "外更新作用在 2，查询导数评估在 3/2。把后者直接传回得到近似结果。",
+      "cite": {
+        "source": "META-M",
+        "at": "§2.2 的内层更新、元目标和 Hessian–向量积；本页构造标量任务"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "外层在同一批支持样本上得分，便能证明适应后泛化。",
+        "right": "按任务划分支持和查询监督，再将完全未见的任务留到元测试。",
+        "cite": {
+          "source": "META-M",
+          "at": "§2.1 Meta-Learning Problem Set-Up 与 Algorithm 2"
+        }
+      },
+      {
+        "wrong": "一阶 MAML 直接取消适应步。",
+        "right": "实际执行适应步，在终点求查询梯度，仅近似传回的 Jacobian。",
+        "cite": {
+          "source": "META-R",
+          "at": "§2 Meta-Learning an Initialization 中 FOMAML 的恒等 Jacobian 近似"
+        }
+      },
+      {
+        "wrong": "原型是整个基础类别数据的固定均值。",
+        "right": "每回合对该任务的支持嵌入重新求原型，新类别可在新回合构造。",
+        "cite": {
+          "source": "META-P",
+          "at": "§2.1、§2.2 的式 (1)–(2) 与 Algorithm 1 的支持、查询划分"
+        }
+      },
+      {
+        "wrong": "同域新类别得分可以直接推到跨域任务。",
+        "right": "分别设定任务和域划分，在相同骨干、可用支持样本和适应预算下与基线比较。",
+        "cite": {
+          "source": "META-B",
+          "at": "§3.1 Baseline、§4.1 的数据与评测场景、§4.4 和 Table 3"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "为一个少样本任务写出元训练、验证和测试的任务划分及回合结构。",
+    "从支持与查询损失推导单步精确元梯度，并用有限差分复核。",
+    "在两步对角 Hessian 例中计算 Jacobian 乘积并比较一阶梯度。",
+    "为多个同起点任务计算批量 Reptile 的共享更新。",
+    "用支持向量实现平方欧氏距离原型分类，推导等价线性分数。",
+    "设计具备数据隔离和固定适应预算的同域、跨域对照。"
+  ],
+  "coreTopics": [
+    "任务分布与训练单位",
+    "少样本回合与留出",
+    "双层目标与梯度链",
+    "一阶近似与 Reptile",
+    "嵌入和类别原型",
+    "预训练及适应基线",
+    "跨域评测与误差"
+  ],
+  "syllabus": [
+    {
+      "title": "任务、回合和泛化单位",
+      "topics": [
+        "把任务划分与任务内的支持、查询划分分开，给出训练与测试可用标签。",
+        "读 [META-M] §2.1 和 Algorithm 2、[META-P] §2.1，做 META-E01、E09。"
+      ]
+    },
+    {
+      "title": "双层目标与精确梯度",
+      "topics": [
+        "用标量二次任务推导 θ′ 和精确外梯度。追踪更新点和初值，用数值差分验算。",
+        "读 [META-M] §2.2，复算主例、META-E02–E04、E06。"
+      ]
+    },
+    {
+      "title": "一阶更新与任务终点",
+      "topics": [
+        "比较 FOMAML 与 Reptile 的外层信号和支持、查询数据使用方式。给出对相同任务平均的更新量。",
+        "读 [META-R] §2–§3，完成 META-E05、E11。"
+      ]
+    },
+    {
+      "title": "从支持集合构造原型",
+      "topics": [
+        "在固定嵌入上求均值和距离，推导等价线性分数。分类器会随新支持集改变。",
+        "读 [META-P] §2.2、§2.4 与式 (7)–(8)，做 META-E07、E08。"
+      ]
+    },
+    {
+      "title": "基线和适应预算",
+      "topics": [
+        "比较普通预训练加适应、任务式初始化和度量机制。固定骨干、训练来源、适应步数，按任务而非按查询堆叠计算配对统计。",
+        "读 [META-B] §3.1、§4.1 与 §4.5，做 META-E10。"
+      ]
+    },
+    {
+      "title": "跨域挑战与边界",
+      "topics": [
+        "分别写出同域新类与跨域新类的结论。固定任务分布上的快速适应和持续到达任务时的遗忘有不同验收问题。",
+        "读 [META-B] §4.4 和 Table 3，完成 META-E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[META-M] Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks",
+      "institution": "Chelsea Finn 等",
+      "url": "https://proceedings.mlr.press/v70/finn17a/finn17a.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[META-P] Prototypical Networks for Few-shot Learning",
+      "institution": "Jake Snell 等",
+      "url": "https://arxiv.org/pdf/1703.05175",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[META-R] On First-Order Meta-Learning Algorithms",
+      "institution": "Alex Nichol 等",
+      "url": "https://arxiv.org/pdf/1803.02999",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[META-B] A Closer Look at Few-Shot Classification",
+      "institution": "Wei-Yu Chen 等",
+      "url": "https://arxiv.org/pdf/1904.04232",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "META-M",
+      "sourceType": "其他",
+      "title": "[META-M] Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks",
+      "institution": "Chelsea Finn 等",
+      "url": "https://proceedings.mlr.press/v70/finn17a/finn17a.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "META-P",
+      "sourceType": "其他",
+      "title": "[META-P] Prototypical Networks for Few-shot Learning",
+      "institution": "Jake Snell 等",
+      "url": "https://arxiv.org/pdf/1703.05175",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "META-R",
+      "sourceType": "其他",
+      "title": "[META-R] On First-Order Meta-Learning Algorithms",
+      "institution": "Alex Nichol 等",
+      "url": "https://arxiv.org/pdf/1803.02999",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "META-B",
+      "sourceType": "其他",
+      "title": "[META-B] A Closer Look at Few-Shot Classification",
+      "institution": "Wei-Yu Chen 等",
+      "url": "https://arxiv.org/pdf/1904.04232",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "META-E01｜题目：一个 3 类 2 样本回合为每类另取 4 条查询。算支持、查询以及总样本数。写出元测试适应阶段可读的标签。\n解析：支持 3×2=6，查询 3×4=12，总共 18。适应只读支持标签，查询标签由评分器使用。如果选择超参，再用独立验证任务。\n掌握检查：类别数、每类支持数和每类查询数要分开记录。检查两集合的原始样本不重叠。"
+    },
+    {
+      "type": "编程题",
+      "description": "META-E02｜题目：Lₛ(θ)=(θ−1)²，从 θ₀=3 出发以 α=1/4 做两步，打印各步参数及支持损失。\n解析：第一步梯度 4，得 θ₁=2，损失 1。第二步梯度 2，得 θ₂=3/2，损失 1/4。起点损失为 4。\n掌握检查：每一步重算梯度。将第一步梯度重复使用会到 θ₂=1，与题设算法不同。"
+    },
+    {
+      "type": "编程题",
+      "description": "META-E03｜题目：用主例的 F(θ)=Lᵩ(U(θ))，在 θ=2 做中心差分，取 ε=1/1000。复算梯度并比较一阶近似。\n解析：用 (F(2+ε)−F(2−ε))/(2ε)。F 是二次式，对称差正好为 −5/4。FOMAML 是 −5/2，相差绝对值 5/4。\n掌握检查：每次改变的是预适应初值，再完整执行适应。直接扰动 u 得查询梯度。"
+    },
+    {
+      "type": "证明题",
+      "description": "META-E04｜题目：主例将 α 改为 1/2，证明任意 θ 的 F 值相同并给出精确与一阶外梯度。\n解析：U(θ)=θ−(θ−1)=1，F=(1−4)²/2=9/2。由于 dU/dθ=0，精确外梯度为 0；一阶近似仍为 1−4=−3。\n掌握检查：零外梯度可来自适应映射的平坦，而查询损失仍很大。"
+    },
+    {
+      "type": "编程题",
+      "description": "META-E05｜题目：Reptile 批量从同一初值 θ=2 得到三个任务终点 1、4、6。用外步长 3/10 更新共享初值。\n解析：终点位移 −1、2、4，均值 5/3，初值增加 (3/10)(5/3)=1/2，于是新初值 5/2。\n掌握检查：每个任务从相同 θ 开始；逐任务覆写共享参数会改变所定义的算法。"
+    },
+    {
+      "type": "证明题",
+      "description": "META-E06｜题目：两步内层在各自位置的 Hessian 分别是 diag(2,1) 和 diag(1,3)，α=1/4。终点查询梯度为 (2,−4)。算精确与一阶外梯度。\n解析：两个步的 Jacobian 是 diag(1/2,3/4) 和 diag(3/4,1/4)。乘积为 diag(3/8,3/16)，转置乘查询梯度得 (3/4,−3/4)。恒等近似给 (2,−4)。\n掌握检查：这个例子中对角矩阵可以交换。一般非对角更新中还要检查乘积次序。"
+    },
+    {
+      "type": "编程题",
+      "description": "META-E07｜题目：A 的支持嵌入为 (0,0),(2,0)，B 为 (2,2),(2,4)。查询 (2,1)，输出两个原型、平方欧氏距离和预测。\n解析：逐类平均得到 c_A=(1,0)、c_B=(2,3)。平方距离分别 2、4，最小的是 A。可把距离向量变为负分数再做 softmax。\n掌握检查：只能先取支持均值再算距离；把查询放入均值会使评测泄漏。"
+    },
+    {
+      "type": "证明题",
+      "description": "META-E08｜题目：一维原型为 c_A=1、c_B=3。将负平方距离写成两个等价线性分数，求分界和 z=3 时 B 的 softmax 概率。\n解析：展开后删两类共有的 −z²，留下 2z−1 和 6z−9。两值相等于 z=2。z=3 时线性分数 5、9，p_B=1/(1+exp(−4))≈0.9820。\n掌握检查：减去共同项不影响概率。若换成普通欧氏距离，该线性展开不成立。"
+    },
+    {
+      "type": "实验题",
+      "description": "META-E09｜题目：有来源组 x={a,b}、y={c,d}、z={e,f}。元训练含 a,c，元验证含 d，元测试含 b,e,f。列出跨组泄漏并修复。\n解析：x 在训练与测试重叠，y 在训练与验证重叠。按源整组拆分，例如训练 {a,b}、验证 {c,d}、测试 {e,f}，然后再在各组内按任务规则产生回合。\n掌握检查：同时核对目标任务 id 和来源 id。若任务由多个源组成，应重新构造互斥组。"
+    },
+    {
+      "type": "实验题",
+      "description": "META-E10｜题目：配对任务结果为方法 (0.8,0.5,0.7)、普通预训练适应基线 (0.6,0.6,0.7)。报告差值均值和胜、负、平数量，写出比较约束。\n解析：差值 +0.2、−0.1、0，均值 1/30。胜、负、平各一次。固定任务、骨干、支持预算与评价标签；规定适应超参在验证任务上选。\n掌握检查：不要将共同查询的答题记录视为独立任务。三个任务的差值给描述性结果。"
+    },
+    {
+      "type": "证明题",
+      "description": "META-E11｜题目：两个等权标量任务目标分别 t=0、4，支持损失为 a(θ−t)²/2，曲率 a 分别 1、3，查询损失为 (u−t)²/2，α=1/4。分别求合并支持损失和适应后查询均值的最优初值。\n解析：合并支持的一阶条件 θ+3(θ−4)=0，得 3。适应后残差系数为 3/4 与 1/4，元目标 F=(9θ²+(θ−4)²)/64，求导得 θ=2/5，F=9/40；代 θ=3 得 F=41/32。\n掌握检查：内层残差要在查询平方损失中平方。两个目标的最优点使用不同的曲率权重。"
+    },
+    {
+      "type": "实验题",
+      "description": "META-E12｜题目：同域任务 20 个，方法正确 16；跨域任务 10 个，正确 6。基线分别正确 14、7。计算两域效果与混合微平均差，给出泛化结论。\n解析：效果分别为 +2/20=+0.10、−1/10=−0.10；混合差 (22−21)/30=1/30。分别保留域结果，在更多留出任务与种子上复验适应步数和支持量。\n掌握检查：整体正效应可以和跨域负效应同时成立。只据各题数计算的混合结果不替代任务级不确定性。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "复现合成任务的适应曲线",
+      "description": "自建二次回归任务族和一个曲率偏移的留出族，实现普通合并训练、精确 MAML 与一阶版本。固定支持和查询、种子及预算，查单步梯度，再记录相同支持样本数下 0、1、2 个适应步的查询损失。",
+      "deliverable": "任务生成和训练脚本、有限差分表、按任务和域分列的损失及划分说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 META-E01–E12 至少九题，META-E03、E04、E06–E09 正确。",
+    "proficient": "完成 META-E01–E12 与项目，重跑另一个留出任务族并核对至少两组支持预算下的曲线。",
+    "researchReady": "用 META-E09–E12 区分同域、跨域与按时间到达的任务评测，再阅读同群持续学习或开放式学习结果。有限任务表现的证据限于声明的分布、预算和基线。"
+  }
+}

@@ -5547,7 +5547,7 @@
    "cluster": "a-agents",
    "stage": 6,
    "type": "course",
-   "summary": "元学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从一组任务学习面对新任务时可以快速适应的初始化或度量。学完能推导内外层梯度、实现原型分类，并在任务留出和相同适应预算下检验泛化。",
    "prerequisites": [
     "machine-learning",
     "optimization-for-ml"

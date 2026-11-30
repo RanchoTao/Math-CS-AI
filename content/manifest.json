@@ -128,6 +128,12 @@
       "title": "智能体记忆系统",
       "aliases": [],
       "path": "./content/pages/memory-systems-ai.json"
+    },
+    {
+      "slug": "meta-learning",
+      "title": "元学习",
+      "aliases": [],
+      "path": "./content/pages/meta-learning.json"
     }
   ]
 }
