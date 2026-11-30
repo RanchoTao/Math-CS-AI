@@ -1591,7 +1591,7 @@
    "cluster": "m-number-comb",
    "stage": 8,
    "type": "frontier",
-   "summary": "从类域论与椭圆曲线出发，比较自守表示与 Galois 表示在非分歧处的局部数据。学完能在固定归一化下写出标准及对称平方 Euler 因子，并区分局部对应、整体对应和函子性所要求的结论。",
+   "summary": "从类域论和椭圆曲线出发，比较自守表示和伽罗瓦表示在非分歧素数处的局部数据。学完能在一套固定的归一化约定下，写出标准的和对称平方的欧拉因子，并分清局部对应、整体对应和函子性各自要求证明的是什么结论。",
    "prerequisites": [
     "representation-theory",
     "algebraic-number-theory",
