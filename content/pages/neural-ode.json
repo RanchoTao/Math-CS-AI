@@ -1,0 +1,356 @@
+{
+  "schemaVersion": 2,
+  "slug": "neural-ode",
+  "title": "神经微分方程",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把深度网络的一段计算写成由可学习向量场驱动的常微分方程。学完能建立连续深度模型，手算连续与离散梯度，并检查步长、反向积分及不规则观测对结果的影响。",
+  "why": "残差连接给出了逐层的小步更新，常微分方程提供描述连续变化的状态与向量场，自动微分可计算求解程序的梯度。入门前应能做一次显式欧拉步，并用链式法则求两次标量更新的导数。本页以确定性神经常微分方程为主，涉及端点、稀疏观测和数值误差；连续归一化流的密度公式、受控和随机微分方程留给相邻专题。读 [NO-C] 和 [NO-D] 对照残差块，做 NO-E01–E04；按 [NO-K]、[NO-Z] 比较梯度，按 [NO-S] 对照容差和求解器，做余题并核对答案。习题和完成门槛为本项目编写的 draft，各来源另有考核。",
+  "lesson": {
+    "intuition": "普通残差网络在每层给状态加一小段变化。若网络给出的是当前位置和时间上的变化率，就能用求解器决定在哪里取样，再把这些变化累积到终点。同一个向量场可以用粗步长先试算，再用细一点的步长复核。反向计算时，也可从终点损失沿轨迹传播梯度，但回推的状态可能放大前向误差。训练中要同时检查输出准不准、梯度对应哪一个数学对象，以及求解需要多少次向量场计算。",
+    "definitions": [
+      {
+        "term": "神经常微分方程",
+        "english": "neural ordinary differential equation",
+        "statement": "给定初值 z(0)=z₀，令 z′(t)=fθ(t,z(t))。通常神经网络给出与状态同维的导数，求解器给出时刻 t 的状态近似。",
+        "cite": {
+          "source": "NO-C",
+          "at": "§1 Introduction，式 (2) 与 Figure 1"
+        }
+      },
+      {
+        "term": "连续深度与离散步",
+        "english": "continuous depth and discretization step",
+        "statement": "把连续状态演化的终点用作网络输出。固定步长 h 的欧拉近似执行 zₖ₊₁=zₖ+h fθ(tₖ,zₖ)。路径步数由数值方法决定，时间跨度属于模型设定。",
+        "cite": {
+          "source": "NO-D",
+          "at": "§29.2.1.1 From Residual Blocks to a Continuous Model，式 (29.2.1)–(29.2.2)"
+        }
+      },
+      {
+        "term": "误差刻度与函数评估次数",
+        "english": "error scale and number of function evaluations",
+        "statement": "自适应求解器用 atol+rtol·|z| 一类量来缩放局部误差估计。函数评估次数记录对 fθ 的调用次数，与输出采样点数不同。",
+        "cite": {
+          "source": "NO-S",
+          "at": "Parameters 的 rtol、atol、t_eval 与 Returns 的 nfev"
+        }
+      },
+      {
+        "term": "前向灵敏度",
+        "english": "forward sensitivity",
+        "statement": "记 Jz=∂f/∂z、Jθ=∂f/∂θ、S=∂z/∂θ。固定时间、参数独立初值时 S′=JzS+Jθ，S(0)=0。终点损失可用 S(T)ᵀ∇ℓ 计算参数梯度。",
+        "cite": {
+          "source": "NO-K",
+          "at": "§5.1.4 Forward sensitivity"
+        }
+      },
+      {
+        "term": "连续伴随",
+        "english": "continuous adjoint",
+        "statement": "仅有终点损失时以列向量 a(T)=∇ℓ(z(T)) 为末值，沿轨迹解 a′(t)=−Jz(t)ᵀa(t)。积分 Jθ(t)ᵀa(t) 得参数梯度。",
+        "cite": {
+          "source": "NO-D",
+          "at": "§29.2.2.2 The Adjoint Equations，式 (29.2.4)–(29.2.5)"
+        }
+      },
+      {
+        "term": "离散伴随与检查点",
+        "english": "discrete adjoint and checkpointing",
+        "statement": "对固定步求解器的实际更新应用逆向链式法则可得到离散程序的梯度。保存部分前向状态并分段重算，可调整内存、计算量和轨迹漂移之间的权衡。",
+        "cite": {
+          "source": "NO-K",
+          "at": "§5.1.1 Discretise-then-optimise 及该节的 checkpointing 段"
+        }
+      },
+      {
+        "term": "不规则观测",
+        "english": "irregular observations",
+        "statement": "前向解可在不等间隔的观测时刻取值并构造损失。若每个观测点有损失项，沿时间反传经过该点时要给伴随加上该项的状态梯度。",
+        "cite": {
+          "source": "NO-C",
+          "at": "§2 的 Figure 2 与 §5.1 Time-series Latent ODE Experiments"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "消去状态扰动以计算终点损失的梯度",
+      "claim": "若 z₀ 与 θ 无关、L=ℓ(z(T))，则 ∇θL=∫₀ᵀJθ(t)ᵀa(t)dt，其中 a′=−Jzᵀa、a(T)=∇ℓ(z(T))，两个雅可比均沿前向轨迹求值。",
+      "assumptions": [
+        "fθ、ℓ 在所用区域足够光滑，固定时间区间内初值问题有唯一解，允许对 θ 做一阶线性化。",
+        "初值固定，无中间损失和 θ 对 ℓ 的直接依赖。a、δz 和 δθ 都使用列向量。"
+      ],
+      "steps": [
+        "令参数变化 δθ。状态的一阶扰动满足 δz′=Jzδz+Jθδθ，且 δz(0)=0。",
+        "求 d(aᵀδz)/dt=a′ᵀδz+aᵀJzδz+aᵀJθδθ。取 a′=−Jzᵀa 后，前两项抵消。",
+        "从 0 积到 T，左侧为 a(T)ᵀδz(T)−a(0)ᵀδz(0)。给 a(T) 取 ∇ℓ，第一项恰是 δL，第二项为零。",
+        "把不随时间变化的 δθ 提出积分，得到 δL=(∫₀ᵀJθᵀa dt)ᵀδθ，故括号内为所求梯度。",
+        "若代码从 T 向 0 积分，可把辅助变量设为 g(T)=0、g′=−Jθᵀa，最终读 g(0)。将方向与负号一并核对。"
+      ],
+      "conclusion": "计算连续伴随时要在正确的前向状态取雅可比。对保存的有限步更新做逆向微分则对应离散目标，两者数值上可能不同。",
+      "cite": {
+        "source": "NO-D",
+        "at": "§29.2.2.2 的乘积求导、式 (29.2.4)–(29.2.5)；反向累计写法参照 [NO-C] §2 Algorithm 1"
+      }
+    },
+    "example": {
+      "title": "用解析轨迹和伴随双重核对一维梯度",
+      "problem": "z′=θz，z(0)=2，T=1，L=(z(1)−3)²/2。在 θ=ln 2 时求终点、损失、伴随初值和参数梯度。",
+      "steps": [
+        "解析轨迹 z(t)=2exp(θt)，所以 z(1)=4，残差为 1，损失为 1/2。",
+        "a(1)=z(1)−3=1，方程 a′=−θa 的解为 exp(θ(1−t))，故 a(0)=2。",
+        "Jθ(t)=z(t)，于是 a(t)Jθ(t)=2exp(θ)=4，积分 0 到 1 得 4。",
+        "直接微分也给 ∂L/∂θ=(2exp θ−3)·2exp θ=4，与伴随一致。"
+      ],
+      "answer": "终点 4，L=1/2，a(0)=2，∂L/∂θ=4。",
+      "check": "a 的初值来自末端条件的反向解。积分用的是整条前向轨迹与相同时间的伴随。",
+      "cite": {
+        "source": "NO-D",
+        "at": "§29.2.2.1 The Scalar Case、§29.2.2.2；初值、目标和参数为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "设了更密的输出网格，求解器一定每个网格都重新评估向量场。",
+        "right": "求解器可在内部自选步长，使用插值给出要求时刻的值。比较时分别记输出网格、内部步数和 nfev。",
+        "cite": {
+          "source": "NO-S",
+          "at": "Parameters 的 t_eval、dense_output、method 与 Returns 的 nfev"
+        }
+      },
+      {
+        "wrong": "连续伴随给出的梯度总是固定步长程序的精确梯度。",
+        "right": "连续伴随先对精确流微分再用数值法解；离散伴随对给定步长程序求导。若在同一步长下比较，必须先确认求的是同一目标。",
+        "cite": {
+          "source": "NO-K",
+          "at": "§5.1.1 Discretise-then-optimise 和 §5.1.2 Optimise-then-discretise"
+        }
+      },
+      {
+        "wrong": "前向积分稳定，所以从终点反解状态也稳定。",
+        "right": "正向收缩的轨迹能在反向放大误差。可保存或插值前向状态，按检查点分段，并复算梯度。",
+        "cite": {
+          "source": "NO-Z",
+          "at": "§3.2 Adjoint Method has Numerical Errors、Figure 3 与 Algorithm 2"
+        }
+      },
+      {
+        "wrong": "一维确定性流只要把 fθ 做得足够复杂，就能任意交换输入点。",
+        "right": "在同一个向量场和时间条件下，唯一轨迹不能碰面。一维终点保持输入次序，可考虑增广状态增加自由度。",
+        "cite": {
+          "source": "NO-D",
+          "at": "§29.2.1.2 Order Preservation on the Line"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "用同一可微向量场构造残差式固定步更新，计算给定初末时刻的近似。",
+    "给定标量线性场，比较步长导致的稳定性及方法误差。",
+    "推导端点损失的连续伴随方程和参数积分，复算一个标量问题。",
+    "实现离散反传和中心差分，按步长比较它们与连续梯度的差异。",
+    "为不规则观测写出损失并处理伴随跳变，解释有限维流的表达限制。",
+    "设计数值对照，分别报告终点误差、梯度误差和向量场调用次数。"
+  ],
+  "coreTopics": [
+    "残差与连续深度",
+    "欧拉、Heun 与步长稳定性",
+    "容差与函数调用",
+    "前向灵敏度",
+    "连续伴随及多时刻损失",
+    "离散反传与检查点",
+    "不规则观测和增广状态"
+  ],
+  "syllabus": [
+    {
+      "title": "从残差步到连续状态",
+      "topics": [
+        "用固定时间跨度、统一向量场和逐步缩小的步长写出流。任意不同参数的层序列需要说明如何作为时间函数插入，才能讨论连续极限。",
+        "读 [NO-C] §1、[NO-D] §29.2.1.1，做 NO-E01。"
+      ]
+    },
+    {
+      "title": "求解器、误差与稳定",
+      "topics": [
+        "比较欧拉和二阶预测校正的每步成本，用线性测试方程求稳定范围。局部容差的刻度不能直接当作终点误差。",
+        "读 [NO-D] §29.2 习题 7 第 (2) 小问的 Heun 更新与 [NO-S] method、rtol、atol，做 NO-E02、E03、E08。"
+      ]
+    },
+    {
+      "title": "前向灵敏度和连续伴随",
+      "topics": [
+        "状态对参数的导数服从线性扰动方程。伴随从损失末值出发，消去状态扰动后按时间积分。",
+        "读 [NO-K] §5.1.4 与 [NO-D] §29.2.2.1–29.2.2.2，做主例和 NO-E04。"
+      ]
+    },
+    {
+      "title": "离散梯度、反解与检查点",
+      "topics": [
+        "先辨认正在微分的目标，再比较欧拉反传、连续伴随与数值差分。检查点让反向计算能使用已知的前向状态。",
+        "读 [NO-K] §5.1.1–5.1.2、[NO-Z] Algorithm 2 和 §3.2，做 NO-E05–E07。"
+      ]
+    },
+    {
+      "title": "观测时间、梯度跳变与实验",
+      "topics": [
+        "可在不等间隔的时刻评价同一条连续轨迹。沿逆时间传播遇到带损失的观测，先加入该处的局部梯度再往前传。",
+        "读 [NO-C] §2 的 Figure 2 与 §5.1，[NO-S] 的 nfev，做 NO-E09、E11、E12。"
+      ]
+    },
+    {
+      "title": "连续流的表达边界",
+      "topics": [
+        "唯一性给固定维度的流带来顺序或几何限制。用增广状态加读出可消除一些限制；密度传播、外部控制输入和随机驱动留给更细的专题。",
+        "读 [NO-D] §29.2.1.2 与 [NO-K] §2.4.2，做 NO-E10 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[NO-C] Neural Ordinary Differential Equations",
+      "institution": "Ricky T. Q. Chen、Yulia Rubanova、Jesse Bettencourt、David Duvenaud，NeurIPS 2018",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2018/file/69386f6bb1dfed68692a24c8686939b9-Paper.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[NO-K] On Neural Differential Equations",
+      "institution": "Patrick Kidger",
+      "url": "https://arxiv.org/pdf/2202.02435",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[NO-Z] Adaptive Checkpoint Adjoint Method for Gradient Estimation in Neural ODE",
+      "institution": "Juntang Zhuang 等，ICML 2020",
+      "url": "https://proceedings.mlr.press/v119/zhuang20a/zhuang20a.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[NO-S] scipy.integrate.solve_ivp",
+      "institution": "SciPy 项目",
+      "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[NO-D] Dive into Deep Learning：Neural ODEs, Adjoints, and Continuous Flows",
+      "institution": "Dive into Deep Learning 作者网站",
+      "url": "https://d2l.smola.org/chapter_mdl-dynamics/mdl-neural-odes.html",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "NO-C",
+      "sourceType": "其他",
+      "title": "[NO-C] Neural Ordinary Differential Equations",
+      "institution": "Ricky T. Q. Chen、Yulia Rubanova、Jesse Bettencourt、David Duvenaud，NeurIPS 2018",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2018/file/69386f6bb1dfed68692a24c8686939b9-Paper.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NO-K",
+      "sourceType": "其他",
+      "title": "[NO-K] On Neural Differential Equations",
+      "institution": "Patrick Kidger",
+      "url": "https://arxiv.org/pdf/2202.02435",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NO-Z",
+      "sourceType": "其他",
+      "title": "[NO-Z] Adaptive Checkpoint Adjoint Method for Gradient Estimation in Neural ODE",
+      "institution": "Juntang Zhuang 等，ICML 2020",
+      "url": "https://proceedings.mlr.press/v119/zhuang20a/zhuang20a.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NO-S",
+      "sourceType": "其他",
+      "title": "[NO-S] scipy.integrate.solve_ivp",
+      "institution": "SciPy 项目",
+      "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NO-D",
+      "sourceType": "教材",
+      "title": "[NO-D] Dive into Deep Learning：Neural ODEs, Adjoints, and Continuous Flows",
+      "institution": "Dive into Deep Learning 作者网站",
+      "url": "https://d2l.smola.org/chapter_mdl-dynamics/mdl-neural-odes.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "NO-E01｜题目：将 z′=−z、z₀=1 用 4 个等长残差步推进到 T=1，算数值终点和绝对误差。\n解析：每步为 z←z+(1/4)(−z)=(3/4)z，故终点 (3/4)⁴=81/256=0.31640625。精确解终点 exp(−1)≈0.367879，绝对误差约 0.051473。\n掌握检查：连续导数乘以步长才是离散增量；改变步数时应同时调整步长。"
+    },
+    {
+      "type": "综合题",
+      "description": "NO-E02｜题目：用步长 1/4 对 z′=−2z、z₀=1 各做一步显式欧拉与 Heun 法。后者以欧拉预测值求第二斜率，再在两斜率的平均方向前进。求终点和误差。\n解析：k₁=−2，欧拉值 1/2，因此 k₂=−1。Heun 值是 1+(1/4)(−2−1)/2=5/8。精确值 exp(−1/2)≈0.606531，欧拉误差约 0.106531，Heun 误差约 0.018469。\n掌握检查：第二斜率在预测值求取；一次 Heun 步有两次场评估。"
+    },
+    {
+      "type": "证明题",
+      "description": "NO-E03｜题目：对 z′=−8z 用固定步长显式欧拉。求每步绝对放大因子严格小于 1 的正步长范围，比较 h=0.1 与 0.3。\n解析：欧拉更新乘 1−8h。|1−8h|<1 等价于 0<h<1/4。h=0.1 得因子 0.2，衰减且不翻号；h=0.3 得 −1.4，符号交替且幅度增大。h=1/4 时因子 −1，没有衰减。\n掌握检查：连续方程正向稳定也可能因离散步太大而发生数值发散。"
+    },
+    {
+      "type": "综合题",
+      "description": "NO-E04｜题目：z′=θ，z(0)=1，T=2，L=(z(2)−5)²/2。用前向灵敏度在 θ=3 求 z(2)、L 和参数梯度。\n解析：Jz=0、Jθ=1，因此 S′=1 且 S(0)=0，得 S(t)=t。终点 1+3·2=7，残差 2、L=2。链式法则给 ∂θL=(7−5)S(2)=4。\n掌握检查：灵敏度 S(2)=2，损失梯度还要乘终点残差。"
+    },
+    {
+      "type": "证明题",
+      "description": "NO-E05｜题目：z′=θz，z(0)=1，T=1，目标直接取终点 z(1)。在 θ=1 比较 4 步显式欧拉程序的终点、参数梯度和精确流的参数梯度。\n解析：程序终点 (1+θ/4)⁴，在 θ=1 为 625/256。对参数求导得 (1+θ/4)³，取值 125/64。精确模型终点 exp(θ)，故精确梯度 exp(1)≈2.718282。两种梯度对应不同函数。\n掌握检查：对当前离散程序做梯度检查时，参照 125/64；想测求解误差时才参照精确值。"
+    },
+    {
+      "type": "编程题",
+      "description": "NO-E06｜题目：为 NO-E05 写固定步的前向循环及离散反传。n 依次取 4、8、16，输入 θ=1。用 ε=10⁻⁵ 中心差分对照，要求三次差小于 10⁻⁷，并检查相对精确梯度的绝对误差随细化下降。\n解析：保存各步的 zₖ。令 aₙ=1、g=0，逆序更新 g←g+aₖ₊₁h zₖ，aₖ←(1+hθ)aₖ₊₁。三次理论梯度分别是 (5/4)³、(9/8)⁷、(17/16)¹⁵。对 θ±ε 分别运行同一 n 的前向循环，差商应与这些梯度一致到题设精度，且与 exp(1) 的距离递减。\n掌握检查：g 先用更新前的 aₖ₊₁；差分两支的时间网格相同。"
+    },
+    {
+      "type": "实验题",
+      "description": "NO-E07｜题目：z′=−4z 已经正向解到 T=2。终点误差为 10⁻⁴，从这个受扰终点按精确动力学反解到 0，算初值误差。给出一个约束重算误差的实验方案。\n解析：差值也服从 δ′=−4δ，所以 δ(0)=δ(2)exp(8)≈0.298096。可保存多个前向检查点，在短区间内重算，并用保存的精确式或高精度轨迹比较逆向误差和梯度，分别报告随区间长度的变化。\n掌握检查：计算的是终点扰动被反向流放大的量；它并不要求前向解发散。"
+    },
+    {
+      "type": "综合题",
+      "description": "NO-E08｜题目：误差刻度采用 atol=10⁻⁶、rtol=10⁻³。两分量此时绝对值为 2、10⁻⁴，计算各自的刻度并判断哪一项占主导。\n解析：第一项为 10⁻⁶+2·10⁻³=0.002001，相对项主导；第二项为 10⁻⁶+10⁻⁷=0.0000011，绝对项主导。若小分量精度关键，可考虑独立 atol 或重新缩放后验证。\n掌握检查：这是局部误差量的尺度，不是终点的误差界；具体接受规则还要看该求解方法。"
+    },
+    {
+      "type": "证明题",
+      "description": "NO-E09｜题目：令 z′=θ、z(0)=2、θ=1。在 t=1、3 的目标分别为 4、4，损失为两平方残差和的一半。算损失、反向越过 t=1 前后的伴随及参数梯度。\n解析：预测为 3、5，残差为 −1、1，损失 1。终点伴随从 1 开始，且 t∈(1,3) 时 a′=0，所以 a(1⁺)=1。向过去越过 t=1 加上局部残差 −1，得 a(1⁻)=0，余下区间保持 0。Jθ=1，积分给 2·1+1·0=2，也等于残差 × 时间之和。\n掌握检查：t=1 的损失加入伴随后才往更早处传播。参数梯度要对每段积分。"
+    },
+    {
+      "type": "证明题",
+      "description": "NO-E10｜题目：证明在全区间唯一、可逆解的标量自治流，不能在 T=1 把初值 −1、1 分别送到 1、−1。再给一个两维增广场，初值 (x,0)，其第一坐标在 T=1 为 −x。\n解析：若两条标量轨迹交换先后次序，差值由负变正，连续性要求某时刻相等。由该点向前和向后唯一，初始值也应相同，矛盾。取增广场 u′=−πv、v′=πu，轨迹为 (x cos πt,x sin πt)，T=1 得 (−x,0)，两条不同初始状态在二维中互不相交。\n掌握检查：投影可改变第一坐标的排列。证明依赖同一个向量场和共同存在区间。"
+    },
+    {
+      "type": "实验题",
+      "description": "NO-E11｜题目：两个容差设置在相同模拟输入上的前向统计为：较松时 40 次场评估、终点误差 2×10⁻³，较紧时 124 次、误差 4×10⁻⁵。算成本和误差比，设计下一步检查是否有训练收益。\n解析：向量场评估变成 124/40=3.1 倍，终点误差变为原来的 1/50。选择多个初值、同一训练种子及目标，在两容差下报告步数、前后向评估、实际耗时与梯度相对精确值或固定离散差分的差，再比较训练损失和保留观测的误差。\n掌握检查：单次前向终点误差不等于训练改善。分别记录前向与反向，并说明数值参考。"
+    },
+    {
+      "type": "综合题",
+      "description": "NO-E12｜题目：z′=θ，已知 z₀=1。在 t=1/2、2 观察到值 2、3。用两时刻的半平方误差拟合 θ，求解、两预测、最小损失。\n解析：预测为 1+θt。令梯度 Σt(1+θt−y)=0，得 θ=((1/2)·1+2·2)/((1/2)²+2²)=18/17。两预测为 26/17、53/17，残差 −8/17、2/17。最小损失为 (64+4)/(2·289)=2/17。二阶导为正，驻点是唯一最小值。\n掌握检查：观测间隔进入拟合。不能把两时刻当成同一权重的斜率观测直接平均。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "三种梯度的可复现对照",
+      "description": "实现一个含可学习参数的标量场和一个二维场，用固定步求解器前向并做离散反传，再用独立的数值法积分连续伴随。对三个步长比较终点、离散差分、连续梯度基准和场评估次数。增加一个收缩场复现反解偏差，并用检查点比较差异。",
+      "deliverable": "Python 代码、可运行命令、各场解析式或高精度参考、分步梯度与函数调用表、检查点及误差记录。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 NO-E01–E12 中至少九题，NO-E03、E05、E06、E09 必须正确。说明每个梯度对应哪个目标。",
+    "proficient": "完成 NO-E01–E12 与项目，另在中途加入一个有状态损失的观测，复核连续伴随的跳变。",
+    "researchReady": "能用 NO-E06、E07、E10、E11 评估连续模型的误差与固定维度表达限制，可继续学习连续流及更一般的时间驱动模型。小模型检查无法推出实际训练的全局稳定性或大数据上的优势。"
+  }
+}

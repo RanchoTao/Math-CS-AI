@@ -4469,7 +4469,7 @@
    "cluster": "a-deep",
    "stage": 3,
    "type": "course",
-   "summary": "卷积神经网络的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用共享卷积核提取局部模式，逐层计算特征图尺寸、参数量和感受野（receptive field）。实现小型前向与梯度校验，并用残差块（residual block）对齐不同分支的形状。",
    "prerequisites": [
     "deep-learning"
    ],
@@ -4548,7 +4548,7 @@
    "cluster": "a-deep",
    "stage": 4,
    "type": "course",
-   "summary": "表示学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把深度网络的中间输出当成可独立检验的表示，判断指定任务的信息能否恢复，核对不变性、等变性和解耦，再用冻结探针比较不同表示在受控条件下的表现。",
    "prerequisites": [
     "deep-learning",
     "information-theory"
@@ -4568,7 +4568,7 @@
    "cluster": "a-deep",
    "stage": 4,
    "type": "course",
-   "summary": "自监督学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "自监督学习（self-supervised learning）从原始数据构造训练目标，使深度网络在缺少人工任务标签时也能学习表示（representation）。学完能设计掩码预测（masked prediction）、对比学习（contrastive learning）或自回归（autoregression）任务，实现相应损失，并用受控的下游实验检验表示保留了哪些信息。",
    "prerequisites": [
     "representation-learning",
     "deep-learning"
@@ -4588,7 +4588,7 @@
    "cluster": "a-deep",
    "stage": 4,
    "type": "course",
-   "summary": "度量学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用成对或相对相似性约束改变嵌入空间的距离。学完能手算三元组梯度，实现样本选择与距离学习，并用独立查询检查近邻结果。",
    "prerequisites": [
     "representation-learning",
     "optimization"
@@ -4608,7 +4608,7 @@
    "cluster": "a-deep",
    "stage": 4,
    "type": "course",
-   "summary": "图神经网络的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "图神经网络（graph neural network, GNN）沿边交换信息，为节点、边或整图生成表示。能计算图卷积和图注意力，证明节点重编号下的等变性，并用合成图检查训练与读出。",
    "prerequisites": [
     "graph-theory",
     "deep-learning",
@@ -4629,7 +4629,7 @@
    "cluster": "a-deep",
    "stage": 5,
    "type": "course",
-   "summary": "几何深度学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用输入和输出在对称变换下的规则设计网络。学完能验证图层的置换等变性，区分标量与向量输出，并比较曲面离散对模型的影响。",
    "prerequisites": [
     "graph-neural-networks",
     "representation-theory",
@@ -4650,7 +4650,7 @@
    "cluster": "a-deep",
    "stage": 5,
    "type": "course",
-   "summary": "神经微分方程的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把深度网络的一段计算写成由可学习向量场驱动的常微分方程。学完能建立连续深度模型，手算连续与离散梯度，并检查步长、反向积分及不规则观测对结果的影响。",
    "prerequisites": [
     "deep-learning",
     "ode",

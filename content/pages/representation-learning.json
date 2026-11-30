@@ -1,0 +1,383 @@
+{
+  "schemaVersion": 2,
+  "slug": "representation-learning",
+  "title": "表示学习",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把深度网络的中间输出当成可独立检验的表示，判断指定任务的信息能否恢复，核对不变性、等变性和解耦，再用冻结探针比较不同表示在受控条件下的表现。",
+  "why": "自监督学习需要检验从数据产生的训练信号保留了什么，度量学习要进一步塑造嵌入之间的相似性，多模态学习、世界模型与持续学习都要判断表示能否在其他任务或设置下复用。本页覆盖嵌入（embedding）、重构、任务相关信息、不变性（invariance）、等变性（equivariance）、解耦与冻结探针。深度学习讲网络怎样训练，信息论提供关于依赖和信息损失的工具。本页把编码器视为可观测的映射，自监督的目标构造和度量学习的距离损失由后续节点展开。开始前，试着从一个双层网络写出隐藏向量，再从有限联合概率表求一次条件熵。先读 [RL1] 的问题定义和 [RL4] 的探针方法，手算课文例子，然后完成 RL-E01–RL-E12 并对照解析。习题与完成门槛均为本项目编写的 draft，学校作业和评分标准参照各自材料。",
+  "lesson": {
+    "intuition": "试想给旧照片做索引。若以后只按人物找照片，可以把拍摄角度和光线的细节放到次要位置，保留几项容易区分人物的特征。但若任务改成还原现场光线，删掉的细节就会派上用场。两张不同照片若留下完全相同的索引，后续检索器拿到的材料便相同，无论它多复杂都不能按原来的差异分别回答。即使索引保留了信息，简单的判别规则也可能不会用它。研究一种表示，既要检查哪些输入被放在一起，也要明确后续任务、测量工具和测试数据，才能解释好坏发生在哪里。",
+    "definitions": [
+      {
+        "term": "编码器与嵌入",
+        "english": "encoder and embedding",
+        "statement": "编码器 f 把输入 x 映射成特征 z=f(x)。当 z 取有限维向量时，本页称它为向量嵌入。下游预测头（prediction head）g 可以只读 z 再输出所需目标。",
+        "cite": {
+          "source": "RL1",
+          "at": "§30.2 Problem Setting 与 Figure 30.1"
+        }
+      },
+      {
+        "term": "不变性与等变性",
+        "english": "invariance and equivariance",
+        "statement": "对给定的输入变换 T，不变性要求所有考虑的 x 都满足 f(Tx)=f(x)。若为 T 事先指定一个表示空间上的变换 S，并有 f(Tx)=S(f(x))，称等变。S 是恒等变换时回到不变。",
+        "cite": {
+          "source": "RL5",
+          "at": "§2 Structured & Equivariant Representations 式 (1) 与其后的不变性特例"
+        }
+      },
+      {
+        "term": "重构误差",
+        "english": "reconstruction error",
+        "statement": "对向量输入和平方损失，自编码器（autoencoder）由编码器 f、解码器 d 组成，训练目标可为 E‖d(f(X))−X‖²。它平均处罚重构各坐标的差，不需下游标签，结果随输入各坐标的尺度而变。",
+        "cite": {
+          "source": "RL1",
+          "at": "§30.4 Autoencoders 式 (30.1)"
+        }
+      },
+      {
+        "term": "冻结线性探针",
+        "english": "frozen linear probe",
+        "statement": "先固定特征提取器 f，用探针训练集的 z=f(x) 与属性标签拟合仿射分数 Wz+b，然后用独立样本评价预定读出任务。探针训练不改变 f 的参数。",
+        "cite": {
+          "source": "RL4",
+          "at": "§3.2 Linear classifier probes 及 §3.3 训练与验证损失"
+        }
+      },
+      {
+        "term": "因素解耦",
+        "english": "factor disentanglement",
+        "statement": "为可控制的生成因素预先指定所对应的特征坐标或坐标块。若只改变一个因素时其他块保持不变，且对应块能区分该因素取值，则在这组干预上达到了本页的解耦判据。",
+        "cite": {
+          "source": "RL3",
+          "at": "§15.3 Semi-Supervised Disentangling of Causal Factors 开头按因素区分特征方向的段落"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "同一个嵌入承载不同标签时的最小错误",
+      "claim": "对有限表 P(Z,Y) 和只读 Z 的分类头，最小零一错误率 R* 等于 Σ_z[p(z)−max_y p(z,y)]。只读 Z 的更复杂分类头也受此下界约束。",
+      "assumptions": [
+        "编码器固定且确定，Z=f(X)。自变量 Z 只取有限值，Y 是有限类别标签。",
+        "预测头只读 Z，不读取原输入、样本身份或其他侧信息。错误损失在预测不等于 Y 时为 1，其余为 0。",
+        "以下先允许任意确定性预测头 g，并在同一个明示的联合分布 P(Z,Y) 下比较。"
+      ],
+      "steps": [
+        "对事件 Z=z 固定一个头输出 g(z)。这一组中只有标签 y=g(z) 的概率质量会被正确译出。",
+        "因此 Z=z 且预测错误的联合概率是 p(z)−p(z,g(z))。",
+        "不同 z 的错误事件互不相交，对其求和得到 R(g)=Σ_z[p(z)−p(z,g(z))]。",
+        "每一项至少是 p(z)−max_y p(z,y)，因为选择的类别概率不会大于该组最大值。",
+        "逐个选择该组概率最大的标签，不同 z 的选择彼此独立。并列时任选其一即可同时达到每组下界。",
+        "即使允许在同组随机选标签，正确概率也是组内各标签概率的加权平均，仍不超过最大值。"
+      ],
+      "conclusion": "只有不混合正概率的不同标签时，才可能从 Z 零错恢复该任务。有限表上的这个下界和受限探针的实际错误应该分别记录。",
+      "cite": {
+        "source": "RL8",
+        "at": "§5.2 Capacity, Overfitting and Underfitting 中 Bayes error 段落"
+      }
+    },
+    "example": {
+      "title": "三个嵌入值上的可预测上限",
+      "problem": "把 8 个结果当作等概率总体。冻结表示 z 依次取 A、B、C，三组标签 0、1 的计数分别是 (1,2)、(3,1)、(0,1)。求 z 的最佳读出及错误率，再计算常量表示的最佳结果。",
+      "steps": [
+        "A 组给 1 有两个正确结果，B 组给 0 有三个，C 组给 1 有一个。",
+        "最优读出正确 2+3+1=6 个，错误 8−6=2 个，故最小错误率为 2/8。",
+        "抹去所有组别后，标签 0 和 1 各有四个。单个常量输出最多猜对 4 个，错误率为 4/8。"
+      ],
+      "answer": "最佳读出 A→1、B→0、C→1，错误率 1/4。常量嵌入的两个头并列，错误率 1/2。",
+      "check": "可枚举三个组各自给 0 或 1 的全部 2³ 种预测头，直接数错误。运行 python -X utf8 docs/content-research/checks/representation-learning.py 可重做枚举。",
+      "cite": {
+        "source": "RL8",
+        "at": "§5.2 Capacity, Overfitting and Underfitting 中给定可见变量与 Bayes error 的段落"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "线性探针分不出来，说明表示里根本没有这个标签。",
+        "right": "线性头有函数类限制。RL-E05 的输入可完全恢复，并能确定标签，但在线性头看来两类仍交叉，重写坐标后才线性可分。",
+        "cite": {
+          "source": "RL4",
+          "at": "§3.1 Information theory, and monotonic improvements to linear separability"
+        }
+      },
+      {
+        "wrong": "重构的误差低，表示就一定更适合分类。",
+        "right": "只按平方误差训练时，尺度可能改变保留哪些坐标。RL-E06 中只留大幅度干扰坐标时重构误差更低，却无法恢复类别。",
+        "cite": {
+          "source": "RL1",
+          "at": "§30.3.1 Compression、§30.3.2 Prediction、§30.4.1 Experiment: Do Autoencoders Learn Useful Representations?"
+        }
+      },
+      {
+        "wrong": "不变的方向越多，表示对后续任务越好。",
+        "right": "不变性对某个变换的意义由任务决定。若变换交换了两个标签，强制合并变换前后输入会发生实际标签冲突。",
+        "cite": {
+          "source": "RL5",
+          "at": "§2 Structured & Equivariant Representations 式 (1) 后关于空间结构和合并的段落"
+        }
+      },
+      {
+        "wrong": "两个特征都可预测真实因素，表示已经找到两根各自独立的因素轴。",
+        "right": "联合可逆仍可同时混合各因素。RL-E10 用单因素干预区分按轴复原与联合复原。真实因素能否从观察中认出还依赖额外假设。",
+        "cite": {
+          "source": "RL6",
+          "at": "§3 Impossibility result 的 Theorem 1 与其后的因素变换解释"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "用同一输入画出编码器、嵌入、预测头和重构输出之间的依赖。",
+    "对给定有限 P(Z,Y) 推出并计算只读表示的零一错误下界。",
+    "对已指定的输入变换核对不变或等变式，并判断该变换是否改变目标标签。",
+    "构造一个重构误差改善而目标可预测性下降的反例。",
+    "实现冻结仿射探针，在固定划分、相同读出规则和清楚列明的基线下比较表示。",
+    "通过单因素干预、分组划分与分布变化的实验说明能支持哪些解耦与可迁移结论。"
+  ],
+  "coreTopics": [
+    "编码器与向量嵌入",
+    "表示碰撞和最优读出",
+    "任务信息与读出难度",
+    "不变性及等变性",
+    "自编码器与重构",
+    "因素干预与解耦",
+    "冻结线性探针",
+    "分组划分与对照",
+    "迁移评估与误差分解"
+  ],
+  "syllabus": [
+    {
+      "title": "编码器、底层特征和读出",
+      "topics": [
+        "输入经过编码器得到 z=f(x)，分类或回归头随后只读 z。选择读哪层、是否汇总局部向量，是表示接口的一部分。",
+        "较低维度可以是约束，表示还可以重新安排原有信息以便预测。先选任务再选测量尺度。",
+        "阅读 [RL1] §§30.2–30.3 与 [RL2] Course Description，完成 RL-E01、RL-E05。"
+      ]
+    },
+    {
+      "title": "表示碰撞与信息损失",
+      "topics": [
+        "两个不同输入具有相同 z 时，只读 z 的头必须对它们使用同一输出分布。有限分类的最优正确概率为 Σ_z max_y p(z,y)。",
+        "确定性粗化 Z′=g(Z) 使 I(Y;Z′)≤I(Y;Z)。但读出难度还取决于允许的头，同样多的互信息也可给出不同的线性可分性。",
+        "阅读 [RL8] §5.2 贝叶斯误差段落及 [RL4] §3.1，完成 RL-E03、RL-E04、RL-E12。"
+      ]
+    },
+    {
+      "title": "不变性、等变性和任务选择",
+      "topics": [
+        "对输入变换 T，不变式 f(Tx)=f(x) 的特例可用平均构造。等变式 f(Tx)=S(f(x)) 还保留随变换改变的结果。",
+        "任务头可以利用一个等变表示得出不变结论。变换若改变真标签，要求全表示不变可能毁掉任务信号。",
+        "阅读 [RL5] §2 式 (1) 与 §3 开头的变换平均，完成 RL-E01–RL-E03。"
+      ]
+    },
+    {
+      "title": "重构目标保存的内容",
+      "topics": [
+        "平方重构误差 E‖d(f(X))−X‖² 会放大尺度大的坐标上相同的相对偏差。瓶颈（bottleneck）在有限维下迫使编码器选择特征。",
+        "还原完整输入和只为某类下游任务读出是两种评价。维度固定也不能保证两个目标有相同偏好。",
+        "阅读 [RL1] §30.4 式 (30.1) 和 §30.4.1 的评价设计，完成 RL-E06。"
+      ]
+    },
+    {
+      "title": "解耦与因素干预",
+      "topics": [
+        "用合成数据分别改变一个已知因素，检查受影响的特征块和预测。可逆的混合坐标允许联立恢复因素，单独观察一轴时仍可能混合。",
+        "只从观测分布识别真实因素需额外约束，例如数据结构或可定义的干预。不同约束支持的可识别结论有自己的条件。",
+        "阅读 [RL3] §15.3 和 [RL6] §3 Theorem 1 的假设，完成 RL-E10。"
+      ]
+    },
+    {
+      "title": "冻结探针与对照任务",
+      "topics": [
+        "固定编码器与数据划分，只在训练嵌入上拟合仿射头。比较时控制层选择、参数数量、归一化办法与调参预算。",
+        "独立测试的高分说明标签可以被选定的头读出。要判断原模型是否使用该信息，还需另做干预。同一个体同时出现在训练和测试时，高容量头也可能记住身份对应的标签。",
+        "阅读 [RL4] §§3.2–3.3、[RL7] §2 Control Tasks 和 [RL9] About this Course 的冻结比较，完成 RL-E07、RL-E09。"
+      ]
+    },
+    {
+      "title": "迁移、分布变化与分组误差",
+      "topics": [
+        "在已声明的源、目标任务下报告冻结表示的表现，再用多个测试组检查偶然相关是否失效。无条件的平均分要结合标签比例、基线和各组覆盖。",
+        "相同准确率可能有不同的分组错误。自监督学习展开训练信号与增强，度量学习展开距离及配对目标，本页提供表示评价方法。",
+        "阅读 [RL3] §15.2 和 [RL7] §2.3，完成 RL-E08、RL-E11、RL-E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[RL1] Foundations of Computer Vision — Chapter 30 Representation Learning",
+      "url": "https://visionbook.mit.edu/representation_learning.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[RL2] Carnegie Mellon 10-741 — Representation Learning, Fall 2024",
+      "url": "https://www.cs.cmu.edu/~pradeepr/741/",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[RL3] Deep Learning — Chapter 15 Representation Learning",
+      "url": "https://www.deeplearningbook.org/contents/representation.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[RL4] Alain 与 Bengio — Understanding intermediate layers using linear classifier probes",
+      "url": "https://arxiv.org/pdf/1610.01644",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[RL5] Cohen 与 Welling — Group Equivariant Convolutional Networks",
+      "url": "https://proceedings.mlr.press/v48/cohenc16.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[RL6] Locatello 等 — Challenging Common Assumptions in the Unsupervised Learning of Disentangled Representations",
+      "url": "https://proceedings.mlr.press/v97/locatello19a/locatello19a.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "RL-E01｜题目：输入依次是 (2,1)、(2,−1)、(−1,2)、(−1,−2)。令 f(a,b)=(a+b,a−b)，给出四个嵌入。输入变换 T(a,b)=(a,−b)，分类头从嵌入两坐标之和判断是否为正。用式子说明等变表示如何得到不变预测。\n解析：四个 z 是 (3,1)、(1,3)、(1,−3)、(−3,1)，和是 4、4、−2、−2。f(T(a,b))=(a−b,a+b)，恰好交换两个表示坐标，这是等变。两坐标和为 2a，不随 T 改变，故分类头不变。\n掌握检查：判断 f 本身和 g∘f 时分别写变换后的值。输出不变不等于整向量不变。"
+    },
+    {
+      "type": "证明题",
+      "description": "RL-E02｜题目：对 T(a,b)=(b,a)，令 A(x)=(x+T(x))/2。证明 A(Tx)=A(x) 和 A(A(x))=A(x)。求 x=(7,1) 时的 A(x)、残差 x−A(x) 和两者内积。\n解析：因为 T(Tx)=x，代入得 A(Tx)=(Tx+x)/2=A(x)。T 对坐标线性交换，故 T(A(x))=A(x)，再平均保持不变。具体 A(x)=(4,4)，残差 (3,−3)，内积 4·3+4·(−3)=0。\n掌握检查：两次平均后无变化来自 A(x) 已满足交换对称。原输入残差保留方向差异。"
+    },
+    {
+      "type": "综合题",
+      "description": "RL-E03｜题目：四种等概率输入 (3,1)、(1,3)、(5,1)、(1,5) 取表示 z=(a+b)/2。任务一按 a>b 分类，任务二按 a+b≥6 分类。求每个任务只读 z 的最小错误率。\n解析：嵌入依次 2、2、3、3。任务一在每组各有一正一负，错一半，最小错误 2/4=1/2。任务二在 z=2 全为负，在 z=3 全为正，可零错。\n掌握检查：先按嵌入分组再看具体任务的标签。只说明某个变换被忽略，还不能评估它对新任务的影响。"
+    },
+    {
+      "type": "证明题",
+      "description": "RL-E04｜题目：某个细分表示的 A、B、C 三组中，正负计数依次是 (3,1)、(1,2)、(0,1)，总体等概率。把 A、B 合成一个嵌入后重算最小错误率。说明对任何确定的粗化 g(Z)，最优错误率不会低于只读 Z 时。\n解析：原先 A、B、C 各错 1、1、0 个，最小为 2/8。合组正负是 (4,3)，C 不变，最少错 3/8。一般地，任何只读 g(Z) 的头 h 都能在只读 Z 时用 h∘g 实现，后者可选的函数集至少一样大，最小错误不会更高。\n掌握检查：对粗化头先在原细分上复现，不要求反向可以恢复 g 合并丢掉的区别。"
+    },
+    {
+      "type": "证明题",
+      "description": "RL-E05｜题目：令 a、b 独立均匀取 −1 或 1，标签 Y=1 当且仅当 ab=1。证明任何仿射分数对原向量 (a,b) 都不能完美分类，但编码 f(a,b)=(a,ab) 可逆且给出线性读出。比较两种表示与 Y 的互信息。\n解析：设原分数 u·a+v·b+c，正值预测 1。两个正例分数之和是 2c，应大于 0。两个负例分数之和仍是 2c，却须不大于 0，矛盾。由 z=(z₁,z₂) 得 a=z₁、b=z₁z₂ 是逆。读 z₂ 的正负即可分类。两种表示都能确定 Y，且 Y 公平，故二者 I 都是 1 比特。\n掌握检查：证明线性读不出与信息不在是不同结论。写出可逆编码的反向公式才能核验信息保留。"
+    },
+    {
+      "type": "综合题",
+      "description": "RL-E06｜题目：四个等概率输入 (s,n) 中 s∈{−1,1}、n∈{−3,3} 独立，标签只由 s 正负决定。一维编码器可选只保留 s 或只保留 n，各自把未保留坐标重构为 0。比较期望平方重构误差与分类最小错误率。\n解析：保留 n 时重构为 (0,n)，每个输入误差 s²=1。相同 n 的两类均等，分类最小错误 1/2。保留 s 时重构为 (s,0)，误差 n²=9，类标却可从 s 完全读出，错误 0。\n掌握检查：核对误差用每点的坐标平方和，最后才对数据取平均。重构目标对噪声幅度敏感。"
+    },
+    {
+      "type": "编程题",
+      "description": "RL-E07｜题目：实现一维冻结质心探针。在训练嵌入 (z,y)=[(−4,0),(−2,0),(1,1),(3,1)] 上分别求两类均值，预测离哪个均值近，相等时给 0。报告测试 (−3,0)、(0,1)、(2,1)、(−1,1) 的预测与准确率。\n解析：c₀=(−4−2)/2=−3，c₁=(1+3)/2=2。比较 (z−c₁)² 与 (z−c₀)²，平方项相消，得到 z>−1/2 时预测 1。依次为 0、1、1、0，最后一个错，准确率 3/4。实现只用训练标签估计质心。\n掌握检查：用测试集算分而非更新均值或阈值。把恰好在 −1/2 的测试点按约定分到 0。"
+    },
+    {
+      "type": "实验题",
+      "description": "RL-E08｜题目：训练样本的 (y,n) 是 (0,0)、(0,0)、(1,1)、(1,0)，测试是 (0,1)、(0,1)、(1,0)、(1,1)。每行是不同对象，另有稳定输入特征 s=y。对照固定读出 ŷ=n 和 ŷ=s 的训练、测试准确率，并给一个更可信的迁移实验。\n解析：训练中 n 正确三次，测试中只最后一次正确，所以 3/4 降到 1/4。s 在两边均 4/4。实际测试可按对象与环境同时分组，固定同一读取规则，逐组记录标签比例、失败数和置信区间。此处 s、n 是人工可控的信号和干扰。\n掌握检查：方向反转可在标签比例不变时发生。测试低分不能只解释为类别不均衡。"
+    },
+    {
+      "type": "实验题",
+      "description": "RL-E09｜题目：四个对象 A、B、C、D 的随机控制标签固定为 1、0、0、1，每个对象有两条记录，嵌入只含对象 ID。查表头在训练中记 ID 对应的标签，未知 ID 预测 0。比较每对象一条训练一条测试的按记录划分，与全留出 D 作测试的按对象分割。\n解析：前一种训练已见全部 ID，四条测试都对，准确率 1。后一种不见 D，两个 D 都预测 0，但真实控制标签是 1，准确率 0。可对真实属性与控制标签用同一按对象协议和同样复杂度，在多个分割中比较。\n掌握检查：列出训练和测试 ID 的交集。此题的 0 或 1 是给定数据的结果，不能推广成所有组分割的期望。"
+    },
+    {
+      "type": "证明题",
+      "description": "RL-E10｜题目：真实因素 a、b∈{−1,1}。比较表示 (a,b) 和 (a+b,a−b)。给出混合表示还原因素的方法，并分别在固定 b 时翻转 a、固定 a 时翻转 b，报告从 −1 到 1 的表示变化。\n解析：由 z₁=a+b、z₂=a−b，a=(z₁+z₂)/2，b=(z₁−z₂)/2，因此可恢复。解耦表示的变化分别是 (2,0)、(0,2)。混合表示分别变化 (2,2)、(2,−2)，每次都影响两轴。\n掌握检查：两维联合信息保持也可能坐标混合。以预先指定的干预来检验轴分工。"
+    },
+    {
+      "type": "实验题",
+      "description": "RL-E11｜题目：某冻结探针在 20 条测试中，正类 4 条答对 2 条，负类 16 条答对 14 条。计算普通准确率与平衡准确率（balanced accuracy，正负类召回的均值），再比较永远报负类的头。\n解析：探针普通准确率为 (2+14)/20=4/5，正类召回 1/2、负类召回 7/8，平衡准确率为 (1/2+7/8)/2=11/16。全负类头普通准确率也是 4/5，平衡准确率 (0+1)/2=1/2。若关注少数类，两者的差异在单类指标更明显。\n掌握检查：分母用各类的原始总数，不用预测为该类的次数。保留混淆计数方便重算。"
+    },
+    {
+      "type": "综合题",
+      "description": "RL-E12｜题目：有两个表示的联合概率表，列为 y=0,1。表甲两行 (3/8,1/8)、(1/8,3/8)，表乙三行 (1/4,0)、(1/4,1/4)、(0,1/4)。计算各自最小错误与 I(Y;Z)，说明为什么一个指标不能替代另一个。\n解析：两表 Y 均匀。甲每组最小错 1/8，共 1/4。各组条件熵均为 h₂(1/4)，故 I=1−h₂(1/4)≈0.188722。乙只有中组产生 1/4 错误；中组权重 1/2，条件熵 1，其余为 0，故 I=1/2。零一错误只看质量最大者，熵还反映同组整个分布。\n掌握检查：对每行先按边缘归一化再算熵，错误直接用联合质量。相同的最低错误率不保证互信息相同。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "冻结三种编码器，核对两个任务",
+      "description": "合成平衡的二维训练与测试。训练取 s,n 各为 ±1，测试取 s 为 ±2、n 为 ±3，均覆盖全部符号组合。分别冻结 f₀(s,n)=(s,n)、f₁(s,n)=(s,0)、f₂(s,n)=(0,n)，用两个目标 1[s>0] 与 1[n>0] 分开拟合仿射质心头。实现按两类平方距离差得到的仿射分数，约定相等预测 0。固定两维表示、相同规则和划分，对照翻转 n 时的表示差异。验收时三个表示按两个任务的测试准确率应为 (1,1)、(1,1/2)、(1/2,1)。用课文下界说明为什么少一个坐标的任务在数据表上不能零错。",
+      "deliverable": "Python 生成、拟合与评测脚本，两个任务的准确率、发生标签冲突的样本比例和零一错误下界，以及一页说明测试分布、未见因素或探针容量会改变哪些结论。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 RL-E01–RL-E12 至少 9 题，其中 RL-E03、RL-E05、RL-E07、RL-E09 正确。复现相同嵌入下的最小错误率。",
+    "proficient": "完成并订正 RL-E01–RL-E12，交付三种冻结编码器、两个目标、固定划分和相同探针的项目结果。报告每种表示下哪些错误由碰撞决定。",
+    "researchReady": "通过前两级后，用 RL-E08、RL-E09、RL-E10、RL-E12 写一份评测说明，固定数据划分、任务与控制并区分信息量、读出和因素可识别性。可进入自监督学习、度量学习、多模态学习、世界模型或持续学习。这里的有限对照无法证明其他分布的迁移性能或真实因素的唯一性。"
+  },
+  "sources": [
+    {
+      "id": "RL1",
+      "sourceType": "教材",
+      "title": "[RL1] Foundations of Computer Vision — Chapter 30 Representation Learning",
+      "url": "https://visionbook.mit.edu/representation_learning.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RL2",
+      "sourceType": "大学课程",
+      "title": "[RL2] Carnegie Mellon 10-741 — Representation Learning, Fall 2024",
+      "url": "https://www.cs.cmu.edu/~pradeepr/741/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RL3",
+      "sourceType": "教材",
+      "title": "[RL3] Deep Learning — Chapter 15 Representation Learning",
+      "url": "https://www.deeplearningbook.org/contents/representation.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RL4",
+      "sourceType": "其他",
+      "title": "[RL4] Alain 与 Bengio — Understanding intermediate layers using linear classifier probes",
+      "url": "https://arxiv.org/pdf/1610.01644",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RL5",
+      "sourceType": "其他",
+      "title": "[RL5] Cohen 与 Welling — Group Equivariant Convolutional Networks",
+      "url": "https://proceedings.mlr.press/v48/cohenc16.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RL6",
+      "sourceType": "其他",
+      "title": "[RL6] Locatello 等 — Challenging Common Assumptions in the Unsupervised Learning of Disentangled Representations",
+      "url": "https://proceedings.mlr.press/v97/locatello19a/locatello19a.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RL7",
+      "sourceType": "其他",
+      "title": "[RL7] Hewitt 与 Liang — Designing and Interpreting Probes with Control Tasks",
+      "url": "https://aclanthology.org/D19-1275.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RL8",
+      "sourceType": "教材",
+      "title": "[RL8] Deep Learning — Chapter 5 Machine Learning Basics",
+      "url": "https://www.deeplearningbook.org/contents/ml.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RL9",
+      "sourceType": "大学课程",
+      "title": "[RL9] MIT Learn — Deep Learning and Generative Models: Representations and Self-Supervised Learning",
+      "url": "https://learn.mit.edu/courses/course-v1:MITxT%2B6.7960.4x",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}

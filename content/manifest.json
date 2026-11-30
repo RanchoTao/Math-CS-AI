@@ -413,6 +413,52 @@
       "title": "定理证明与证明助手",
       "aliases": [],
       "path": "./content/pages/theorem-proving.json"
+    },
+    {
+      "slug": "self-supervised-learning",
+      "title": "自监督学习",
+      "aliases": [],
+      "path": "./content/pages/self-supervised-learning.json"
+    },
+    {
+      "slug": "representation-learning",
+      "title": "表示学习",
+      "aliases": [],
+      "path": "./content/pages/representation-learning.json"
+    },
+    {
+      "slug": "convolutional-networks",
+      "title": "卷积神经网络",
+      "aliases": [],
+      "path": "./content/pages/convolutional-networks.json"
+    },
+    {
+      "slug": "graph-neural-networks",
+      "title": "图神经网络",
+      "aliases": [
+        "Graph Neural Networks",
+        "GNN",
+        "图深度学习"
+      ],
+      "path": "./content/pages/graph-neural-networks.json"
+    },
+    {
+      "slug": "metric-learning",
+      "title": "度量学习",
+      "aliases": [],
+      "path": "./content/pages/metric-learning.json"
+    },
+    {
+      "slug": "geometric-deep-learning",
+      "title": "几何深度学习",
+      "aliases": [],
+      "path": "./content/pages/geometric-deep-learning.json"
+    },
+    {
+      "slug": "neural-ode",
+      "title": "神经微分方程",
+      "aliases": [],
+      "path": "./content/pages/neural-ode.json"
     }
   ]
 }
