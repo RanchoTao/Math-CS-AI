@@ -148,6 +148,12 @@
       "title": "AI for Mathematics",
       "aliases": [],
       "path": "./content/pages/ai-for-mathematics.json"
+    },
+    {
+      "slug": "ai-for-science",
+      "title": "AI for Science",
+      "aliases": [],
+      "path": "./content/pages/ai-for-science.json"
     }
   ]
 }

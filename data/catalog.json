@@ -6119,7 +6119,7 @@
    "cluster": "a-safety",
    "stage": 6,
    "type": "course",
-   "summary": "AI for Science的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用机器学习处理科学表征、昂贵模拟和待检验假设。学完能推导迭代误差界、复算代理模型的成本和域外指标，并把模型候选、基准结果与独立科学验证写成可复验记录。",
    "prerequisites": [
     "scientific-ml",
     "foundation-models"
