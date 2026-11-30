@@ -1,0 +1,329 @@
+{
+  "schemaVersion": 2,
+  "slug": "distribution-theory",
+  "title": "分布理论",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用作用在光滑测试函数上的线性泛函表示局部可积函数和点源。学完能计算跳跃的分布导数，用卷积构造基本解，并检查何时可做 Fourier 变换。",
+  "why": "测度与积分给局部可积性和积分泛函，泛函分析给连续对偶与收敛语言。本页处理测试函数、广义导数、支集、简单卷积与温和分布。微局部分析进一步按位置和方向描述奇性。Sobolev 空间估计和波前集留待后续内容。入门应能对紧支测试函数分部积分，并说明局部可积函数如何通过积分给线性泛函。先读 [DS-R] §1.1–1.2 做测试与导数题，再读 [DS-T] 的运算与温和分布，用主例后的测验核对符号。习题和完成门槛为本项目编写的 draft，各课程有自己的考核。",
+  "lesson": {
+    "intuition": "如果物体的密度集中到一个点，用普通曲线画出的峰会越来越高、越来越窄。此时可以问一个可重复的问题：把它和一条光滑的探测曲线相乘后积分，会读到什么？峰收窄时，读数趋近探测曲线在该点的值。于是我们直接用给出读数的规则表示点质量。对跳变函数求导也可以改成对探测曲线求导，再用分部积分解释跳点贡献。从这个视角出发，很多本来无法逐点求导的对象都能进入方程。",
+    "definitions": [
+      {
+        "term": "测试函数和收敛",
+        "english": "test function and convergence",
+        "statement": "D(Ω)=C_c^∞(Ω)。一列测试函数在 D 中趋于 φ，要求它们的支集都包含在 Ω 内同一紧集，且任意固定阶的导数一致趋向 φ 的相应导数。",
+        "cite": {
+          "source": "DS-R",
+          "at": "Definitions 1.1.3、1.1.6"
+        }
+      },
+      {
+        "term": "分布与正规分布",
+        "english": "distribution and regular distribution",
+        "statement": "分布是 D(Ω) 上连续线性泛函。对每个紧集 K，可用有限阶导数的上确界控制它在支于 K 的测试函数上的值。若 f∈L¹_loc，令 T_f(φ)=∫fφ 即得正规分布。本文配对对 φ 线性。",
+        "cite": {
+          "source": "DS-R",
+          "at": "Definition 1.1.7、Theorem 1.1.10 与 §1.1 的 Examples"
+        }
+      },
+      {
+        "term": "Dirac 点分布",
+        "english": "Dirac delta distribution",
+        "statement": "δₐ(φ)=φ(a)。它是点质量对应的分布。若连续缩小质量为 1 的非负核的支集，作用在每个测试函数上的积分趋于这个值。",
+        "cite": {
+          "source": "DS-T",
+          "at": "第 1 节关于 Dirac measure 的例子及第 2 节 Lemma 3 的逼近证明"
+        }
+      },
+      {
+        "term": "分布导数和弱导数",
+        "english": "distributional and weak derivatives",
+        "statement": "定义 DT(φ)=−T(φ′)，因此任意分布都有各阶导数。对局部可积 f，若 DT_f=T_g 也由某个局部可积 g 表示，则称 g 为 f 的弱导数。",
+        "cite": {
+          "source": "DS-T",
+          "at": "第 2 节对分布导数的定义、Example 2，及 Exercise 24 前的 weak derivative 说明"
+        }
+      },
+      {
+        "term": "支集与奇异支集",
+        "english": "support and singular support",
+        "statement": "支集是分布局部为零的最大开集的补集。奇异支集是分布局部可用光滑函数表示的最大开集的补集。它们分别回答哪里有效与哪里不光滑。",
+        "cite": {
+          "source": "DS-O",
+          "at": "Course Synopsis 的 The calculus of distributions 段"
+        }
+      },
+      {
+        "term": "卷积与温和分布",
+        "english": "convolution and tempered distributions",
+        "statement": "当 η 是测试函数时，可用 (T*η)(x)=T(η(x−·)) 得平滑函数。温和分布以 Schwartz 空间 S 上的连续线性泛函定义，可通过对偶做 Fourier 变换。",
+        "cite": {
+          "source": "DS-T",
+          "at": "第 2 节 Lemma 2 以及第 3 节 Definition 4、式 (5)"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "对分段光滑函数分部积分得到跳跃点源",
+      "claim": "实线上 f 在 a 的左右分段 C¹，单侧值和导数适当延伸到 a。记 [f]ₐ=f(a+)−f(a−)，则 DT_f=T_{f′_pw}+[f]ₐδₐ。",
+      "assumptions": [
+        "f 和分段导数 f′_pw 局部可积。本推导用明确的单侧极限，且分段可在有界区间延到端点以做分部积分。",
+        "测试函数 φ 光滑且紧支，故无穷远的边界项消失。"
+      ],
+      "steps": [
+        "按定义 DT_f(φ)=−∫fφ′。在 a 左右分别积分。",
+        "左段分部积分得到 ∫_{x<a} f′φ−f(a−)φ(a)。右段得到 ∫_{x>a} f′φ+f(a+)φ(a)。",
+        "两边相加，把两个端点贡献合为 [f]ₐφ(a)，即 [f]ₐδₐ(φ)。分段导数部分是 T_{f′_pw}(φ)。",
+        "若 f 在两段还可做相同的二阶计算，继续求导得到 D²T_f=T_{f″_pw}+[f′_pw]ₐδₐ+[f]ₐδₐ′，且 δₐ′(φ)=−φ′(a)。"
+      ],
+      "conclusion": "跳跃的符号由右极限减左极限给出。即使几乎处处的分段导数很简单，仍需核对界面项。",
+      "cite": {
+        "source": "DS-R",
+        "at": "Definition 1.2.1 与 Examples 1.2.4 的 Heaviside 计算，分段推广为本页推导"
+      }
+    },
+    "example": {
+      "title": "用测试函数核对分段仿射的二阶导数",
+      "problem": "f(x)=1−2x（x<1），f(x)=3x−1（x>1）。求 D²T_f。取在 1 附近等于 x²+2x−1 的紧支光滑 φ，计算 D²T_f(φ)。",
+      "steps": [
+        "f(1−)=−1，f(1+)=2，故 [f]₁=3。斜率左 −2、右 3，斜率跳量为 5。",
+        "第一次求导得 T_{f′_pw}+3δ₁，再求导得 5δ₁+3δ₁′。",
+        "该测试函数在 1 的值和导数分别是 2、4。用 δ₁′(φ)=−φ′(1) 得 5×2−3×4=−2。"
+      ],
+      "answer": "D²T_f=5δ₁+3δ₁′，作用于所给测试函数为 −2。",
+      "check": "点源的导数作用于测试函数时带负号。只需要 φ 在 1 附近的值与导数。",
+      "cite": {
+        "source": "DS-R",
+        "at": "Definition 1.2.1 与 Examples 1.2.4，分段函数和测试值为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "几乎处处的导数为零意味着分布导数也为零。",
+        "right": "阶跃函数在跳点产生点分布，分段积分保留两侧边界贡献。",
+        "cite": {
+          "source": "DS-T",
+          "at": "第 2 节 Exercise 23 及紧随的 weak derivative 说明"
+        }
+      },
+      {
+        "wrong": "任何分布导数都能写成一个局部可积的弱导数。",
+        "right": "函数型弱导数要求局部可积代表。跳点的 Dirac 项不具有这样的代表。",
+        "cite": {
+          "source": "DS-T",
+          "at": "第 2 节 Exercise 24 前对弱导数的讨论"
+        }
+      },
+      {
+        "wrong": "测试函数在 a 处等于零就使所有支在 a 的分布取零。",
+        "right": "δₐ′ 还读取一阶导数。支集局部定义使用在 a 的邻域恒为零的测试函数。",
+        "cite": {
+          "source": "DS-T",
+          "at": "第 2 节 support 段及 δ′ 反例"
+        }
+      },
+      {
+        "wrong": "两个分布总能逐点相乘，且都能直接做 Fourier 变换。",
+        "right": "光滑函数与分布的乘积有自然定义。对普通分布需要检查乘法条件，Fourier 变换这里使用 S 的连续对偶。",
+        "cite": {
+          "source": "DS-T",
+          "at": "第 2 节末的运算限制与第 3 节 Definition 4"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "按共同紧支与导数收敛条件判断测试函数序列，检查作用泛函的连续性。",
+    "用给定的局部多项式值或导数计算 δ、δ′ 与正规分布的配对。",
+    "在存在单侧极限时，从分部积分求一阶和二阶分布导数。",
+    "用局部代表判断支集、奇异支集以及是否有局部可积弱导数。",
+    "计算点分布同测试函数的卷积，并用一维基本解构造有点源的解。",
+    "按给定 Fourier 约定求点源和导数的变换，区分 D′ 与 S′。"
+  ],
+  "coreTopics": [
+    "测试函数与局部连续性",
+    "正规分布和点源",
+    "分布导数与跳跃",
+    "支集与奇异支集",
+    "逼近、光滑乘法和主值",
+    "卷积及一维基本解",
+    "Schwartz 空间与分布 Fourier 变换"
+  ],
+  "syllabus": [
+    {
+      "title": "测试函数与连续对偶",
+      "topics": [
+        "先固定共同支集，再比较任意阶导数。用局部有限阶估计核对积分、点值和导数的连续性。",
+        "读 [DS-R] Definitions 1.1.3、1.1.6、1.1.7 和 Theorem 1.1.10，做 DS-E01、E02。"
+      ]
+    },
+    {
+      "title": "导数、跳跃和弱代表",
+      "topics": [
+        "将导数移给测试函数并补符号。对分段函数把左右积分拆开，追踪端点项和函数代表。",
+        "读 [DS-R] §1.2 及 [DS-T] 第 2 节弱导数段，做 DS-E03、E04、E10。"
+      ]
+    },
+    {
+      "title": "支集、乘法和近似",
+      "topics": [
+        "用局部为零或局部光滑判别两个支集。给光滑乘子时按测试函数乘积定义，近似 Dirac 时逐测试函数取极限。",
+        "读 [DS-T] 第 2 节 support 和 [DS-R] §1.3，做 DS-E05–E07、E12。"
+      ]
+    },
+    {
+      "title": "卷积与基本解",
+      "topics": [
+        "分布与测试函数卷积后得到平滑函数。用 P(D)E=δ 表示基本解的职责，再对点源线性叠加。",
+        "读 [DS-T] 第 2 节 Lemma 2 和 [DS-M] 第 8 讲的基本解例，做 DS-E08、E09。"
+      ]
+    },
+    {
+      "title": "温和分布与 Fourier",
+      "topics": [
+        "试验空间改用 Schwartz 函数，使 Fourier 可由对偶定义。先固定核的符号和 2π 约定，再做位移及微分。",
+        "读 [DS-T] 第 3 节 Definition 4、式 (5) 和微分乘子，做 DS-E11。"
+      ]
+    },
+    {
+      "title": "复算和节点边界",
+      "topics": [
+        "用多条光滑探针验证跳点、支集和核逼近。微局部分析还需描述方向上的光滑性，本页先核对位置和分布运算。",
+        "参照 [DS-O] 的基础大纲完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[DS-R] Functional Analysis · Chapter 1: Distribution theory",
+      "institution": "Serge Richard，Nagoya University",
+      "url": "https://www.math.nagoya-u.ac.jp/~richard/teaching/s2023/FA.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[DS-T] 245C, Notes 3: Distributions",
+      "institution": "Terence Tao，UCLA",
+      "url": "https://terrytao.wordpress.com/2009/04/19/245c-notes-3-distributions/",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[DS-M] 18.155 Lecture 8",
+      "institution": "Richard Melrose，MIT",
+      "url": "https://math.mit.edu/~rbm/18-155-F17/L8.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[DS-O] B4.3 Distribution Theory · Course Materials",
+      "institution": "University of Oxford",
+      "url": "https://courses.maths.ox.ac.uk/course/section.php?id=8087",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "DS-R",
+      "sourceType": "教师讲义",
+      "title": "[DS-R] Functional Analysis · Chapter 1: Distribution theory",
+      "institution": "Serge Richard，Nagoya University",
+      "url": "https://www.math.nagoya-u.ac.jp/~richard/teaching/s2023/FA.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DS-T",
+      "sourceType": "教师讲义",
+      "title": "[DS-T] 245C, Notes 3: Distributions",
+      "institution": "Terence Tao，UCLA",
+      "url": "https://terrytao.wordpress.com/2009/04/19/245c-notes-3-distributions/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DS-M",
+      "sourceType": "教师讲义",
+      "title": "[DS-M] 18.155 Lecture 8",
+      "institution": "Richard Melrose，MIT",
+      "url": "https://math.mit.edu/~rbm/18-155-F17/L8.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DS-O",
+      "sourceType": "大学课程",
+      "title": "[DS-O] B4.3 Distribution Theory · Course Materials",
+      "institution": "University of Oxford",
+      "url": "https://courses.maths.ox.ac.uk/course/section.php?id=8087",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "DS-E01｜题目：令 f(x)=2x+1，φ 是非负、偶、总积分为 1 的紧支光滑函数。计算 T_f(φ)，并说明改变 f(0) 的影响。\n解析：xφ(x) 是奇函数，积分为零。常数部分积分为 1，所以配对为 1。单点集合的 Lebesgue 测度为零，改变 f(0) 不改任何测试积分。\n掌握检查：先使用偶性与紧支，再处理单点的值。"
+    },
+    {
+      "type": "基础题",
+      "description": "DS-E02｜题目：求 (3δ₋₁−2δ₂′)(φ)。测试函数 φ 在 −1 和 2 附近与 x³−x+1 一致。\n解析：在 −1 的值是 1。在 2 的导数 3×2²−1=11，δ₂′ 读出 −11。总值为 3×1−2×(−11)=25。\n掌握检查：两处分别读取值和导数，最后再乘分布的系数。"
+    },
+    {
+      "type": "证明题",
+      "description": "DS-E03｜题目：令 f(x)=3|x−2|+x。求一、二阶分布导数。若 φ 在 2 附近等于 1+x，求 D²T_f(φ)。\n解析：f 连续，第一次求导只产生分段函数 3 sgn(x−2)+1。该函数左右极限为 −2、4，跳量为 6，分段导数为零。所以 D²T_f=6δ₂，作用值 6×3=18。\n掌握检查：两次求导分别检查各自对象在 2 处的跳量。"
+    },
+    {
+      "type": "基础题",
+      "description": "DS-E04｜题目：令 F 为区间 [−1,3] 的示性函数。求 DF，并在 φ 于两端附近等于 x²+x 时求作用值。\n解析：写成 H(x+1)−H(x−3)，所以 DF=δ₋₁−δ₃。测试值为 φ(−1)=0、φ(3)=12，配对得 −12。开闭端点给相同的正规分布。\n掌握检查：入口跳量是 +1，出口是 −1。"
+    },
+    {
+      "type": "证明题",
+      "description": "DS-E05｜题目：取平滑函数 g(x)=x²+1。把 gδ₂′ 写成 δ₂ 和 δ₂′ 的组合，并用 φ 在 2 附近等于 1+x 时核验作用值。\n解析：(gδ₂′)(φ)=−(gφ)′(2)=−g′(2)φ(2)−g(2)φ′(2)，所以是 5δ₂′−4δ₂。代入 φ(2)=3、φ′(2)=1 得 −17。\n掌握检查：对测试函数乘积使用完整的一阶乘积法则。"
+    },
+    {
+      "type": "综合题",
+      "description": "DS-E06｜题目：令 ρ_ε=(1/(2ε))·1_{[−ε,ε]}。证明其在分布意义趋于 δ₀。φ 在 [−1/2,1/2] 上为 1+3x+2x² 时，求 ε=1/2、1/4 下的作用值。\n解析：误差至多是 |x|≤ε 上 |φ(x)−φ(0)| 的上确界，趋于零。对给定多项式，奇项积分为零，常数与二次项给 1+(2/3)ε²，分别为 7/6 和 25/24。\n掌握检查：核的总质量保持为 1。核可以仅局部可积，测试函数仍须光滑且紧支。"
+    },
+    {
+      "type": "证明题",
+      "description": "DS-E07｜题目：确定 T_{1_{|x|≥1}} 和 T₁+δ₀ 的支集、奇异支集。\n解析：第一分布在 (−1,1) 内为零，在外侧等于 1，故支集为 (−∞,−1]∪[1,∞)，两个跳点组成奇异支集 {−1,1}。第二分布在任一非空区间都能用避开 0 的测试函数读出非零值，支集为实线。它只在 0 处无法用光滑函数代表，奇异支集是 {0}。\n掌握检查：支集考察局部是否为零，奇异支集考察局部是否可由光滑函数表示。"
+    },
+    {
+      "type": "证明题",
+      "description": "DS-E08｜题目：η 是紧支光滑函数，在 1 附近等于 x³+2。求 (δ₂′*η)(x) 的一般表达及在 x=3 的值。\n解析：按定义对变量 y 写 δ₂′(η(x−y))。对 y 求导引入负号，再与 δ′ 的负号相消，给出 η′(x−2)。在 x=3 得 η′(1)=3。\n掌握检查：反向参数是 x−y。核对两次负号。"
+    },
+    {
+      "type": "综合题",
+      "description": "DS-E09｜题目：用 E(x)=max(x,0) 为 D² 的基本解，构造 D²u=δ₋₁+2δ₂ 的一份解，并求 u(−2)、u(0)、u(4)。\n解析：E 连续，一阶导数是 H，故 D²E=δ₀。平移后线性叠加得 u(x)=max(x+1,0)+2 max(x−2,0)，三个值为 0、1、9。仿射函数的二阶导数为零，可以加到这份解上。\n掌握检查：移动源位置用 E(x−a)，同时保留源强度。"
+    },
+    {
+      "type": "证明题",
+      "description": "DS-E10｜题目：设 Hₐ=1_{[a,∞)}。证明 Hₐ 的分布导数没有局部可积函数代表。构造一列能区分 δₐ 与任意局部可积候选的测试函数。\n解析：取 0≤ψ≤1、ψ(0)=1、支在 [−1,1] 的光滑 ψ，令 φₙ(x)=ψ(n(x−a))。若 δₐ=T_g，则 1=δₐ(φₙ)，而 |∫gφₙ|≤∫_{|x−a|≤1/n}|g|→0，矛盾。极限由积分的绝对连续性得到。\n掌握检查：这里比较固定分布的不同测试值，无需测试函数序列在 D 中收敛。"
+    },
+    {
+      "type": "证明题",
+      "description": "DS-E11｜题目：采用核 exp(−2πiξx)。求 δ₂ 与 δ₂′ 的 Fourier 变换并算 ξ=1/4 处的值。\n解析：δ₂ 的变换为 exp(−4πiξ)。导数在频率端乘 2πiξ，故 δ₂′ 的变换为 2πiξ exp(−4πiξ)。指定频率下前者是 −1，后者是 −iπ/2。两者都按温和分布的对偶公式解释。\n掌握检查：指数与乘子必须使用同一个 2π 约定。"
+    },
+    {
+      "type": "证明题",
+      "description": "DS-E12｜题目：令 P=PV(1/(x−1))，配对时对称剔除 |x−1|≤ε 再取极限。证明对关于 1 对称的测试函数配对为零，并计算 (x−1)P。\n解析：令 t=x−1，对称测试函数在 t 上是偶函数，除以 t 后为奇函数，所以每次截断积分为零。乘以 x−1 时把它放进测试函数，变成剔除小区间后的 ∫φ，极限为 ∫φ。因此 (x−1)P=T₁。一般测试函数可将被积函数配对成 [φ(1+t)−φ(1−t)]/t，近零有界，主值存在。\n掌握检查：剔除以奇点为中心。光滑因子先作用于测试函数。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "用测试函数验证跳跃导数和点源",
+      "description": "选三段仿射或二次函数，手算分段导数与跳量。构造带平顶的紧支光滑测试函数，用直接积分与点源公式复核二阶分布导数。再用两种单位质量窄核验证点源逼近，记录核宽度与积分误差。",
+      "deliverable": "分段函数及测试函数公式、推导、可复跑脚本、至少三个测试值和一张核宽度误差表。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 DS-E01–E09 至少七题，DS-E02、E05、E09 必须正确，并逐项检查 Dirac 导数的符号。",
+    "proficient": "完成 DS-E01–E12 和项目，另求一个双跳点分段函数的二阶导数，并用两条测试函数复算。",
+    "researchReady": "可进入微局部分析，能用 DS-E07、E11 解释支集位置与频率表达的区别。波前集与奇性传播需要后续定义和证明。"
+  }
+}

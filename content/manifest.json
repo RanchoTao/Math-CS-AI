@@ -143,6 +143,12 @@
       "title": "变分法",
       "aliases": [],
       "path": "./content/pages/calculus-of-variations.json"
+    },
+    {
+      "slug": "distribution-theory",
+      "title": "分布理论",
+      "aliases": [],
+      "path": "./content/pages/distribution-theory.json"
     }
   ]
 }

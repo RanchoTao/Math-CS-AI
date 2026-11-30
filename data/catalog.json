@@ -606,7 +606,7 @@
    "cluster": "m-analysis",
    "stage": 5,
    "type": "course",
-   "summary": "分布理论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用作用在光滑测试函数上的线性泛函表示局部可积函数和点源。学完能计算跳跃的分布导数，用卷积构造基本解，并检查何时可做 Fourier 变换。",
    "prerequisites": [
     "functional-analysis",
     "measure-theory"
