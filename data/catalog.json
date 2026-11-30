@@ -1308,7 +1308,7 @@
    "cluster": "m-probability",
    "stage": 5,
    "type": "course",
-   "summary": "用随时间增加的信息刻画条件平均意义下无漂移的过程。学完能构造离散鞅，检查停时与可选采样的条件，计算随机游走的击中概率和时长，并区分几乎处处收敛与 L¹ 收敛。",
+   "summary": "借助随时间不断增加的信息，刻画一类在条件平均意义下没有漂移的随机过程。学完能构造离散时间的鞅，检查停时和可选停止定理的适用条件，计算随机游走的击中概率和平均击中时间，并分清几乎处处收敛和 L¹ 收敛。",
    "prerequisites": [
     "rigorous-probability"
    ],
@@ -1712,7 +1712,7 @@
    "cluster": "m-number-comb",
    "stage": 5,
    "type": "course",
-   "summary": "用独立集、基、回路和秩统一描述矩阵列与无环边集。学完能判定增广公理，证明按权贪心何时最优，并用删除、收缩和对偶计算小拟阵。",
+   "summary": "用独立集、基、回路和秩，统一描述矩阵的列和图中不成环的边集。学完能判断一个集合系统是否满足增广公理，证明按权重贪心选择在什么条件下是最优的，并用删除、收缩和对偶来计算小的拟阵。",
    "prerequisites": [
     "linear-algebra",
     "combinatorics"
@@ -3615,7 +3615,7 @@
    "cluster": "m-algebra",
    "stage": 5,
    "type": "course",
-   "summary": "研究欧氏空间中由基向量的整数线性组合形成的点格。学完能核对格基变换，证明二维约化给出最短向量，并比较高维 LLL 和最近平面法提供的近似。",
+   "summary": "研究欧氏空间里由一组基向量的整数线性组合构成的点格。学完能核对格基之间的变换，证明二维格基约化能找到最短向量，并比较高维情形下 LLL 算法和最近平面算法给出的近似保证。",
    "prerequisites": [
     "linear-algebra",
     "abstract-algebra-2"
@@ -4407,7 +4407,7 @@
    "cluster": "a-theory",
    "stage": 5,
    "type": "course",
-   "summary": "用互信息（mutual information）、预测损失和编码长度分析表示与学习算法。学完能区分压缩率、标签相关信息与模型描述代价，推导信息瓶颈目标，并核对有限样本中的估计偏差。",
+   "summary": "用互信息、预测损失和编码长度来分析表示和学习算法。学完能分清压缩率、与标签相关的信息和描述模型本身的代价，推导信息瓶颈的目标，并核对有限样本下估计的偏差。",
    "prerequisites": [
     "information-theory",
     "statistical-learning-theory"
@@ -5976,7 +5976,7 @@
    "cluster": "a-safety",
    "stage": 5,
    "type": "course",
-   "summary": "对给定模型输出提出可检验的解释问题。学完能计算特征归因、测局部代理的忠实度、用激活干预检验内部状态，并为可视化加入数值对照。",
+   "summary": "针对一个给定模型的输出，提出能够检验的解释性问题。学完能计算特征归因，测量局部代理模型的忠实度，用激活干预检验模型的内部状态，并为可视化结果加上数值对照。",
    "prerequisites": [
     "deep-learning",
     "statistical-learning-theory"
