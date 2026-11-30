@@ -1,0 +1,255 @@
+{
+  "schemaVersion": 2,
+  "slug": "model-free-rl",
+  "title": "无模型强化学习",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "直接用交互样本估计价值和改进策略，比较蒙特卡洛（Monte Carlo）、时序差分（temporal difference）、SARSA 与 Q-learning。学完能推导不同目标、实现表格更新，并用冻结策略评估探索、覆盖及经验回放的影响。",
+  "why": "当环境转移和奖励分布难以写成可查询的模型，却能获得交互样本时，可以直接估计价值或调整策略。本页沿强化学习已有的策略与回报概念，专注表格预测和控制，再介绍 Actor–Critic 与经验回放的基本接口。显式学习动力学并据此规划属于基于模型的强化学习，固定历史数据下的分布限制与专用估计方法属于离线强化学习。开始前应能从一条短轨迹算折扣回报，并区分状态价值与动作价值。先读 [MFP] 的预测目标，随后按 [MFC] 与 [MFS] 对照控制公式，完成 MF-E01–MF-E12 后复查训练和冻结评估的日志。习题和完成门槛均为本项目编写的草稿（draft），不对应任何学校的作业或评分标准。",
+  "lesson": {
+    "intuition": "想象一台把彩色纸片传到分拣口的桌面模拟器。你只看到自己按哪个键、得到几分，以及纸片下一步到了哪里。回合结束后，可以把一路拿到的分数算回第一步，把这次结果记在起点。也可以在纸片刚到分拣口时就更新，暂时借用之前对这个口的评分。做控制时还要决定借谁的分数。若按训练时确实会选的键来算，探索带来的损失也会计入；若按眼下评分最高的键来算，目标是在问将来总选更好的键能有怎样的价值。同一条日志可以支持几种计算，但是每种计算回答的问题有自己的条件。最后还要冻结策略重新跑，看看预计的高分是否真的出现。",
+    "definitions": [
+      {
+        "term": "蒙特卡洛预测",
+        "english": "Monte Carlo prediction",
+        "statement": "在固定策略下用完整回合估计价值。第 t 步的回报 Gₜ 从本步收到的奖励开始折扣求和。首次访问法每回合只把状态首次出现后的 Gₜ 计入均值，每次访问法计入每次出现后的 Gₜ。二者都使用实际完成的回报，不把后续状态的当前估计直接代入目标。",
+        "cite": { "source": "MFP", "at": "Lecture 4，PDF 第 5–7 页 Monte-Carlo Policy Evaluation、First-Visit 与 Every-Visit" }
+      },
+      {
+        "term": "一步时序差分与自举",
+        "english": "one-step temporal difference and bootstrapping",
+        "statement": "TD(0) 看到一次转移后，用当前估计 V(s′) 补上未来，目标 y=r+γV(s′)，误差 δ=y−V(s)，更新 V(s)←V(s)+αδ。用已有估计构造新目标称为自举。若 s′ 是本任务真实终止，其未来项设为零。",
+        "cite": { "source": "MFP", "at": "Lecture 4，PDF 第 13 页 MC and TD 的 TD(0) 目标与误差" }
+      },
+      {
+        "term": "同策略与异策略",
+        "english": "on-policy and off-policy",
+        "statement": "行为策略 b 负责在环境里选动作，目标策略指更新想要评价或改进的策略。SARSA 用行为策略确实选出的后续动作 a′ 构造 r+γQ(s′,a′)，属于同策略更新。Q-learning 用 r+γmaxᵤ Q(s′,u) 构造当前贪心目标，允许 b 继续探索，属于异策略更新。",
+        "cite": { "source": "MFS", "at": "Lecture 4，印刷页 35/52，Q-Learning: Learning the Optimal State-Action Value 的式 (2)–(3)" }
+      },
+      {
+        "term": "行动者—评论家",
+        "english": "actor–critic",
+        "statement": "行动者用参数 θ 表示策略 πθ，评论家估计策略价值或优势。一种同策略一步更新先从旧 V 计算 δ=r+γV(s′)−V(s)，再用 δ 更新评论家，并用 ηδ∇θ log πθ(a∣s) 调整行动者。V 若等于真实 vπ，给定 (s,a) 的平均 δ 等于优势 qπ(s,a)−vπ(s)，用近似 V 时需保留这一区别。",
+        "cite": { "source": "MFA", "at": "Lecture 7，PDF 第 31 页 Estimating the Advantage Function (2) 与第 33 页 TD error 策略梯度" }
+      },
+      {
+        "term": "经验回放与目标网络",
+        "english": "experience replay and target network",
+        "statement": "经验回放把含状态、动作、奖励、后继状态及终止标记的转移存入缓冲区，训练时抽出历史转移再更新。深度 Q 网络（deep Q-network，DQN）还可用一个较慢更新的网络生成后继目标；它与负责参数更新的在线网络分工不同。",
+        "cite": { "source": "MFR", "at": "Section 4 §2.1 Trick 1: Experience Replay 与 §2.2 Trick 2: Target Networks" }
+      }
+    ],
+    "derivation": {
+      "title": "从折扣回报推到一步目标，算出贪心和随行目标的差",
+      "claim": "固定策略 π 下，完整回报的条件均值是 vπ，单步 TD 目标的条件均值是把当前 V 代入 Bellman 期望右端。控制中固定同一 Q 表时，Q-learning 的条件平均目标至少与 SARSA 一样大，差由后续探索动作的估计价值决定。",
+      "assumptions": [
+        "使用有限状态和有限动作的 Markov 环境，回合终止后的回报为 0，所需期望存在。γ∈[0,1]，V、Q 是本步骤更新前的表。",
+        "预测时执行固定的 Markov 策略 π。比较控制时给定当前 (s,a)，环境转移相同。未终止时下一动作按 b(·∣s′) 抽取，b 可依赖这张固定 Q 表；终止标记 d 为 1，未终止为 0。"
+      ],
+      "steps": [
+        "按回报定义分出第一项，得 Gₜ=r+γ(1−d)Gₜ₊₁。对 Sₜ=s 取条件期望。固定 Markov 策略下，未终止时未来回报的条件均值仅依赖 s′，是 vπ(s′)。",
+        "于是 vπ(s)=Eπ[r+γ(1−d)vπ(s′)∣s]。蒙特卡洛目标直接选完整回报 Gₜ，故条件期望就是 vπ(s)。",
+        "用 V(s′) 代替未知 vπ(s′)，从当次样本取目标 y=r+γ(1−d)V(s′)。其条件平均为 Eπ[r+γ(1−d)V(s′)∣s]，只有在相应误差抵消时才等于 vπ(s)，例如整张 V 表正确时。",
+        "控制时固定 (s,a,r,s′,d)。若未终止，SARSA 按 b 抽到 A′，其条件平均目标为 r+γ∑ᵤ b(u∣s′)Q(s′,u)。Q-learning 则取 r+γmaxᵤ Q(s′,u)。",
+        "对两目标相减并恢复对转移的期望，得到差 γE[(1−d)(maxᵤ Q(s′,u)−∑ᵤ b(u∣s′)Q(s′,u))∣s,a]，其中终止时括号整项定义为零。每个非终止状态的最大值至少等于加权均值，所以差非负。",
+        "若 γ>0，差恰为零的条件是对所有按该转移以正概率到达的非终止 s′，行为策略只给贪心动作分配概率。两方法随后都用 α(y−旧值) 做校正；一步目标更大本身无法决定哪种策略运行效果好。"
+      ],
+      "conclusion": "MC 的目标从整条轨迹得到，TD 的目标取眼下的一步奖励和后继值。SARSA 把行为策略选到的动作带入后继估计，Q-learning 用当前 Q 表中的贪心动作。比较目标时需固定旧估计、动作集合和终止规则。",
+      "cite": { "source": "MFB", "at": "第二版工作稿 §6.1 式 (6.2)–(6.4)、§6.4 与 §6.5 式 (6.6)；条件目标差为本页推导" }
+    },
+    "example": {
+      "title": "同一条分拣轨迹给出四个更新值",
+      "problem": "一个两步分拣模拟器先在 W 执行送片，得 2 分后到 J。J 选蓝槽得 6 分，选红槽得 −2 分，然后到终止状态 T。日志里在 J 实际选了红槽。令 γ=3/4、α=1/2，更新前 V(W)=1、V(J)=2、Q(W,送片)=1、Q(J,蓝)=4、Q(J,红)=−1。用各算法自己的旧表计算 W 上的首次单项更新。MC 使用常步长更新。",
+      "steps": [
+        "日志完整回报为 G(W)=2+(3/4)(−2)=1/2，所以 MC 的新 V(W)=1+(1/2)(1/2−1)=3/4。",
+        "第一步后当前 V(J)=2，TD(0) 的目标为 2+(3/4)·2=7/2，新 V(W)=1+(1/2)(7/2−1)=9/4。",
+        "SARSA 读取日志所选红槽的 Q 值 −1，目标为 2−3/4=5/4，新 Q(W,送片)=1+(1/2)(5/4−1)=9/8。",
+        "Q-learning 在 J 的合法槽位上取最大值 4，目标为 2+(3/4)·4=5，新 Q(W,送片)=3。实际第一步奖励仍是 2，实际下一动作仍是红槽。",
+        "若接着更新 J 的红槽记录，下一状态 T 真正终止，四种算法在 J 本条样本中的目标都只剩奖励 −2。此时才更新 J 上各自的记录。"
+      ],
+      "answer": "从 W 算得的四个目标依次为 1/2、7/2、5/4、5，更新值依次为 3/4、9/4、9/8、3。J 的终止样本目标是 −2。",
+      "check": "把每种方法的目标单列，再与旧值 1 取平均。TD 读的是更新前 V(J)，SARSA 读实际动作红，Q-learning 读表中的最大值，最后一条转移无需查 T 的动作。",
+      "cite": { "source": "MFB", "at": "第二版工作稿 §6.1 的 MC 与 TD 目标对照、§6.4–6.5 的表格控制；分拣环境和数值为本页编写" }
+    },
+    "misconceptions": [
+      {
+        "wrong": "无模型算法不需要知道动作会让状态和奖励发生变化。",
+        "right": "算法通过观察实际转移获得这些结果。它无须查询完整转移概率或为未来显式生成预测轨迹，仍依赖交互样本及正确的奖励、终止记录。",
+        "cite": { "source": "MFP", "at": "Lecture 4，PDF 第 3–4 页 Model-Free Reinforcement Learning 与 Monte-Carlo Reinforcement Learning" }
+      },
+      {
+        "wrong": "Q-learning 的数据必须由当前贪心策略采集。",
+        "right": "Q-learning 的后继目标取合法动作的最大 Q 值，行为策略仍可以用 ε-贪心探索。若采集根本没访问某个状态动作对，就没有该对的直接更新。",
+        "cite": { "source": "MFS", "at": "Lecture 4，印刷页 36–37/52 Off-Policy Control Using Q-learning 与 Q-Learning with ε-greedy Exploration" }
+      },
+      {
+        "wrong": "终止和为了记录方便切断回合是一回事，都应把未来值设为零。",
+        "right": "实际任务终止后未来回报为零。若任务仍继续，只是外部采集到时限而停，下一状态仍有未来值，一步目标通常继续自举；如果时限本身属于任务定义，就按该任务的真正终止处理。",
+        "cite": { "source": "MFT", "at": "Handling Time Limits 的 Termination、Truncation、Importance in learning code 三节" }
+      },
+      {
+        "wrong": "打乱回放样本之后，就可以把任意旧数据当作当前策略生成的独立样本。",
+        "right": "随机抽取改变训练时读样本的次序，可以减弱相邻序列相关性。它保留旧数据的访问分布和覆盖缺口；把这些数据用于同策略估计时仍需要额外条件。",
+        "cite": { "source": "MFR", "at": "Section 4 §2.1 Trick 1: Experience Replay 的采集、缓冲与随机抽样" }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "对给定的完整回合计算折扣回报、首次访问和每次访问均值。",
+    "从回报递推推导 TD(0) 的条件目标，并算出有限动作下 SARSA 与 Q-learning 的期望目标差。",
+    "实现带真实终止标记的表格 TD、SARSA 和 Q-learning，按固定数据流核对更新值。",
+    "在给定探索概率和旧表下统计动作覆盖，构造只选贪心动作导致遗漏的反例。",
+    "计算一步 Actor–Critic 的价值及策略更新，比较回放缓冲区保留的样本与新交互。",
+    "设计训练和冻结评估分离的对照，报告环境步数、访问计数及回报，解释有限预算的结论。"
+  ],
+  "coreTopics": [
+    "完整回报和蒙特卡洛预测",
+    "时序差分、自举与真实终止",
+    "SARSA 的同策略更新",
+    "Q-learning 的异策略更新",
+    "探索覆盖、表格收敛与最大化偏差",
+    "行动者—评论家",
+    "经验回放与目标网络",
+    "训练、冻结评估与节点边界"
+  ],
+  "syllabus": [
+    {
+      "title": "从完整回合估计价值",
+      "topics": [
+        "固定策略，从终止向前用 Gₜ=rₜ₊₁+γGₜ₊₁ 回算回报，再按状态或状态动作对累积样本。将过去均值向新回报移动 1/N，可得到新样本均值。",
+        "同一个状态在一回合中重复出现时，首次访问与每次访问的统计分母不同；固定步长则强调近期样本。",
+        "阅读 [MFP] Lecture 4 第 5–11 页 MC 预测和增量更新，完成 MF-E01。"
+      ]
+    },
+    {
+      "title": "一步时序差分与回合边界",
+      "topics": [
+        "TD(0) 用当次奖励与当前后继价值构造目标，一次转移即可更新。期望目标在 V=vπ 时与真实状态价值一致。",
+        "真正终止的样本保留即时奖励并把未来项置零。外部切断记录若仍是原任务的非终止转移，需保留后继估计。",
+        "阅读 [MFP] Lecture 4 PDF 第 12–16 页、[MFB] §6.1 与 [MFT] 的终止小节，完成 MF-E02、MF-E03。"
+      ]
+    },
+    {
+      "title": "SARSA 与 Q-learning 的动作选择",
+      "topics": [
+        "SARSA 沿实际下一动作自举，Q-learning 沿后继状态合法动作中的最大 Q 值自举。两者更新的表项始终是当前的 (s,a)。",
+        "行为策略实际选择哪个动作，与下一价值查哪个动作是两件事。比较同一条日志时，应从更新前的表取目标。",
+        "阅读 [MFC] Lecture 5 的 Updating Action-Value Functions with Sarsa 与 Off-Policy Control with Q-Learning，完成 MF-E04、MF-E05、MF-E11。"
+      ]
+    },
+    {
+      "title": "探索覆盖、收敛条件和估计偏差",
+      "topics": [
+        "ε-贪心在随机分支上给每个合法动作分配概率。有限折扣问题中，表格收敛定理使用有界奖励、各状态动作对无限次访问，以及每对的步长之和发散且平方和收敛等条件。SARSA 的最优收敛另要求行为逐渐趋于贪心。",
+        "异策略目标也受数据覆盖限制。对有噪声的估计取最大值还可能产生向上的估计偏差，可以用独立评估的简例辨析选择和评分。",
+        "阅读 [MFC] Lecture 5 PDF 第 11、23 页及 [MFS] 印刷页 33、40、42–43/52，完成 MF-E06、MF-E07、MF-E12。"
+      ]
+    },
+    {
+      "title": "行动者—评论家的一步更新",
+      "topics": [
+        "评论家用 TD 误差给出学习信号，行动者沿所采样动作的对数概率梯度调整。用真实 V 时，给定动作的平均 δ 是动作相对于当前策略的优势。",
+        "分别记录用于更新策略和估计价值的两个步长。用近似价值计算的单次 δ 会受奖励噪声和评论家误差影响。",
+        "阅读 [MFA] Lecture 7 PDF 第 31–33 页，完成 MF-E08。"
+      ]
+    },
+    {
+      "title": "从表格到经验回放",
+      "topics": [
+        "在表示变大时，可用函数逼近表示 Q。DQN 把转移放入缓冲区，抽取小批历史样本，并用更新较慢的目标网络计算后继价值。",
+        "回放复用旧样本，不增加实际环境步数或某行为从未访问的区域。固定容量和终止字段会影响实际抽到的样本和目标。",
+        "阅读 [MFR] Section 4 的 §2.1–2.2，完成 MF-E09，并比较环境步数和更新数。"
+      ]
+    },
+    {
+      "title": "冻结评估与邻近主题",
+      "topics": [
+        "记录训练时的探索率、环境步数及动作访问次数。对贪心或保留探索的评估策略作明确选择，用同一初始分布和预算独立比较回报。",
+        "用交互记录直接更新可属于无模型方法。基于模型的强化学习专门用动力学做规划，离线强化学习处理训练期间不能继续采集的限制。",
+        "阅读 [MFS] 的行为与目标策略区分，完成 MF-E10–MF-E12 及项目。"
+      ]
+    }
+  ],
+  "resources": [
+    { "type": "讲义", "title": "[MFP] David Silver Lecture 4：Model-Free Prediction", "verification": "已核验", "url": "https://davidstarsilver.wordpress.com/wp-content/uploads/2025/04/lecture-4-model-free-prediction-.pdf" },
+    { "type": "讲义", "title": "[MFC] David Silver Lecture 5：Model-Free Control", "verification": "已核验", "url": "https://davidstarsilver.wordpress.com/wp-content/uploads/2025/04/lecture-5-model-free-control-.pdf" },
+    { "type": "讲义", "title": "[MFS] Stanford CS234 Lecture 4：Model Free Control", "verification": "已核验", "url": "https://web.stanford.edu/class/archive/cs/cs234/cs234.1224/CS234Win2019/slides/lecture4_postclass.pdf" },
+    { "type": "讲义", "title": "[MFA] David Silver Lecture 7：Policy Gradient", "verification": "已核验", "url": "https://davidstarsilver.wordpress.com/wp-content/uploads/2025/04/lecture-7-policy-gradient-methods.pdf" },
+    { "type": "讲义", "title": "[MFR] Berkeley CS 185/285 Section 4：DQN and Soft Actor-Critic", "verification": "已核验", "url": "https://rail.eecs.berkeley.edu/deeprlcourse/static/sections/section-4.pdf" },
+    { "type": "主教材", "title": "[MFB] Sutton 与 Barto：Reinforcement Learning: An Introduction 第二版工作稿", "verification": "已核验", "url": "https://web.stanford.edu/class/psych209/Readings/SuttonBartoIPRLBook2ndEd.pdf?TB_iframe=true&height=512.1&width=921.6" }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "MF-E01｜题目：固定策略产生两个回合。第一个状态序列是 X,Y,X,T，依次得 2、4、−2；第二个是 X,T，得 3。令 γ=1/2，算 X 的首次访问和每次访问蒙特卡洛均值。\n解析：第一回合从最后一个 X 开始的回报为 −2，Y 的回报是 4+(1/2)(−2)=3，起始 X 的回报是 2+(1/2)·3=7/2。第二回合的 X 回报等于 3。首次访问每回合只用一个 X，均值 (7/2+3)/2=13/4。每次访问使用三个 X，均值 (7/2−2+3)/3=3/2。\n掌握检查：回报可逆着日志计算，首次访问要按正向时间找最早出现的位置。"
+    },
+    {
+      "type": "综合题",
+      "description": "MF-E02｜题目：主例用 TD(0) 从 V(W)=1、V(J)=2 出发，在线跑两回合。分别按「先红后蓝」和「先蓝后红」更新全部转移，γ=3/4、α=1/2。列出两次最终的 (V(W),V(J))。\n解析：第一回合 W 的目标均为 7/2，更新为 9/4。先红时 J 向 −2 取平均变 0，第二回合 W 的目标是 2，故 V(W)=17/8；随后 J 向 6 取平均变 3。先蓝时第一回合 J 变 4，第二回合 W 的目标为 2+3=5，故 V(W)=29/8；随后 J 向 −2 取平均变 1。最终分别是 (17/8,3) 与 (29/8,1)。\n掌握检查：更新 W 时只读取当时已存的 J 值，第二回合中 J 的新奖励要等走到 J 才能用。"
+    },
+    {
+      "type": "基础题",
+      "description": "MF-E03｜题目：主例中 J 选红后终止。若程序误在 T 存了一个虚构动作的 Q 值 12，分别算正确屏蔽与错误使用该值时 J 红槽的新 Q。另问 W→J 被外部记录时限截断时，原任务的 TD(0) 目标是什么。\n解析：J 红槽旧值是 −1。真实终止只用奖励 −2 作目标，按 α=1/2 得 −3/2。错误读取 T 后目标为 −2+(3/4)·12=7，更新成 3。W→J 在原任务中仍非终止，用 V(J)=2，TD 目标为 2+(3/4)·2=7/2。\n掌握检查：真实终止后既不取最大动作值，也不需要选下一动作。区分任务终止与采集截断。"
+    },
+    {
+      "type": "证明题",
+      "description": "MF-E04｜题目：主例 J 有两个合法动作，蓝槽唯一贪心。用 ε=1/2 的 ε-贪心，探索分支均匀选择，按同一张旧表推导 SARSA 在 W 的期望目标、期望新值，并与 Q-learning 比较。\n解析：蓝的行为概率为 1−1/2+(1/2)/2=3/4，红为 1/4。SARSA 平均后继估计是 (3/4)·4+(1/4)(−1)=11/4，期望目标 2+(3/4)(11/4)=65/16，更新值的期望是 (1+65/16)/2=81/32。Q-learning 目标为 5，比 SARSA 的目标均值高 15/16。差也等于 γ 乘红槽概率再乘两槽差，即 (3/4)(1/4)(4−(−1))。\n掌握检查：探索分支也可能抽到贪心动作。先区分期望目标、一步采样目标与更新后的期望值。"
+    },
+    {
+      "type": "编程题",
+      "description": "MF-E05｜题目：用 Python 写一步控制更新，输入是当前 (s,a,r,s′,terminated)、旧 Q、合法动作表和步长，SARSA 另接实际下一动作。主例中在 W 输入实际下一动作红或蓝，分别对比新 Q(W,送片)，再测试终止时不提供下一动作。\n解析：先判断 terminated。若为真，目标为 r，直接更新 Q(s,a)。否则 SARSA 读取 Q(s′,a′)，Q-learning 在合法动作中取 max，将其加到折扣目标。令 α=1/2，实选红时应得到 SARSA 9/8 与 Q-learning 3。实选蓝时两者都为 3。J 红槽的终止转移不用任何 T 的表项，两者都更新成 −3/2。\n掌握检查：每个用例从同一份旧表复制后比较。列表中的下一动作参与目标或求最大，真正写入的是当前条目。"
+    },
+    {
+      "type": "综合题",
+      "description": "MF-E06｜题目：一状态两按钮，每次点击立刻结束。A 恒得 1，B 恒得 8。初始 Q(A)=1、Q(B)=0，α=1/2。纯贪心训练四次的两个访问数和表项是什么？若改用 ε=1/5 的均匀随机分支，头四次都没访问 B 的概率是多少？\n解析：纯贪心每次选 A；终止目标 1 等于已存估计，四次下来访问数 (4,0)，表仍是 (1,0)，未发现更好的 B。只要 B 尚未出现，A 一直是唯一贪心动作。每次访问 B 的概率是 (1/5)/2=1/10；用独立随机数，四次均未访问的概率为 (9/10)⁴=6561/10000。\n掌握检查：学不到 B 是采样覆盖失败，换 SARSA 或 Q-learning 的终止更新公式不会凭空看到未尝试按钮。"
+    },
+    {
+      "type": "证明题",
+      "description": "MF-E07｜题目：两动作的估计独立。A 等概率取 −1 或 3，B 等概率取 −2 或 2。求两者均值、最大值的期望，并算用第一组估计选动作、第二份独立同分布估计给该动作评分的期望。\n解析：A、B 均值为 1、0，真实均值的最大值是 1。四个等可能的估计对的最大值是 −1、2、3、3，均值 7/4，向上偏 3/4。用第一份估计选 A 的概率为 3/4，选 B 为 1/4；独立第二份估计在给定选择时均值分别为 1、0，故评分均值是 3/4。拆开选择与评分后，它衡量的是选中动作的平均真实价值，仍可能低于最优值。\n掌握检查：先枚举联合估计再取最大。只有评分数据与选择独立时，才能直接用所选动作的条件均值。"
+    },
+    {
+      "type": "综合题",
+      "description": "MF-E08｜题目：一步同策略 Actor–Critic，二元策略令 π(a∣s)=1/(1+e^(−θ))，θ=0，实际选 a。观察 r=1、V(s)=1/2、V(s′)=1，γ=1/2。评论家用步长 1/4 改 V(s)，行动者用步长 1/5 沿 δ·∂logπ(a∣s)/∂θ 更新。计算新值和动作概率。\n解析：用两个旧价值算 δ=1+(1/2)·1−1/2=1，故 V(s) 变为 3/4。因为 logπ(a∣s)=−log(1+e^(−θ))，导数是 e^(−θ)/(1+e^(−θ))=1−π(a∣s)。初始概率为 1/2，所以 θ 变为 (1/5)·1·(1/2)=1/10。新概率为 1/(1+e^(−1/10))≈0.52498，向实际获正误差的动作倾斜。\n掌握检查：行动者和评论家用同一个更新前的 δ，但各有步长。不要用已经改过的 V(s) 重算本步行动者信号。"
+    },
+    {
+      "type": "编程题",
+      "description": "MF-E09｜题目：实现容量 2 的先进先出回放缓冲区。按序加入模拟日志 W→J 得 2、J 选红终止得 −2、另一回合 J 选蓝终止得 6；前一条非终止，后两条终止。给出保留条目、均匀抽一条时的目标期望，并说明能否从缓冲区再抽到 W。\n解析：用 deque(maxlen=2) 追加三条转移，第三条挤出最早 W→J。剩余红、蓝两个终止条目，目标分别直接取 −2、6。均匀抽样的目标算术平均为 (−2+6)/2=2。从该缓冲区继续抽样不会抽到 W；原先确实采过 W 和当前回放样本已经覆盖 W 是不同事实。\n掌握检查：缓冲区淘汰按入队顺序；目标按每条自身的终止标记计算。"
+    },
+    {
+      "type": "实验题",
+      "description": "MF-E10｜题目：从主例的同一份冻结 Q 表在 W 做八个两步评估。贪心规则在 J 始终选蓝，保留探索的规则在这八个配对回合的受控随机序列下选蓝六次、红两次。算 γ=3/4 的两个平均回报及其差，并列出应保持一致的评估条件。\n解析：蓝回报为 2+(3/4)·6=13/2，红为 2+(3/4)(−2)=1/2。贪心平均为 13/2，保留探索的平均为 [6(13/2)+2(1/2)]/8=5，两者差 3/2。评估前冻结 Q，统一起点、环境定义、回合预算和奖励记法，记录两种评估的选动作规则及配对种子。此处受控频数给出这组结果，单次实际实验的频数可能波动。\n掌握检查：评估不重训 Q。训练期间受探索和表变化影响的回报，应另行标注后再展示。"
+    },
+    {
+      "type": "实验题",
+      "description": "MF-E11｜题目：用同一条固定数据流比较两种表格更新。主例中连续给红、蓝、红、蓝四个完整回合，从各自相同的初始 Q 起步，α=1、γ=3/4；每回合先更新 W，再更新 J。输出每回合之后的 Q(W,送片)，并说明对照实验可以支持的结论。\n解析：第一次红时，J 的旧红值 −1 给 SARSA 目标 5/4，旧最大值 4 给 Q-learning 目标 5；随后 J 的红值成为 −2。第二次蓝用旧蓝值 4，两法 W 均为 5，随后蓝价值变 6。第三次红时，SARSA 用 −2 得 1/2，Q-learning 用 6 得 13/2。最后一次蓝两者都用 6 得 13/2。序列分别是 (5/4,5,1/2,13/2) 与 (5,5,13/2,13/2)。固定日志隔离了目标差，不能据此声称在线训练时两法访问分布相同或性能有固定排序。\n掌握检查：每回合 W 先读旧的 J 表项，J 再按终止奖励更新。这个实验的 SARSA 更新读取日志动作，演示公式而非各自在线选策略的完整训练。"
+    },
+    {
+      "type": "研究型问题",
+      "description": "MF-E12｜题目：某一回合只做一次选择。旧日志八次都只在同一状态执行 A 并得到 2 分。环境甲的 B 奖励恒为 −5，环境乙的 B 奖励恒为 7。说明这份日志能否让 Q-learning 分辨部署时应选 A 还是 B，写出两个环境的真正贪心动作和回报。\n解析：A 的八条观测在两环境完全相同，B 没有任何转移可用于更新。严格相同的输入与初始化会给算法相同的训练结果。甲的真值表为 (2,−5)，贪心动作 A、回报 2；乙为 (2,7)，贪心动作 B、回报 7。若可继续交互，可在两个小环境分别试 B 以增加覆盖；只有旧日志时必须说明缺少覆盖或引入可检验的额外假设。\n掌握检查：无模型异策略更新能重用别的策略产生的已覆盖数据，不能识别观测完全相同的两个未覆盖环境。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "写一份把训练与评估分开的分拣实验",
+      "description": "用 Python 实现表格 SARSA 与 Q-learning，在固定的两步分拣器和一个自选的受控变体下训练。预先列出两法相同的环境步数预算、随机种子、初始化和探索率。记录每个状态动作访问次数及更新次数，再冻结各自策略，用相同起点和评估随机种子比较贪心和保留探索的回报。先通过 MF-E05、MF-E11 的更新单元检查，并在评估后核对表未变化。",
+      "deliverable": "可运行脚本、逐回合训练与冻结评估表，以及一段区分访问差异、目标差异和采样误差的分析。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 MF-E01–MF-E12 中至少 9 题，MF-E02、MF-E03、MF-E05、MF-E10 必须正确；能从一条转移读出实际动作、目标动作和更新表项。",
+    "proficient": "完成 MF-E01–MF-E12 和项目，逐行复现两种控制更新，并确认评估前后参数与价值表相同。至少写出一条由不同访问覆盖解释的失败轨迹。",
+    "researchReady": "依据 MF-E06、MF-E07、MF-E10–MF-E12 给出共享预算与明确评估策略，解释最大化偏差、样本覆盖和策略差异对实验的影响。表格实验无法给出大规模函数逼近或新环境的收敛保证。"
+  },
+  "sources": [
+    { "id": "MFP", "sourceType": "教师讲义", "title": "David Silver Lecture 4：Model-Free Prediction", "url": "https://davidstarsilver.wordpress.com/wp-content/uploads/2025/04/lecture-4-model-free-prediction-.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "MFC", "sourceType": "教师讲义", "title": "David Silver Lecture 5：Model-Free Control", "url": "https://davidstarsilver.wordpress.com/wp-content/uploads/2025/04/lecture-5-model-free-control-.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "MFS", "sourceType": "教师讲义", "title": "Stanford CS234 Lecture 4：Model Free Control", "url": "https://web.stanford.edu/class/archive/cs/cs234/cs234.1224/CS234Win2019/slides/lecture4_postclass.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "MFA", "sourceType": "教师讲义", "title": "David Silver Lecture 7：Policy Gradient", "url": "https://davidstarsilver.wordpress.com/wp-content/uploads/2025/04/lecture-7-policy-gradient-methods.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "MFR", "sourceType": "教师讲义", "title": "Berkeley CS 185/285 Section 4：DQN and Soft Actor-Critic", "url": "https://rail.eecs.berkeley.edu/deeprlcourse/static/sections/section-4.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "MFB", "sourceType": "教材", "title": "Sutton 与 Barto：Reinforcement Learning: An Introduction 第二版工作稿", "url": "https://web.stanford.edu/class/psych209/Readings/SuttonBartoIPRLBook2ndEd.pdf?TB_iframe=true&height=512.1&width=921.6", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "MFT", "sourceType": "官方文档", "title": "Farama Foundation：Gymnasium Handling Time Limits", "url": "https://gymnasium.farama.org/tutorials/gymnasium_basics/handling_time_limits/", "verification": "已核验", "checkedAt": "2026-11-30" }
+  ]
+}

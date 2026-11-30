@@ -4874,7 +4874,7 @@
    "cluster": "a-decision",
    "stage": 3,
    "type": "course",
-   "summary": "Markov 决策过程的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用状态、动作、转移概率和奖励建立马尔可夫决策过程（Markov decision process，MDP）。学完能按给定策略计算期望回报，推导贝尔曼（Bellman）方程，用有限步递推或折扣价值迭代比较行动，并检验策略对模型假设的敏感性。",
    "prerequisites": [
     "probability"
    ],
@@ -4895,7 +4895,7 @@
    "cluster": "a-decision",
    "stage": 4,
    "type": "course",
-   "summary": "强化学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "强化学习（reinforcement learning）用与环境交互得到的轨迹学习决策策略。练习从样本估计价值、计算 Sarsa 与 Q-learning 更新、推导策略梯度（policy gradient），并通过受控实验区分探索、回报与目标是否达成。",
    "prerequisites": [
     "mdp",
     "machine-learning",
@@ -4916,7 +4916,7 @@
    "cluster": "a-decision",
    "stage": 4,
    "type": "course",
-   "summary": "无模型强化学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "直接用交互样本估计价值和改进策略，比较蒙特卡洛（Monte Carlo）、时序差分（temporal difference）、SARSA 与 Q-learning。学完能推导不同目标、实现表格更新，并用冻结策略评估探索、覆盖及经验回放的影响。",
    "prerequisites": [
     "reinforcement-learning"
    ],
@@ -4935,7 +4935,7 @@
    "cluster": "a-decision",
    "stage": 5,
    "type": "course",
-   "summary": "基于模型的强化学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从真实交互估计动力学，再用模型预测后果、改进策略。学完能实现小规模规划和 Dyna 更新（Dyna update），计算模型误差怎样进入价值，并设计对照检验模型何时可靠。",
    "prerequisites": [
     "reinforcement-learning",
     "dynamical-systems"
@@ -4955,7 +4955,7 @@
    "cluster": "a-decision",
    "stage": 5,
    "type": "course",
-   "summary": "离线强化学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在训练期间无法与环境交互时，利用固定轨迹学习决策策略并评估候选。学完能判断支持集和混杂条件，复算分步骤估计器，并比较行为约束和保守价值学习。",
    "prerequisites": [
     "reinforcement-learning",
     "causal-inference"
@@ -4975,7 +4975,7 @@
    "cluster": "a-decision",
    "stage": 4,
    "type": "course",
-   "summary": "模仿学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从专家轨迹学习序贯决策（sequential decision-making），比较行为克隆（behavior cloning）、数据集聚合（DAgger）和逆强化学习（inverse reinforcement learning）。学完能用闭环实验检验误差累积与恢复，并判断同一组示范能约束到怎样的奖励。",
    "prerequisites": [
     "reinforcement-learning",
     "machine-learning"
@@ -4995,7 +4995,7 @@
    "cluster": "a-decision",
    "stage": 6,
    "type": "course",
-   "summary": "多智能体强化学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在多个策略共同改变状态和奖励的交互中学习协作或竞争。学完能推导局部观察下的训练与执行分工，计算反事实信用与单边改进，并用交叉配对检验策略。",
    "prerequisites": [
     "reinforcement-learning",
     "game-playing"
@@ -5015,7 +5015,7 @@
    "cluster": "a-decision",
    "stage": 4,
    "type": "course",
-   "summary": "最优控制的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在给定动力学、边界条件和代价下选择一整段控制。学完能用动态规划（dynamic programming）推出有限时域线性二次调节（LQR），用一维例子比较 HJB 方程与 Pontryagin 原理，并检查反馈、终端代价和可行性。",
    "prerequisites": [
     "control-theory",
     "optimization"
@@ -5035,7 +5035,7 @@
    "cluster": "a-decision",
    "stage": 5,
    "type": "course",
-   "summary": "模型预测控制的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "每次观测状态后重新求带约束的有限时域控制问题。学完能构造线性二次规划、核对下一步可行性和代价下降条件，并设计明确求解时限的闭环数值实验。",
    "prerequisites": [
     "optimal-control",
     "numerical-analysis"
@@ -5055,7 +5055,7 @@
    "cluster": "a-decision",
    "stage": 4,
    "type": "course",
-   "summary": "状态估计与滤波的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从带噪观测逐步估计隐藏状态，用动态模型预测并通过观测修正不确定性。手算卡尔曼更新，比较局部线性化与粒子表示，再用合成数据诊断误差。",
    "prerequisites": [
     "probability",
     "linear-algebra",
@@ -5076,7 +5076,7 @@
    "cluster": "a-decision",
    "stage": 5,
    "type": "course",
-   "summary": "机器人学的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把机器人的几何、动力学、感知和反馈连成可检查的系统。学完能对平面机械臂做正逆运动学与速度计算，对移动底盘做定位和自由空间规划，并用仿真检查跟踪误差。",
    "prerequisites": [
     "control-theory",
     "computer-vision",
@@ -5097,7 +5097,7 @@
    "cluster": "a-decision",
    "stage": 6,
    "type": "frontier",
-   "summary": "具身智能的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究智能体怎样把视觉和语言目标转成受环境约束的动作，并用反馈修正后续决策。学完能复算部分可观察模型的信念、实现闭环仿真与成功判定，并设计仿真到目标域的迁移和在线适应对照。",
    "prerequisites": [
     "robotics",
     "reinforcement-learning",

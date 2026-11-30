@@ -971,6 +971,81 @@
       "title": "通信复杂性",
       "aliases": [],
       "path": "./content/pages/communication-complexity.json"
+    },
+    {
+      "slug": "mdp",
+      "title": "Markov 决策过程",
+      "aliases": [
+        "马尔可夫决策过程",
+        "MDP"
+      ],
+      "path": "./content/pages/mdp.json"
+    },
+    {
+      "slug": "reinforcement-learning",
+      "title": "强化学习",
+      "aliases": [],
+      "path": "./content/pages/reinforcement-learning.json"
+    },
+    {
+      "slug": "imitation-learning",
+      "title": "模仿学习",
+      "aliases": [],
+      "path": "./content/pages/imitation-learning.json"
+    },
+    {
+      "slug": "model-free-rl",
+      "title": "无模型强化学习",
+      "aliases": [],
+      "path": "./content/pages/model-free-rl.json"
+    },
+    {
+      "slug": "optimal-control",
+      "title": "最优控制",
+      "aliases": [],
+      "path": "./content/pages/optimal-control.json"
+    },
+    {
+      "slug": "state-estimation",
+      "title": "状态估计与滤波",
+      "aliases": [],
+      "path": "./content/pages/state-estimation.json"
+    },
+    {
+      "slug": "model-based-rl",
+      "title": "基于模型的强化学习",
+      "aliases": [],
+      "path": "./content/pages/model-based-rl.json"
+    },
+    {
+      "slug": "model-predictive-control",
+      "title": "模型预测控制",
+      "aliases": [],
+      "path": "./content/pages/model-predictive-control.json"
+    },
+    {
+      "slug": "offline-rl",
+      "title": "离线强化学习",
+      "aliases": [],
+      "path": "./content/pages/offline-rl.json"
+    },
+    {
+      "slug": "robotics",
+      "title": "机器人学",
+      "aliases": [],
+      "path": "./content/pages/robotics.json"
+    },
+    {
+      "slug": "embodied-ai",
+      "title": "具身智能",
+      "aliases": [],
+      "path": "./content/pages/embodied-ai.json"
+    },
+    {
+      "slug": "multi-agent-rl",
+      "title": "多智能体强化学习",
+      "aliases": [],
+      "path": "./content/pages/multi-agent-rl.json"
     }
   ]
 }

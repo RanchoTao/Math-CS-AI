@@ -1,0 +1,356 @@
+{
+  "schemaVersion": 2,
+  "slug": "robotics",
+  "title": "机器人学",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把机器人的几何、动力学、感知和反馈连成可检查的系统。学完能对平面机械臂做正逆运动学与速度计算，对移动底盘做定位和自由空间规划，并用仿真检查跟踪误差。",
+  "why": "控制理论提供跟踪和稳定性，计算机视觉提供传感器所见的外部特征，状态估计与滤波提供从带噪数据推断位姿的方法。入门前应能用反馈误差解释一次修正，并能写出位置观测的预测残差。这里研究状态、规划和执行怎样衔接，为具身智能提供物理接口和实验基线。端到端策略学习、复杂接触和视觉特征提取分别留给后续或相关节点。先读 [RO-M] 做机械臂与规划，再读 [RO-D]、[RO-F] 对照力矩和定位，最后复查整个模拟。习题和完成门槛由本项目编写，处于 draft 状态，各来源另有考核。",
+  "lesson": {
+    "intuition": "机器人在同一个任务里要处理不同的问题。机械臂能否把末端伸到目标，可先由关节角和连杆长度判断。下一刻末端朝哪里动，要看当前姿势下不同关节速度的作用。有碰撞时几何路径要先绕开障碍，再给每个位置安排时间，让速度和加速度不超界。真实运动会有扰动，轮子记录的位移和相机测到的路标也存在误差。估计器把这些数据变成当前状态与不确定性，控制器根据误差计算下一次执行量。将这些部分分别设可复查的输入、输出与约束，有助于定位任何一次跟踪失败。",
+    "definitions": [
+      {
+        "term": "构型空间与工作空间",
+        "english": "configuration space and workspace",
+        "statement": "构型 q 确定机器人的全部几何姿态，构型空间收集允许的 q。工作空间按所关心的末端位置或位姿定义。同一工作点可能对应多个 q。",
+        "cite": {
+          "source": "RO-M",
+          "at": "第 2 章 Figure 2.12 及其后对 C-space 和 workspace 的比较"
+        }
+      },
+      {
+        "term": "正运动学与逆运动学",
+        "english": "forward kinematics and inverse kinematics",
+        "statement": "正运动学给定 q 求末端位姿 X=f(q)，逆运动学给定 X 反求一个或多个满足约束的构型。过远的点可能无解。",
+        "cite": {
+          "source": "RO-M",
+          "at": "第 6 章开头与 §6.1 Analytic Inverse Kinematics"
+        }
+      },
+      {
+        "term": "Jacobian 与奇异构型",
+        "english": "Jacobian and singular configuration",
+        "statement": "速度 Jacobian J(q) 将关节速度映到所选末端速度。构型处若 J 的秩低于该机构在所选任务的最大秩，则构型奇异。",
+        "cite": {
+          "source": "RO-M",
+          "at": "第 5 章开头的平面两连杆例与 Figure 5.3，§5.3 Singularity Analysis"
+        }
+      },
+      {
+        "term": "正动力学与逆动力学",
+        "english": "forward and inverse dynamics",
+        "statement": "在全驱动关节、无接触的模型中，可写 M(q)q̈+c(q,q̇)+g(q)+b(q̇)=τ。已知力矩求加速度是正动力学，给定期望运动反求力矩是逆动力学。",
+        "cite": {
+          "source": "RO-M",
+          "at": "§8.1.2 General Formulation 与 §11.4.1 单关节摩擦示例"
+        }
+      },
+      {
+        "term": "无碰撞路径和时间参数",
+        "english": "collision-free path and time scaling",
+        "statement": "以参数 s∈[0,1] 指定构型路径 q(s)。为它选单调 s(t) 得轨迹 q(s(t))，再查速度、加速度或执行器约束。",
+        "cite": {
+          "source": "RO-M",
+          "at": "§9.2.2 Time Scaling a Straight-Line Path、§10.2.1 Configuration Space Obstacles"
+        }
+      },
+      {
+        "term": "定位、地图和联合估计",
+        "english": "localization, mapping and simultaneous estimation",
+        "statement": "定位用给定地图估计位姿；建图估计环境量；同时定位与建图（SLAM）联合估计机器人状态与地图，可由运动预测和传感器观测更新。",
+        "cite": {
+          "source": "RO-F",
+          "at": "§III Figure 1、§III-B Probabilistic SLAM"
+        }
+      },
+      {
+        "term": "跟踪控制与反馈补偿",
+        "english": "trajectory tracking and feedback compensation",
+        "statement": "用期望状态和估计状态构造误差，按反馈规律修改控制量。用已知模型补偿重力或动力学项还须满足驱动、建模及信号假设。",
+        "cite": {
+          "source": "RO-D",
+          "at": "Feedback Cancellation on the Double Pendulum 与 Trajectory Tracking in State Space"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从两段连杆求速度 Jacobian 与奇异条件",
+      "claim": "平面双转动关节机械臂的两段长度 l₁,l₂>0。只观察末端位置时，速度满足 ṗ=J(q)q̇，且 det J=l₁l₂sin q₂。",
+      "assumptions": [
+        "q₁ 从底座 x 轴计，q₂ 从第一段向第二段的相对转角计。基座固定，关节以逆时针为正，所有角用弧度。",
+        "模型为刚性、平面、无障碍的局部运动学，不同时强制末端转角。"
+      ],
+      "steps": [
+        "两个连杆方向分别为 q₁ 和 q₁+q₂。向量相加得到 x=l₁cos q₁+l₂cos(q₁+q₂)，y=l₁sin q₁+l₂sin(q₁+q₂)。",
+        "令 θ=q₁+q₂，分别对两角求偏导。J 第一行为 (−l₁sin q₁−l₂sinθ,−l₂sinθ)，第二行为 (l₁cos q₁+l₂cosθ,l₂cosθ)。",
+        "时间求导用链式法则，ṗ=J(q)q̇。每列代表仅一关节以单位角速度移动时的末端平移。",
+        "展开 det J，l₂² 项抵消，余 l₁l₂(sinθcos q₁−sin q₁cosθ)=l₁l₂sin q₂。",
+        "当 q₂ 为 π 的整数倍时两杆共线，J 的像少一个方向。其他角度可逆解局部速度，是否能走到某个有限目标仍要检查逆解与碰撞。"
+      ],
+      "conclusion": "位置映射给全局几何，Jacobian 检查局部速度能力。轨迹规划和控制还需加驱动和时间限制。",
+      "cite": {
+        "source": "RO-M",
+        "at": "第 5 章开头的平面两连杆例与 Figure 5.3，§5.3 Singularity Analysis；行列式和符号推导为本页展开"
+      }
+    },
+    "example": {
+      "title": "用双关节动作产生末端竖直速度",
+      "problem": "取 l₁=2 m、l₂=1 m，q=(0,π/2)，q̇=(1/2,−1/2) rad/s。求末端位置、Jacobian、行列式和末端瞬时速度。",
+      "steps": [
+        "第一段从原点向右 2 m，第二段向上 1 m，故 p=(2,1) m。",
+        "代入正弦余弦得 J=[[-1,−1],[2,0]]，行列式 2，能覆盖二维局部速度。",
+        "矩阵乘向量得第一分量 −1/2+1/2=0，第二分量 2·(1/2)=1。因此此时纯向上移动。"
+      ],
+      "answer": "p=(2,1) m，det J=2，ṗ=(0,1) m/s。",
+      "check": "第二角相对于第一段。瞬时末端速度为竖直不能保证有限时间内沿竖直直线走。",
+      "cite": {
+        "source": "RO-M",
+        "at": "第 5 章开头的平面两连杆例与 Figure 5.3，§5.3 Singularity Analysis；长度、初态与速度为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "如果一个目标有逆运动学解，那么这个解唯一且一定可作为运动终点。",
+        "right": "逆解可能多支。还要筛构型限位、碰撞、奇异性及从初态到目标的可行路径。",
+        "cite": {
+          "source": "RO-M",
+          "at": "第 6 章起首的逆解讨论，§10.2.1 的构型障碍"
+        }
+      },
+      {
+        "wrong": "只检查机械臂末端不碰障碍，就已经得到无碰撞路径。",
+        "right": "构型障碍按全机器人几何定义。连杆、中途插值和安全间隙都应纳入检查。",
+        "cite": {
+          "source": "RO-M",
+          "at": "§10.2.1 Figure 10.2 的机械臂与构型障碍"
+        }
+      },
+      {
+        "wrong": "速度约束满足后，轨迹就必定满足动力学或力矩限制。",
+        "right": "同一路径的时间尺度改变加速度，惯性、负载与驱动限制需要单独检查。",
+        "cite": {
+          "source": "RO-M",
+          "at": "第 9 章 §9.2.2 与 §9.4 Time-Optimal Time Scaling"
+        }
+      },
+      {
+        "wrong": "里程计积分已经给出了真实地图坐标。",
+        "right": "运动预测对打滑、量化和模型误差敏感。借助观测修正与数据关联仍须说明坐标基准和不确定性。",
+        "cite": {
+          "source": "RO-F",
+          "at": "§III Figure 1、§III-B Probabilistic SLAM"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "用一致的坐标系方向合成位姿变换、求点的世界坐标。",
+    "推导两连杆位置和速度，筛选逆解及奇异位形。",
+    "实现奇异点附近的最小范数和阻尼速度解，计算残差。",
+    "在给定刚体模型和观测下复算关节力矩、反馈稳定性及定位后验。",
+    "用碰撞约束和 A* 搜索构造一条网格路径，再检查时间尺度。",
+    "设计可复现的感知延迟与跟踪试验，比较误差和不确定性。"
+  ],
+  "coreTopics": [
+    "构型与坐标变换",
+    "正逆运动学",
+    "速度 Jacobian 和阻尼",
+    "刚体动力学与驱动",
+    "轨迹时间参数和控制",
+    "轮式底盘与里程预测",
+    "带噪定位和 SLAM",
+    "构型空间和路径搜索"
+  ],
+  "syllabus": [
+    {
+      "title": "坐标系、构型与运动学",
+      "topics": [
+        "先说明每个变换把哪个坐标系送到哪个坐标系。由关节求工作点和反向选解是两个问题，逆解需复代和筛限位。",
+        "读 [RO-M] §3.3.1 与 §6.1，结合 [RO-S] 中 Forward Kinematics 的主题，做 RO-E01、E02。"
+      ]
+    },
+    {
+      "title": "局部速度与奇异构型",
+      "topics": [
+        "速度由 Jacobian 乘关节速率。奇异时目标可能超出像空间，可比较最小范数解和阻尼带来的残差。",
+        "读 [RO-M] 第 5 章平面例与 §5.3，做主例、RO-E03、E04。"
+      ]
+    },
+    {
+      "title": "刚体模型与反馈",
+      "topics": [
+        "由质量矩阵、速度项、重力与摩擦构建力矩平衡。关节 PD 和已知模型补偿可预测误差，但仍受全驱动、限幅和状态估计条件约束。",
+        "读 [RO-M] §8.1.2、§11.4.1 与 [RO-D] 的 Feedback Cancellation，做 RO-E05、E06。"
+      ]
+    },
+    {
+      "title": "轮式运动与定位建图",
+      "topics": [
+        "用轮速做短时运动预测，再用视觉或其他量测修正位置。一维 SLAM 例用相对观测区分可识别差值和绝对坐标基准。",
+        "读 [RO-M] §13.3.1.2 和 [RO-F] §III–IV，做 RO-E07–E09。"
+      ]
+    },
+    {
+      "title": "规划、时间标定与可执行性",
+      "topics": [
+        "在自由构型构成的离散图或连续空间寻找路径，再给路径安排时间。对实际尺寸与动态约束还需要补充碰撞和执行测试。",
+        "读 [RO-M] §10.2.1、§10.2.4.1、§9.2.2 和 [RO-O] 的 Direct Collocation，做 RO-E10、E11。"
+      ]
+    },
+    {
+      "title": "系统验证与节点边界",
+      "topics": [
+        "让估计、规划和控制使用有时间戳的明确接口，比较误差、失败率与饱和。接触建模和学习策略可在此基线上继续研究。",
+        "参照 [RO-S] 的 Vision-Based Control、[RO-F] 的观测模型，做 RO-E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[RO-M] Modern Robotics: Mechanics, Planning, and Control",
+      "institution": "Kevin M. Lynch、Frank C. Park",
+      "url": "https://hades.mech.northwestern.edu/images/2/25/MR-v2.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[RO-S] CS223A / ME320: Introduction to Robotics",
+      "institution": "Oussama Khatib，Stanford University",
+      "url": "https://khatib.stanford.edu/teaching/cs223a/",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[RO-D] Underactuated Robotics: Fully-actuated vs Underactuated Systems",
+      "institution": "Russ Tedrake，MIT",
+      "url": "https://underactuated.mit.edu/intro.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "进阶教材",
+      "title": "[RO-O] Underactuated Robotics: Trajectory Optimization",
+      "institution": "Russ Tedrake，MIT",
+      "url": "https://underactuated.mit.edu/trajopt.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[RO-F] Simultaneous Localisation and Mapping (SLAM): Part I",
+      "institution": "Hugh Durrant-Whyte、Tim Bailey",
+      "url": "https://people.eecs.berkeley.edu/~pabbeel/cs287-fa09/readings/Durrant-Whyte_Bailey_SLAM-tutorial-I.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "RO-M",
+      "sourceType": "教材",
+      "title": "[RO-M] Modern Robotics: Mechanics, Planning, and Control",
+      "institution": "Kevin M. Lynch、Frank C. Park",
+      "url": "https://hades.mech.northwestern.edu/images/2/25/MR-v2.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RO-S",
+      "sourceType": "大学课程",
+      "title": "[RO-S] CS223A / ME320: Introduction to Robotics",
+      "institution": "Oussama Khatib，Stanford University",
+      "url": "https://khatib.stanford.edu/teaching/cs223a/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RO-D",
+      "sourceType": "教师讲义",
+      "title": "[RO-D] Underactuated Robotics: Fully-actuated vs Underactuated Systems",
+      "institution": "Russ Tedrake，MIT",
+      "url": "https://underactuated.mit.edu/intro.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RO-O",
+      "sourceType": "教师讲义",
+      "title": "[RO-O] Underactuated Robotics: Trajectory Optimization",
+      "institution": "Russ Tedrake，MIT",
+      "url": "https://underactuated.mit.edu/trajopt.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RO-F",
+      "sourceType": "其他",
+      "title": "[RO-F] Simultaneous Localisation and Mapping (SLAM): Part I",
+      "institution": "Hugh Durrant-Whyte、Tim Bailey",
+      "url": "https://people.eecs.berkeley.edu/~pabbeel/cs287-fa09/readings/Durrant-Whyte_Bailey_SLAM-tutorial-I.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "RO-E01｜题目：工具坐标向机身的变换只平移 (2,−1)。机身向世界的变换先旋转 +90° 再平移 (3,1)。求工具原点和工具点 (1,2) 的世界坐标。\n解析：工具原点在机身为 (2,−1)，旋转成 (1,2)，平移得 (4,3)。工具点先变为机身点 (3,1)，旋转成 (−1,3)，平移得 (2,4)。也可用 R(1,2)+(4,3) 校验。\n掌握检查：平移向量同样要转到目标坐标系，齐次变换的作用顺序从右到左。"
+    },
+    {
+      "type": "证明题",
+      "description": "RO-E02｜题目：对 l₁=2、l₂=1 的两连杆，找出 (2,1) 的两个位置逆解，再判断 (4,0) 可达性。\n解析：等式 x²+y²=5+4cos q₂ 给 cos q₂=0，所以 q₂=±π/2。写 p=R(q₁)(2+cos q₂,sin q₂)，第一支 q₁=0。第二支把 (2,−1) 转到 (2,1)，故 q₁=2atan(1/2)≈0.927295。目标 (4,0) 距离为 4，超过最长伸展 3。\n掌握检查：解的角度按 2π 同余，实际应用要用限位和碰撞筛选装配分支。"
+    },
+    {
+      "type": "证明题",
+      "description": "RO-E03｜题目：保持两连杆长度 2、1，令 q=(0,0)。求 J 的秩，判断 (1,0) 与 (0,2) 两个目标速度是否可达，给后者的最小欧氏范数关节速率。\n解析：J=[[0,0],[3,1]]，秩为 1，像是竖直轴，水平速度不可达。竖直速度要求 3q̇₁+q̇₂=2。最小范数解沿 (3,1)，系数为 2/(3²+1²)，所以 q̇=(3/5,1/5)。同一解加任何核分量只增大范数。\n掌握检查：先判断像空间。不能在奇异姿势直接把 J 当成普通可逆矩阵。"
+    },
+    {
+      "type": "编程题",
+      "description": "RO-E04｜题目：用 RO-E03 的 J，目标速度 v=(1,2)。实现阻尼最小二乘，最小化 ‖Jq̇−v‖²+‖q̇‖²，输出关节速率、实际速度与 v−Jq̇。\n解析：对两个变量求导得 (JᵀJ+I)q̇=Jᵀv，以 [[10,3],[3,2]] 和 (6,2) 解得 (6/11,2/11)。实际速度 (0,20/11)，残差 (1,2/11)。矩阵因加单位而正定。\n掌握检查：阻尼增强数值稳定性，未增加机构本身的速度方向，仍会保留水平残差。"
+    },
+    {
+      "type": "综合题",
+      "description": "RO-E05｜题目：某单关节瞬时模型为 2q̈+3q̇+4=τ。此刻速度 2，计算要取得加速度 3/2 所需的力矩，以及力矩改为 8 时的加速度。\n解析：逆动力学代入得 τ=2·(3/2)+3·2+4=13。正动力学用 q̈=(8−6−4)/2=−1。第三项表示当前姿态下的重力项，未假设它在任意位置都恒定。\n掌握检查：速度项和重力项进入等式，切勿仅用质量乘加速度得到总力矩。"
+    },
+    {
+      "type": "证明题",
+      "description": "RO-E06｜题目：理想关节 2q̈+4=τ，期望常值 q_d=1。采用 τ=4+8(q_d−q)−4q̇。推导误差特征根，从 (q,q̇)=(1/2,1/4) 求初始力矩与加速度。\n解析：令 e=q_d−q，ė=−q̇，可得 2ë+4ė+8e=0，根为 −1±i√3，理想连续模型误差衰减。代初态得力矩 4+8/2−4/4=7，加速度 (7−4)/2=3/2。\n掌握检查：这里补偿已知的 4。实际饱和、延迟或误差会改变闭环，需按新模型检验。"
+    },
+    {
+      "type": "编程题",
+      "description": "RO-E07｜题目：差速小车轮半径 0.1 m，两轮间距 0.4 m，左轮 4 rad/s、右轮 6 rad/s。由 (x,y,θ)=(1,−1,π/2) 用 Δt=0.2 s 做一次显式 Euler 运动预测。\n解析：轮线速度 0.4、0.6，底盘线速度均值 0.5 m/s，正转角速度 (0.6−0.4)/0.4=0.5 rad/s。用旧 θ 代入 (vcosθ,vsinθ,ω)，得到 (1,−0.9,π/2+0.1)。\n掌握检查：先把轮角速度乘半径，角速度的分母是整段轮间距。不要用更新后的角代替显式步的旧角。"
+    },
+    {
+      "type": "综合题",
+      "description": "RO-E08｜题目：给一维高斯位置先验均值 5、方差 4，量测 z=3，模型 z=x+v，独立高斯噪声的均值 0、方差 1。求修正后的均值与方差。\n解析：增益 K=4/(4+1)=4/5，残差 z−5=−2，均值为 5+(4/5)(−2)=17/5。方差 (1−4/5)·4=4/5，也等于 (1/4+1)⁻¹。\n掌握检查：方差才进入增益公式，确认与观测量同单位平方。观测偏差和非独立噪声需重建模型。"
+    },
+    {
+      "type": "证明题",
+      "description": "RO-E09｜题目：一维小地图有位姿 x₀、x₁ 和路标 m，读数只约束 x₁−x₀=2、m−x₀=5、m−x₁=3。求固定 x₀=1 后的解，并说明没有基准时的所有解。\n解析：首两式给 x₁=x₀+2、m=x₀+5，第三式已由二者推出。固定 x₀=1 时 x₁=3、m=6。否则 (c,c+2,c+5) 对所有 c 都可，整体平移不改变相对观测。若要求绝对位置，需额外锚点或先验。\n掌握检查：测到一致的相对位置并不自动识别世界原点。确认模型是在同一轴与单位上。"
+    },
+    {
+      "type": "编程题",
+      "description": "RO-E10｜题目：点机器人在 x=0…3、y=0…2 的四邻网格中行动，每步成本 1。起点 (0,0)，终点 (3,2)，障碍 (1,0)、(1,1)。以曼哈顿距离作 A* 启发式，输出一条最短有效路径和成本。\n解析：启发式忽略障碍，是距离下界；相邻点的曼哈顿距离最多差 1，满足一致性。可返回 (0,0)→(0,1)→(0,2)→(1,2)→(2,2)→(3,2)。每步无碰撞，五步与起终曼哈顿下界相同，故最短。\n掌握检查：复查路径首尾、每次一格、障碍和成本。此离散点模型不代表带外廓的机器人一定可通过。"
+    },
+    {
+      "type": "证明题",
+      "description": "RO-E11｜题目：关节沿 0 到 2 rad 的直线用 q(t)=2(3u²−2u³)，u=t/T。比较 T=4 s 与 T=2 s 的峰值速度、峰值绝对加速度。再判断 T=4 时能否在两端直接接零加速度的停驻并使加速度连续。\n解析：q̇=12u(1−u)/T，最大值 3/T。q̈=(12−24u)/T²，峰值绝对值 12/T²。T=4 时两峰值均为 3/4，单位分别 rad/s、rad/s²；T=2 时为 3/2、3。两端速度都为零，但加速度分别为 +12/T² 与 −12/T²，接停驻会跳变。\n掌握检查：改变 T 对速度和加速度分别按 T⁻¹、T⁻² 缩放。位置、速度连续仍可能加速度不连续。"
+    },
+    {
+      "type": "实验题",
+      "description": "RO-E12｜题目：室内跟踪模拟以相同路径、控制参数和两次随机种子进行。无观测延迟的两次末端距离误差为 0.03、0.04 m，有延迟为 0.05、0.12 m。算两种终点 RMSE，并设计更完整的延迟效应试验。\n解析：无延迟 RMSE=√[(0.03²+0.04²)/2]≈0.03536 m；有延迟接近 0.09192 m。增加成对种子，预先冻结路径、扰动与采样时刻，只改变延迟。记录终点和整段 RMSE、碰撞、控制饱和与失败率，比较成对差并报告不确定性。\n掌握检查：结论局限于所测模型和延迟。不要直接把两组 RMSE 的差当成真实硬件性能。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "在同一仿真中连接规划、估计与跟踪",
+      "description": "用合成障碍网格给移动底盘规划，明确地图、里程和观测的坐标系。实现差速运动、带噪观测修正与跟踪控制，先通过 RO-E07、E08、E10，再用相同种子做有无观测延迟的实验，记录误差和安全间隙。",
+      "deliverable": "代码、可运行场景、坐标与时间戳约定、路径和轨迹记录、误差及失败对照。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 RO-E01–E12 中至少九题，RO-E02、E03、E04、E06、E08、E10 必须正确。",
+    "proficient": "完成 RO-E01–E12 和项目，再实现在给定关节限制下筛逆解，或给离散路径补充连续运动检查。",
+    "researchReady": "能用 RO-E05–E12 为具身智能定义状态、动作、观测和模拟验证基线。本页的平面模型不能替代复杂接触、真实硬件和安全验证。"
+  }
+}
