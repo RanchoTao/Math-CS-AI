@@ -170,6 +170,12 @@
       "title": "形式化验证",
       "aliases": [],
       "path": "./content/pages/formal-verification.json"
+    },
+    {
+      "slug": "theorem-proving",
+      "title": "定理证明与证明助手",
+      "aliases": [],
+      "path": "./content/pages/theorem-proving.json"
     }
   ]
 }

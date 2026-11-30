@@ -2948,7 +2948,7 @@
    "cluster": "c-pl",
    "stage": 6,
    "type": "course",
-   "summary": "定理证明与证明助手的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把定理写成证明助手能检查的命题，使用显式证明项、策略和自动搜索构造证明。学完能复现小型归纳证明、检查公理依赖，并定位失败的证明步骤。",
    "prerequisites": [
     "formal-verification",
     "type-theory-math"
