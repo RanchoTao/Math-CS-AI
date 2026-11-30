@@ -5836,7 +5836,7 @@
    "cluster": "a-systems",
    "stage": 5,
    "type": "course",
-   "summary": "模型压缩的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在质量和设备预算之间比较量化（quantization）、剪枝（pruning）与知识蒸馏（knowledge distillation）。学完能手算低精度乘加、检查裁剪与数据布局，并用同一测试协议判断压缩收益。",
    "prerequisites": [
     "deep-learning",
     "inference-systems"

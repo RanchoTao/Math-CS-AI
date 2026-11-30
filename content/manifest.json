@@ -146,6 +146,12 @@
       "title": "推理系统",
       "aliases": [],
       "path": "./content/pages/inference-systems.json"
+    },
+    {
+      "slug": "model-compression",
+      "title": "模型压缩",
+      "aliases": [],
+      "path": "./content/pages/model-compression.json"
     }
   ]
 }
