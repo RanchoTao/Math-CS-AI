@@ -143,6 +143,12 @@
       "title": "复几何",
       "aliases": [],
       "path": "./content/pages/complex-geometry.json"
+    },
+    {
+      "slug": "geometric-group-theory",
+      "title": "几何群论",
+      "aliases": [],
+      "path": "./content/pages/geometric-group-theory.json"
     }
   ]
 }

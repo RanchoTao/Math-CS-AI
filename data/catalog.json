@@ -1125,7 +1125,7 @@
    "cluster": "m-geometry",
    "stage": 6,
    "type": "course",
-   "summary": "几何群论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用 Cayley 图和度量空间上的群作用研究群的粗尺度。学完能比较生成集的距离和增长、检查轨道映射的条件，并用图上的测地三角形和射线判断典型的双曲群。",
    "prerequisites": [
     "abstract-algebra-1",
     "point-set-topology"
