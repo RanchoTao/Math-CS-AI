@@ -120,6 +120,12 @@
       "title": "因果推断",
       "aliases": [],
       "path": "./content/pages/causal-inference.json"
+    },
+    {
+      "slug": "information-theoretic-learning",
+      "title": "信息论学习视角",
+      "aliases": [],
+      "path": "./content/pages/information-theoretic-learning.json"
     }
   ]
 }

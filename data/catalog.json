@@ -4407,7 +4407,7 @@
    "cluster": "a-theory",
    "stage": 5,
    "type": "course",
-   "summary": "信息论学习视角的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用互信息（mutual information）、预测损失和编码长度分析表示与学习算法。学完能区分压缩率、标签相关信息与模型描述代价，推导信息瓶颈目标，并核对有限样本中的估计偏差。",
    "prerequisites": [
     "information-theory",
     "statistical-learning-theory"
