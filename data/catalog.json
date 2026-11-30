@@ -1489,7 +1489,7 @@
    "cluster": "m-number-comb",
    "stage": 2,
    "type": "course",
-   "summary": "初等数论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究整数的整除、素数和同余。用欧几里得算法写出整数线性组合，判断同余方程何时有解，合并多个余数条件，并检验奇素数模下哪些数有平方根。",
    "prerequisites": [
     "proof-methods",
     "elementary-algebra"
@@ -1509,7 +1509,7 @@
    "cluster": "m-number-comb",
    "stage": 5,
    "type": "course",
-   "summary": "解析数论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从算术函数和素数计数出发，用狄利克雷级数、ζ 与 L 函数和有限筛法研究整数分布。学完可以独立推导 ζ 的对数导数公式、控制级数尾项并从有限筛或加权计数计算具体结果。",
    "prerequisites": [
     "elementary-number-theory",
     "complex-analysis",
@@ -1530,7 +1530,7 @@
    "cluster": "m-number-comb",
    "stage": 5,
    "type": "course",
-   "summary": "代数数论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "代数数论研究数域中整数与素数的行为。学完后，你能用二次整基计算范数与判别式，分解有理素数生成的理想，并用理想类检验因子能否由单个元素生成。",
    "prerequisites": [
     "galois-theory",
     "commutative-algebra"
@@ -1613,7 +1613,7 @@
    "cluster": "m-number-comb",
    "stage": 3,
    "type": "course",
-   "summary": "组合数学的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把有限结构的计数写成双射、递推或生成函数，并用恒等式核对答案。学完能计算受限分配数，推导区组参数并检验一个小型组合设计。",
    "prerequisites": [
     "elementary-combinatorics",
     "proof-methods"
@@ -1633,7 +1633,7 @@
    "cluster": "m-number-comb",
    "stage": 3,
    "type": "course",
-   "summary": "图论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用有限图表达对象之间的关系，证明路径、连通分量、树、匹配和染色的性质。学完能给出可行构造，也能找出割点、邻集瓶颈和染色下界来证明限制。",
    "prerequisites": [
     "discrete-structures",
     "proof-methods"
@@ -1653,7 +1653,7 @@
    "cluster": "m-number-comb",
    "stage": 5,
    "type": "course",
-   "summary": "极值组合的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在禁止某些局部结构时求集合或图的最大规模。学完能分别证明上界和构造下界，计算 Turán 型极值，并用编辑距离分析近极值图。",
    "prerequisites": [
     "combinatorics",
     "graph-theory"
@@ -1673,7 +1673,7 @@
    "cluster": "m-number-comb",
    "stage": 5,
    "type": "course",
-   "summary": "概率方法的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在图、排列和着色的有限样本空间上，通过计数的期望、波动或坏事件的依赖来证明好对象存在。学完能用一阶矩给界、用删除法修补随机构造，并判断何时可用二阶矩和局部引理。",
    "prerequisites": [
     "probability",
     "combinatorics"
@@ -1693,7 +1693,7 @@
    "cluster": "m-number-comb",
    "stage": 6,
    "type": "course",
-   "summary": "Ramsey 理论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究任意着色的组合结构中何时必然出现同色子结构。学完能证明经典递推和概率下界，验证小阶构造，并把对子着色的证明思路推广到三元组。",
    "prerequisites": [
     "extremal-combinatorics"
    ],
@@ -1712,7 +1712,7 @@
    "cluster": "m-number-comb",
    "stage": 5,
    "type": "course",
-   "summary": "拟阵理论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用独立集、基、回路和秩统一描述矩阵列与无环边集。学完能判定增广公理，证明按权贪心何时最优，并用删除、收缩和对偶计算小拟阵。",
    "prerequisites": [
     "linear-algebra",
     "combinatorics"

@@ -1201,6 +1201,62 @@
       "title": "概率图模型",
       "aliases": [],
       "path": "./content/pages/graphical-models.json"
+    },
+    {
+      "slug": "elementary-number-theory",
+      "title": "初等数论",
+      "aliases": [],
+      "path": "./content/pages/elementary-number-theory.json"
+    },
+    {
+      "slug": "combinatorics",
+      "title": "组合数学",
+      "aliases": [],
+      "path": "./content/pages/combinatorics.json"
+    },
+    {
+      "slug": "graph-theory",
+      "title": "图论",
+      "aliases": [],
+      "path": "./content/pages/graph-theory.json"
+    },
+    {
+      "slug": "algebraic-number-theory",
+      "title": "代数数论",
+      "aliases": [
+        "Algebraic Number Theory"
+      ],
+      "path": "./content/pages/algebraic-number-theory.json"
+    },
+    {
+      "slug": "analytic-number-theory",
+      "title": "解析数论",
+      "aliases": [],
+      "path": "./content/pages/analytic-number-theory.json"
+    },
+    {
+      "slug": "extremal-combinatorics",
+      "title": "极值组合",
+      "aliases": [],
+      "path": "./content/pages/extremal-combinatorics.json"
+    },
+    {
+      "slug": "matroid-theory",
+      "title": "拟阵理论",
+      "aliases": [],
+      "path": "./content/pages/matroid-theory.json"
+    },
+    {
+      "slug": "probabilistic-method",
+      "title": "概率方法",
+      "aliases": [],
+      "path": "./content/pages/probabilistic-method.json"
+    },
+    {
+      "slug": "ramsey-theory",
+      "title": "Ramsey 理论",
+      "aliases": [],
+      "path": "./content/pages/ramsey-theory.json"
     }
   ]
 }
