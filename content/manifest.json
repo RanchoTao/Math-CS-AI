@@ -1659,6 +1659,36 @@
       "title": "工具使用与程序执行",
       "aliases": [],
       "path": "./content/pages/tool-use-ai.json"
+    },
+    {
+      "slug": "mathematical-logic",
+      "title": "数理逻辑",
+      "aliases": [],
+      "path": "./content/pages/mathematical-logic.json"
+    },
+    {
+      "slug": "computability-theory",
+      "title": "递归论与可计算性",
+      "aliases": [],
+      "path": "./content/pages/computability-theory.json"
+    },
+    {
+      "slug": "axiomatic-set-theory",
+      "title": "公理集合论",
+      "aliases": [],
+      "path": "./content/pages/axiomatic-set-theory.json"
+    },
+    {
+      "slug": "model-theory",
+      "title": "模型论",
+      "aliases": [],
+      "path": "./content/pages/model-theory.json"
+    },
+    {
+      "slug": "proof-theory",
+      "title": "证明论",
+      "aliases": [],
+      "path": "./content/pages/proof-theory.json"
     }
   ]
 }
