@@ -904,7 +904,7 @@
    "cluster": "m-algebra",
    "stage": 5,
    "type": "course",
-   "summary": "范畴论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用对象、态射和复合描述数学结构之间的关系。学完能检验函子和自然性，应用 Yoneda 引理，写出伴随与积的泛性质。",
    "prerequisites": [
     "abstract-algebra-1",
     "point-set-topology"

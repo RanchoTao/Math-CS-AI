@@ -128,6 +128,12 @@
       "title": "模论",
       "aliases": [],
       "path": "./content/pages/module-theory.json"
+    },
+    {
+      "slug": "category-theory",
+      "title": "范畴论",
+      "aliases": [],
+      "path": "./content/pages/category-theory.json"
     }
   ]
 }
