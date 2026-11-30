@@ -173,6 +173,12 @@
       "title": "检索增强生成",
       "aliases": [],
       "path": "./content/pages/retrieval-augmented-generation.json"
+    },
+    {
+      "slug": "score-based-models",
+      "title": "Score-based 生成",
+      "aliases": [],
+      "path": "./content/pages/score-based-models.json"
     }
   ]
 }

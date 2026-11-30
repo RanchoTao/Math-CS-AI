@@ -5239,7 +5239,7 @@
    "cluster": "a-generative",
    "stage": 6,
    "type": "course",
-   "summary": "Score-based 生成的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "估计含噪数据分布的对数密度梯度，再把梯度用于退火采样、反向随机微分方程或确定流。学完能推导高斯去噪回归，在同一例子上核对两类采样器的符号和边缘分布。",
    "prerequisites": [
     "diffusion-models",
     "sde"
