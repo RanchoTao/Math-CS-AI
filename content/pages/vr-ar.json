@@ -1,0 +1,371 @@
+{
+  "schemaVersion": 2,
+  "slug": "vr-ar",
+  "title": "虚拟现实与增强现实",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "虚拟现实（virtual reality，VR）呈现可交互的虚拟环境，增强现实（augmented reality，AR）将内容配准到实际环境。学完能复算坐标、视差、命中和帧时序，并设计可检验的空间交互与舒适度评估。",
+  "why": "计算机图形学提供相机变换和渲染，计算机视觉提供姿态和环境几何，人机交互提供反馈与任务评估。入门前应能把物体坐标变到相机坐标，并能区分一次操作的用时和成功率。这里关注追踪到显示的时序、锚点、遮挡和交互，详细的视觉建图、材质模型与硬件实现留给相邻节点。先读 [XR-W] 和 [XR-A] 画坐标链，再用 [XR-K]、[XR-L] 推时序，最后用 [XR-H]、[XR-C] 审计命中和舒适度。习题和完成门槛由本项目编写，处于 draft 状态，各来源另有考核。",
+  "lesson": {
+    "intuition": "头显向右转时，固定在房间里的虚拟标签应该保持在原处。计算机先估计头和环境的姿态，再把标签换到要显示时刻的眼坐标。如果把房间坐标当作相机坐标，标签会随头漂；如果计算赶不上，标签在移动时才跟不上。AR 又要把像素和实际表面对应，物体可能被近处实物挡住。把坐标、时间和输入状态各写清，才能分辨估计错、画错或交互没有反馈。",
+    "definitions": [
+      {
+        "term": "位姿、自由度与参考空间",
+        "english": "pose, degrees of freedom, and reference space",
+        "statement": "姿态由方向和位置表示。三自由度追踪只估计旋转，六自由度还估计三轴平移。参考空间用来表达该位姿相对于谁，重置时应处理原点变化。",
+        "cite": {
+          "source": "XR-W",
+          "at": "§5.1 XRFrame 的 getPose 与 getViewerPose，§6.2 XRReferenceSpace"
+        }
+      },
+      {
+        "term": "双眼视图与投影",
+        "english": "stereo views and projection",
+        "statement": "对每只眼分别使用该眼位姿和投影矩阵，输出匹配的显示视图。平行针孔近似中，视差与基线和焦距成正比，与深度成反比。",
+        "cite": {
+          "source": "XR-W",
+          "at": "§5.1 getViewerPose 的视图生成及 XRViewGeometry 的 transform 和 projectionMatrix"
+        }
+      },
+      {
+        "term": "运动到光子延迟",
+        "english": "motion-to-photon latency",
+        "statement": "从实际动作发生到显示反映这次动作的时间。它包括追踪、应用、合成和显示，不可直接由刷新周期推出。",
+        "cite": {
+          "source": "XR-L",
+          "at": "§7.4 Improving Latency and Frame Rates 开头的运动到光子定义"
+        }
+      },
+      {
+        "term": "预测显示时刻",
+        "english": "predicted display time",
+        "statement": "应用可以按运行时预测的显示时刻取位姿并推进场景。合成和设备扫描还要占用时间，显示时刻不等同于应用完成渲染的截止点。",
+        "cite": {
+          "source": "XR-K",
+          "at": "Frame Synchronization 下 xrWaitFrame、XrFrameState 和 predictedDisplayTime；应用时限另见 [XR-W] XRFrame"
+        }
+      },
+      {
+        "term": "追踪、环境几何与锚点",
+        "english": "tracking, scene geometry, and anchor",
+        "statement": "视觉与惯性测量可联合估计相机位姿。锚点让放置对象与追踪目标建立关系，环境估计更新时要按新位姿重算。",
+        "cite": {
+          "source": "XR-A",
+          "at": "Motion tracking、Anchors and trackables"
+        }
+      },
+      {
+        "term": "射线命中测试",
+        "english": "ray hit test",
+        "statement": "将指向视线或控制器的射线与环境中的候选几何相交，得到三维位姿和可能的表面方向。应用明确哪些类型可用、命中排序和无命中反馈。",
+        "cite": {
+          "source": "XR-H",
+          "at": "§5.1 XRHitTestResult 与 §10.1 Native hit test"
+        }
+      },
+      {
+        "term": "自运动错觉与舒适度",
+        "english": "vection and comfort",
+        "statement": "视觉变化可让人感觉自身移动，物理线索可能与视觉不一致。移动和反馈方式应在用户任务中对照评估，记录中止和体验差异。",
+        "cite": {
+          "source": "XR-C",
+          "at": "§8.4 Mismatched Motion and Vection 的视觉自运动和感官线索差异"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "把锚点坐标中的对象表达为观察者视图",
+      "claim": "用列向量和齐次刚体变换。令 T_WA 将点从锚坐标 A 变到参考世界 W，T_WE 将眼坐标 E 变到 W，则物点观察坐标为 x_E=T_WE⁻¹T_WA x_A。",
+      "assumptions": [
+        "在同一预测显示时刻查询相容的坐标估计。约定右手坐标，+Y 向上、−Z 向前，单位为米。",
+        "两个变换都是刚体位姿，旋转矩阵正交，点的齐次末项为 1。绘制每眼时使用对应的 T_WE 和投影。"
+      ],
+      "steps": [
+        "先把对象点标在 A 的局部坐标。使用 x_W=R_WA x_A+t_WA，先旋再平移。",
+        "眼在世界的位姿描述 x_W=R_WE x_E+t_WE。它给眼到世界变换。",
+        "移项乘 R_WEᵀ 得 x_E=R_WEᵀ(x_W−t_WE)，所以眼视图矩阵取姿态逆。",
+        "把第 1 步的 x_W 代入，得到 x_E=R_WEᵀ(R_WA x_A+t_WA−t_WE)。随后以该眼的投影矩阵计算屏幕坐标。",
+        "若眼在移动而锚在世界固定，局部 x_A 不动，x_E 随 T_WE 更新。用逆变换恢复 x_W，检查不同帧与参考空间间的一致性。"
+      ],
+      "conclusion": "把每个变换写清来源、目标和时刻，可将跟踪跳变、符号错误与投影误差分别定位。",
+      "cite": {
+        "source": "XR-W",
+        "at": "§5.1 XRFrame 的 getPose 与 getViewerPose，§6.2 XRReferenceSpace；坐标链为本页推导"
+      }
+    },
+    "example": {
+      "title": "将锚点上的标记变换到眼坐标",
+      "problem": "锚点到世界为绕 +Y 转 90° 再加平移 (2,0,1)。在该约定下旋转映射 (x,y,z)→(z,y,−x)。标记锚坐标是 (1,1/2,−2)。眼到世界只有平移 (0,0,1)。求世界和眼坐标并检查是否在前方。",
+      "steps": [
+        "对标记旋转得到 (−2,1/2,−1)，加锚点平移得 (0,1/2,0)。",
+        "眼到世界是平移，所以求逆时从世界点减去 (0,0,1)，得到眼坐标 (0,1/2,−1)。",
+        "按 −Z 向前的约定，深度为 1 m。把眼坐标加回平移可以恢复世界点。"
+      ],
+      "answer": "世界点 (0,1/2,0)，眼点 (0,1/2,−1)，前方深度 1 m。",
+      "check": "眼的世界平移要先减掉；别把资产坐标或世界的 z 直接当作前方深度。",
+      "cite": {
+        "source": "XR-W",
+        "at": "§5.1 XRFrame 的 getPose 与 getViewerPose，§6.2 XRReferenceSpace；变换和输入为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "显示器 90 Hz 就表示端到端延迟约 11 毫秒。",
+        "right": "刷新周期只说明显示更新的节拍。端到端还需量追踪、渲染、合成和显示变化时间。",
+        "cite": {
+          "source": "XR-L",
+          "at": "§7.4 开头的延迟定义与设备运动例子"
+        }
+      },
+      {
+        "wrong": "位置有返回值就表明系统正在主动追踪位置。",
+        "right": "有些运行时区分位姿可用与主动追踪。程序可限制放置或操纵，降级时明示状态。",
+        "cite": {
+          "source": "XR-K",
+          "at": "XrViewStateFlagBits 中 VALID 与 TRACKED 的位置标志"
+        }
+      },
+      {
+        "wrong": "锚点建立后，首次得到的世界矩阵可以永久缓存。",
+        "right": "运行时可能改进环境估计，锚的世界位姿随之改变。应保存相对偏移并更新组合变换。",
+        "cite": {
+          "source": "XR-A",
+          "at": "Motion tracking、Anchors and trackables"
+        }
+      },
+      {
+        "wrong": "只要帧率稳定，持续的虚拟移动便适合所有人。",
+        "right": "交互还涉及视觉和身体线索的配合。应记录任务表现和自报体验，并提供停止或不同移动方式。",
+        "cite": {
+          "source": "XR-C",
+          "at": "§8.4 Mismatched Motion and Vection 的视觉自运动和感官线索差异"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "按同一参考空间和显示时刻组合世界、眼、控制器与锚点的位姿。",
+    "计算理想双眼视图的视差，说明真实投影及设备矩阵的边界。",
+    "比较刷新周期、预测显示与动作到显示延迟，并复算尾部和遗漏帧指标。",
+    "实现带边界检查的射线命中、追踪降级和锚点更新。",
+    "用同一深度约定计算 AR 遮挡，并从样本误差区分精度与抖动。",
+    "设计带任务、留出场景和自报体验的空间交互对照。"
+  ],
+  "coreTopics": [
+    "位姿、自由度与参考空间",
+    "双眼视图及投影",
+    "动作到显示延迟",
+    "视觉惯性追踪与 AR 锚点",
+    "射线选择与遮挡",
+    "追踪降级与重新定位",
+    "空间交互、舒适度和隐私"
+  ],
+  "syllabus": [
+    {
+      "title": "空间、追踪自由度与坐标链",
+      "topics": [
+        "把追踪空间与虚拟场景的移动区分开。写清刚体变换方向、单位和采样时刻。",
+        "读 [XR-W] §5.1、§6.2 和 [XR-A] Motion tracking，做主例及 XR-E01、E02。"
+      ]
+    },
+    {
+      "title": "双眼与显示管线",
+      "topics": [
+        "按各眼位置和投影渲染。刷新周期、渲染预算和运动到光子延迟测量的是不同阶段。",
+        "读 [XR-W] XRViewGeometry、[XR-L] §7.4 和 [XR-K] Frame Synchronization，做 XR-E03–E05。"
+      ]
+    },
+    {
+      "title": "命中、反馈和三维交互",
+      "topics": [
+        "把指向射线变到目标坐标系，再选择允许的交点。让用户能区分未命中、悬停和已提交。",
+        "读 [XR-W] 的 targetRaySpace 和 [XR-H] §5.1、§10.1，做 XR-E06、E10。"
+      ]
+    },
+    {
+      "title": "配准、锚点和实物遮挡",
+      "topics": [
+        "把局部物体附在可更新锚上。在同一坐标和深度口径比较实物与虚拟表面，标记缺测。",
+        "读 [XR-A] Depth understanding 与 Anchors and trackables，做 XR-E07、E08。"
+      ]
+    },
+    {
+      "title": "追踪降级、预测与性能日志",
+      "topics": [
+        "按有效性和追踪来源决定显示或暂停交互。固定预测时间，记录尾部分布、帧错过和恢复边界。",
+        "读 [XR-K] XrViewStateFlagBits、Frame Synchronization 和 [XR-W] §5.1 XRFrame 的 predictedDisplayTime 与渲染时限说明，做 XR-E09、E11。"
+      ]
+    },
+    {
+      "title": "舒适度、保留数据与节点边界",
+      "topics": [
+        "为虚拟移动设置受控对照，记录完成时间、中止和体验，不把设备性能直接当舒适度。最小化上报空间和姿态数据。",
+        "读 [XR-C] §8.4 和 [XR-W] §13.1–13.2，做 XR-E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "官方文档",
+      "title": "[XR-W] WebXR Device API, 2026-11-09 Candidate Recommendation Draft",
+      "institution": "W3C",
+      "url": "https://www.w3.org/TR/2026/CRD-webxr-20261109/",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[XR-K] OpenXR Specification Source: Rendering",
+      "institution": "Khronos Group",
+      "url": "https://raw.githubusercontent.com/KhronosGroup/OpenXR-Docs/main/specification/sources/chapters/rendering.adoc",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[XR-A] ARCore Fundamental Concepts",
+      "institution": "Google",
+      "url": "https://developers.google.com/ar/develop/fundamentals",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[XR-H] WebXR Hit Test Module, 2025-12-11 Working Draft",
+      "institution": "W3C",
+      "url": "https://www.w3.org/TR/2025/WD-webxr-hit-test-1-20251211/",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[XR-L] Virtual Reality: Improving Latency and Frame Rates",
+      "institution": "Steven M. LaValle",
+      "url": "https://lavalle.pl/vr/node212.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[XR-C] Virtual Reality: Mismatched Motion and Vection",
+      "institution": "Steven M. LaValle",
+      "url": "https://lavalle.pl/vr/node264.html",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "XR-W",
+      "sourceType": "其他",
+      "title": "[XR-W] WebXR Device API, 2026-11-09 Candidate Recommendation Draft",
+      "institution": "W3C",
+      "url": "https://www.w3.org/TR/2026/CRD-webxr-20261109/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "XR-K",
+      "sourceType": "其他",
+      "title": "[XR-K] OpenXR Specification Source: Rendering",
+      "institution": "Khronos Group",
+      "url": "https://raw.githubusercontent.com/KhronosGroup/OpenXR-Docs/main/specification/sources/chapters/rendering.adoc",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "XR-A",
+      "sourceType": "其他",
+      "title": "[XR-A] ARCore Fundamental Concepts",
+      "institution": "Google",
+      "url": "https://developers.google.com/ar/develop/fundamentals",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "XR-H",
+      "sourceType": "其他",
+      "title": "[XR-H] WebXR Hit Test Module, 2025-12-11 Working Draft",
+      "institution": "W3C",
+      "url": "https://www.w3.org/TR/2025/WD-webxr-hit-test-1-20251211/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "XR-L",
+      "sourceType": "教材",
+      "title": "[XR-L] Virtual Reality: Improving Latency and Frame Rates",
+      "institution": "Steven M. LaValle",
+      "url": "https://lavalle.pl/vr/node212.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "XR-C",
+      "sourceType": "教材",
+      "title": "[XR-C] Virtual Reality: Mismatched Motion and Vection",
+      "institution": "Steven M. LaValle",
+      "url": "https://lavalle.pl/vr/node264.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "XR-E01｜题目：设备 A 只用头部旋转估计，设备 B 也测三轴平移。用户保持朝向不变向侧边挪 0.2 m。分别预测世界固定标签的观察是否可随平移更新。\n解析：A 提供三自由度旋转，不能靠旋转估计捕捉这次 0.2 m 位移。B 若在六自由度模式且追踪有效，可从新眼位姿更新相对于世界的位置。标签的世界坐标仍保持固定。\n掌握检查：追踪能力和本帧状态都要核对。应用虚拟相机的移动不能作为物理位移的测量。"
+    },
+    {
+      "type": "编程题",
+      "description": "XR-E02｜题目：控制器从局部到世界绕 +Y 转 −90°，变换为 (x,y,z)→(−z,y,x) 再加 (1,1,2)。把局部前方点 (0,0,−2) 变到世界并实现逆变换。\n解析：旋后 (2,0,0)，世界点 (3,1,2)。减平移得 (2,0,0)，再绕 +Y 转 90° 得 (0,0,−2)。在其他点及零点重复同一正反校验。\n掌握检查：先减平移再用反向旋转。测试原点能否映到控制器的世界平移量。"
+    },
+    {
+      "type": "综合题",
+      "description": "XR-E03｜题目：两眼平行，水平位置相对中心为 −0.032 m、+0.032 m；f=500 px，主点 320 px。一个点位于中心正前深度 2 m，求两眼像素和视差，改成深度 4 m 再算。\n解析：深度 2 时左右横坐标相对眼为 +0.032、−0.032，像素 328、312，差 16 px。深度 4 时为 324、316，差 8 px。只在共同焦距和同主点的平行模型下按 fB/Z 比较。\n掌握检查：把眼中心位置从点坐标中减去。真实设备投影可能非对称。"
+    },
+    {
+      "type": "综合题",
+      "description": "XR-E04｜题目：头显以 90 Hz 刷新。合成的串行延迟分解为追踪 2 ms、应用 4 ms、渲染 6 ms、合成到显示 3 ms。复算周期和端到端预算，并判定是否可用两者互相替代。\n解析：周期为 1000/90=100/9 ms，串行延迟是 15 ms。流水线可重叠或错过合成窗口，刷新次数不能直接推出动作多久在显示中体现。\n掌握检查：只在线程不重叠且阶段定义连续时相加。设备上用同一输入事件和实际光输出的时间差验证。"
+    },
+    {
+      "type": "证明题",
+      "description": "XR-E05｜题目：预测显示比已知位姿晚 15 ms，当前估计恒定角速率 120°/s。求预测角增量，若有效平均角速率实际为 80°/s，计算绝对角误差。\n解析：Δt=0.015 s，预测增量 1.8°。实际增量 1.2°，预测多 0.6°。按短期常速外推只是近似，角速度变化会形成残差。\n掌握检查：统一秒和度。设备旋转的长时间积分和单帧短预测需要分别评估。"
+    },
+    {
+      "type": "编程题",
+      "description": "XR-E06｜题目：射线原点 (0,1.5,0)，方向 (0,−0.5,−1)。水平候选平面 y=0 与 y=0.5。算射线参数和交点，按前向最近选一个。\n解析：令 y=1.5−0.5t，得 t=3、2，交点 (0,0,−3)、(0,0.5,−2)。同一射线参数单调对应距离，最近是第二项。方向长度 √5/2，第二项距离为 √5 m。实现应拒绝 t<0 和平行无交。\n掌握检查：t 只在方向已单位化时等于米。相交无限平面后仍应检查实际面片范围。"
+    },
+    {
+      "type": "编程题",
+      "description": "XR-E07｜题目：某锚点保持朝向不变，运行时平移估计从 (1,0,−2) 更新到 (1.15,0,−1.9)。一个对象相对锚点偏移 (0.1,0.4,−0.2)。求新旧世界坐标，并写稳定性断言。\n解析：相加得旧 (1.1,0.4,−2.2)、新 (1.25,0.4,−2.1)。分别减本时刻锚平移，局部偏移仍相同。若有旋转，需用完整逆变换。\n掌握检查：缓存局部偏移并使用当前追踪。比较不同帧的绝对坐标变化不能代替相对配准。"
+    },
+    {
+      "type": "编程题",
+      "description": "XR-E08｜题目：同一相机的两个像素上，虚拟表面深度均为 1.5 m；实物深度为 1.2 与 2.1 m。设虚拟可见条件为 d_v≤d_real+0.05 m。给遮挡掩码并说明缺测策略。\n解析：第一点 1.5>1.25，虚拟被遮挡；第二点 1.5≤2.15，虚拟可见。若实物深度无效，应标未知并单独处理，例如保留保守显示标记，避免默认当作零深度。\n掌握检查：同一像素、时间与深度定义是比较前提。屏幕归一化深度须线性化或改用共同表示。"
+    },
+    {
+      "type": "编程题",
+      "description": "XR-E09｜题目：写一个合成状态机。主动追踪时可预览与提交锚，只有有效估计时可预览但禁止提交，位置无效时不读该位置且隐藏预览。为三状态给预览、提交和状态提示。\n解析：三态依次为 (显示,允许,追踪中)、(估计显示,禁止,追踪受限)、(隐藏,禁止,无位置)。收到失效事件应同步清掉尚未提交的命中。追踪恢复时重算当前命中再允许操作。\n掌握检查：位姿是否可读和是否足以做不可逆提交是两项判定。有效的估计不能沿用旧命中的确认。"
+    },
+    {
+      "type": "实验题",
+      "description": "XR-E10｜题目：两种指向方式在同一任务上的绝对误差为 A=(1,4,2,7) cm、B=(2,2,3,3) cm。复算均值及误差≤3 cm 的比例，再设计配对比较。\n解析：均值为 3.5、2.5 cm。A 有 2/4 通过，B 有 4/4。记录同一参与者在等角尺寸和距离下完成两个版本，平衡呈现顺序，分别报告精度、用时及中止。\n掌握检查：只在误差度量和阈值相同下比较。不把多次来自同一参与者的观察当作完全独立。"
+    },
+    {
+      "type": "综合题",
+      "description": "XR-E11｜题目：某次合成应用计时样本为 (9,10,10,11,12,14,18,28) ms。p95 采用最近秩法 ceil(0.95n)。求中位数、p95，以及超过 90 Hz 名义周期的比例。\n解析：n=8，中位数 (11+12)/2=11.5 ms，p95 取第 8 小即 28 ms。超过 100/9 ms 的样本为 12、14、18、28，共 4/8=1/2。名义周期超时是诊断量，实际错过显示需运行时事件。\n掌握检查：用固定分位口径。小样本的 p95 会落在最大值，不能据此推断设备稳定尾延迟。"
+    },
+    {
+      "type": "实验题",
+      "description": "XR-E12｜题目：自拟同一批完成者的两种场景导航用时 A=(35,40,45,50) 秒和 B=(30,39,37,46) 秒。算均值和平均配对差。若另有一人只完成 A，说明怎样呈现。\n解析：完成者均值为 42.5、38 秒，配对差 (5,1,8,4) 平均 4.5 秒。另报告每种方式启动和完成数、未完成原因及独立自报体验。完成者内的配对差只描述这四人。\n掌握检查：记录退出是参与结果的一部分。更短用时不能说明更舒适。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "用可复算追踪记录实现三维交互原型",
+      "description": "生成或在本地固定一段合成的参考空间、控制器和深度数据。实现双眼变换、射线选择、锚更新、遮挡和降级。记录至少一例错过帧、追踪恢复和无命中，并在相同对象和任务上比较两种交互。可用桌面模拟，标记设备上尚待复验的结论。",
+      "deliverable": "运行脚本、坐标图、合成逐帧记录、计时及空间误差、状态机和任务对照报告。"
+    }
+  ],
+  "completion": {
+    "basic": "完成 XR-E01–E12 至少九题，XR-E02、E03、E06–E09 与 E11 必须正确。",
+    "proficient": "完成 XR-E01–E12 和项目，能复现追踪重置、无效深度与渲染时限的处理，并根据日志区分延迟与准确度。",
+    "researchReady": "能用 XR-E09–E12 为沉浸交互、空间追踪和渲染系统建立对照并限定结论。模拟的延迟和体验指标不能替代实际设备与参与者评估。"
+  }
+}

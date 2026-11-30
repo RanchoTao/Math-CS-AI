@@ -1,0 +1,372 @@
+{
+  "schemaVersion": 2,
+  "slug": "physical-simulation",
+  "title": "物理仿真",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把刚体、流体和布料的运动方程转成可逐步推进的动画模型。学完能计算基本接触冲量、实现一维平流与压力投影的检验算例，并用误差、散度及穿透量评估仿真。",
+  "why": "数值分析提供离散、稳定性和误差检验，偏微分方程描述连续场，计算机图形学提供网格和几何对象。入门前应能写一个欧拉步，并能从网格上读出相邻值和方向。本页讲仿真的状态更新、约束与可重复检验；动画系统的资产和表演流程、物理渲染的光传输、计算物理的高精度建模各有自己的侧重点。先读 [PS-P]、[PS-I] 做 PS-E01–E03，再用 [PS-R]、[PS-B] 检查碰撞，用 [PS-F]、[PS-C] 做流体和布料题，逐一核对结果。习题和完成门槛是本项目编写的 draft，各来源另有考核。",
+  "lesson": {
+    "intuition": "一帧物理仿真通常从位置和速度开始，先计算外力，再用一个或多个小步推进。一个物体接触另一物体时，后续速度还应满足不沿接触法线继续穿入。布料可把一片连续材料离散成许多点和边，流体可在网格上追踪速度，再用压力消掉局部膨胀。画面平稳有时只是数值方法把能量和细节抹掉了。判断模型是否可靠，要另外检查无约束的解析轨迹、守恒量、约束残差以及步长变化后的误差。",
+    "definitions": [
+      {
+        "term": "状态与时间积分",
+        "english": "state and time integration",
+        "statement": "粒子用 (x,v) 描述，满足 x′=v、v′=F/m。半隐式欧拉先用旧状态加速度更新 v，再用新 v 更新 x；隐式欧拉的加速度由新状态决定。",
+        "cite": {
+          "source": "PS-I",
+          "at": "Numerical integration，式 (2)–(4)；粒子方程见 [PS-P] §2 Phase Space"
+        }
+      },
+      {
+        "term": "刚体与冲量",
+        "english": "rigid body and impulse",
+        "statement": "刚体内部距离不变。有限力随时间改变动量；碰撞模型可用瞬时冲量 J 改变线动量，并用 r×J 改变角动量。",
+        "cite": {
+          "source": "PS-R",
+          "at": "§8 的线速度、角速度跳变与冲量力矩公式"
+        }
+      },
+      {
+        "term": "恢复系数与接触条件",
+        "english": "coefficient of restitution and contact condition",
+        "statement": "对正在接近的单个无摩擦接触，法向相对速度可按 v⁺ₙ=−e v⁻ₙ 更新，0≤e≤1。持续接触还要处理仅能推开的法向支撑和切向摩擦。",
+        "cite": {
+          "source": "PS-R",
+          "at": "§8 的法向相对速度和恢复律、§9 Resting Contact；摩擦另见 [PS-B] Friction"
+        }
+      },
+      {
+        "term": "连续碰撞检测",
+        "english": "continuous collision detection",
+        "statement": "沿一个时间步的扫掠轨迹找首次接触时刻。仅比较两端位置可能漏过中间已经越过的薄障碍。",
+        "cite": {
+          "source": "PS-B",
+          "at": "Simulation 文档 Bullets 小节中的扫掠与 TOI；布料轨迹见 [PS-C] §6"
+        }
+      },
+      {
+        "term": "质量–弹簧布料",
+        "english": "mass–spring cloth",
+        "statement": "用顶点质量以及连接边表示弹性与阻尼。在网格中可分别布置拉伸、剪切和抗弯的连接，并把固定顶点和碰撞作为额外约束。",
+        "cite": {
+          "source": "PS-C",
+          "at": "§3 Cloth Model、§4 Limiting the Strain and Strain Rate"
+        }
+      },
+      {
+        "term": "平流与回溯",
+        "english": "advection and backtracing",
+        "statement": "平流（advection）搬运一个场。半拉格朗日（semi-Lagrangian）一步从新网格位置沿速度回溯到旧时刻，再对旧场插值。",
+        "cite": {
+          "source": "PS-F",
+          "at": "§2.2 Method of Solution 的 advection 步、Figure 2"
+        }
+      },
+      {
+        "term": "不可压缩压力投影",
+        "english": "pressure projection for incompressibility",
+        "statement": "速度场目标为 ∇·u=0。先算中间速度 u*，再令 u=u*−(h/ρ)∇p；对两侧取散度得 Δp=(ρ/h)∇·u*，要和网格及边界条件一致。",
+        "cite": {
+          "source": "PS-F",
+          "at": "§2.1 投影的 Poisson 问题与 §2.2 的第四步"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用法向相对速度求两物体的碰撞冲量",
+      "claim": "质量 m_A、m_B 的两个物体发生单点无摩擦碰撞，法线 n 从 A 指向 B。令 vₙ⁻=(v_B−v_A)·n<0，且冲量无力臂。接触冲量标量 J=−(1+e)vₙ⁻/(1/m_A+1/m_B)，对两物体分别施 −Jn、+Jn。",
+      "assumptions": [
+        "n 为单位向量，两个质量为正。碰撞瞬间无外部冲量，接触作用沿两质心的法向直线，忽略由接触产生的转动。",
+        "独立单次接触，恢复系数 e 直接给碰后相对速度。若接触已有正的分离速度，不再施加恢复冲量。"
+      ],
+      "steps": [
+        "相反的两个冲量使 A 的法向速度减少 J/m_A，B 的法向速度增加 J/m_B。把两物体的动量改变量相加恰为零。",
+        "更新后相对法向速度成为 vₙ⁺=vₙ⁻+J(1/m_A+1/m_B)。这一步的分母只含平移动量响应。",
+        "恢复规律要求 vₙ⁺=−e vₙ⁻。移项得到 J(1/m_A+1/m_B)=−(1+e)vₙ⁻，再除以逆质量之和。",
+        "因为 vₙ⁻<0，J>0，冲量能阻止继续接近。切向速度没有被此无摩擦模型改变。",
+        "偏离质心的冲量还会转动刚体，接触点速度要计入 ω×r。多点接触会相互影响，需另外处理联立约束。"
+      ],
+      "conclusion": "先定义法线与相对速度方向，再检查动量和分离速度。这个推导适合做动画求解器的单接触单元测试。",
+      "cite": {
+        "source": "PS-R",
+        "at": "§8 的冲量及恢复律；本页重设法线朝向并只保留平移项"
+      }
+    },
+    "example": {
+      "title": "核对动画里两个小车沿轨道碰撞",
+      "problem": "m_A=2 kg、m_B=1 kg，碰前沿 n 的速度为 3、0 m/s，e=1/2。求冲量、速度和碰撞前后动能。",
+      "steps": [
+        "vₙ⁻=0−3=−3 m/s，逆质量和 1/2+1=3/2 kg⁻¹。代入 J=(3/2)·3/(3/2)=3 N·s。",
+        "v_A⁺=3−3/2=3/2 m/s，v_B⁺=0+3=3 m/s。相对速度 3/2 m/s，是原接近速度大小的一半。",
+        "碰前总动量 6 kg·m/s，碰后 2·3/2+1·3 仍为 6。碰前动能 9 J，碰后 9/4+9/2=27/4 J，减少 9/4 J。"
+      ],
+      "answer": "J=3 N·s，碰后速度为 3/2、3 m/s，总动量 6 kg·m/s，动能由 9 J 变为 27/4 J。",
+      "check": "恢复系数乘相对法向速度，不能分别乘两个速度。冲量单位 N·s 和动能单位 J 的物理意义不同。",
+      "cite": {
+        "source": "PS-R",
+        "at": "§8 的冲量动量关系及恢复系数；质量和速度为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "看起来稳定的仿真一定约束误差更小，时间步也可放大。",
+        "right": "应分别检查位移误差、能量漂移、冲量、穿透与散度。积分器的稳定行为和精度不是同一个判断。",
+        "cite": {
+          "source": "PS-I",
+          "at": "Numerical integration 的 Euler 变体及 Integrators"
+        }
+      },
+      {
+        "wrong": "碰撞只需要改位置，不用同步改变速度。",
+        "right": "连续碰撞检测定位首次接触，响应还需更新动量或满足接触约束，否则后续一步可能继续进入障碍。",
+        "cite": {
+          "source": "PS-R",
+          "at": "§8 起始关于 v_rel 的接近、静止接触和分离判定"
+        }
+      },
+      {
+        "wrong": "布料每条边分别缩到长度上限，就能一次解决全部形变。",
+        "right": "共享顶点上的一次修正会改变其他边，还可能改变原有碰撞。对整体应检查迭代后的约束和穿透。",
+        "cite": {
+          "source": "PS-C",
+          "at": "§4 Limiting the Strain and Strain Rate"
+        }
+      },
+      {
+        "wrong": "无散度只要把每个速度分量单独限制在一定范围内就有保证。",
+        "right": "散度是空间差分，压力投影用一个标量势场协调相邻速度；幅度裁切不能代替方程与边界处理。",
+        "cite": {
+          "source": "PS-F",
+          "at": "§2.1 的投影定义、§2.2 的第四步"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "从粒子力和初态实现三种欧拉步，并复算能量差与步长误差。",
+    "在指定法线和恢复系数下推导并计算碰撞冲量。",
+    "区分扫掠检测、瞬时响应、持续支撑和库伦摩擦，检查各自条件。",
+    "对小布料网格组装弹簧和固定边界，量化长度及穿透误差。",
+    "实现周期网格回溯插值和小压力投影，核对散度残差。",
+    "设计固定模型和网格的步长收敛测试，报告稳定性与精度。"
+  ],
+  "coreTopics": [
+    "状态、力与积分步",
+    "刚体冲量与角动量",
+    "恢复、支撑和摩擦",
+    "扫掠与接触时刻",
+    "布料弹簧及形变约束",
+    "网格平流回溯",
+    "不可压缩压力投影",
+    "误差、边界与基线测试"
+  ],
+  "syllabus": [
+    {
+      "title": "状态与步进",
+      "topics": [
+        "由力算加速度，分别使用旧速度或新速度推进位置。固定步长实验同时检查误差、能量和成本。",
+        "读 [PS-P] §2 Phase Space、[PS-I] Numerical integration，做 PS-E01、E02、E12。"
+      ]
+    },
+    {
+      "title": "刚体冲量与转动",
+      "topics": [
+        "在局部接触法线上使用动量和恢复律。偏心作用还需用力臂求角动量变化。",
+        "读 [PS-R] §8 的冲量与恢复方程，做主例、PS-E04、E05。"
+      ]
+    },
+    {
+      "title": "接触、摩擦与漏检",
+      "topics": [
+        "把首次接触检测与随后的瞬时或持续响应接起来。用库伦摩擦和轨迹扫掠分别处理滑动与端点漏检。",
+        "读 [PS-R] §9、[PS-B] Friction 与 Bullets，做 PS-E06、E07。"
+      ]
+    },
+    {
+      "title": "布料模型",
+      "topics": [
+        "结构边、剪切边和抗弯连接提供不同响应。约束修正要处理固定点与相互耦合的边，随后复核碰撞。",
+        "读 [PS-P] §4.2 的弹簧力、[PS-C] §3–4、§6，做 PS-E03、E11。"
+      ]
+    },
+    {
+      "title": "流体平流与压力",
+      "topics": [
+        "从网格出发做回溯插值。将散度、压力泊松和速度校正用同一离散算子匹配，回算是否达不可压缩目标。",
+        "读 [PS-F] §2.1–2.3 及 Figure 2，做 PS-E08–E10。"
+      ]
+    },
+    {
+      "title": "验证与节点边界",
+      "topics": [
+        "用无接触解析解、单接触守恒量、小网格散度和约束残差逐项验证。应用到连续材料或大规模仿真时还要独立检查模型和网格。",
+        "读 [PS-B] Simulation、Simulation loop 与 [PS-C] §4，完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[PS-P] Physically Based Modeling：Particle System Dynamics",
+      "institution": "Andrew Witkin，SIGGRAPH 1997 课程讲义",
+      "url": "https://www.cs.cmu.edu/~baraff/sigcourse/notesc.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[PS-R] Physically Based Modeling：Rigid Body Simulation II",
+      "institution": "David Baraff，Carnegie Mellon University",
+      "url": "https://www.cs.cmu.edu/afs/cs.cmu.edu/user/baraff/www/pbm/rigid2.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[PS-C] Robust Treatment of Collisions, Contact and Friction for Cloth Animation",
+      "institution": "Robert Bridson、Ronald Fedkiw、John Anderson，SIGGRAPH 2002",
+      "url": "https://graphics.stanford.edu/papers/cloth-sig02/cloth.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[PS-F] Stable Fluids",
+      "institution": "Jos Stam，SIGGRAPH 1999",
+      "url": "https://graphics.stanford.edu/courses/cs448-01-spring/papers/stam.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[PS-B] Box2D：Simulation",
+      "institution": "Box2D 项目",
+      "url": "https://box2d.org/documentation/md_simulation.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[PS-I] MuJoCo：Computation",
+      "institution": "MuJoCo 项目",
+      "url": "https://mujoco.readthedocs.io/en/stable/computation/index.html",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "PS-P",
+      "sourceType": "教师讲义",
+      "title": "[PS-P] Physically Based Modeling：Particle System Dynamics",
+      "institution": "Andrew Witkin，SIGGRAPH 1997 课程讲义",
+      "url": "https://www.cs.cmu.edu/~baraff/sigcourse/notesc.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PS-R",
+      "sourceType": "教师讲义",
+      "title": "[PS-R] Physically Based Modeling：Rigid Body Simulation II",
+      "institution": "David Baraff，Carnegie Mellon University",
+      "url": "https://www.cs.cmu.edu/afs/cs.cmu.edu/user/baraff/www/pbm/rigid2.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PS-C",
+      "sourceType": "其他",
+      "title": "[PS-C] Robust Treatment of Collisions, Contact and Friction for Cloth Animation",
+      "institution": "Robert Bridson、Ronald Fedkiw、John Anderson，SIGGRAPH 2002",
+      "url": "https://graphics.stanford.edu/papers/cloth-sig02/cloth.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PS-F",
+      "sourceType": "其他",
+      "title": "[PS-F] Stable Fluids",
+      "institution": "Jos Stam，SIGGRAPH 1999",
+      "url": "https://graphics.stanford.edu/courses/cs448-01-spring/papers/stam.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PS-B",
+      "sourceType": "其他",
+      "title": "[PS-B] Box2D：Simulation",
+      "institution": "Box2D 项目",
+      "url": "https://box2d.org/documentation/md_simulation.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PS-I",
+      "sourceType": "其他",
+      "title": "[PS-I] MuJoCo：Computation",
+      "institution": "MuJoCo 项目",
+      "url": "https://mujoco.readthedocs.io/en/stable/computation/index.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "PS-E01｜题目：一维粒子质量 2 kg，y=3 m、v=1 m/s，重力加速度 −10 m/s²，不考虑接触。步长 0.1 s，求显式欧拉、半隐式欧拉及常加速度解析位置。\n解析：两种速度更新都是 1−10·0.1=0。显式用旧速度，y=3.1 m；半隐式用新速度，y=3 m。解析式 y=3+1·0.1−5·(0.1)²=3.05 m。\n掌握检查：在这个例子里旧、新速度决定位置误差的方向。速度准确也不意味着位置准确。"
+    },
+    {
+      "type": "编程题",
+      "description": "PS-E02｜题目：无阻尼弹簧 m=1、k=4，x=1、v=0，步长 1/4。实现显式、半隐式和全隐式欧拉的一步，输出状态与能量 E=(v²+4x²)/2。\n解析：显式为 (1,−1)，能量 5/2。半隐式为 (3/4,−1)，能量 13/8。全隐式联立 x′=x+h v′、v′=v−4h x′，解得 (4/5,−4/5)，能量 8/5。初能为 2，三种离散方法都不恰好守恒这一物理能量。\n掌握检查：隐式加速度用的是新位置。不要把数值耗散当成设定了物理阻尼。"
+    },
+    {
+      "type": "综合题",
+      "description": "PS-E03｜题目：两个一维布料节点位置为 0、1.5 m，速度 0、−1 m/s，质量 1、2 kg。弹簧原长 1 m，k=8 N/m，阻尼系数 2 N·s/m。正向从 A 指向 B。算相互作用力和加速度。\n解析：伸长 0.5 m，使 A 受向右 4 N。相对拉伸速率为 −1 m/s，A 上的阻尼贡献为 −2 N，故 A 合力 2 N，B 为 −2 N。加速度为 2、−1 m/s²。\n掌握检查：阻尼反对沿边的相对运动。内力在两端作用相反，动量响应还需除各自质量。"
+    },
+    {
+      "type": "证明题",
+      "description": "PS-E04｜题目：两等质量 1 kg 的质点头对头沿一条直线，初速 2、−1 m/s。对 e=1 和 e=0 分别求碰后速度及总动能。\n解析：总动量为 1，初相对法向速度 v_B−v_A=−3。e=1 时碰后相对为 3，解得速度 (−1,2)，总能仍 5/2 J。e=0 时相对为 0，两速度都为 1/2，能量 1/4 J，少 9/4 J。\n掌握检查：恢复系数 e=0 只使碰后法向相对速度为零。持续接触是否发生还取决于后续力和约束。"
+    },
+    {
+      "type": "综合题",
+      "description": "PS-E05｜题目：二维刚体质量 2 kg、绕质心转动惯量 4 kg·m²。接触点相对质心 r=(1,0) m，给此物体冲量 J=(0,6) N·s。求线速度和角速度增量。\n解析：线速度增量 J/m=(0,3) m/s。二维叉积 rₓJᵧ−rᵧJₓ=6，角速度增量 6/4=3/2 rad/s，符号为逆时针。\n掌握检查：角速度由力臂与冲量决定。相同冲量若通过质心，则角速度增量为零。"
+    },
+    {
+      "type": "综合题",
+      "description": "PS-E06｜题目：一质量 2 kg 的平面物体静置，g=10 m/s²，水平静摩擦系数 0.3，滑动时系数 0.2。求法向支撑及两种水平力 5 N、7 N 作用时的水平响应。\n解析：竖直平衡给 N=20 N，静摩擦阈值 6 N。施 5 N 时可用 −5 N 静摩擦抵消，水平加速度为 0。施 7 N 时超过阈值，开始向正向滑动；滑动摩擦为 −4 N，净力 3 N、加速度 1.5 m/s²。\n掌握检查：静摩擦按需要取值，幅度只受上限约束。动、静系数在题中不同，库的参数语义应另查。"
+    },
+    {
+      "type": "编程题",
+      "description": "PS-E07｜题目：动画粒子纵坐标 y(0)=0.30 m，步内速度恒为 −5 m/s，时间步 0.10 s。薄板占 y∈[0,0.05]。写函数求步内与板交集的时间段，再按首次接触截断。\n解析：步末 y=−0.20 m，两端都在板外。解 y(t)=0.30−5t=0.05 和 0 得进入 0.05 s、离开 0.06 s，交集 [0.05,0.06]。应在 0.05 s 先更新到接触，再用碰撞响应推进剩余步长。\n掌握检查：不能只对步末做包含判断。若在步外才进入或无速度，要对交集和初始包含分开处理。"
+    },
+    {
+      "type": "编程题",
+      "description": "PS-E08｜题目：周期网格旧标量为 (0,2,4,6)，恒定正向流在一步内前进 1/4 格。用从左回溯的线性插值求四个新值和总和。\n解析：格 i 回溯 1/4，在旧格 i、i−1 间取 3/4 和 1/4 权重。按周期边界得 (3/2,3/2,7/2,11/2)，总和仍 12。这个等距恒速例的插值矩阵行列和都为 1，一般的回溯插值不自动守总量。\n掌握检查：首格从末格取左邻。插值凸组合可压低峰值，这和总量在特定算例中保留可同时发生。"
+    },
+    {
+      "type": "编程题",
+      "description": "PS-E09｜题目：周期三格，网格间距 1，中间速度 u*=(3,−1,1)，D uᵢ=uᵢ₊₁−uᵢ，G pᵢ=pᵢ−pᵢ₋₁，取 h/ρ=1。求零均值压力 p 使 DGp=Du*，并验证修正速度。\n解析：初始散度 (−4,2,2)。展开 DG 为 pᵢ₊₁−2pᵢ+pᵢ₋₁，再加三个压力的和为零。后两条差分方程推出 p₁=p₂，然后 p₀−p₁=2，故 p=(4/3,−2/3,−2/3)。Gp=(2,−2,0)，修正后 u=(1,1,1)，差分散度为零。\n掌握检查：压力可加常数，用零均值消除自由度。算出的压力要通过重新计算散度检验。"
+    },
+    {
+      "type": "综合题",
+      "description": "PS-E10｜题目：恒定 c>0 的 1D 显式一阶迎风法用 qᵢⁿ⁺¹=(1−λ)qᵢⁿ+λqᵢ₋₁ⁿ，λ=c h/Δx。若 Δx=0.05 m、c=2.5 m/s，求保持凸组合的最大步长，并比较 h=0.03、0.01 s。\n解析：要求 0≤λ≤1，所以 h≤0.05/2.5=0.02 s。两个步长分别给 1.5、0.5；前者出现权重 −0.5、1.5，可超出旧范围，后者的等权组合保持局部范围。半拉格朗日的回溯可跨格，不能直接套此两点显式权重。\n掌握检查：明确给出限制来源是离散公式的权重。全局精度还需要随步长及网格另检。"
+    },
+    {
+      "type": "综合题",
+      "description": "PS-E11｜题目：布料的一条边 A 固定在 0，B 暂时在 1.25 m，原长 1 m。简化修正规则将边长度限制到 1.10 m，保持方向，固定点不可动。求新坐标和改变量，并说明还需检查什么。\n解析：A 留在 0，B 变为 1.10 m，位移 −0.15 m。一个边这样处理后只保证了这条边的长度。网格共享 B 的其他边和附近障碍仍要检查，下一步速度还应与更新策略一致。\n掌握检查：本题做几何位置投影。实际可改用受控冲量，需比较后续形变、动量和碰撞。"
+    },
+    {
+      "type": "实验题",
+      "description": "PS-E12｜题目：三次玩具仿真在相同终止时刻，步长 0.10、0.05、0.025 s 时的指定状态误差为 0.08、0.04、0.02。算观测阶，设计用相同数据比较带接触与无接触的方式。\n解析：每次减半使误差减半，观测阶 log₂(2)=1，两对均相同。选无接触解析轨迹作为第一基线，统一单位、终止时间、网格和测量范数；接触例单独记录冲量、时间定位和最大穿透。定步长、定求解容差后再细化，避免混入收敛误差。\n掌握检查：这三点只给观测斜率。单边接触导致的时间不光滑可能使同一方法出现不同误差阶。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "为三个动画子问题建立验证基线",
+      "description": "实现一个两体无摩擦冲量算例、一片带固定点的质量–弹簧网格和周期网格投影。分别记录动量与恢复残差、形变和碰撞穿透、投影前后的散度。选择两个或更多时间步复现同一终止时间，比较积分与约束误差，并给出失败轨迹。",
+      "deliverable": "可运行代码、三组初始条件及单位、解析或离散基准、收敛与残差表、一次漏检或不稳定的复现。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 PS-E01–E12 中至少九题，PS-E02、E04、E07、E09 必须正确。能指出每个实验的物理量和单位。",
+    "proficient": "完成 PS-E01–E12 和项目，另改变布料固定点或压力边界，核对可行性及残差。",
+    "researchReady": "能用 PS-E05、E08–E12 核对接触、连续场或约束的简化模型，可继续比较计算物理与动画中的模型和离散方法。玩具模拟的误差表无法代替真实材料参数和大规模场景验证。"
+  }
+}

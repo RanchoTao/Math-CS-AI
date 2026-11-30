@@ -1383,6 +1383,63 @@
       "title": "代数几何",
       "aliases": [],
       "path": "./content/pages/algebraic-geometry.json"
+    },
+    {
+      "slug": "computer-graphics",
+      "title": "计算机图形学",
+      "aliases": [],
+      "path": "./content/pages/computer-graphics.json"
+    },
+    {
+      "slug": "hci",
+      "title": "人机交互",
+      "aliases": [],
+      "path": "./content/pages/hci.json"
+    },
+    {
+      "slug": "interaction-design",
+      "title": "交互设计",
+      "aliases": [],
+      "path": "./content/pages/interaction-design.json"
+    },
+    {
+      "slug": "computer-animation",
+      "title": "计算机动画",
+      "aliases": [],
+      "path": "./content/pages/computer-animation.json"
+    },
+    {
+      "slug": "visual-analytics",
+      "title": "可视分析",
+      "aliases": [
+        "Visual Analytics",
+        "视觉分析"
+      ],
+      "path": "./content/pages/visual-analytics.json"
+    },
+    {
+      "slug": "geometric-processing",
+      "title": "几何处理",
+      "aliases": [],
+      "path": "./content/pages/geometric-processing.json"
+    },
+    {
+      "slug": "physical-simulation",
+      "title": "物理仿真",
+      "aliases": [],
+      "path": "./content/pages/physical-simulation.json"
+    },
+    {
+      "slug": "rendering",
+      "title": "基于物理的渲染",
+      "aliases": [],
+      "path": "./content/pages/rendering.json"
+    },
+    {
+      "slug": "vr-ar",
+      "title": "虚拟现实与增强现实",
+      "aliases": [],
+      "path": "./content/pages/vr-ar.json"
     }
   ]
 }
