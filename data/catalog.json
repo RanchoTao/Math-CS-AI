@@ -4995,7 +4995,7 @@
    "cluster": "a-decision",
    "stage": 6,
    "type": "course",
-   "summary": "多智能体强化学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在多个策略共同改变状态和奖励的交互中学习协作或竞争。学完能推导局部观察下的训练与执行分工，计算反事实信用与单边改进，并用交叉配对检验策略。",
    "prerequisites": [
     "reinforcement-learning",
     "game-playing"

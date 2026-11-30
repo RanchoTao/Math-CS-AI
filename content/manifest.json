@@ -167,6 +167,12 @@
       "title": "具身智能",
       "aliases": [],
       "path": "./content/pages/embodied-ai.json"
+    },
+    {
+      "slug": "multi-agent-rl",
+      "title": "多智能体强化学习",
+      "aliases": [],
+      "path": "./content/pages/multi-agent-rl.json"
     }
   ]
 }

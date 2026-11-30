@@ -1,0 +1,330 @@
+{
+  "schemaVersion": 2,
+  "slug": "multi-agent-rl",
+  "title": "多智能体强化学习",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "在多个策略共同改变状态和奖励的交互中学习协作或竞争。学完能推导局部观察下的训练与执行分工，计算反事实信用与单边改进，并用交叉配对检验策略。",
+  "why": "强化学习提供回报、动作值和策略梯度，博弈智能提供策略组合与最优回应。入门前应能算一次一步目标，并在二乘二收益表中找出单边改进。本页关注同时学习的联合策略、合作信用、对手改变和评测。多智能体系统另讨论组织、协议及通信，具身智能处理感知与行动闭环。先读 [MAR-L] 的背景和训练结构，再用 [MAR-Q]、[MAR-C] 做 MAR-E01–E08，最后读 [MAR-G] 做 MAR-E09–E12，逐题对照解析。习题与门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "两个虚构工位同时选择接哪项工作，重复选择会占用同一资源。即使环境的调度规则固定，另一工位策略从经常选甲变成经常选乙，当前工位看到的成功率也会变。训练可以用完整的双方记录估计结果，执行时却只给每方自己的记录。即使团队完成了任务，也还要比较当前这一方换个动作会怎样，才能把总结果归因给各方。",
+    "definitions": [
+      {
+        "term": "马尔可夫博弈",
+        "english": "Markov game",
+        "statement": "有状态、每方动作及观测、联合动作下的转移和各自奖励规则。各方最大化本方回报，完全合作时可共享同一奖励。",
+        "cite": {
+          "source": "MAR-L",
+          "at": "§3 Background 的 Markov Games 与 Q-Learning"
+        }
+      },
+      {
+        "term": "独立学习的非平稳性",
+        "english": "non-stationarity under independent learning",
+        "statement": "队友策略改变会改变本方边缘化后的转移和奖励。底层联合转移固定也会出现此现象。",
+        "cite": {
+          "source": "MAR-L",
+          "at": "§3 Background 的 DQN 局限与 §4.3"
+        }
+      },
+      {
+        "term": "集中训练、分散执行",
+        "english": "centralized training with decentralized execution, CTDE",
+        "statement": "训练评价网络可读状态及联合动作，执行策略仅使用部署可得的本地信息。",
+        "cite": {
+          "source": "MAR-L",
+          "at": "§4.1 Multi-Agent Actor Critic、Figure 1 及集中动作值函数"
+        }
+      },
+      {
+        "term": "价值分解与单调混合",
+        "english": "value decomposition and monotonic mixing",
+        "statement": "把局部行动值混为团队动作值。逐坐标不减的混合保证任取组合的局部最大值可获得一个联合最大值。",
+        "cite": {
+          "source": "MAR-Q",
+          "at": "§3.4 Value Decomposition Networks 的和式 与 §4 QMIX 的式 (4)–(6) 与 Figure 2"
+        }
+      },
+      {
+        "term": "反事实信用分配",
+        "english": "counterfactual credit assignment",
+        "statement": "固定其它智能体动作，按当前策略边缘化本方备选动作，实际动作值与此基线的差用于本方梯度估计。",
+        "cite": {
+          "source": "MAR-C",
+          "at": "Counterfactual Multi-Agent Policy Gradients 一节的式 (4) 与期望基线说明"
+        }
+      },
+      {
+        "term": "最优回应和 NashConv",
+        "english": "best response and NashConv",
+        "statement": "固定其他方策略，找本方最高期望回报的策略。NashConv 为各方的单边改进之和，使用完整可选策略时为零对应纳什均衡。",
+        "cite": {
+          "source": "MAR-G",
+          "at": "Leduc Poker 段的 NASHCONV 定义与单边最优回应"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "检查 COMA 基线对期望梯度的贡献",
+      "claim": "固定条件下，反事实基线 bᵢ=Σᵤ πᵢ(u∣hᵢ)Q(s,h,(u,a₋ᵢ)) 对本方动作的得分函数期望贡献为零。可用 Aᵢ=Q−bᵢ 加权本方得分。",
+      "assumptions": [
+        "动作有限、策略可微且示例概率为正。联合策略在给定历史时按各方乘积采样；固定全局 s、联合历史 h 和其他动作 a₋ᵢ。",
+        "在策略梯度估计中把 Q 和基线当作系数；这里不对基线的参数依赖额外反传。"
+      ],
+      "steps": [
+        "将评价器在其他动作固定时的各个本方候选写成向量 Qᵢ(u)。",
+        "对候选按 πᵢ(u∣hᵢ) 加权求 bᵢ，同一条件下它对本方实际抽到的动作恒定。",
+        "计算基线项的动作期望 bᵢΣᵤ πᵢ(u∣hᵢ)∇θᵢ ln πᵢ(u∣hᵢ)。",
+        "将 π∇lnπ 化为 ∇π。该和等于 bᵢ∇θᵢ1=0。",
+        "因此当评价器固定时，Q 与 Q−bᵢ 给相同条件期望梯度。两者的单样本估计可以不同，实际受评价器误差影响。"
+      ],
+      "conclusion": "反事实参照为单方构造可检验的比较。期望中取消基线不等于证明每条轨迹方差都减小。",
+      "cite": {
+        "source": "MAR-C",
+        "at": "Counterfactual Multi-Agent Policy Gradients 一节的式 (4) 与期望基线说明"
+      }
+    },
+    "example": {
+      "title": "固定另一方来复算信用差值",
+      "problem": "两方各有动作 0、1。Q 表按甲为行、乙为列，行分别是 (0,2)、(3,6)。固定乙动作为 1，甲的概率是 (3/4,1/4)。求甲的基线及两种动作优势。",
+      "steps": [
+        "只取乙为 1 的列，甲的两个 Q 值为 2 和 6。",
+        "用甲的概率加权，b=(3/4)·2+(1/4)·6=3。",
+        "从各 Q 值减去 3 得 (−1,3)，其加权平均为 0。"
+      ],
+      "answer": "b=3，甲两动作的优势为 −1、3。",
+      "check": "固定同一列，只变自己的行。正团队收益也可以对应负的相对优势。",
+      "cite": {
+        "source": "MAR-C",
+        "at": "Counterfactual Multi-Agent Policy Gradients 一节的式 (4) 与期望基线说明；数值表为本页自编"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "固定环境规则时，每个独立学习者的观测动态也固定。",
+        "right": "把其他策略显式写进边缘转移，比较更新前后的分布。",
+        "cite": {
+          "source": "MAR-L",
+          "at": "§3 Background 的 DQN 局限与 §4.3"
+        }
+      },
+      {
+        "wrong": "训练用了全局评价器，部署也应直接把全局状态送到局部策略。",
+        "right": "核对行动接口。训练和执行各自的信息集可不同，局部行动选择要用实际可见信息。",
+        "cite": {
+          "source": "MAR-L",
+          "at": "§4.1 Multi-Agent Actor Critic、Figure 1 及集中动作值函数"
+        }
+      },
+      {
+        "wrong": "所有团队价值表都能无损地由单调局部混合表示。",
+        "right": "若一方动作排序随另一方动作翻转，固定本地历史的单调混合不能给出这组严格排序。",
+        "cite": {
+          "source": "MAR-Q",
+          "at": "§4.1 Representational Complexity"
+        }
+      },
+      {
+        "wrong": "同训练组合的高分证明对新搭档得分高或接近均衡。",
+        "right": "分别计算交叉配对和最佳回应增益。训练搭档的高回报无法代替这些检查。",
+        "cite": {
+          "source": "MAR-G",
+          "at": "Figure 3 前后 JPC 矩阵的对角及非对角定义 与 Leduc Poker 段的 NASHCONV 定义与单边最优回应"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "写出给定合作或竞争任务的状态、联合动作、观察与折扣回报。",
+    "对两种搭档策略计算本方的边缘转移差。",
+    "推导反事实基线在得分函数期望中消失，并复算单方优势。",
+    "用短程序验证可加、单调混合及一个顺序翻转反例。",
+    "用二乘二收益表计算纯策略纳什均衡与混合策略 NashConv。",
+    "设计固定信息和搭档池的交叉评估，报告稳定性和不确定性。"
+  ],
+  "coreTopics": [
+    "马尔可夫博弈和团队回报",
+    "局部历史与非平稳性",
+    "集中训练、分散执行",
+    "VDN 和 QMIX",
+    "反事实优势与信用",
+    "最优回应和纳什均衡",
+    "交叉配对与执行信息检查"
+  ],
+  "syllabus": [
+    {
+      "title": "联合动态和奖励",
+      "topics": [
+        "写出联合动作空间与本方边缘转移。合作、零和与一般和使用不同的奖励关系。",
+        "读 [MAR-L] §3 Background，完成 MAR-E01–E03。"
+      ]
+    },
+    {
+      "title": "集中评价和本地行动",
+      "topics": [
+        "为每方刻画训练信号与执行输入。用训练时可读的联合信息估计动作值，实际选择依赖本地历史。",
+        "读 [MAR-L] §4.1、Figure 1 与 [MAR-C] 的 Counterfactual Multi-Agent Policy Gradients，完成 MAR-E12 的接口准备。"
+      ]
+    },
+    {
+      "title": "团队值分解及其表达界限",
+      "topics": [
+        "用局部 argmax 组合求最大值，比较线性和单调非线性；给严格排名翻转检验。",
+        "读 [MAR-Q] §3.4、§4 的式 (4)–(6) 与 §4.1，完成 MAR-E04–E06。"
+      ]
+    },
+    {
+      "title": "反事实基线和信用",
+      "topics": [
+        "固定队友动作，对本方求条件平均。把优势乘策略得分，比较使用基线和原始 Q 的期望。",
+        "读 [MAR-C] 式 (4) 与随后期望说明，复算主例、MAR-E07、E08。"
+      ]
+    },
+    {
+      "title": "博弈回应和策略稳定",
+      "topics": [
+        "在有限策略集枚举单边改进。自我对弈的得分和对未见对手的最佳回应下界分开测。",
+        "读 [MAR-G] Leduc Poker 段的 NashConv 定义，做 MAR-E09、E10。"
+      ]
+    },
+    {
+      "title": "跨组合实验与边界",
+      "topics": [
+        "固定种子、奖励和观察口径，交换伙伴或对手以测有效泛化。通信和角色协议另见多智能体系统。",
+        "读 [MAR-G] Figure 3 的 JPC、[MAR-L] §4.3，做 MAR-E11、E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[MAR-L] Multi-Agent Actor-Critic for Mixed Cooperative-Competitive Environments",
+      "institution": "Ryan Lowe 等",
+      "url": "https://arxiv.org/pdf/1706.02275",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MAR-C] Counterfactual Multi-Agent Policy Gradients",
+      "institution": "Jakob N. Foerster 等",
+      "url": "https://arxiv.org/pdf/1705.08926",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MAR-Q] QMIX: Monotonic Value Function Factorisation for Deep Multi-Agent Reinforcement Learning",
+      "institution": "Tabish Rashid 等",
+      "url": "https://proceedings.mlr.press/v80/rashid18a/rashid18a.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MAR-G] A Unified Game-Theoretic Approach to Multiagent Reinforcement Learning",
+      "institution": "Marc Lanctot 等",
+      "url": "https://arxiv.org/pdf/1711.00832",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "MAR-L",
+      "sourceType": "其他",
+      "title": "[MAR-L] Multi-Agent Actor-Critic for Mixed Cooperative-Competitive Environments",
+      "institution": "Ryan Lowe 等",
+      "url": "https://arxiv.org/pdf/1706.02275",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "MAR-C",
+      "sourceType": "其他",
+      "title": "[MAR-C] Counterfactual Multi-Agent Policy Gradients",
+      "institution": "Jakob N. Foerster 等",
+      "url": "https://arxiv.org/pdf/1705.08926",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "MAR-Q",
+      "sourceType": "其他",
+      "title": "[MAR-Q] QMIX: Monotonic Value Function Factorisation for Deep Multi-Agent Reinforcement Learning",
+      "institution": "Tabish Rashid 等",
+      "url": "https://proceedings.mlr.press/v80/rashid18a/rashid18a.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "MAR-G",
+      "sourceType": "其他",
+      "title": "[MAR-G] A Unified Game-Theoretic Approach to Multiagent Reinforcement Learning",
+      "institution": "Marc Lanctot 等",
+      "url": "https://arxiv.org/pdf/1711.00832",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "MAR-E01｜题目：三个智能体的局部动作数为 2、3、4，任意组合都可行。算联合枚举数和局部独立扫描数。\n解析：联合有 2×3×4=24。若有可分解的贪心规则，局部合计检查 2+3+4=9 个标量。一般价值表仍需考虑组合。\n掌握检查：局部扫描只在给定分解结构或近似选择时用。不要从较小计算量推出精确性。"
+    },
+    {
+      "type": "基础题",
+      "description": "MAR-E02｜题目：状态从待办转成完成当且仅当两方动作相等。当前甲固定选 0，乙选 0 的概率从 1/4 变成 3/4。算甲所见完成概率变化。\n解析：固定的联合规则给 P(完成∣甲0)=Σᵦ π乙(b)1{b=0}。概率由 1/4 到 3/4，增量 1/2。\n掌握检查：同一动作及状态下边缘分布仍会变。底层联合转移规则保持不变。"
+    },
+    {
+      "type": "基础题",
+      "description": "MAR-E03｜题目：共享即期奖励 2，折扣 0.9。固定联合策略下，下一状态的后续期望回报为 1 或 3，概率 1/4 和 3/4。求当前条件动作值。\n解析：期望后续回报 1/4+9/4=5/2。加折扣得 2+(9/10)(5/2)=17/4。\n掌握检查：概率对应下一状态；先求加权平均，再乘一次折扣。"
+    },
+    {
+      "type": "编程题",
+      "description": "MAR-E04｜题目：甲的两项局部值 (0,2)，乙为 (1,3)，用 VDN 枚举四个联合值并取 argmax。\n解析：按甲为行得到 (1,3)、(3,5)。局部最大均在下标 1，组合 (1,1) 的联合值 5 为全表最高。\n掌握检查：若有并列，写清选取规则。无需依赖全局表来执行局部动作。"
+    },
+    {
+      "type": "证明题",
+      "description": "MAR-E05｜题目：局部值非负，混合 F=(1+q甲)(2+q乙)。证明任取局部最大值的组合都是联合最大之一，再对 q甲=(1,2)、q乙=(0,1) 枚举。\n解析：固定一维时另一维的斜率非负，所以按坐标用局部最大项替换不会降低 F。枚举行 (4,6)、(6,9)，(1,1) 取值 9。\n掌握检查：两方的动作需能自由组合。逐坐标不减允许存在额外的并列联合最大值。"
+    },
+    {
+      "type": "证明题",
+      "description": "MAR-E06｜题目：两方值表约定动作不同时团队值 1、相同时 0。证明固定候选历史的单调局部混合无法精确表示。\n解析：乙选 0 时，甲选 1 比选 0 严格高，因单调性必有 q甲(1)>q甲(0)。乙选 1 时相反，必有 q甲(0)>q甲(1)。输入相同的局部历史不能同时严格排序。\n掌握检查：反驳的是此价值表的无损表示。单独给出某个最优联合动作不用重建全部四项。"
+    },
+    {
+      "type": "编程题",
+      "description": "MAR-E07｜题目：沿用主例但固定乙动作 0，甲仍按 (3/4,1/4) 抽样。求甲的反事实基线和优势。\n解析：此列为 (0,3)，基线 3/4。优势为 (−3/4,9/4)，按甲的概率加权正好是 0。\n掌握检查：改变的是其他动作条件，不能沿用主例的基线 3。"
+    },
+    {
+      "type": "证明题",
+      "description": "MAR-E08｜题目：主例中令甲动作 1 概率 p=σ(z)=1/4。二项策略对 logit 的得分为 a−p。分别对 Q 和优势计算加权预期得分。\n解析：Q 项为 (3/4)(−1/4)·2+(1/4)(3/4)·6=3/4。优势项为 (3/4)(−1/4)(−1)+(1/4)(3/4)·3=3/4。得分期望为 (3/4)(−1/4)+(1/4)(3/4)=0。\n掌握检查：概率、动作得分和评价系数都要相乘。基线系数固定在执行这次期望时。"
+    },
+    {
+      "type": "编程题",
+      "description": "MAR-E09｜题目：二乘二一般和表的两行分别 (3,2),(0,0) 与 (0,0),(2,3)，每对为甲、乙的收益。枚举纯纳什，并计算组合 (0,1) 的 NashConv。\n解析：(0,0) 和 (1,1) 两方都不能单边提高，所以均衡。原组合各得 0，甲改到 1 得 2，乙另行改到 0 得 2，NashConv=4。\n掌握检查：每次只改一个动作，另一个保持原组合，不能把两方同时改动后的收益当作增益。"
+    },
+    {
+      "type": "证明题",
+      "description": "MAR-E10｜题目：零和小博弈中，同动作甲得 1，不同甲得 −1，乙为相反数。甲取动作 0 的概率 3/4，乙为 1/2。算甲的期望值、两方单边增益及均匀对均匀时的 NashConv。\n解析：乙均匀使甲任一动作期望 0，组合值 0，甲无改进。乙选动作 1 时甲期望 1/4−3/4=−1/2，乙得 1/2，故总改进 1/2。双方均匀时任一单边行动同为 0，NashConv=0。\n掌握检查：本页使用增益求和的口径。在软件中若报告平均或其他归一化，需写明定义。"
+    },
+    {
+      "type": "实验题",
+      "description": "MAR-E11｜题目：两个独立训练种子的跨搭档成功率矩阵为 [[0.90,0.40],[0.30,0.80]]。给同种子配对、交叉配对的均值及差，补充评测设计。\n解析：对角均值 0.85，非对角 0.35，差 0.50。扩大独立训练种子和各单元测试场次，固定角色、初态、观测接口和成功标准，用矩阵按角色记录。\n掌握检查：矩阵差衡量指定搭档池中的配对表现，无随机误差区间时应保留每项样本数。"
+    },
+    {
+      "type": "实验题",
+      "description": "MAR-E12｜题目：在 25 个固定的未见伙伴场次，方法成功 19、独立学习基线成功 14。给增量，再设计一个检查全局信息是否进入执行的测试。\n解析：成功率为 19/25 和 14/25，增量 5/25=0.20。保存一方的合法本地历史，构造两份相同本地历史但不同隐藏全局字段的输入。在同策略和指定随机种子下核对输出分布或确定动作一致，再在无全局字段接口验收。\n掌握检查：两种方法都只能读各自本地信息。汇总计数未给出逐场配对差，不足以做配对显著性判断。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "在合成工位分配中比较训练信息",
+      "description": "用自建二方有限动作任务实现本地独立策略、共享奖励基线和反事实评价变体。为每个种子记录观察接口、训练批、角色和配对分数，另外设置一个严格顺序翻转价值表检验分解范围。",
+      "deliverable": "有限环境、种子和配置、基线与反事实输出、交叉矩阵及执行信息验收。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 MAR-E01–E12 至少九题，MAR-E02、E04–E06、E08–E10 正确。",
+    "proficient": "完成 MAR-E01–E12 和项目，使用新搭档和同一接口重复报告并复验隐藏字段隔离。",
+    "researchReady": "用 MAR-E06–E12 的检验阅读多智能体系统或交互学习研究。有限矩阵和抽样结果的结论限于声明的策略集、角色与运行预算。"
+  }
+}
