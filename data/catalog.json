@@ -685,7 +685,7 @@
    "cluster": "m-analysis",
    "stage": 7,
    "type": "frontier",
-   "summary": "微局部分析的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在余切空间标记分布奇性的地点和余方向。学完能求简单分布的波前集、从主符号判定椭圆方向，并沿 Hamilton 流跟踪双特征线。",
    "prerequisites": [
     "distribution-theory",
     "harmonic-analysis",
