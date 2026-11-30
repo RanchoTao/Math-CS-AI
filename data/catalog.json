@@ -1550,7 +1550,7 @@
    "cluster": "m-number-comb",
    "stage": 8,
    "type": "frontier",
-   "summary": "算术几何的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从整数上的曲线模型出发，研究它在有理数、局部域和有限域上的纤维。学完能用点计数求椭圆曲线的 Frobenius 多项式并说明它如何进入 Galois 表示与 L 函数。",
    "prerequisites": [
     "algebraic-number-theory",
     "algebraic-geometry",

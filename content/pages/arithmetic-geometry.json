@@ -1,0 +1,314 @@
+{
+  "schemaVersion": 2,
+  "slug": "arithmetic-geometry",
+  "title": "算术几何",
+  "aliases": [],
+  "kind": "frontier",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "从整数上的曲线模型出发，研究它在有理数、局部域和有限域上的纤维。学完能用点计数求椭圆曲线的 Frobenius 多项式并说明它如何进入 Galois 表示与 L 函数。",
+  "why": "代数数论给出赋值、分歧和剩余域，代数几何给出概形及纤维，同调代数支持扭点系统和局部到整体问题。开始前先写出模 p 的基变换，再说明为何 ℓ 进逆极限需要兼容箭头。本页把这些工具放在椭圆曲线上计算。模形式和 Langlands 节点各自研究对应的自守侧。先读 [AG-N]、[AG-S] 做 AG-E01–E07，再读 [AG-M] 做 E08–E12，最后按模型、素数和 Frobenius 约定复核。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "同一条曲线可用一组整系数方程在许多素数处化简。某些纤维仍然光滑，有些会出现奇点。对光滑有限域纤维计数后，原本离散的整数能写成一个二维线性变换的迹。把迹和行列式记入局部多项式，就能让几何数据与数论表示进行精确比较。",
+    "definitions": [
+      {
+        "term": "椭圆曲线与基点",
+        "english": "elliptic curve with origin",
+        "statement": "带一个指定有理点的光滑射影亏格一曲线。短 Weierstrass 形式在特征不为 2、3 时可用。",
+        "cite": {
+          "source": "AG-M",
+          "at": "Introduction 开头"
+        }
+      },
+      {
+        "term": "算术模型和纤维",
+        "english": "arithmetic model and fibers",
+        "statement": "对局部整环上的 Weierstrass 模型，基变换到分式域得到泛纤维，到剩余域得到特殊纤维。",
+        "cite": {
+          "source": "AG-N",
+          "at": "Lecture 8 开头的 Weierstrass 模型与 special fiber"
+        }
+      },
+      {
+        "term": "好约化",
+        "english": "good reduction",
+        "statement": "若有光滑适当的整椭圆曲线模型，就称好约化。最小整方程的判别式为单位即为好约化。",
+        "cite": {
+          "source": "AG-N",
+          "at": "Types of reduction"
+        }
+      },
+      {
+        "term": "Tate 模",
+        "english": "Tate module",
+        "statement": "Tℓ(E)=lim←E[ℓⁿ](k̄)，过渡映射为乘 ℓ。ℓ 与基域特征互素时它是秩 2 的自由 ℤℓ 模。",
+        "cite": {
+          "source": "AG-M",
+          "at": "II §6 Tate module 定义、V §8 Proposition 8.3 之前"
+        }
+      },
+      {
+        "term": "算术 Frobenius",
+        "english": "arithmetic Frobenius",
+        "statement": "取有限域上的 q 次幂约定。定义在良好有限域纤维的 Frobenius 端同态，固定点即有限域有理点。",
+        "cite": {
+          "source": "AG-S",
+          "at": "§8.1 Theorem 8.1 证明"
+        }
+      },
+      {
+        "term": "好素数的 Euler 因子",
+        "english": "Euler factor at a good prime",
+        "statement": "令 aₚ=p+1−#E(𝔽ₚ)，则局部分母是 1−aₚT+pT²，T=p⁻ˢ 时取倒数。",
+        "cite": {
+          "source": "AG-M",
+          "at": "IV §10 The zeta function of an elliptic curve over Q"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从纤维点数得到 Frobenius 局部因子",
+      "claim": "对 E/ℚ 在 p 的好约化和 ℓ≠p，算术 Frobenius 作用于 Tℓ(E) 的特征多项式为 X²−aₚX+p，其中 aₚ=p+1−#E(𝔽ₚ)。",
+      "assumptions": [
+        "采用 q 次幂 Frobenius，而非其逆。E 用整光滑椭圆模型约化。",
+        "计算在 ℓ≠p 的几何扭点上进行，有限域有理点需包含无穷远点。"
+      ],
+      "steps": [
+        "好约化时，互素 ℓⁿ 阶扭点具有 Galois 等变的约化同构。取逆极限，对应的 ℓ 进表示在 p 处非分歧。",
+        "有限域 Frobenius π 的固定点核为 ker(π−1)。π−1 可分，所以点数等于它的次数。",
+        "在 Tate 模上，Frobenius 的行列式为 p，令迹为 a。则 det(1−π)=1−a+p。",
+        "据点计数得 a=aₚ。特征多项式与 det(1−Tπ) 通过翻转变量对应，后者等于 1−aₚT+pT²。",
+        "好素数 L 因子取这个分母的倒数。坏约化需要检查惯性或相应约化类型。"
+      ],
+      "conclusion": "一个有限域点数决定好素数处的迹，而行列式同时编码剩余域大小。",
+      "cite": {
+        "source": "AG-M",
+        "at": "V §8 Proposition 8.3 与 IV §10 的好素数因子，次数计算对照 [AG-S] Theorem 8.1"
+      }
+    },
+    "example": {
+      "title": "一个好素数在整模型上的局部因子",
+      "problem": "取 y²=x³−x+1，在 p=5 计算纤维点数和局部分母。",
+      "steps": [
+        "判别式 −16(4(−1)³+27)=−368，在模 5 非零。",
+        "x=0、1、2、3、4 的右端模 5 是 1、1、2、0、1，对应根数 2、2、0、1、2。",
+        "加无穷远点得 8，a₅=6−8=−2，局部分母是 1+2T+5T²。"
+      ],
+      "answer": "#E(𝔽₅)=8，a₅=−2，特征多项式为 X²+2X+5。",
+      "check": "先检查素数为好约化，再区分 X 的首一多项式与局部分母。",
+      "cite": {
+        "source": "AG-S",
+        "at": "§8.1 的 Hasse 公式与 Legendre 计数，指定曲线为本站构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "某个整方程的退化就一定是底层曲线坏约化。",
+        "right": "先确定该方程是否最小。改用同构的整模型后可能得到好纤维。",
+        "cite": {
+          "source": "AG-N",
+          "at": "Lecture 8 开头的 minimal Weierstrass equation 与 Types of reduction"
+        }
+      },
+      {
+        "wrong": "点数只加仿射方程的解。",
+        "right": "短 Weierstrass 射影曲线还包含无穷远点 [0:1:0]。",
+        "cite": {
+          "source": "AG-M",
+          "at": "Introduction 的射影方程"
+        }
+      },
+      {
+        "wrong": "任何 p 上都可用 ℓ=p 的扭点作等变约化。",
+        "right": "用于此推导的同构要求 ℓ 与剩余特征不同。",
+        "cite": {
+          "source": "AG-N",
+          "at": "Reduction of torsion points 的首个 Corollary"
+        }
+      },
+      {
+        "wrong": "几个局部迹相同就能推出全局秩。",
+        "right": "全局秩与解析中心消失阶的联系属于 BSD 的陈述。有限任意素数的采样不足以证它。",
+        "cite": {
+          "source": "AG-M",
+          "at": "IV §10 Conjecture 10.5"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "在指定基环上写出短 Weierstrass 模型并判别两个纤维。",
+    "用偏导和判别式分别检测简单约化的奇点。",
+    "用 Legendre 符号或枚举复算点数与 Hasse 界。",
+    "构造 Tate 模的兼容坐标并说明 Galois 作用条件。",
+    "从良好纤维计算特征多项式、模 ℓ 迹与 Euler 因子。",
+    "区分局部计算、模形式对应的证据与全局秩问题。"
+  ],
+  "coreTopics": [
+    "算术概形与基变换",
+    "判别式及最小模型",
+    "有限域点计数",
+    "Frobenius 迹",
+    "Tate 模与惯性",
+    "局部 L 因子",
+    "局部全局边界"
+  ],
+  "syllabus": [
+    {
+      "title": "整方程与纤维",
+      "topics": [
+        "把同一射影方程视为底环变化的族。判别式单位保证良好局部模型。",
+        "阅读 [AG-N] 的 Weierstrass 模型与 Types of reduction，完成 AG-E01–E03。"
+      ]
+    },
+    {
+      "title": "好纤维计数",
+      "topics": [
+        "由二次方程的根数统计仿射点，再加基点。在好素数处检验 Hasse 界。",
+        "阅读 [AG-S] §8.1 Theorem 8.1，复核主例、AG-E04、E05。"
+      ]
+    },
+    {
+      "title": "Frobenius 与拓展域",
+      "topics": [
+        "点数是 Frobenius 固定点，迹和行列式给二次多项式。改变有限域时使用 Frobenius 的幂。",
+        "阅读 [AG-S] §8.1 的次数推导与 [AG-M] IV §10，完成 AG-E06、E07。"
+      ]
+    },
+    {
+      "title": "Tate 模与非分歧",
+      "topics": [
+        "在 ℓ≠p 条件下比较扭点纤维，逆极限承载连续表示。好约化时惯性平凡。",
+        "阅读 [AG-N] Reduction of torsion points 和 [AG-M] V §8 Proposition 8.3，完成 AG-E08、E09。"
+      ]
+    },
+    {
+      "title": "局部 L 因子",
+      "topics": [
+        "好素数用二次分母。坏素数的局部因子必须服从其约化类型。",
+        "阅读 [AG-M] IV §10 的好坏因子表及 [AG-N] Néron–Ogg–Shafarevich criterion，完成 AG-E10、E11。"
+      ]
+    },
+    {
+      "title": "模性与局部全局边界",
+      "topics": [
+        "局部数据比较是检验候选对应的一种方式。全局解析与有理点是另外的定理和猜想。",
+        "阅读 [AG-M] Chapter V 开头与 IV §10 Conjecture 10.5，完成 AG-E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[AG-M] Elliptic Curves，第二版",
+      "institution": "J. S. Milne",
+      "url": "https://jmilne.org/math/Books/EC2.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[AG-N] Math 679 Lecture 8：Elliptic curves over DVRs",
+      "institution": "Andrew Snowden，University of Michigan",
+      "url": "https://websites.umich.edu/~asnowden/teaching/2013/679/L08.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[AG-S] 18.783 Elliptic Curves Lecture 8：Point counting",
+      "institution": "Andrew Sutherland，MIT",
+      "url": "https://math.mit.edu/classes/18.783/2017/LectureNotes8.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "AG-M",
+      "sourceType": "教材",
+      "title": "[AG-M] Elliptic Curves，第二版",
+      "institution": "J. S. Milne",
+      "url": "https://jmilne.org/math/Books/EC2.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AG-N",
+      "sourceType": "大学课程",
+      "title": "[AG-N] Math 679 Lecture 8：Elliptic curves over DVRs",
+      "institution": "Andrew Snowden，University of Michigan",
+      "url": "https://websites.umich.edu/~asnowden/teaching/2013/679/L08.html",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AG-S",
+      "sourceType": "教师讲义",
+      "title": "[AG-S] 18.783 Elliptic Curves Lecture 8：Point counting",
+      "institution": "Andrew Sutherland，MIT",
+      "url": "https://math.mit.edu/classes/18.783/2017/LectureNotes8.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "AG-E01｜题目：主例的射影方程写成 Y²Z=X³−XZ²+Z³。求 Z=0 的全部点。\n解析：令 Z=0，必须 X³=0，因此 X=0。保留非零 Y 后得到唯一射影点 [0:1:0]。\n掌握检查：三个坐标不能全零。"
+    },
+    {
+      "type": "证明题",
+      "description": "AG-E02｜题目：对主例在 p=7 与 p=23 验算判别式。若短方程在 23 最小，分别判定。\n解析：Δ=−368。模 7 是 3，模型为好约化。模 23 是 0，给定最小性时为坏约化。事实上 a=−1 是 23 进单位，不能再用低整系数的缩放。\n掌握检查：模 2 或 3 不能机械套短形式的判别步骤。"
+    },
+    {
+      "type": "综合题",
+      "description": "AG-E03｜题目：给出主例模 23 的所有仿射奇点。\n解析：要求 y=0、3x²−1=0 和 x³−x+1=0。前两个条件在 x=10、13 处待查，右端模 23 分别为 2、0，故唯一奇点 (13,0)。\n掌握检查：同时验证方程与所有偏导。"
+    },
+    {
+      "type": "编程题",
+      "description": "AG-E04｜题目：枚举主例在 𝔽₇ 上的点并求迹。\n解析：x=0–6 的根数为 2、2、1、2、0、2、2，加无穷远点得 12。迹 a₇=8−12=−4。\n掌握检查：不要把根为零的二次方程算成两个根。"
+    },
+    {
+      "type": "综合题",
+      "description": "AG-E05｜题目：主例在 𝔽₁₁ 有 10 个点，求 a₁₁ 并用 Hasse 界检查。\n解析：a₁₁=12−10=2，平方为 4≤44，符合 Hasse 界。\n掌握检查：满足界是必要条件，单凭界不能核实一个计数。"
+    },
+    {
+      "type": "证明题",
+      "description": "AG-E06｜题目：设好素数 p 的 Frobenius 根为 α、β。推导扩域 𝔽ₚ² 的点数，并代入主例 p=5。\n解析：平方幂的迹 α²+β²=(α+β)²−2αβ=aₚ²−2p。故点数 p²+1−aₚ²+2p。p=5、a₅=−2 时是 25+1−4+10=32。\n掌握检查：扩域时保留行列式信息。"
+    },
+    {
+      "type": "综合题",
+      "description": "AG-E07｜题目：主例 p=5，求两根乘积以及特征多项式的判别式。\n解析：乘积 5，特征多项式 X²+2X+5 的判别式 4−20=−16。复根为 −1±2i，模长均为 √5。\n掌握检查：模长为 √p，乘积为 p。"
+    },
+    {
+      "type": "证明题",
+      "description": "AG-E08｜题目：给 ℓ=3 的坐标塔，前三项是 (1,2) 模 3、(4,8) 模 9、(13,17) 模 27。判断是否兼容。\n解析：(4,8) 模 3 为 (1,2)，(13,17) 模 9 为 (4,8)，所以在兼容选基的坐标表示下前三项相容。完整元素还要指定其余层。\n掌握检查：坐标约化对应几何扭点的乘 3 过渡箭头。"
+    },
+    {
+      "type": "综合题",
+      "description": "AG-E09｜题目：在主例 p=7、ℓ=5，求 T₅(E)/5 上 Frobenius 的迹和行列式。\n解析：迹为 −4≡1，行列式 7≡2。以算术约定取矩阵，多项式为 X²−X+2 在 𝔽₅ 中。\n掌握检查：模的是 ℓ=5。"
+    },
+    {
+      "type": "综合题",
+      "description": "AG-E10｜题目：在主例 p=7 将 T=1/7 代入好局部分母，并求倒数。\n解析：分母 1+4/7+7/49=12/7，因子为 7/12。也等于 p/#E(𝔽ₚ)。\n掌握检查：说明局部多项式与局部 L 因子的倒数关系。"
+    },
+    {
+      "type": "研究型问题",
+      "description": "AG-E11｜题目：主例在 23 的特殊纤维有奇点。给出把点计数变成 23 的 L 因子还要查的性质。\n解析：先确认最小模型，再判别乘法还是加法约化。乘法时还须看节点两条切线是否在剩余域分别定义。根据这些条件选表中一次或常数分母。\n掌握检查：不能沿用好素数二次分母。"
+    },
+    {
+      "type": "研究型问题",
+      "description": "AG-E12｜题目：假定某权 2 新形式在 p=5、7、11 的系数为 −2、−4、2。和主例对照后能够说明什么？\n解析：三项等于主例 aₚ，得到三个良好素数的局部一致性证据。要认定全局对应，需独立确定层和形式，再应用有证明力的比较定理。全局秩也需额外算术输入。\n掌握检查：分开写有限系数核对和一般模性命题。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "曲线的良好纤维与局部因子表",
+      "description": "为一家族自编小整系数模型先检查判别式和最小性可判范围。对所选良好素数枚举点数并独立用二次特征求和。输出迹、Euler 因子以及一个扩域结果，并记录退化或排除项。",
+      "deliverable": "代码、模型与良好素数输入表、两种计数对照、Frobenius 与约化假设说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 AG-E01–E12 至少九题，AG-E02–E04、E06、E09、E10 正确。",
+    "proficient": "完成 AG-E01–E12 与项目，用第二条曲线复核三个素数的计数与局部因子。",
+    "researchReady": "用 AG-E07–E12 的约化、表示与 Euler 因子进入模性及 Langlands 相关阅读。局部表仅证所列纤维与同一规范下的对应。"
+  }
+}

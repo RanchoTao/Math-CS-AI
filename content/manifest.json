@@ -1835,6 +1835,12 @@
       "title": "数字生命",
       "aliases": [],
       "path": "./content/pages/digital-life.json"
+    },
+    {
+      "slug": "arithmetic-geometry",
+      "title": "算术几何",
+      "aliases": [],
+      "path": "./content/pages/arithmetic-geometry.json"
     }
   ]
 }
