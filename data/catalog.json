@@ -1145,7 +1145,7 @@
    "cluster": "m-geometry",
    "stage": 6,
    "type": "course",
-   "summary": "辛几何的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究闭且非退化的 2-形式怎样决定局部坐标和 Hamilton 流。学完能检查保辛映射、构造余切丛上的 Lagrangian 子流形，并解释周期轨道怎样进入 Floer 理论。",
    "prerequisites": [
     "smooth-manifolds",
     "dynamical-systems",

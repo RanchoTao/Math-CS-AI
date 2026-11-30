@@ -167,6 +167,12 @@
       "title": "Riemann 几何",
       "aliases": [],
       "path": "./content/pages/riemannian-geometry.json"
+    },
+    {
+      "slug": "symplectic-geometry",
+      "title": "辛几何",
+      "aliases": [],
+      "path": "./content/pages/symplectic-geometry.json"
     }
   ]
 }
