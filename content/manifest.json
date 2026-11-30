@@ -116,6 +116,14 @@
       "title": "图论",
       "aliases": [],
       "path": "./content/pages/graph-theory.json"
+    },
+    {
+      "slug": "algebraic-number-theory",
+      "title": "代数数论",
+      "aliases": [
+        "Algebraic Number Theory"
+      ],
+      "path": "./content/pages/algebraic-number-theory.json"
     }
   ]
 }

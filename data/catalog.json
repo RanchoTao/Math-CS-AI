@@ -1530,7 +1530,7 @@
    "cluster": "m-number-comb",
    "stage": 5,
    "type": "course",
-   "summary": "代数数论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "代数数论研究数域中整数与素数的行为。学完后，你能用二次整基计算范数与判别式，分解有理素数生成的理想，并用理想类检验因子能否由单个元素生成。",
    "prerequisites": [
     "galois-theory",
     "commutative-algebra"
