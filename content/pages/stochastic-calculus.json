@@ -1,0 +1,314 @@
+{
+  "schemaVersion": 2,
+  "slug": "stochastic-calculus",
+  "title": "随机积分与 Itô 公式",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "在给定信息流上构造对 Brownian 运动的积分，计算二次变差导致的链式法则修正。学完能推导 Itô 等距、核对乘积积分，并用密度换测度得到漂移变换。",
+  "why": "鞅论给出条件期望和信息流，Brownian 运动提供独立增量。开始前，先写出一个 Brownian 增量给定过去的均值和方差，再利用条件期望说明为何未来的增量无法由过去预测。随机微分方程节点用这里的积分定义方程，并进一步讨论解及密度演化。本页重在平方可积构造、连续 Itô 公式与有限时域换测度。先读 [SC-E] 做 SC-E01–E04，再读 [SC-S] 复算主例和 SC-E05–E08，读 [SC-B] 做 SC-E09–E12，并逐题对照解析。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "每一小段开始时选择权重，段末才看新的 Brownian 增量。权重可以依赖较早的结果，但在本段开始时就要确定。这样各段误差在平均意义下抵消，平方大小却正好累加为等距。把过程代入平方函数时，同一小段增量的平方也会累积，留下确定修正。最后可以改变整条路径的权重，让原坐标过程在新测度下带漂移。",
+    "definitions": [
+      {
+        "term": "适应阶梯被积过程",
+        "english": "adapted simple integrand",
+        "statement": "在每段 (tᵢ,tᵢ₊₁] 上取 Hᵢ，其中 Hᵢ 只依赖 Fₜᵢ，且期望平方有限。它决定相应增量的系数。",
+        "cite": {
+          "source": "SC-E",
+          "at": "第 4 章 B 的 step process 定义与 Properties of stochastic integral for step processes"
+        }
+      },
+      {
+        "term": "Itô 等距",
+        "english": "Itô isometry",
+        "statement": "E[(∫₀ᵀHₜdWₜ)²]=E∫₀ᵀHₜ²dt，为从简单过程延拓到平方可积过程提供连续性。",
+        "cite": {
+          "source": "SC-E",
+          "at": "第 4 章 B 的 step process 定义与 Properties of stochastic integral for step processes"
+        }
+      },
+      {
+        "term": "二次变差",
+        "english": "quadratic variation",
+        "statement": "沿网格收细时，Brownian 增量平方和在 L² 中趋向 T。连续过程的协变差可从乘积增量和计算。",
+        "cite": {
+          "source": "SC-E",
+          "at": "第 4 章 A 的 Quadratic variation 引理及平方增量证明"
+        }
+      },
+      {
+        "term": "Itô 公式",
+        "english": "Itô formula",
+        "statement": "若 dX=a dt+b dW，对 C¹,² 函数 F 有 dF(t,X)=(Fₜ+aFₓ+b²Fₓₓ/2)dt+bFₓdW。",
+        "cite": {
+          "source": "SC-S",
+          "at": "§4.2 Theorem 4.2 和 Example 4.3"
+        }
+      },
+      {
+        "term": "随机指数",
+        "english": "stochastic exponential",
+        "statement": "对 M=∫θdW，定义 Zₜ=exp(Mₜ−[M]ₜ/2)，为正局部鞅。在有限时域用作概率密度时要求足够的可积性。",
+        "cite": {
+          "source": "SC-B",
+          "at": "§4.3 Eqs. (4.31)–(4.32) 与 Theorem 4.10"
+        }
+      },
+      {
+        "term": "Girsanov 变换",
+        "english": "Girsanov change of measure",
+        "statement": "若 Z 为真鞅且 Z₀=1，以 dQ=Z_T dP 定义新测度，则 W−∫θdt 在 Q 下为 Brownian 运动。",
+        "cite": {
+          "source": "SC-B",
+          "at": "§4.3 Eqs. (4.31)–(4.32) 与 Theorem 4.10"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从左端加权的高斯增量证明 Itô 等距",
+      "claim": "若 H 在确定网格上为适应的平方可积阶梯过程，则 I=ΣᵢHᵢΔWᵢ 有 E[I]=0 和 E[I²]=ΣᵢE[Hᵢ²]Δtᵢ。",
+      "assumptions": [
+        "W 相对于给定滤过为标准 Brownian 运动，ΔWᵢ 独立于 Fₜᵢ。Hᵢ 为 Fₜᵢ 可测。",
+        "每段长度为 Δtᵢ>0，积分范数使用 E∫₀ᵀ|Hₜ|²dt。"
+      ],
+      "steps": [
+        "定义第 i 个随机量 Uᵢ=HᵢΔWᵢ。对 Fₜᵢ 条件化，E[Uᵢ∣Fₜᵢ]=HᵢE[ΔWᵢ∣Fₜᵢ]=0，因此其均值为零。",
+        "取 i<j。Uᵢ 与 Hⱼ 都由时间 tⱼ 时已知的信息决定，故对 Fₜⱼ 条件化后 E[UᵢUⱼ]=0。各段正交，即使权重之间有依赖。",
+        "对角项由 E[(ΔWᵢ)²∣Fₜᵢ]=Δtᵢ 给出 E[Uᵢ²]=E[Hᵢ²]Δtᵢ。",
+        "平方和展开并消去交叉项，得 E[I²]=E∫₀ᵀHₜ²dt。",
+        "取平方可积可预测过程的简单近似。对两个近似的差用等距，随机积分成为 L² Cauchy 列，极限由同一范数下任意近似给出。"
+      ],
+      "conclusion": "可积性控制构造，适应性提供均值零和交叉项消失。一般积分是 L² 延拓，保留每段左端可用信息的含义。",
+      "cite": {
+        "source": "SC-E",
+        "at": "第 4 章 B 的 step process 定义与 Properties of stochastic integral for step processes"
+      }
+    },
+    "example": {
+      "title": "含漂移坐标平方的期望与二次修正",
+      "problem": "设 Xₜ=t+2Wₜ、X₀=0。写出 d(Xₜ²)，并算 t=3/2 时的 E[Xₜ²] 与二阶修正的累计值。",
+      "steps": [
+        "dX=dt+2dW，d[X]ₜ=4dt。平方函数给 d(X²)=2X dX+d[X]=(2X+4)dt+4X dW。",
+        "E[Xₛ]=s，有限时域中的随机积分期望为零。E[Xₜ²]=∫₀ᵗ(2s+4)ds=t²+4t。",
+        "代入 3/2 得 9/4+6=33/4。累计修正为 4×3/2=6。由 X 的正态均值和方差也能得到同一二阶矩。"
+      ],
+      "answer": "E[X₃⁄₂²]=33/4，累计二次修正为 6。",
+      "check": "先对扩散系数 2 平方为 4，再与平方函数的二阶导系数结合。",
+      "cite": {
+        "source": "SC-S",
+        "at": "Theorem 4.2 与 Example 4.3 的平方函数，含漂移算例为本站构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "Itô 的每段权重可用该段右端的 Brownian 值。",
+        "right": "适应性要相对增量起点检查。右端样本已含本段噪声，交叉期望和均值会改变。",
+        "cite": {
+          "source": "SC-E",
+          "at": "第 4 章 B 的 step process 定义与 Properties of stochastic integral for step processes"
+        }
+      },
+      {
+        "wrong": "当各增量很小时，增量平方的总和也会消失。",
+        "right": "Brownian 增量平方和趋于时间长度。正则变换的链式法则因此保留二阶项。",
+        "cite": {
+          "source": "SC-E",
+          "at": "第 4 章 A 的 Quadratic variation 引理及平方增量证明"
+        }
+      },
+      {
+        "wrong": "由乘积法则可把瞬时的 dW·dW 看作零。",
+        "right": "通过二次协变差理解微分符号。同一个 Brownian 运动给 dt，独立 Brownian 分量的协变差为零。",
+        "cite": {
+          "source": "SC-B",
+          "at": "Theorem 2.22 的二阶协变差项与 Theorem 4.10 证明的 Lévy 刻画"
+        }
+      },
+      {
+        "wrong": "只要 Z_T 处处正就能直接定义概率测度。",
+        "right": "还须检验 E_P[Z_T]=1。Novikov 是确保随机指数为真鞅的充分条件。",
+        "cite": {
+          "source": "SC-B",
+          "at": "Theorem 4.12 与紧接的 Remark (p=1)"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "从滤过判断给定权重是否可用于适应阶梯积分。",
+    "用条件正交性推导 Itô 等距并计算两个积分的协方差。",
+    "通过正态四阶矩估计离散二次变差的 L² 误差。",
+    "对多项式和指数函数应用 Itô 链式法则并核对修正。",
+    "用有限网格试验分离左端、右端和中点求和的差别。",
+    "检查指数换测度的归一化和漂移符号，并复算高斯例。"
+  ],
+  "coreTopics": [
+    "滤过和适应阶梯过程",
+    "Itô 等距与延拓",
+    "平方增量与协变差",
+    "Itô 链式和乘积公式",
+    "局部鞅与随机指数",
+    "Novikov 条件",
+    "Girsanov 漂移变换"
+  ],
+  "syllabus": [
+    {
+      "title": "起点信息与随机积分",
+      "topics": [
+        "从 Brownian 历史和独立增量确定可用权重。将同一网格上的左端与右端积分和并排算出。",
+        "阅读 [SC-E] 第 4 章 A、B 的 Riemann sums 与 step process，完成 SC-E01、E02。"
+      ]
+    },
+    {
+      "title": "等距、极限和协方差",
+      "topics": [
+        "依靠条件正交性建立平方范数恒等式，并用取极限定义积分。保留每段的方差和协方差信息。",
+        "阅读 [SC-E] 第 4 章 A 的 Quadratic variation 引理、B 的阶梯积分性质，完成 SC-E03、E04。"
+      ]
+    },
+    {
+      "title": "链式法则和二阶修正",
+      "topics": [
+        "从 [W]ₜ=t 确定二阶项，给时间依赖函数保留 Fₜ。用期望与已知分布两条路径验证。",
+        "阅读 [SC-S] Theorem 4.2、Example 4.3，复算主例及 SC-E05、E06。"
+      ]
+    },
+    {
+      "title": "协变差、乘积和信息限制",
+      "topics": [
+        "使用连续半鞅乘积中的协变差项。比较独立与同一驱动，跟踪可预测性在等距中的作用。",
+        "阅读 [SC-B] Theorem 2.22、[SC-E] 第 4 章 B，完成 SC-E07、E08。"
+      ]
+    },
+    {
+      "title": "随机指数与新测度",
+      "topics": [
+        "先验证期望为一，再把终点密度用于有限时间的概率重加权。逐项代入新 Brownian 运动，避免漂移换错号。",
+        "阅读 [SC-B] §4.3 Theorem 4.10、Theorem 4.12 与 p=1 注记，完成 SC-E09–E11。"
+      ]
+    },
+    {
+      "title": "数值诊断与节点边界",
+      "topics": [
+        "用平方和误差随网格降低的规律检查链式法则。随机微分方程继续研究通用解和长期行为。",
+        "回读 [SC-E] 第 4 章 A 的 Quadratic variation 证明，完成 SC-E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[SC-E] An Introduction to Stochastic Differential Equations · Version 1.2",
+      "institution": "Lawrence C. Evans",
+      "url": "https://www.math.uh.edu/~sanders/Math3338/LawrenceEvans-SDE-course.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[SC-B] Stochastic Analysis · Winter Semester 2012/2013",
+      "institution": "Andreas Eberle",
+      "url": "https://wt.iam.uni-bonn.de/fileadmin/WT/Inhalt/people/Andreas_Eberle/StoAn1213/StochasticAnalysisNotes1213.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[SC-S] Applied Stochastic Differential Equations",
+      "institution": "Simo Särkkä、Arno Solin",
+      "url": "https://users.aalto.fi/~asolin/sde-book/sde-book.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "SC-E",
+      "sourceType": "教师讲义",
+      "title": "[SC-E] An Introduction to Stochastic Differential Equations · Version 1.2",
+      "institution": "Lawrence C. Evans",
+      "url": "https://www.math.uh.edu/~sanders/Math3338/LawrenceEvans-SDE-course.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "SC-B",
+      "sourceType": "教师讲义",
+      "title": "[SC-B] Stochastic Analysis · Winter Semester 2012/2013",
+      "institution": "Andreas Eberle",
+      "url": "https://wt.iam.uni-bonn.de/fileadmin/WT/Inhalt/people/Andreas_Eberle/StoAn1213/StochasticAnalysisNotes1213.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "SC-S",
+      "sourceType": "教材",
+      "title": "[SC-S] Applied Stochastic Differential Equations",
+      "institution": "Simo Särkkä、Arno Solin",
+      "url": "https://users.aalto.fi/~asolin/sde-book/sde-book.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "SC-E01｜题目：两个时间段各长 1/2，确定性权重为 2、−1。某路径的增量为 1/4、−3/4。给出积分样值和重复抽路径时的方差。\n解析：该样值为 2×1/4+(−1)×(−3/4)=5/4。由零均值、独立增量和等距，方差 4×1/2+1×1/2=5/2。\n掌握检查：样值由给定增量算出，方差来自同一固定权重对整个路径分布的计算。"
+    },
+    {
+      "type": "编程题",
+      "description": "SC-E02｜题目：网格值 W=(0,1/2,−1/2)。计算 W 作被积函数的左端和与右端和，并验证二者之差。\n解析：增量为 1/2、−1。左端和 −1/2，右端和 1/4+1/2=3/4。右减左为 5/4，等于 (1/2)²+(−1)²。\n掌握检查：显式逐段乘当前增量。不能把右端和解释成同一个滤过下的 Itô 左端定义。"
+    },
+    {
+      "type": "证明题",
+      "description": "SC-E03｜题目：T=2、均匀 64 段。求 Brownian 增量平方和的期望、方差，并给偏离期望至少 1/2 的 Chebyshev 上界。\n解析：每段 h=2/64，平方增量均值 h、方差 2h²。独立求和得期望 2、方差 2×64×h²=1/8。Chebyshev 界 (1/8)/(1/2)²=1/2。\n掌握检查：四阶正态矩为 3h²，而平方增量方差扣掉 h²。"
+    },
+    {
+      "type": "证明题",
+      "description": "SC-E04｜题目：两确定被积权重分别为 H=(1,2)、K=(−1,3)，段长 (1/4,3/4)。求共享 Brownian 驱动时两个积分的协方差。\n解析：用等距极化或直接展开，协方差等于 ΣHᵢKᵢΔtᵢ=(−1)/4+6×3/4=17/4。若驱动彼此独立，则交叉期望为零。\n掌握检查：方差公式里的平方换成成对乘积，保持同一段索引。"
+    },
+    {
+      "type": "证明题",
+      "description": "SC-E05｜题目：对 Wₜ³ 使用 Itô 公式，给出 ∫₀ᵀWₛ²dWₛ 的恒等式。若 T=2，其方差是多少？\n解析：d(W³)=3W²dW+3Wdt，故积分为 W_T³/3−∫₀ᵀWₛds。等距给方差 ∫₀ᵀE[Wₛ⁴]ds=∫₀ᵀ3s²ds=T³，T=2 得 8。\n掌握检查：分清左边的随机积分和右边的时间积分。两个右边项相关。"
+    },
+    {
+      "type": "综合题",
+      "description": "SC-E06｜题目：令 Xₜ=3Wₜ−2t、F(t,x)=exp(x−t)。写 dF 并计算 t=2 时的期望。\n解析：Fₜ=−F、Fₓ=F、Fₓₓ=F。漂移 (−1−2+9/2)F=(3/2)F，随机项为 3F dW。E[F(2,X₂)]=exp(3)，由高斯指数矩可直接核对。\n掌握检查：偏时间导数和 Brownian 二阶修正都要计入。"
+    },
+    {
+      "type": "证明题",
+      "description": "SC-E07｜题目：U=2W、V=−3W+t。求 t=1/2 时的协变差，并写出 d(UV)。\n解析：连续有限变差的 t 项不贡献协变差，故 [U,V]ₜ=−6t，t=1/2 得 −3。乘积是 U dV+V dU−6dt=(U−6)dt+(−3U+2V)dW。\n掌握检查：符号来自两扩散系数相乘。不同符号的过程协变差可以为负。"
+    },
+    {
+      "type": "综合题",
+      "description": "SC-E08｜题目：在网格 0,1,2 上令 H₀=1、H₁=W₁。求 I=ΔW₀+W₁ΔW₁ 的方差，解释为何交叉项为零。\n解析：等距给方差 1+E[W₁²]=2。展开交叉项为 2E[W₁²ΔW₁]，以 F₁ 条件化，W₁² 已知且后一步增量条件均值为零。\n掌握检查：权重与第一段增量有关，仍可条件化消去交叉项。"
+    },
+    {
+      "type": "证明题",
+      "description": "SC-E09｜题目：在 T=2 取常数 θ=1/2。给出 Z_T 指数的显式式，并用高斯矩母函数核对 E_P Z_T。\n解析：Z_T=exp(W₂/2−1/4)。W₂ 方差 2，所以 E[exp(W₂/2)]=exp((1/2)²×2/2)=exp(1/4)，相乘得 1。Novikov 指数期望此时也是有限的 exp(1/4)。\n掌握检查：先乘时间再除以 2。使用的密度是 dQ/dP。"
+    },
+    {
+      "type": "证明题",
+      "description": "SC-E10｜题目：按 SC-E09 改测度，计算 W₂ 的 Q 均值和方差，再写 W₂−1 的分布。\n解析：在 Q 下 Wₜ−t/2 为标准 Brownian 运动，故 W₂ 均值 1、方差 2，W₂−1∼N(0,2)。亦可对 P 下 W₂ 的高斯密度乘 Z₂ 并配方。\n掌握检查：等价测度允许同一路径随机变量的分布改变，方差仍由这里的确定漂移变换保持。"
+    },
+    {
+      "type": "综合题",
+      "description": "SC-E11｜题目：在 Q 下将 X=3W−2t 改写为由 W^Q=W−t/2 驱动的形式，求 t=2 的均值及方差。\n解析：代 W=W^Q+t/2，得 X=3W^Q−t/2。t=2 的 Q 均值 −1，方差 9×2=18。\n掌握检查：把已知新 Brownian 表达式反解回 W 再代入，避免把漂移修正重复算。"
+    },
+    {
+      "type": "实验题",
+      "description": "SC-E12｜题目：对长 T=1 的固定区间，用 n=16 和 n=64 个等长增量估计 [W]₁。预测两种网格的均方根误差之比，并设计可重复试验。\n解析：均方根误差为 √(2/n)，分别为 √(1/8)、√(1/32)，前者是后者的 2 倍。生成许多独立细网格路径并合成粗增量，对各层计算平方和减 1 的均方根。\n掌握检查：计算粗格的平方应先合并增量再平方，并记录重复次数和试验种子。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "左端积分、二次变差与漂移重加权",
+      "description": "在可重复随机网格上比较 W dW 的左、右和梯形和，同时报告对应的平方增量。再对常系数 θ 用指数权重估计终点均值及方差，与理论高斯比较并记录权重均值和不确定性。",
+      "deliverable": "可运行脚本、网格结果表、漂移重加权的样本统计和使用条件说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 SC-E01–E12 至少九题，SC-E02、E03、E05、E08、E09 正确。",
+    "proficient": "完成 SC-E01–E12 和项目，在新常系数例上独立复核换测度后的漂移与方差。",
+    "researchReady": "带着 SC-E04–E11 的积分与公式推导进入随机微分方程。常数漂移实验只验证有限时域和给定权重下的计算。"
+  }
+}

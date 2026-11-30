@@ -738,6 +738,75 @@
       "title": "高性能计算",
       "aliases": [],
       "path": "./content/pages/high-performance-computing.json"
+    },
+    {
+      "slug": "information-theory",
+      "title": "信息论",
+      "aliases": [],
+      "path": "./content/pages/information-theory.json"
+    },
+    {
+      "slug": "ode",
+      "title": "常微分方程",
+      "aliases": [],
+      "path": "./content/pages/ode.json"
+    },
+    {
+      "slug": "control-theory",
+      "title": "控制理论",
+      "aliases": [],
+      "path": "./content/pages/control-theory.json"
+    },
+    {
+      "slug": "dynamical-systems",
+      "title": "动力系统",
+      "aliases": [],
+      "path": "./content/pages/dynamical-systems.json"
+    },
+    {
+      "slug": "rigorous-probability",
+      "title": "测度概率论",
+      "aliases": [
+        "严格概率论",
+        "Measure-Theoretic Probability"
+      ],
+      "path": "./content/pages/rigorous-probability.json"
+    },
+    {
+      "slug": "stochastic-processes",
+      "title": "随机过程",
+      "aliases": [],
+      "path": "./content/pages/stochastic-processes.json"
+    },
+    {
+      "slug": "brownian-motion",
+      "title": "Brownian 运动",
+      "aliases": [],
+      "path": "./content/pages/brownian-motion.json"
+    },
+    {
+      "slug": "ergodic-theory",
+      "title": "遍历理论",
+      "aliases": [],
+      "path": "./content/pages/ergodic-theory.json"
+    },
+    {
+      "slug": "martingales",
+      "title": "鞅论",
+      "aliases": [],
+      "path": "./content/pages/martingales.json"
+    },
+    {
+      "slug": "sde",
+      "title": "随机微分方程",
+      "aliases": [],
+      "path": "./content/pages/sde.json"
+    },
+    {
+      "slug": "stochastic-calculus",
+      "title": "随机积分与 Itô 公式",
+      "aliases": [],
+      "path": "./content/pages/stochastic-calculus.json"
     }
   ]
 }
