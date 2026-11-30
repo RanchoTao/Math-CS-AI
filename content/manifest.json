@@ -139,6 +139,12 @@
       "title": "隐私计算",
       "aliases": [],
       "path": "./content/pages/privacy-computing.json"
+    },
+    {
+      "slug": "trusted-computing",
+      "title": "可信执行与硬件安全",
+      "aliases": [],
+      "path": "./content/pages/trusted-computing.json"
     }
   ]
 }
