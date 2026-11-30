@@ -5485,7 +5485,7 @@
    "cluster": "a-agents",
    "stage": 7,
    "type": "frontier",
-   "summary": "长程规划智能体的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把目标拆成带前置条件的子任务，追踪动作之后实际发生的状态，并在条件变化时重规划。学完能在局部模拟环境实现有预算的计划执行器，再用可核验终点衡量成功。",
    "prerequisites": [
     "agent-systems",
     "planning-ai",

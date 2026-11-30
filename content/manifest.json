@@ -164,6 +164,12 @@
       "title": "开放式学习",
       "aliases": [],
       "path": "./content/pages/open-ended-learning.json"
+    },
+    {
+      "slug": "planning-agents",
+      "title": "长程规划智能体",
+      "aliases": [],
+      "path": "./content/pages/planning-agents.json"
     }
   ]
 }
