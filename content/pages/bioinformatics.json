@@ -1,0 +1,352 @@
+{
+  "schemaVersion": 2,
+  "slug": "bioinformatics",
+  "title": "生物信息学",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用算法和统计方法解释序列、表达计数和结构坐标。学完能实现基本比对、核对样本计数与批次设计，并解释结构相似分数的覆盖范围。",
+  "why": "序列、组学和结构数据记录不同对象，但分析时都要明确比较单位、参考坐标和证据强度。算法设计与分析提供动态规划，概率论和机器学习提供变异、分组及评估的工具。同群的科学计算负责通用数值方法，本页把方法用在公开教学中的数据表示，并把真实观测的推断限制写清。开始前应能从递推关系填二维表，并能读懂按样本分列的计数表。先读两份 MIT 比对讲义并做 BIO-E02–E05，再按组学和结构来源完成后七题。习题和完成门槛为本项目编写的 draft，各机构使用自己的作业与考核要求。",
+  "lesson": {
+    "intuition": "面对两条符号记录，你可以从字首一路配对，也可以只找中间形状相似的一段。两种问题的起停位置和计分规则都不同。一张表达量表里，计数翻倍也可能只是某一列的读数总量翻倍。坐标表则常遇到另一个问题：如果一个候选只对上很少的点，较小的平均距离未必支持整体相似。理解三种数据表示的共同办法是先说明一格记录什么、各个配对依据什么、遗漏了什么，再给出分数和分数适用的范围。练习统一使用抽象符号、虚构计数和人工点集，便于独立检查每个结果。",
+    "definitions": [
+      {
+        "term": "全局比对",
+        "english": "global alignment",
+        "statement": "将两串符号分别插入缺口后并排放置，各列至少有一个非缺口符号，删去缺口便还原两条完整输入。给列分数并加总，目标是在所有合法全长比对里找最高分。",
+        "cite": {
+          "source": "BIO-M",
+          "at": "Lecture 2 前缀矩阵与最右下终点的演示，幻灯片 44"
+        }
+      },
+      {
+        "term": "局部比对",
+        "english": "local alignment",
+        "statement": "从两条序列各取一个连续区间，再求其列匹配与间隙的总分。线性间隙的动态规划允许从任意位置以零分重新开始，并从全表最高分位置回溯。",
+        "cite": {
+          "source": "BIO-L",
+          "at": "Lecture 3 幻灯片 13–14 的 Global Alignment vs. Local alignment"
+        }
+      },
+      {
+        "term": "表达计数矩阵",
+        "english": "expression count matrix",
+        "statement": "用行标记被定量的特征，用列标记样本，单元格给出该样本分配给对应特征的计数。以原始计数 c、文库大小 N>0 计算的每百万计数 CPM=10⁶c/N，是一种可用来检查深度差异的比例。",
+        "cite": {
+          "source": "BIO-N",
+          "at": "§4 QC Before DEG Analysis 与 §5 的 CPM 小节"
+        }
+      },
+      {
+        "term": "生物学重复",
+        "english": "biological replicate",
+        "statement": "同一条件下来自不同生物样本、可用于估计样本间变异的观测单位。同一份样本再次测量属于技术重复（technical replicate），独立生物重复数不随该操作增加。",
+        "cite": {
+          "source": "BIO-H",
+          "at": "Replicates 段对两种重复的定义"
+        }
+      },
+      {
+        "term": "均方根偏差",
+        "english": "root mean square deviation, RMSD",
+        "statement": "给定 n>0 对在同一参考坐标系下的对应点 pᵢ、qᵢ，RMSD=√(Σᵢ‖pᵢ−qᵢ‖²/n)。比较输出还应带对应的点数或覆盖比例，才能判断这个分数描述的数据范围。",
+        "cite": {
+          "source": "BIO-R",
+          "at": "Implementation 的 Standard RMSD 式 (1) 与坐标顺序假设，覆盖字段另见 [BIO-P] PDF 第 1 页"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用最末列分解全局比对",
+      "claim": "给定匹配奖分、错配罚分和固定缺口罚分 g>0，三父格递推在 O(mn) 个内部单元内给出两个非空抽象符号串的最优全局比对分数。",
+      "assumptions": [
+        "长度为 m、n，输入字母仅为抽象符号。空串用长度 0 表示。",
+        "配对分 s(x,y) 由符号决定。每列分数可加，两边同时缺口禁止，缺口每列扣 g。"
+      ],
+      "steps": [
+        "定义 D(i,j) 为两个长度分别为 i、j 的前缀所能达到的最大合法分数。D(0,0)=0。只有一边非空时，所有符号都与缺口成列，所以 D(i,0)=−ig，D(0,j)=−jg。",
+        "i,j 均非零时，对齐的末列恰属于三类。若是两个符号，去掉该列留下上一个对角前缀。若一个符号和一个缺口，则只减少该符号对应的前缀长度。",
+        "三类最好的得分分别为 D(i−1,j−1)+s(xᵢ,yⱼ)、D(i−1,j)−g、D(i,j−1)−g。任一合法比对得分至多是这三个数的最大值。",
+        "反过来，每个候选都可在它的最优前缀比对后附上相应末列。最大值有可实现的比对，故等于 D(i,j)。按 i+j 递增归纳，先算到的前缀足以填当前格。",
+        "全长目标的分数位于 D(m,n)。从该格按照取最大值时记录的父格回溯，直到 (0,0)，把逆序记录的各列反转。若有多个最大父格，固定规则能稳定返回一个最优解。"
+      ],
+      "conclusion": "每个内部格比较三项，填分数需 O(mn) 时间。保留全表与父格使用 O(mn) 空间。只求分数时，可仅保留相邻两行。",
+      "cite": {
+        "source": "BIO-M",
+        "at": "Lecture 2 前缀矩阵、三类转移与 Returning the actual path!，幻灯片 37–44"
+      }
+    },
+    "example": {
+      "title": "用前缀表解释主例的缺口位置",
+      "problem": "抽象字母串 XZY 与 XY，匹配 +2、错配 −1、缺口每列 −2。填写全局比对的分数表并给出最佳列。",
+      "steps": [
+        "列前缀依次为空、X、XY，按缺口扣分得到第零行 (0,−2,−4)。",
+        "第一串的前缀为 X 时一行是 (−2,2,0)。X 对 X 的 2 来自对角，最右格通过给 Y 配缺口得到 0。",
+        "前缀为 XZ 时一行是 (−4,0,1)。最右格用 X 配 X、Z 配 Y 得 1。再加入 Y，最后一行是 (−6,−2,2)。",
+        "从最后一个 2 回到前缀 XZ 和 X 的 0，再从该格回到 X 和 X 的 2，最后回到原点。逆序重排后，列依次为 (X,X)、(Z,缺口)、(Y,Y)。"
+      ],
+      "answer": "最优分数 2，对齐为 XZY 和 X–Y。两次匹配和一次缺口的列分数和为 2。",
+      "check": "前缀 XZ 对 XY 的 1 只说明那一格的最优。回溯所走的父格是 XZ 对 X 的 0，可用三候选数重算。",
+      "cite": {
+        "source": "BIO-M",
+        "at": "Lecture 2 动态规划矩阵与回溯父格，幻灯片 37–44"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "最高分的格子就是全长比对的分数。",
+        "right": "全长要求完整保留两条输入，故读终格。允许选取内部区间的局部比对才从全表最高分开始。两种任务的边界也各自设置。",
+        "cite": {
+          "source": "BIO-L",
+          "at": "Lecture 3 幻灯片 13–14 的 Global Alignment vs. Local alignment"
+        }
+      },
+      {
+        "wrong": "两个样本的原始计数差一倍，特征的表达就差一倍。",
+        "right": "分母的文库大小可能已经差一倍。校正深度后仍需检查组成效应，以及组内变异和批次。",
+        "cite": {
+          "source": "BIO-N",
+          "at": "§3 A Small Composition Example 与 §5 CPM"
+        }
+      },
+      {
+        "wrong": "技术重复可填补某组没有独立生物样本的问题。",
+        "right": "技术重测描述同一生物样本的测量波动。条件和批次完全重合时，两者的效应也无法借更多同类重测分开。",
+        "cite": {
+          "source": "BIO-H",
+          "at": "Replicates、Confounding 与 Batch effects"
+        }
+      },
+      {
+        "wrong": "两组结构的 RMSD 较小就说明两者几乎处处相同。",
+        "right": "用的对齐区域可能很短。报告 RMSD 时应同时给配对点数、覆盖率与坐标对应条件。",
+        "cite": {
+          "source": "BIO-P",
+          "at": "PDF 第 1 页同时列出 RMSD、已对齐残基数和间隙数"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给定抽象符号串和逐列分数，手算动态规划分数表并回溯合法最优对齐。",
+    "用同一对输入分别计算全局及局部分数，指出目标函数的起点和终点。",
+    "从人工计数和文库大小算 CPM 与组均值比，识别组成变化产生的表观差异。",
+    "从样本元数据判别独立重复与完全混杂，并给出可区分条件和批次的重新分组。",
+    "用已对应的人工坐标计算 RMSD，比较覆盖率不同的两组报告。"
+  ],
+  "coreTopics": [
+    "序列数据与比较单位",
+    "全局比对的动态规划",
+    "局部比对与边界",
+    "计数矩阵、文库深度与组成",
+    "生物学重复、批次与混杂",
+    "对应点、RMSD 与覆盖率"
+  ],
+  "syllabus": [
+    {
+      "title": "数据表示与比较单位",
+      "topics": [
+        "报出输入的观察单位和缺失处理方式。序列比较有顺序，表达矩阵按样本记录，结构比较需要对应点与坐标系。",
+        "读 [BIO-M] 比对任务介绍、[BIO-N] §4 和 [BIO-P] PDF 第 1 页，做 BIO-E01。"
+      ]
+    },
+    {
+      "title": "全长比对与路径重建",
+      "topics": [
+        "用两个前缀作状态，三种末列对应对角、向上和向左转移。回溯必须从终格出发，平局时选定规则。",
+        "读 [BIO-M] 幻灯片 37–44，做 BIO-E02、E03。"
+      ]
+    },
+    {
+      "title": "局部比对与空解",
+      "topics": [
+        "加入零分候选让局部分数从较好的位置重新开始。把终格替换为全表最大值，并在回溯时找到该区间边界。",
+        "读 [BIO-L] Lecture 3 幻灯片 13–14 的 Global Alignment vs. Local alignment，做 BIO-E04、E05。"
+      ]
+    },
+    {
+      "title": "表达计数与样本深度",
+      "topics": [
+        "先确认样本标签和文库大小，计算每百万计数。总量归一化只建立相对比例，成分变化会让同样的原始计数产生不同占比。",
+        "读 [BIO-N] §§3–5，做 BIO-E06–E08。"
+      ]
+    },
+    {
+      "title": "重复、条件和批次",
+      "topics": [
+        "生物样本是组内变异的主要独立单位。先检查每个批次是否横跨条件，再评估样本数是否支持目标比较。",
+        "读 [BIO-H] Replicates、Confounding 和 Batch effects，做 BIO-E09、E10。"
+      ]
+    },
+    {
+      "title": "结构比较与证据边界",
+      "topics": [
+        "结构分数针对已有配对的坐标，报告时带覆盖率。序列、表达、结构各提供一种证据，功能解释需要独立验证。",
+        "读 [BIO-P] PDF 第 1、4 页，做 BIO-E11、E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[BIO-M] MIT 6.047 · Lecture 2: Alignment I",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-047-computational-biology-fall-2015/2eddab6441d8092607e1259aafceb280_MIT6_047F15_Lecture02.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[BIO-L] MIT 6.047 · Lecture 3: Alignment II",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-047-computational-biology-fall-2015/MIT6_047F15_Lecture03.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[BIO-H] Experimental design considerations",
+      "institution": "Harvard Chan Bioinformatics Core",
+      "url": "https://hbctraining.github.io/Intro-to-bulk-RNAseq/lessons/02_experimental_planning_considerations.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[BIO-N] Bioinformatics for Beginners · Lesson 8",
+      "institution": "NCI Bioinformatics Training and Education Program",
+      "url": "https://bioinformatics.ccr.cancer.gov/docs/bioinformatics-for-beginners-2026/Module_3_DEG_Pathway/Lesson8/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[BIO-R] spyrmsd: symmetry-corrected RMSD calculations in Python",
+      "institution": "Journal of Cheminformatics",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7457508/",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[BIO-P] PDBeFold Tutorial",
+      "institution": "EMBL-EBI / Protein Data Bank in Europe",
+      "url": "https://www.ebi.ac.uk/pdbe/sites/default/files/documents/service_tutorials/PDBeFold.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "BIO-M",
+      "sourceType": "教师讲义",
+      "title": "[BIO-M] MIT 6.047 · Lecture 2: Alignment I",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-047-computational-biology-fall-2015/2eddab6441d8092607e1259aafceb280_MIT6_047F15_Lecture02.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "BIO-L",
+      "sourceType": "教师讲义",
+      "title": "[BIO-L] MIT 6.047 · Lecture 3: Alignment II",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-047-computational-biology-fall-2015/MIT6_047F15_Lecture03.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "BIO-H",
+      "sourceType": "教师讲义",
+      "title": "[BIO-H] Experimental design considerations",
+      "institution": "Harvard Chan Bioinformatics Core",
+      "url": "https://hbctraining.github.io/Intro-to-bulk-RNAseq/lessons/02_experimental_planning_considerations.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "BIO-N",
+      "sourceType": "官方文档",
+      "title": "[BIO-N] Bioinformatics for Beginners · Lesson 8",
+      "institution": "NCI Bioinformatics Training and Education Program",
+      "url": "https://bioinformatics.ccr.cancer.gov/docs/bioinformatics-for-beginners-2026/Module_3_DEG_Pathway/Lesson8/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "BIO-R",
+      "sourceType": "其他",
+      "title": "[BIO-R] spyrmsd: symmetry-corrected RMSD calculations in Python",
+      "institution": "Journal of Cheminformatics",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7457508/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "BIO-P",
+      "sourceType": "官方文档",
+      "title": "[BIO-P] PDBeFold Tutorial",
+      "institution": "EMBL-EBI / Protein Data Bank in Europe",
+      "url": "https://www.ebi.ac.uk/pdbe/sites/default/files/documents/service_tutorials/PDBeFold.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "BIO-E01｜题目：有序符号串、带样本标签的表达计数矩阵、带点标识的坐标表三种资料，各写出可比较的单位与一项在报告里应随分数附带的数据。\n解析：符号串的比较单位是保序对齐中的列，应附比对区间或覆盖长度。计数矩阵的比较单位是同一特征在各样本下的观测，应附样本标签与文库大小。坐标表以已对应的点对比较，应附配对点数与参考坐标。三种分数都应写出所用规则。\n掌握检查：能指出计数矩阵的一列是一个样本，并分别说清序列区间和坐标点对的意义。"
+    },
+    {
+      "type": "综合题",
+      "description": "BIO-E02｜题目：对抽象串 XZ、XY，用匹配 +2、错配 −1、缺口 −2，给出完整全局比对分数表和最佳对齐。\n解析：行前缀是空、X、XZ，列前缀是空、X、XY。三行分别为 (0,−2,−4)、(−2,2,0)、(−4,0,1)。终格由 D(1,1) 的 2 加一次错配 −1 得到。因此选 X 对 X、Z 对 Y，分数 1。\n掌握检查：能展示终格的三个候选数为 1、−2、−2，并让回溯后的得分再加出 1。"
+    },
+    {
+      "type": "编程题",
+      "description": "BIO-E03｜题目：在上述计分下实现全局递推和回溯。输入 X、XX 时，列出所有最优比对和它们的分数。空串与 XX 的得分一并输出。\n解析：填表时保存所有并列最大前驱。从终格枚举最优路径：两条路径分别将首个或第二个 X 与首串配对。输出 X– 与 XX，或 –X 与 XX，均以 +2−2=0 计。空串与 XX 必须用两个缺口，分数 −4。\n掌握检查：删去缺口后应恢复输入，而且两条最优对齐的列顺序不同。空输入时仍应正确初始化。"
+    },
+    {
+      "type": "综合题",
+      "description": "BIO-E04｜题目：用同一计分对比抽象串 XZY 和 WZYV 的全局与局部最优。标出一个局部最优的区间。\n解析：全局最优同配 Z 和 Y，余下 X 对 W 扣 1，V 对缺口扣 2，得 1。每个匹配最多出现一次，仅有 Z、Y 可匹配。若保留两匹配，剩余列至少扣 3。若少一个匹配，至少一个缺口扣 2，所得分数至多 0。局部取两个串的第 2 至 3 位 ZY，各得 +2，分数 4。匹配上限为 2，故 4 最优。\n掌握检查：能分别给出端到端得分和局部最高分，并解释为何多出来的 V 不计入该局部比对。"
+    },
+    {
+      "type": "编程题",
+      "description": "BIO-E05｜题目：实现局部比较，输入 XXXX、YYYY，各种分数同 BIO-E02。给出全局与局部得分，以及局部分数为零时的返回值。\n解析：没有同符号列。全局四次错配可得 −4，若少做一次错配，必须增加两个缺口，罚分从 −1 变为 −4。局部转移始终可取 0，每一候选非零转移都给负分，因此表全为 0。返回空对齐，分数 0，省略有效起止区间。\n掌握检查：确认首行和首列均为零，只从最高的正分格回溯，零分时不会跳回原点构造负分结果。"
+    },
+    {
+      "type": "基础题",
+      "description": "BIO-E06｜题目：人工计数表里同一标记特征在样本 A 有 3000 计数，在 B 有 9000。文库总量分别为 100 万、300 万，求 CPM 与 B/A 的比。\n解析：A、B 都用单元格计数除以本列整数总数，再乘 10⁶。分别得到 3000 和 3000 CPM，归一化的 B/A 为 1。原始计数之比为 3，反映该题设的文库总量比例。\n掌握检查：能使用各样本自己的分母，并指出这些比例还不能单独支持组间差异推断。"
+    },
+    {
+      "type": "综合题",
+      "description": "BIO-E07｜题目：A 组两样本的计数为 120、220，文库是 100 万、200 万。B 组是 220、480，文库也是 100 万、200 万。先转 CPM，再求 B/A 的组均值倍数和以 2 为底的对数。\n解析：四个 CPM 为 120、110、220、240。平均得到 A 组 115 和 B 组 230，倍数 2，以 2 为底的对数为 1。这是这组虚构输入的描述性汇总，样本间不确定度还需由设计与统计模型支持。\n掌握检查：能区分先归一化再算组均值与把文库合成一个大样本，并报告方向 B/A。"
+    },
+    {
+      "type": "实验题",
+      "description": "BIO-E08｜题目：某人工表只有标记和背景两个特征，样本 A=(20,80)、B=(20,180)。用程序比较标记计数和 CPM，再把背景计数的变动反向做一次。\n解析：标记原始计数均为 20，文库由 100 增为 200。标记 CPM 降为 200000 的一半 100000，原始计数没变。交换两列后，倍数由 1/2 变 2。变化来源仅是每列的组成，计数与 CPM 回答不同的比较问题。\n掌握检查：能把背景变化保留在分母，并能在程序输出里定位这次的比例变化来源。"
+    },
+    {
+      "type": "综合题",
+      "description": "BIO-E09｜题目：四个独立虚构样本的条件为 (A,A,B,B)，批次为 (1,1,2,2)，观察值为 (10,12,20,22)。拟合截距、B 条件指示列、批次 2 指示列。算两条件均值差，并判断该差能否唯一分到两个系数。\n解析：两均值为 11 和 21，差 10。后两设计列同为 (0,0,1,1)，截距列与其中一列独立，设计秩 2。模型预测只依赖后二者系数和；(10,0) 与 (0,10) 的系数对给相同预测，条件效应无法单独识别。\n掌握检查：能列出两条相同指示列，并解释增加原样本的重复测量也不会改变共线结构。"
+    },
+    {
+      "type": "实验题",
+      "description": "BIO-E10｜题目：仍用四个独立虚构样本，批次 1 同时收录 A、B，数值 11、14。批次 2 同样收录 A、B，数值 21、24。验证加性模型三列独立，给出截距、条件和批次系数。\n解析：按 A1、B1、A2、B2 排序，前三行依次是 (1,0,0)、(1,1,0)、(1,0,1)。后两行各减第一行得两个单位方向，所以秩 3。A1 给截距 11。两批内条件差皆为 3，条件系数 3。两条件内跨批差皆为 10，批次系数 10。预测 B2 得 24。\n掌握检查：用最后一行检验加性预测，并指出可辨识性与估计精度是两个问题。"
+    },
+    {
+      "type": "基础题",
+      "description": "BIO-E11｜题目：三对人工三维点已对齐。第一组是 (0,0,0)、(1,0,0)、(2,0,0)，第二组为 (0,0,0)、(1,1,0)、(2,2,0)。计算给定对应下的 RMSD。\n解析：点差向量依次为 (0,0,0)、(0,−1,0)、(0,−2,0)。平方距离为 0、1、4。先算平方和 5，再除以点对数 3，最后开方为 √(5/3)。此计算使用指定坐标系和对应。\n掌握检查：能指出分母为 3 对点，并核对平方距离总和，不直接平均三条距离。"
+    },
+    {
+      "type": "实验题",
+      "description": "BIO-E12｜题目：一个人工参照有 6 点。报告甲只有 1 个已对应点且距离 0。报告乙有 5 个已对应点且每个距离 1。算两份 RMSD 和覆盖率，并说明怎样公平比较。\n解析：甲的 RMSD 为 0，覆盖率 1/6。乙的 RMSD 为 1，覆盖率 5/6。两份 RMSD 的分母和参与点集不同。要比较误差，应统一参照点集合、对应规则、坐标系和缺失处理，或同时报告各自覆盖与误差，保留未知点。\n掌握检查：能报告 0 仅涉及一对点，并给出至少一条能让误差口径一致的比较条件。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "检查三种数据的比较报告",
+      "description": "为抽象符号串编写全局和局部计算及回溯，为人工样本表计算 CPM 并检查一份混杂设计，再为两份人工对应点表输出带覆盖率的 RMSD。每部分留一个失败判例，逐一解释失败原因。",
+      "deliverable": "一份可运行 Python 程序、三份小型人工输入、标有样本单位或对应规则的比较表，以及 BIO-E04、E08、E09、E12 的复核记录。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 BIO-E01–E08 至少 7 题，BIO-E02、E04、E06、E08 必须正确。复述各类分数的单位和所用分母。",
+    "proficient": "全部完成 BIO-E01–E12 和项目，另外用此前未见的同长度抽象字符串及一份乱序人工样本表检验程序，并保存输出。",
+    "researchReady": "对照 BIO-E08–E12 列出一组可检验的组成偏差、样本设计和覆盖条件，能够继续读 [BIO-H] 与 [BIO-P] 的专题资料。当前证据只支持这些给定条件下的比较结果。"
+  }
+}

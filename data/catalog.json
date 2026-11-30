@@ -3716,7 +3716,7 @@
    "cluster": "c-scientific",
    "stage": 5,
    "type": "course",
-   "summary": "生物信息学的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用算法和统计方法解释序列、表达计数和结构坐标。学完能实现基本比对、核对样本计数与批次设计，并解释结构相似分数的覆盖范围。",
    "prerequisites": [
     "algorithm-design",
     "probability",
