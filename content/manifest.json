@@ -173,6 +173,12 @@
       "title": "非线性泛函分析",
       "aliases": [],
       "path": "./content/pages/nonlinear-analysis.json"
+    },
+    {
+      "slug": "operator-theory",
+      "title": "算子理论",
+      "aliases": [],
+      "path": "./content/pages/operator-theory.json"
     }
   ]
 }

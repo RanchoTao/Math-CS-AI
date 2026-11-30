@@ -626,7 +626,7 @@
    "cluster": "m-analysis",
    "stage": 6,
    "type": "course",
-   "summary": "算子理论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究线性算子的谱、伴随、紧性与定义域。学完能从坐标或乘法模型求预解式，辨认非特征谱点，并核对无界自伴算子的定义域和离散谱条件。",
    "prerequisites": [
     "functional-analysis"
    ],
