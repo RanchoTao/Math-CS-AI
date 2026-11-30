@@ -5301,7 +5301,7 @@
    "cluster": "a-generative",
    "stage": 6,
    "type": "course",
-   "summary": "指令微调的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用指令、输入和示范输出训练已有语言模型。学完能审计序列化与损失掩码、计算任务的有效训练份额，并用留出任务检验未见指令的遵循情况。",
    "prerequisites": [
     "large-language-models",
     "ml-experiment-design"

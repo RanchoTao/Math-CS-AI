@@ -149,6 +149,12 @@
       "title": "变分自编码器",
       "aliases": [],
       "path": "./content/pages/variational-autoencoders.json"
+    },
+    {
+      "slug": "instruction-tuning",
+      "title": "指令微调",
+      "aliases": [],
+      "path": "./content/pages/instruction-tuning.json"
     }
   ]
 }
