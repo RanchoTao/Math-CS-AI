@@ -824,7 +824,7 @@
    "cluster": "m-algebra",
    "stage": 4,
    "type": "course",
-   "summary": "把线性代数的生成、商和方程推广到交换环。学完能用整系数关系分类小模，证明短正合列何时分裂，并用双线性关系计算张量积。",
+   "summary": "把线性代数里的生成、商和解方程推广到交换环上。学完能用整系数关系分类小的模，证明短正合列在什么条件下分裂，并用双线性关系计算张量积。",
    "prerequisites": [
     "abstract-algebra-2",
     "linear-algebra"
@@ -3453,7 +3453,7 @@
    "cluster": "c-security",
    "stage": 4,
    "type": "course",
-   "summary": "从信任边界出发设计跨区通信策略，用状态表解释防火墙的判定，用 TLS 区分加密和服务身份核验，再通过合成日志复核策略变化和告警质量。",
+   "summary": "从信任边界出发设计跨区域的通信策略，用状态表解释防火墙怎样判定放行或拒绝，用 TLS 分清加密和服务身份核验这两件事，再借助合成日志复核策略的变化和告警的质量。",
    "prerequisites": [
     "cybersecurity-foundations",
     "computer-networks"
@@ -3656,7 +3656,7 @@
    "cluster": "c-scientific",
    "stage": 4,
    "type": "course",
-   "summary": "在有限精度下求解线性系统、最小二乘与特征值问题。学完能量化输入扰动及残差，按矩阵结构选分解或迭代，并验证稀疏实现的数值结果。",
+   "summary": "在有限精度下求解线性方程组、最小二乘问题和特征值问题。学完能量化输入的扰动和残差，根据矩阵的结构选择分解方法或迭代方法，并验证稀疏实现的数值结果。",
    "prerequisites": [
     "linear-algebra",
     "numerical-analysis"
@@ -4771,7 +4771,7 @@
    "cluster": "a-perception",
    "stage": 4,
    "type": "course",
-   "summary": "把自然语言处理（natural language processing, NLP）的输入组织为可预测的序列或可标注的文本。练习语言模型、文本分类（text classification）、序列标注（sequence labeling）和文本生成，并在固定留出集核对不同任务的错误。",
+   "summary": "把自然语言处理的输入组织成可以预测的序列，或者可以标注的文本。练习语言模型、文本分类、序列标注和文本生成，并在固定的留出集上核对不同任务的错误。",
    "prerequisites": [
     "sequence-models",
     "probabilistic-modeling",
@@ -5015,7 +5015,7 @@
    "cluster": "a-decision",
    "stage": 4,
    "type": "course",
-   "summary": "在给定动力学、边界条件和代价下选择一整段控制。学完能用动态规划（dynamic programming）推出有限时域线性二次调节（LQR），用一维例子比较 HJB 方程与 Pontryagin 原理，并检查反馈、终端代价和可行性。",
+   "summary": "在给定的动力学、边界条件和代价下，选出一整段控制输入。学完能用动态规划推出有限时域的线性二次调节器，用一维的例子比较哈密顿-雅可比-贝尔曼方程和庞特里亚金极大值原理，并检查反馈律、终端代价和可行性。",
    "prerequisites": [
     "control-theory",
     "optimization"

@@ -37,3 +37,4 @@
 | 23 | 2026-12-01 | gpu-architecture, gpu-computing-ai, graph-neural-networks, graphical-models, imitation-learning |
 | 24 | 2026-12-01 | information-extraction, information-retrieval, machine-translation, mathematical-logic, measure-theory |
 | 25 | 2026-12-01 | metric-learning, ml-systems, mlops, model-free-rl, model-monitoring |
+| 26 | 2026-12-01 | module-theory, network-security, nlp, numerical-linear-algebra, optimal-control |

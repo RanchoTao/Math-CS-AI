@@ -6,40 +6,55 @@
   "tier": "标准页",
   "status": "draft",
   "kind": "course",
-  "summary": "在给定动力学、边界条件和代价下选择一整段控制。学完能用动态规划（dynamic programming）推出有限时域线性二次调节（LQR），用一维例子比较 HJB 方程与 Pontryagin 原理，并检查反馈、终端代价和可行性。",
-  "why": "控制理论给出状态转移与反馈的含义，最优化给出约束和二次函数的极小化方法。本页把这些工具用于从当前到终点的代价，先求有限时域离散问题，再介绍连续时间的两种最优性条件。模型预测控制继续处理逐步重算的约束问题与实时求解。开始前应能给定初态和一组输入递推状态，并通过配方求带正二次系数的函数的最小点。先读 [OCS] 的有限时域例子，做 OC-E01–OC-E06，再读 [OCL] 的连续条件并做 OC-E07–OC-E12，最后对照终点和约束逐项复算。习题与完成门槛是本项目编写的草稿（draft），不对应任何学校的作业或评分标准。",
+  "summary": "在给定的动力学、边界条件和代价下，选出一整段控制输入。学完能用动态规划推出有限时域的线性二次调节器，用一维的例子比较哈密顿-雅可比-贝尔曼方程和庞特里亚金极大值原理，并检查反馈律、终端代价和可行性。",
+  "why": "控制理论给出了状态转移和反馈的含义，最优化给出了带约束的问题和二次函数求极小的方法。本页把这些工具用来处理从当前时刻到终点的总代价：先求解有限时域的离散问题，再介绍连续时间下的两种最优性条件；每一步重新求解带约束的问题以及实时求解，由模型预测控制继续讨论。开始前，你应该能根据给定的初始状态和一组输入递推出后续状态，并能用配方法求出二次项系数为正的函数的最小值点。建议先读 [OCS] 的有限时域例子，做 OC-E01–OC-E06；再读 [OCL] 讲连续时间条件的部分，做 OC-E07–OC-E12，最后对照终点和约束逐项重算。习题与完成门槛是本项目编写的草稿，不对应任何学校的作业或评分标准。",
   "lesson": {
-    "intuition": "考虑一个纯软件的温度模型。房间比设定值热时，可以立即用很多能量降温，也可以利用接下来两步自然散热，分开调整。如果只看这一刻，就会忽略当前输入对后面温度的影响。如果先算清最后一步面对每种温度时怎样处理，再把这张结果往前移，就能比较第一步的不同选择。计算得到的反馈规则还能回答偏差突然变化后的问题：同样是最后一步，测到一个新温度，就按这个新温度重新取动作。连续时间也有两种问法。一种同时问从各种起点出发还要花多少代价，另一种沿一条候选轨迹追踪每个时刻的状态对后续代价的影响。",
+    "intuition": "考虑一个纯软件的室温模型。房间比设定温度高时，可以立刻花很多能量降温，也可以借助接下来两步的自然散热，分几次慢慢调。如果只看眼下这一刻，就会忽略当前的输入对之后温度的影响。更好的办法是先算清楚：到了最后一步，面对每一种可能的温度，最好怎样处理；再把这张结果表一步步往前推，就能比较第一步的各种选择，这就是动态规划。这样算出来的不是一串固定的动作，而是一条反馈规则，所以还能应对偏差突然变化的情况：同样是最后一步，测到一个新的温度，就按这个新温度重新查表取动作。连续时间下也有两种提问方式：一种是同时问从各种起点出发，往后还要付出多少代价，这是哈密顿-雅可比-贝尔曼方程；另一种是沿着一条候选轨迹，追踪每个时刻的状态对后续代价有多大影响，这是庞特里亚金极大值原理。",
     "definitions": [
       {
         "term": "有限时域代价与可行控制",
         "english": "finite-horizon cost and feasible control",
         "statement": "从给定 x₀ 出发，离散状态满足 xₖ₊₁=fₖ(xₖ,uₖ)。一组控制须满足动力学及给定的状态、输入和终点限制。有限时域总代价 J=∑ₖ₌₀ᴺ⁻¹ℓₖ(xₖ,uₖ)+φ(x_N)，其中 ℓₖ 计阶段代价，φ 计终端代价，x_N 是终端状态。",
-        "cite": { "source": "OCS", "at": "Lecture 1，讲义页 1–2 至 1–5 的背景、目标与固定终点对照，1–14 的 Value function" }
+        "cite": {
+          "source": "OCS",
+          "at": "Lecture 1，讲义页 1–2 至 1–5 的背景、目标与固定终点对照，1–14 的 Value function"
+        }
       },
       {
         "term": "最优代价函数与 Bellman 递推",
         "english": "cost-to-go and Bellman recursion",
         "statement": "Vₖ(x) 是从时刻 k 的状态 x 出发，剩余控制可达的最小代价或下确界。令 V_N(x)=φ(x)，若状态或终点不合要求便记为 +∞。则 Vₖ(x)=infᵤ[ℓₖ(x,u)+Vₖ₊₁(fₖ(x,u))]，其中 u 来自该状态的允许集合。若最小代价有限且能取到，可选达到它的 u 作为反馈。",
-        "cite": { "source": "OCS", "at": "Lecture 1，讲义页 1–14 至 1–17，Value function 与 Dynamic programming principle；本页用 +∞ 记不可行" }
+        "cite": {
+          "source": "OCS",
+          "at": "Lecture 1，讲义页 1–14 至 1–17，Value function 与 Dynamic programming principle；本页用 +∞ 记不可行"
+        }
       },
       {
         "term": "线性二次调节",
         "english": "linear quadratic regulator, LQR",
         "statement": "在 xₖ₊₁=Axₖ+Buₖ 下，阶段代价取 xₖᵀQxₖ+uₖᵀRuₖ，终端代价取 x_Nᵀ Q_f x_N。以下有限时域结论取 Q、Q_f 对称半正定、R 对称正定，状态和控制可在对应实向量空间自由取值。",
-        "cite": { "source": "OCS", "at": "Lecture 1，讲义页 1–2 至 1–4 的 LQR 问题与 1–23 的 linear state feedback" }
+        "cite": {
+          "source": "OCS",
+          "at": "Lecture 1，讲义页 1–2 至 1–4 的 LQR 问题与 1–23 的 linear state feedback"
+        }
       },
       {
         "term": "Hamilton–Jacobi–Bellman 方程",
         "english": "Hamilton–Jacobi–Bellman equation, HJB",
         "statement": "连续固定终时 T 的系统 ẋ=f(t,x,u) 中，若最优代价函数 V 足够光滑并满足动态规划原理，则 −∂ₜV=infᵤ[ℓ(t,x,u)+∇ₓVᵀf(t,x,u)]，末端 V(T,x)=φ(x)。反过来，若光滑候选满足该式和边界，且可行轨迹上的控制处处实现右侧最小，沿轨迹积分可验证全局最优。",
-        "cite": { "source": "OCL", "at": "§5.1.3 式 (5.10)，§5.1.4 的验证条件 (5.20)–(5.22)" }
+        "cite": {
+          "source": "OCL",
+          "at": "§5.1.3 式 (5.10)，§5.1.4 的验证条件 (5.20)–(5.22)"
+        }
       },
       {
         "term": "Pontryagin 原理与协态",
         "english": "Pontryagin principle and costate",
         "statement": "在光滑、固定终时、终点自由的正常情形，取最小化约定 H=ℓ+pᵀf。常规最优轨迹须与协态 p 一起满足 ẋ=∇ₚH、ṗ=−∇ₓH、p(T)=∇φ(x(T))，并几乎处处在允许控制上使 H 最小。若控制是无约束内点，可先用 ∇ᵤH=0 找候选，再单独检验最优性。",
-        "cite": { "source": "OCL", "at": "§3.4.2 式 (3.29)、(3.36)–(3.39) 与 §4.1 的最大值原理；本页将原文协态取负而用最小化号" }
+        "cite": {
+          "source": "OCL",
+          "at": "§3.4.2 式 (3.29)、(3.36)–(3.39) 与 §4.1 的最大值原理；本页将原文协态取负而用最小化号"
+        }
       }
     ],
     "derivation": {
@@ -58,7 +73,10 @@
         "原问题的各项代价非负，所以极小值对任意 x 也非负，Pₖ 仍对称半正定，可以继续逆向归纳。由终端反推 P 与 K，再从给定初态按时间正向应用反馈，得到总最小代价 x₀ᵀP₀x₀。"
       ],
       "conclusion": "有限时域 Riccati 递推为每个时刻给出一张反馈增益矩阵。配方既给出最优输入，也说明为何只要 R 正定且后继 P 半正定，当前的极小点就是唯一的。",
-      "cite": { "source": "OCS", "at": "Lecture 1，讲义页 1–20 至 1–23 的 HJ equation for LQR 与 Summary of LQR solution via DP；本页采用完整配方" }
+      "cite": {
+        "source": "OCS",
+        "at": "Lecture 1，讲义页 1–20 至 1–23 的 HJ equation for LQR 与 Summary of LQR solution via DP；本页采用完整配方"
+      }
     },
     "example": {
       "title": "两步降温时，先等自然散热还是立即调整",
@@ -72,28 +90,43 @@
       ],
       "answer": "反馈生成输入 (−14/13,−4/13)，状态 (4,12/13,2/13)，最小总代价 236/13。零输入代价为 22。",
       "check": "先核对两次状态转移，再在代价中只算 x₀、x₁ 的阶段项，x₂ 只乘终端权重 2。代价直算和值函数应该相同。",
-      "cite": { "source": "OCS", "at": "Lecture 1 讲义页 1–23 Summary of LQR solution via DP；温差动力学、权重和输入对照为本页编写" }
+      "cite": {
+        "source": "OCS",
+        "at": "Lecture 1 讲义页 1–23 Summary of LQR solution via DP；温差动力学、权重和输入对照为本页编写"
+      }
     },
     "misconceptions": [
       {
         "wrong": "每一步选让当前阶段代价最小的动作，整段代价也会最小。",
         "right": "同一动作既改变当前代价，也改变下一状态。主例只看当前代价会两次选 u=0，总代价 22；把后续温差一起算入，冷却一部分更省。",
-        "cite": { "source": "OCS", "at": "Lecture 1 讲义页 1–16 至 1–17 Dynamic programming principle" }
+        "cite": {
+          "source": "OCS",
+          "at": "Lecture 1 讲义页 1–16 至 1–17 Dynamic programming principle"
+        }
       },
       {
         "wrong": "先算完无约束 LQR，再把每步超界的输入裁掉，就解了约束问题。",
         "right": "裁剪能限制这个输入的范围，但将来的边界会改变今天应做的准备。约束应参加整个预测时域的优化，且要检查裁剪后的状态是否可行。OC-E06 给出两步反例。",
-        "cite": { "source": "OCT", "at": "第 8 章 LQR with input and state constraints 的输入与状态不等式部分" }
+        "cite": {
+          "source": "OCT",
+          "at": "第 8 章 LQR with input and state constraints 的输入与状态不等式部分"
+        }
       },
       {
         "wrong": "终端温差罚分已经写进目标，所以最后温差一定为零。",
         "right": "有限惩罚允许用少量残余偏差换取较低输入代价。硬性末端等式必须写进可行集合。主例的最优 x₂=2/13 就满足软罚设计。",
-        "cite": { "source": "OCL", "at": "§3.3.2 Cost functional 与 §3.3.3 Target set" }
+        "cite": {
+          "source": "OCL",
+          "at": "§3.3.2 Cost functional 与 §3.3.3 Target set"
+        }
       },
       {
         "wrong": "解出 Pontryagin 协态方程就证明了全局最优。",
         "right": "该条件筛出满足一阶最优性要求的候选，还应验证可行性及充分条件。凸二次例子可直接完成代价下界，具备光滑值函数的例子也可用 HJB 验证。",
-        "cite": { "source": "OCL", "at": "§3.4.2 First variation，§4.1 Statement of the maximum principle 与 §5.1.4 Sufficient condition for optimality" }
+        "cite": {
+          "source": "OCL",
+          "at": "§3.4.2 First variation，§4.1 Statement of the maximum principle 与 §5.1.4 Sufficient condition for optimality"
+        }
       }
     ]
   },
@@ -165,11 +198,36 @@
     }
   ],
   "resources": [
-    { "type": "讲义", "title": "[OCS] Stanford EE363 Lecture 1：Linear quadratic regulator, Discrete-time finite horizon", "verification": "已核验", "url": "https://ee363.stanford.edu/archive/lectures/dlqr.pdf" },
-    { "type": "讲义", "title": "[OCN] Stanford EE363 Lecture 2：LQR via Lagrange multipliers", "verification": "已核验", "url": "https://ee363.stanford.edu/archive/lectures/lqr-lagrange.pdf" },
-    { "type": "主教材", "title": "[OCL] Daniel Liberzon：Calculus of Variations and Optimal Control Theory", "verification": "已核验", "url": "https://liberzon.csl.illinois.edu/teaching/cvoc.pdf" },
-    { "type": "讲义", "title": "[OCT] Russ Tedrake：Underactuated Robotics 第 8 章 Linear Quadratic Regulators", "verification": "已核验", "url": "https://underactuated.mit.edu/lqr.html" },
-    { "type": "讲义", "title": "[OCD] Russ Tedrake：Underactuated Robotics 第 7 章 Dynamic Programming", "verification": "已核验", "url": "https://underactuated.mit.edu/dp.html" }
+    {
+      "type": "讲义",
+      "title": "[OCS] Stanford EE363 Lecture 1：Linear quadratic regulator, Discrete-time finite horizon",
+      "verification": "已核验",
+      "url": "https://ee363.stanford.edu/archive/lectures/dlqr.pdf"
+    },
+    {
+      "type": "讲义",
+      "title": "[OCN] Stanford EE363 Lecture 2：LQR via Lagrange multipliers",
+      "verification": "已核验",
+      "url": "https://ee363.stanford.edu/archive/lectures/lqr-lagrange.pdf"
+    },
+    {
+      "type": "主教材",
+      "title": "[OCL] Daniel Liberzon：Calculus of Variations and Optimal Control Theory",
+      "verification": "已核验",
+      "url": "https://liberzon.csl.illinois.edu/teaching/cvoc.pdf"
+    },
+    {
+      "type": "讲义",
+      "title": "[OCT] Russ Tedrake：Underactuated Robotics 第 8 章 Linear Quadratic Regulators",
+      "verification": "已核验",
+      "url": "https://underactuated.mit.edu/lqr.html"
+    },
+    {
+      "type": "讲义",
+      "title": "[OCD] Russ Tedrake：Underactuated Robotics 第 7 章 Dynamic Programming",
+      "verification": "已核验",
+      "url": "https://underactuated.mit.edu/dp.html"
+    }
   ],
   "exercises": [
     {
@@ -234,10 +292,45 @@
     "researchReady": "用 OC-E04、OC-E06、OC-E07、OC-E08 与 OC-E10 说明模型、初态、约束、验证条件及剩余局限，可进入模型预测控制。有限时域模拟无法单独证明一般非线性可行性或闭环稳定。"
   },
   "sources": [
-    { "id": "OCS", "sourceType": "教师讲义", "title": "Stephen Boyd：EE363 Lecture 1, Linear quadratic regulator, Discrete-time finite horizon", "url": "https://ee363.stanford.edu/archive/lectures/dlqr.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "OCN", "sourceType": "教师讲义", "title": "Stephen Boyd：EE363 Lecture 2, LQR via Lagrange multipliers", "url": "https://ee363.stanford.edu/archive/lectures/lqr-lagrange.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "OCL", "sourceType": "教材", "title": "Daniel Liberzon：Calculus of Variations and Optimal Control Theory", "url": "https://liberzon.csl.illinois.edu/teaching/cvoc.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "OCT", "sourceType": "教师讲义", "title": "Russ Tedrake：Underactuated Robotics 第 8 章 Linear Quadratic Regulators", "url": "https://underactuated.mit.edu/lqr.html", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "OCD", "sourceType": "教师讲义", "title": "Russ Tedrake：Underactuated Robotics 第 7 章 Dynamic Programming", "url": "https://underactuated.mit.edu/dp.html", "verification": "已核验", "checkedAt": "2026-11-30" }
+    {
+      "id": "OCS",
+      "sourceType": "教师讲义",
+      "title": "Stephen Boyd：EE363 Lecture 1, Linear quadratic regulator, Discrete-time finite horizon",
+      "url": "https://ee363.stanford.edu/archive/lectures/dlqr.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OCN",
+      "sourceType": "教师讲义",
+      "title": "Stephen Boyd：EE363 Lecture 2, LQR via Lagrange multipliers",
+      "url": "https://ee363.stanford.edu/archive/lectures/lqr-lagrange.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OCL",
+      "sourceType": "教材",
+      "title": "Daniel Liberzon：Calculus of Variations and Optimal Control Theory",
+      "url": "https://liberzon.csl.illinois.edu/teaching/cvoc.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OCT",
+      "sourceType": "教师讲义",
+      "title": "Russ Tedrake：Underactuated Robotics 第 8 章 Linear Quadratic Regulators",
+      "url": "https://underactuated.mit.edu/lqr.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OCD",
+      "sourceType": "教师讲义",
+      "title": "Russ Tedrake：Underactuated Robotics 第 7 章 Dynamic Programming",
+      "url": "https://underactuated.mit.edu/dp.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
   ]
 }
