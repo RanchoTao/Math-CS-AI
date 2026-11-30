@@ -1207,7 +1207,7 @@
    "cluster": "m-geometry",
    "stage": 6,
    "type": "course",
-   "summary": "几何测度论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用覆盖、弱极限和变分来研究可能有粗糙边界或奇点的几何对象。学完能求 Hausdorff 测度、在面积与余面积公式中处理重数和切片，并计算有向流的边界和最小质量。",
    "prerequisites": [
     "measure-theory",
     "differential-geometry",

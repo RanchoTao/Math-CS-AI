@@ -149,6 +149,12 @@
       "title": "几何群论",
       "aliases": [],
       "path": "./content/pages/geometric-group-theory.json"
+    },
+    {
+      "slug": "geometric-measure-theory",
+      "title": "几何测度论",
+      "aliases": [],
+      "path": "./content/pages/geometric-measure-theory.json"
     }
   ]
 }
