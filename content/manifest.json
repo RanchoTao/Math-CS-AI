@@ -138,6 +138,12 @@
       "title": "几何深度学习",
       "aliases": [],
       "path": "./content/pages/geometric-deep-learning.json"
+    },
+    {
+      "slug": "neural-ode",
+      "title": "神经微分方程",
+      "aliases": [],
+      "path": "./content/pages/neural-ode.json"
     }
   ]
 }
