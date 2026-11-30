@@ -155,6 +155,12 @@
       "title": "多核与一致性",
       "aliases": [],
       "path": "./content/pages/multicore-architecture.json"
+    },
+    {
+      "slug": "ai-accelerators",
+      "title": "AI 加速器",
+      "aliases": [],
+      "path": "./content/pages/ai-accelerators.json"
     }
   ]
 }

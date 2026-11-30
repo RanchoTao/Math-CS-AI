@@ -1,0 +1,346 @@
+{
+  "schemaVersion": 2,
+  "slug": "ai-accelerators",
+  "title": "AI 加速器",
+  "aliases": [],
+  "kind": "frontier",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "用专用阵列与数据流降低张量运算的搬运和控制开销。学完能复算阵列时序、分块容量、数据流量和量化积累位宽，并用算力、带宽和测得的性能解释瓶颈。",
+  "why": "GPU 体系结构提供并行执行和存储层次，深度学习提供张量算子的形状和精度，编译原理提供算子映射和中间表示。入门前应能从矩阵形状算乘加数，并能区分片上存储与设备内存。这里聚焦 AI 专用阵列、张量数据流及存储协同。通用硬件多核机制由同群的体系结构课题处理，编译调度与端到端服务各有节点。先读 [AA-T]、[AA-G] 看阵列与累加器，再用 [AA-S]、[AA-E] 比数据流，最后按 [AA-R] 审计上限和字节口径。习题和完成门槛由本项目编写，处于 draft 状态，各来源另有考核。",
+  "lesson": {
+    "intuition": "一张矩阵乘的统计表可能写着数百万次乘加，但芯片每做一次乘加之前还要让两个输入在同一处和同一拍到达。有了存储层次，反复读到的权重可以先缓存，累加中的结果留在局部，下一批数据边计算边搬入。不同张量形状留下的空槽、量化后的累加位宽和带宽限制仍会改变性能。比较设计时先把有用运算、传过的字节及所用的时序窗口写出来。",
+    "definitions": [
+      {
+        "term": "处理单元与脉动阵列",
+        "english": "processing element and systolic array",
+        "statement": "处理单元（PE）通过规则相邻连接传递输入或部分和。脉动阵列需要时移输入，让每个 PE 在同拍取得带相同约简索引的操作数。",
+        "cite": {
+          "source": "AA-G",
+          "at": "Systolic Array and Transposer 的两种数据流与输入延迟"
+        }
+      },
+      {
+        "term": "权重驻留、输出驻留与行驻留",
+        "english": "weight-stationary, output-stationary, and row-stationary dataflows",
+        "statement": "驻留说明一段时间内哪个张量或部分和留在局部存储。行驻留以卷积的行级运算安排多种复用，具体流量取决于映射与存储容量。",
+        "cite": {
+          "source": "AA-S",
+          "at": "Weight stationary、Output stationary 与 Row stationary 各段，图 25、27–28"
+        }
+      },
+      {
+        "term": "分块、暂存与双缓冲",
+        "english": "tiling, scratchpad, and double buffering",
+        "statement": "把算子拆成阵列和片上暂存能容纳的块。显式搬运将块送入暂存区，一组输入算时可搬下一组，前提是容量、通路与同步都满足。",
+        "cite": {
+          "source": "AA-G",
+          "at": "Architecture 的 scratchpad、DMA 与 accumulator，Generator Parameters 的存储配置"
+        }
+      },
+      {
+        "term": "位宽和累加器",
+        "english": "bit width and accumulator",
+        "statement": "输入元素位宽、乘积位宽与部分和位宽可以不同。部分和范围还随约简长度及零点处理增长，输出压缩通常需要明确的重缩放。",
+        "cite": {
+          "source": "AA-G",
+          "at": "Architecture 的 scratchpad、DMA 与 accumulator，Generator Parameters 的存储配置 与 Systolic Array and Transposer 的 accType"
+        }
+      },
+      {
+        "term": "算术强度和 Roofline",
+        "english": "arithmetic intensity and roofline",
+        "statement": "强度 I 是同一运算统计除以穿过指定存储边界的字节。若峰值 P 与带宽 β 使用同一单位体系，理想吞吐上界为 min(P,βI)。",
+        "cite": {
+          "source": "AA-R",
+          "at": "§3 The Roofline Model 的 Operational Intensity、公式和图 1"
+        }
+      },
+      {
+        "term": "稠密与稀疏硬件效率",
+        "english": "dense and sparse hardware efficiency",
+        "statement": "稀疏可减少部分数据移动或跳过特定运算。具体收益依赖压缩格式、索引、负载平衡和硬件支持。",
+        "cite": {
+          "source": "AA-E",
+          "at": "Abstract 的数据门控、压缩与数据复用"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "推导小型输出驻留阵列的完成时间",
+      "claim": "理想 r×c 阵列映射 A(r×K)B(K×c)。每 PE 每拍最多一项乘加，采用 t=k+i+j 对齐时，首项到末项计算历时 K+r+c−2 拍，做 rcK 次乘加。",
+      "assumptions": [
+        "i、j、k 从零编号。A 沿行向右传，B 沿列向下传，每邻接段耗一拍。第 k 个 A 行元素在第 k+i 拍从该行进入，第 k 个 B 列元素在第 k+j 拍从该列进入。",
+        "每 PE 留住自己的部分和。无发射延误、片外等待、输出读回和新分块，统计窗口含第 0 拍与最后一拍。"
+      ],
+      "steps": [
+        "Aᵢₖ 从行 i 的左端进入，在距左端 j 步的 PE (i,j) 到达时刻 k+i+j。",
+        "Bₖⱼ 从列 j 的上端进入，在距顶端 i 步的位置同样在 k+j+i 到达。",
+        "因此同一 PE 对 k=0,…,K−1 连续累加，且不会配错约简索引。阵列各行各列启动时间呈波前。",
+        "最晚完成的是 i=r−1、j=c−1、k=K−1，时刻 r+c+K−3。连首拍共 K+r+c−2。",
+        "所有 PE 共处理 rcK。有用槽占比 rcK/[rc(K+r+c−2)]。实际实现可能重叠装填、增加写回或因不齐整而改变分母。"
+      ],
+      "conclusion": "同拍对齐决定正确性，波前边缘决定小块的利用损失。使用真实实现时需确认阵列时钟与调度约定。",
+      "cite": {
+        "source": "AA-G",
+        "at": "Systolic Array and Transposer 的两种数据流与输入延迟；周期公式为本页理想模型推导"
+      }
+    },
+    "example": {
+      "title": "复算 3×2 阵列的小块利用率",
+      "problem": "取 3 行、2 列 PE，K=4。按主推导做一次矩阵乘，第一拍编号 0。求最后一次乘加时刻、乘加数及拍槽利用率。",
+      "steps": [
+        "最右下 PE 的索引为 (2,1)，最后的 k=3，到达 t=6。",
+        "窗口包括 0 至 6，共 7 拍。总有用乘加为 3×2×4=24。",
+        "六 PE 在七拍共有 42 个槽，理想利用率 24/42=4/7。"
+      ],
+      "answer": "最后时刻 6，共 7 拍、24 MAC，利用率为 4/7≈57.14%。",
+      "check": "时间戳不是拍数。该分母只描述此阵列计算窗口，实测还需定义计时起止。",
+      "cite": {
+        "source": "AA-G",
+        "at": "Systolic Array and Transposer 的两种数据流与输入延迟；尺寸与时序参数为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "芯片标称峰值就是每层实际吞吐。",
+        "right": "输入形状、数据移动与流水间隙都可能限制吞吐。用同一工作量和测得的字节上界核查。",
+        "cite": {
+          "source": "AA-T",
+          "at": "§4 Performance: Rooflines, Response-Time, and Throughput"
+        }
+      },
+      {
+        "wrong": "一个 MAC 按一项或两项计数，比较结果没有区别。",
+        "right": "同一乘加常记 1 MAC，另规定乘和加分别记 1 op 时是 2 ops。性能、强度、峰值必须保持同一约定。",
+        "cite": {
+          "source": "AA-T",
+          "at": "摘要对 8-bit MAC 与 TOPS 的区分及 §4 的量化运算口径"
+        }
+      },
+      {
+        "wrong": "输入是 8 位，所以累加时也可以全程用 8 位。",
+        "right": "积与长约简的部分和需要独立范围分析。宽累加完成后再按输出尺度重定量。",
+        "cite": {
+          "source": "AA-G",
+          "at": "Architecture 的 scratchpad、DMA 与 accumulator，Generator Parameters 的存储配置 与 Systolic Array and Transposer 的 accType"
+        }
+      },
+      {
+        "wrong": "输出驻留总比权重驻留省带宽或能量。",
+        "right": "驻留对象只决定一部分流量。形状、图层、片上容量及映射维共同决定搬运。",
+        "cite": {
+          "source": "AA-S",
+          "at": "Weight stationary、Output stationary 与 Row stationary 各段，图 25、27–28"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "根据张量形状、分块与填充计算有用和实际时隙的运算数。",
+    "推导输出驻留阵列的输入对齐、周期和小块利用率，并用代码验证。",
+    "在给定容量与元素位宽下计算单缓冲、双缓冲及外存流量。",
+    "比较驻留模式及压缩带来的字节或能量差，明确测量边界。",
+    "计算量化点积、保守累加位宽与重缩放结果。",
+    "用 Roofline 和分段时间提出性能解释，并设计可复验的计数和精度对照。"
+  ],
+  "coreTopics": [
+    "矩阵块和运算统计",
+    "脉动阵列的波前",
+    "权重、输出与行驻留",
+    "暂存、DMA 和双缓冲",
+    "强度、带宽与 Roofline",
+    "量化、累加与稀疏",
+    "形状利用率与性能测量"
+  ],
+  "syllabus": [
+    {
+      "title": "算子形状、块和尺度",
+      "topics": [
+        "先把矩阵乘写成 M、N、K，约定 MAC 与 op。阵列长宽与尾块步幅决定片上有用槽。",
+        "读 [AA-T] 的 Matrix Multiply Unit 与图 4、[AA-G] 的 Generator Parameters，做 AA-E01、E02。"
+      ]
+    },
+    {
+      "title": "阵列数据流与波前",
+      "topics": [
+        "输出驻留将一块部分和留在各 PE，输入时移对齐。权重驻留和行驻留以不同对象选择局部复用。",
+        "读 [AA-G] Systolic Array and Transposer 与 [AA-S] 图 25、27–28，做主例、AA-E03、E07。"
+      ]
+    },
+    {
+      "title": "片上存储、预取与数据搬运",
+      "topics": [
+        "为输入、累加及可能的双缓冲分别做容量表。测穿过指定边界的字节，比只数张量元素更接近真实流量。",
+        "读 [AA-G] 的 scratchpad、DMA、accumulator 及 [AA-E] Abstract，做 AA-E04、E05。"
+      ]
+    },
+    {
+      "title": "算力与带宽上限",
+      "topics": [
+        "用一致单位算拐点、上界和最短时间。需要同时报告算子的形状、批次、精度及测量阶段。",
+        "读 [AA-R] §3 与 [AA-T] §4，做 AA-E06、E12。"
+      ]
+    },
+    {
+      "title": "数值位宽、量化与稀疏",
+      "topics": [
+        "用保守范围决定部分和位宽，明确量化的零点和尺度。存储压缩计入索引以及未能跳过的操作。",
+        "读 [AA-G] 的 accType 和 [AA-E] Abstract，做 AA-E08–E10。"
+      ]
+    },
+    {
+      "title": "能量、对照与系统边界",
+      "topics": [
+        "同一份搬运账本可以配不同能量权重。片上模拟、计数器和端到端时延各自回答不同问题。",
+        "读 [AA-S] 驻留对照、[AA-R] §3 和 [AA-T] §4，做 AA-E11–E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[AA-T] In-Datacenter Performance Analysis of a Tensor Processing Unit",
+      "institution": "Norman P. Jouppi 等",
+      "url": "https://arxiv.org/pdf/1704.04760",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[AA-G] Gemmini accelerator generator and architecture",
+      "institution": "UC Berkeley Architecture Research",
+      "url": "https://github.com/ucb-bar/gemmini",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[AA-R] Roofline: An Insightful Visual Performance Model",
+      "institution": "Samuel Williams、Andrew Waterman、David Patterson，UC Berkeley",
+      "url": "https://www2.eecs.berkeley.edu/Pubs/TechRpts/2008/Archive/EECS-2008-134.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[AA-S] Efficient Processing of Deep Neural Networks: A Tutorial and Survey",
+      "institution": "Vivienne Sze 等",
+      "url": "https://arxiv.org/pdf/1703.09039",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[AA-E] Eyeriss Project",
+      "institution": "MIT EEMS",
+      "url": "https://eyeriss.mit.edu/",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "AA-T",
+      "sourceType": "其他",
+      "title": "[AA-T] In-Datacenter Performance Analysis of a Tensor Processing Unit",
+      "institution": "Norman P. Jouppi 等",
+      "url": "https://arxiv.org/pdf/1704.04760",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AA-G",
+      "sourceType": "官方文档",
+      "title": "[AA-G] Gemmini accelerator generator and architecture",
+      "institution": "UC Berkeley Architecture Research",
+      "url": "https://github.com/ucb-bar/gemmini",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AA-R",
+      "sourceType": "其他",
+      "title": "[AA-R] Roofline: An Insightful Visual Performance Model",
+      "institution": "Samuel Williams、Andrew Waterman、David Patterson，UC Berkeley",
+      "url": "https://www2.eecs.berkeley.edu/Pubs/TechRpts/2008/Archive/EECS-2008-134.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AA-S",
+      "sourceType": "其他",
+      "title": "[AA-S] Efficient Processing of Deep Neural Networks: A Tutorial and Survey",
+      "institution": "Vivienne Sze 等",
+      "url": "https://arxiv.org/pdf/1703.09039",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AA-E",
+      "sourceType": "官方文档",
+      "title": "[AA-E] Eyeriss Project",
+      "institution": "MIT EEMS",
+      "url": "https://eyeriss.mit.edu/",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "AA-E01｜题目：矩阵 A 为 24×16，B 为 16×10。按每个积执行一 MAC，求输出形状、MAC 数，以及每 MAC 记两 op 时的总数。\n解析：C 有 24×10 项，每项约简长度 16，共 24×10×16=3840 MAC。在题设下为 7680 op。数学上单独加法最少可少一项，硬件 MAC 口径包括从零累加。\n掌握检查：不要按三个矩阵的元素加总。比较峰值时标注 MAC/s 或 op/s。"
+    },
+    {
+      "type": "综合题",
+      "description": "AA-E02｜题目：固定宏块必须按 8×8 对齐，计算一个 9×13 的输出，每格有相同约简长度。问块数和按输出槽的有用比例。\n解析：行列各需两个块，共四个，外形 16×16。真实槽 117，分配槽 256，因此比例 117/256≈45.70%。若硬件可裁剪尾块，实际有效时隙需再估计。\n掌握检查：此比值忽略波前和访存。对齐填充与管线利用是不同分母。"
+    },
+    {
+      "type": "编程题",
+      "description": "AA-E03｜题目：A=((1,2,3),(0,−1,2))，B=((2,1),(1,0),(−1,4))，用 2×2 阵列波前模拟。给矩阵 C 和最后拍，按从 0 开始。\n解析：对每个 PE 在 t=k+i+j 加 AᵢₖBₖⱼ。四项分别为 2+2−3=1、1+0+12=13、0−1−2=−3、0+0+8=8。最迟 i=j=1、k=2，在第 4 拍，含起始共 5 拍。\n掌握检查：将波前累加与朴素矩阵乘比较。逐拍按不同 k 注入，不能把整行在同拍读给所有 PE。"
+    },
+    {
+      "type": "编程题",
+      "description": "AA-E04｜题目：M、N、K 的块长均为 32。A、B 每项 1 B，输出部分和每项 4 B。假设一个累加块与两输入同时驻片上，另算两套输入的双缓冲能否放入 7 KiB。\n解析：每输入块 1024 B，累加块 4096 B。单缓冲用 6144 B≤7168 B，双输入缓冲用 8192 B>7168 B。题设未为对齐、元数据和 DMA 描述符额外保留容量。\n掌握检查：只双缓冲输入区。KiB=1024 B，要注明容量与端口是另外的约束。"
+    },
+    {
+      "type": "编程题",
+      "description": "AA-E05｜题目：GEMM M=32、N=64、K=16，INT8 输入，INT32 输出。假设回写一次，每个输入元素只读一次且不读已有 C。复算外存流量与强度；若在片上直接重缩放并只写 INT8，又是多少？\n解析：输入 A 512 B，B 1024 B。写 INT32 输出 8192 B，总 9728 B；写 INT8 时总 3584 B。以 65536 op 作为不含转换的乘加工作量，强度分别 128/19、128/7 op/B。实际融合需核对重缩放精度与转换代价。\n掌握检查：按同一存储边界计字节。端口对齐、缓存重复读取和额外元数据可能增加实际流量。"
+    },
+    {
+      "type": "证明题",
+      "description": "AA-E06｜题目：合成设备峰值 24 TOPS，持续外存带宽 600 GB/s，采用十进制单位。同口径算子强度分别 16 和 52 op/B。求拐点和两项 Roofline。\n解析：拐点为 24×10¹²/(600×10⁹)=40 op/B。16 的带宽上限为 9.6 TOPS，低于计算上限；52 的带宽上限为 31.2 TOPS，高于峰值，所以界为 24 TOPS。\n掌握检查：斜线乘的是字节每秒与 op/字节。该上界不是实际运行速度。"
+    },
+    {
+      "type": "综合题",
+      "description": "AA-E07｜题目：四段任务共用 256 B 权重，每段另读 128 B、写 64 B。分别假定每段从外存读权重，或片上保存并只读一次，求总字节与节省比例。\n解析：每段重读总 4×(256+128+64)=1792 B。只读一次总 256+4×192=1024 B。节省 768 B，占 3/7。是否驻留在 PE 或暂存区会改变内部通信，这里只测外存边界。\n掌握检查：不能把所有读写都假定复用。记录哪一层传输没有重复。"
+    },
+    {
+      "type": "证明题",
+      "description": "AA-E08｜题目：对称量化元素取值 −127 到 127，无偏置，K=384，求点积绝对值的保守上界以及最小通用有符号累加位宽。\n解析：每项绝对值≤127²=16129，合并最多 6193536，正上界可由每项 127×127 达到。23 位有符号上界 2²²−1 不够，24 位上界 2²³−1 足够。32 位在此任务的假设下也足够。\n掌握检查：位宽含符号位。若允许 −128、加入非零零点或偏置，要重新算范围。"
+    },
+    {
+      "type": "综合题",
+      "description": "AA-E09｜题目：两个向量整数编码为 (2,−3,1) 与 (4,1,−2)，零点为零，尺度 1/4 与 1/8。求整数点积和实数点积。加实数偏置 1/32 后按输出尺度 1/16、零点 0 重编码。\n解析：整数点积 8−3−2=3；尺度相乘 1/32 得 3/32。偏置后 4/32=1/8，除输出尺度得 2，恰为整数。一般需明确定义舍入和饱和。\n掌握检查：偏置和点积使用同一实数单位。先做宽累加再转换输出。"
+    },
+    {
+      "type": "编程题",
+      "description": "AA-E10｜题目：稠密块有 24 个 1 B 元素，其中 6 个非零。替代格式每非零元素记录 1 B 值和 1 B 位置，加 4 B 头。算新字节、节省比例和打平的非零数。\n解析：格式占 6×2+4=16 B，对比原 24 节省 1/3。若非零数 nz，则 2nz+4=24 在 nz=10 打平，nz<10 才减小。格式只说明存储，计算时是否跳过零取决于调度和硬件。\n掌握检查：把索引与头部计入。别用稀疏率直接替代压缩比或硬件吞吐。"
+    },
+    {
+      "type": "实验题",
+      "description": "AA-E11｜题目：两个映射均执行 4096 MAC。A 通过外存 1200 B、SRAM 1800 B，B 通过外存 800 B、SRAM 2600 B。合成成本每外存字节 8 pJ、SRAM 字节 1 pJ、MAC 0.25 pJ。算各能量及差。\n解析：共同计算成本 1024 pJ。A 为 9600+1800+1024=12424 pJ；B 为 6400+2600+1024=10024 pJ，节省 2400 pJ。将这些成本视作独立计量类，再用功耗和流量实测核对。\n掌握检查：有更少外存流量的软件也可能改内部访问。合成 pJ 常数不是任意设备的电能实测。"
+    },
+    {
+      "type": "实验题",
+      "description": "AA-E12｜题目：一个算子 1.2×10⁹ op，外存 120 MB，峰值 6 TOPS，带宽 400 GB/s，实测 0.6 ms。分别算两个独立时间下界、重叠时的总下界，并提出一个区分诊断。\n解析：计算下界 0.2 ms，外存下界 0.3 ms，理想可重叠时时间至少 max=0.3 ms。只把两个最低耗时相加得 0.5 ms 需要串行假设。实际 0.6 ms，可用两个原语的设备时钟与等待计数核对重叠程度，再保持数据不变改变形状测试阵列空槽。\n掌握检查：达到某个上界一半不唯一归因。检查同期事件、有效带宽、K 维填充及端到端定义。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "对照两类张量分块的数组时序和 Roofline",
+      "description": "实现带合成内存层级的矩阵计算轨迹，检查波前正确性和尾块填充。比较至少两种块形及两种数据驻留方案，逐项记录有用乘加、内部或外部字节、精度和处理时间。用固定种子复验布局与稀疏索引开销。",
+      "deliverable": "可运行模拟和对照数据、正确性断言、字节账本、利用率与 Roofline 对照图、测量范围声明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 AA-E01–E12 至少九题，AA-E02–E06、E08 必须正确。",
+    "proficient": "完成 AA-E01–E12 和项目，用同一维度与精度约定复算一条时间线和一个通信账本。",
+    "researchReady": "能按 AA-E07–E12 为加速器、编译映射或硬件软件协同实验定义可复验指标。峰值、合成能量与小核模拟无法替代生产负载和硬件测量。"
+  }
+}
