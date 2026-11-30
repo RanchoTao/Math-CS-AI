@@ -1186,7 +1186,7 @@
    "cluster": "m-geometry",
    "stage": 7,
    "type": "frontier",
-   "summary": "Hodge 理论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用椭圆 Laplacian 为 de Rham 上同调类选取调和代表，再利用 Kähler 度量按复型分解。学完能算具体形式的正交投影、用 Hodge 数检验拓扑约束，并检验硬 Lefschetz 映射。",
    "prerequisites": [
     "complex-geometry",
     "algebraic-topology",

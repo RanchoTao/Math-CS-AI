@@ -1787,6 +1787,12 @@
       "title": "导出范畴",
       "aliases": [],
       "path": "./content/pages/derived-categories.json"
+    },
+    {
+      "slug": "hodge-theory",
+      "title": "Hodge 理论",
+      "aliases": [],
+      "path": "./content/pages/hodge-theory.json"
     }
   ]
 }
