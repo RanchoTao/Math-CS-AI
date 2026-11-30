@@ -172,6 +172,12 @@
       "title": "在线算法",
       "aliases": [],
       "path": "./content/pages/online-algorithms.json"
+    },
+    {
+      "slug": "quantum-computing",
+      "title": "量子计算",
+      "aliases": [],
+      "path": "./content/pages/quantum-computing.json"
     }
   ]
 }

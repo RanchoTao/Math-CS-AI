@@ -1,0 +1,372 @@
+{
+  "schemaVersion": 2,
+  "slug": "quantum-computing",
+  "title": "量子计算",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用复向量与幺正门描述量子电路，计算测量概率与干涉，并在查询模型中推导 Grover 搜索。学完能手算小电路，解释周期怎样进入 Shor 分解，并把实验成功率放回量子复杂性模型中比较。",
+  "why": "线性代数提供复向量、内积和基变换，概率论提供随机测量和条件概率，计算复杂性提供多项式时间和资源模型。入门前应能检验复矩阵是否保内积，并能算独立试验的多数票概率。本页使用理想纯态小电路与抽象查询，也为后量子密码理解量子算法的威胁模型提供基础。先读 [QC-Q]、[QC-W] 并手算门，再读 [QC-P] 用主例核对 Grover，最后练习周期与 BQP 判定。开放系统、纠错、具体设备和密码方案留作延伸。习题和完成门槛由本项目编写，处于 draft 状态，各来源另有考核。",
+  "lesson": {
+    "intuition": "量子算法中的复数振幅可以在变换中相加，也能因符号或相位不同而抵消。测量只给一个按概率抽取的结果。典型算法就利用门调整这些振幅，使有用的结果在最后更常出现。一个量子比特能用两项来写，两个比特用了四项，其中有些向量可以拆成两个单比特向量，有些则可表现为纠缠。Grover 搜索展示如何在由好结果和坏结果张成的平面上转动。周期算法展示相位在傅里叶基中如何集中到少数测量结果。比较速度时还要明确哪些步骤计入查询或电路规模。",
+    "definitions": [
+      {
+        "term": "量子比特和全局相位",
+        "english": "qubit and global phase",
+        "statement": "纯态 |ψ⟩=a|0⟩+b|1⟩ 满足 |a|²+|b|²=1。把整向量乘相同单位模复数不改变测量预测；仅改变一项的相位可能影响干涉。",
+        "cite": {
+          "source": "QC-Q",
+          "at": "§2.2 The Qubit，式 (2.11) 及计算基测量"
+        }
+      },
+      {
+        "term": "Born 测量概率",
+        "english": "Born measurement probability",
+        "statement": "计算基测量得到 x 的概率是 |⟨x|ψ⟩|²。对部分寄存器测量时，把未测部分对应结果的概率相加；已知结果后保留相应投影并归一化。",
+        "cite": {
+          "source": "QC-Q",
+          "at": "§2.1 的 Measurement 公设、§2.2 的计算基概率、式 (2.59) 附近的子系统边缘"
+        }
+      },
+      {
+        "term": "张量积与纠缠",
+        "english": "tensor product and entanglement",
+        "statement": "两个寄存器的空间以张量积组合。若一个纯态无法写成两子系统向量的张量积，则相对于该划分是纠缠态。",
+        "cite": {
+          "source": "QC-Q",
+          "at": "§2.4 Schmidt decomposition 与 §2.4.1 Entanglement"
+        }
+      },
+      {
+        "term": "幺正门与电路",
+        "english": "unitary gates and circuits",
+        "statement": "理想门矩阵 U 满足 U†U=I，保持范数和内积。电路按时间顺序施门时，右侧矩阵先作用；控制门按控制位决定目标所施变换。",
+        "cite": {
+          "source": "QC-W",
+          "at": "§2.4 Unitary operations 和 §3 Figure 2 的门与电路"
+        }
+      },
+      {
+        "term": "相位查询与幅度放大",
+        "english": "phase oracle and amplitude amplification",
+        "statement": "相位查询 O_f|x⟩=(−1)ᶠ⁽ˣ⁾|x⟩。Grover 把标记子空间的符号翻转与关于均匀态的反射组合，重复后提高测得标记元素的概率。",
+        "cite": {
+          "source": "QC-P",
+          "at": "§6.4.1–6.4.2 的查询和旋转、§6.4.5 Multiple solutions"
+        }
+      },
+      {
+        "term": "量子傅里叶变换与周期",
+        "english": "quantum Fourier transform and period finding",
+        "statement": "在 N 维基上，QFT 令第 x 列的第 k 项为 exp(2πixk/N)/√N。周期性振幅可在某些 k 上相长，测量采样给出周期的线索。",
+        "cite": {
+          "source": "QC-P",
+          "at": "§6.9.1 Finding the period 的 QFT 定义及周期叠加"
+        }
+      },
+      {
+        "term": "量子多项式时间判定类",
+        "english": "bounded-error quantum polynomial time",
+        "statement": "BQP 是由多项式时间可生成的多项式规模量子电路族判定的语言类。对每个输入，正确的二值判定输出至少以 2/3 的固定概率得到，常数可通过重复放大。",
+        "cite": {
+          "source": "QC-A",
+          "at": "§6 Definition of BQP 的一致电路族与接受概率"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "把 Grover 一轮写成二维旋转",
+      "claim": "N 个基态中恰有 M 个被标记，0<M<N。令 θ 满足 sin²θ=M/N。从均匀态开始，做 k 轮相位查询和反射后，测到任一标记的总概率是 sin²((2k+1)θ)。",
+      "assumptions": [
+        "电路使用理想幺正门、计算基测量和可调用的精确相位查询。所有标记态的振幅最初相等，非标记态内部也相等。",
+        "令 |g⟩ 与 |b⟩ 分别为标记及未标记基态的归一化均匀叠加，两向量单位正交。"
+      ],
+      "steps": [
+        "均匀态 |s⟩=sinθ|g⟩+cosθ|b⟩。查询 O 在这个基底取矩阵 diag(−1,1)。",
+        "反射 D=2|s⟩⟨s|−I 固定 |s⟩，把与它正交的向量取负。两类内部的振幅仍相等，因此整个过程留在二维平面。",
+        "相乘得到 DO 在有序基 (|g⟩,|b⟩) 中的第一行为 (cos2θ,sin2θ)，第二行为 (−sin2θ,cos2θ)。",
+        "把这矩阵乘 (sinφ,cosφ)，由和角公式得 (sin(φ+2θ),cos(φ+2θ))。从 φ=θ 开始重复，标记方向系数为 sin((2k+1)θ)。",
+        "Born 规则把该系数平方。若 M≪N 且已知 M，选 k 接近 π/(4θ)−1/2，查询阶为 Θ(√(N/M))。超过首次峰值时成功率可以下降。"
+      ],
+      "conclusion": "每轮的几何作用是固定角度的旋转。结论以预设查询、初态和测量为前提，门数还需要给查询和反射计入实现成本。",
+      "cite": {
+        "source": "QC-P",
+        "at": "§6.4.1–6.4.2 的查询和旋转、§6.4.5 Multiple solutions；有序基矩阵为本页展开"
+      }
+    },
+    "example": {
+      "title": "八态搜索中复算两轮的成功率",
+      "problem": "在以 |000⟩ 至 |111⟩ 为基的三比特系统中只标记 |101⟩。从均匀态出发，用关于平均振幅的反射计算零轮、一轮、两轮的成功率。",
+      "steps": [
+        "先以 1/√8 为幅度单位，初态八项均为 1。查询后标记项为 −1，另七项为 1，平均为 3/4。",
+        "反射把每项 a 改为 2μ−a。第一轮标记项为 5/2，其他各为 1/2，得到标记概率 (5/2)²/8=25/32。",
+        "第二轮查询后平均为 (−5/2+7/2)/8=1/8。反射给标记项 11/4、其余 −1/4。标记概率 (11/4)²/8=121/128。"
+      ],
+      "answer": "零轮、一轮、两轮的成功率分别为 1/8、25/32、121/128。",
+      "check": "每轮都先改变标记项的符号，随后重新求平均。振幅单位换回 1/√8 后才平方。",
+      "cite": {
+        "source": "QC-G",
+        "at": "Figure 1、式 (4.0) 及其后 inversion about average 推导；三比特输入和两轮数值为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "一次测量可以同时读出叠加态的所有候选解。",
+        "right": "一次计算基测量给一个样本。分布中哪些结果变得容易得到，取决于电路对振幅的变换。",
+        "cite": {
+          "source": "QC-Q",
+          "at": "§2.2 The Qubit，式 (2.11) 及计算基测量"
+        }
+      },
+      {
+        "wrong": "在计算基中概率一样，就表示两个纯态相同。",
+        "right": "不同相对相位仍可能在另一个基底产生不同的概率。全局相位作用于全部振幅，才在测量中消去。",
+        "cite": {
+          "source": "QC-Q",
+          "at": "§2.2 The Qubit，式 (2.11) 及计算基测量"
+        }
+      },
+      {
+        "wrong": "Grover 的迭代轮数越大，成功率越高。",
+        "right": "迭代对应旋转。超过接近好子空间的角度继续转，测量概率可能下降。",
+        "cite": {
+          "source": "QC-P",
+          "at": "§6.4 的重复迭代与多个标记态"
+        }
+      },
+      {
+        "wrong": "少量查询等价于同样少的实际门数。",
+        "right": "查询复杂性计预定义的黑盒调用。要比较电路成本，还要计算查询构造、状态准备、反射及测量。",
+        "cite": {
+          "source": "QC-P",
+          "at": "§6.4.6 Implementing the reflection"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "根据复振幅计算计算基测量概率及所选结果的条件态。",
+    "按矩阵顺序计算 Hadamard、相位门和受控非门的输出。",
+    "用系数矩阵判别两个纯态寄存器能否分解，并证明一个不可克隆特例。",
+    "推导 Grover 转角和迭代次数，用小规模模拟复查成功率。",
+    "计算四点 QFT 与一个小整数的周期后处理，区分测量与经典计算。",
+    "给出 BQP 的判定条件并算独立重复的错误率，说明查询和门数的区别。"
+  ],
+  "coreTopics": [
+    "复振幅与 Born 规则",
+    "全局与相对相位",
+    "张量积和纠缠",
+    "幺正门与电路",
+    "相位查询和 Grover 旋转",
+    "量子傅里叶变换",
+    "Shor 周期后处理",
+    "BQP 与误差放大"
+  ],
+  "syllabus": [
+    {
+      "title": "量子比特与测量",
+      "topics": [
+        "把单位复向量写成计算基展开，概率是振幅模方。比较全局相位与在换基后可能可辨的相对相位。",
+        "读 [QC-Q] §2.1–2.2，做 QC-E01、E02。"
+      ]
+    },
+    {
+      "title": "组合系统、纠缠与门",
+      "topics": [
+        "多寄存器通过张量积组合，受控门可产生联合相关。在纯态中用系数矩阵秩区分可分与纠缠，分析测量和不可克隆。",
+        "读 [QC-Q] §2.4.1、[QC-W] Figure 2，做 QC-E03–E06。"
+      ]
+    },
+    {
+      "title": "查询模型与幅度放大",
+      "topics": [
+        "把布尔查询改为相位翻转，接着用反射旋转。用两类振幅递推核对概率峰值和黑盒成本。",
+        "读 [QC-P] §6.4、[QC-G] Figure 1，做主例和 QC-E07–E09。"
+      ]
+    },
+    {
+      "title": "傅里叶变换和周期算法",
+      "topics": [
+        "先分析周期叠加中的干涉，再做小整数的经典最大公因数后处理。周期的量子获取与已知周期后的算术步骤各有输入。",
+        "读 [QC-P] §6.9.1、§6.10.1 和 [QC-S] 的 Factoring 部分，做 QC-E10、E11。"
+      ]
+    },
+    {
+      "title": "复杂性与误差",
+      "topics": [
+        "一致电路族要能由统一算法生成，给定输入应以高于一半的固定概率返回正确判定。独立重复可压低错误率，但黑盒查询数和电路规模是不同资源。",
+        "读 [QC-A] §6、[QC-W] 的 BQP 定义和常数阈值说明，做 QC-E12。"
+      ]
+    },
+    {
+      "title": "经典模拟与节点边界",
+      "topics": [
+        "实现小状态向量模拟器，检验门保范数及测量统计。纠错、硬件运行成本和密码迁移路线需另建模型。",
+        "复读 [QC-W] 的电路模型和 [QC-P] §6.4.6，完成项目并把 Shor 的假设写清。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[QC-Q] Foundations of Quantum Theory I: States and Ensembles",
+      "institution": "John Preskill，Caltech",
+      "url": "https://www.preskill.caltech.edu/ph229/notes/chap2.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[QC-P] Quantum Computation",
+      "institution": "John Preskill，Caltech",
+      "url": "https://www.preskill.caltech.edu/ph229/notes/chap6.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[QC-W] An introduction to quantum information and quantum circuits",
+      "institution": "John Watrous，University of Waterloo",
+      "url": "https://cs.uwaterloo.ca/~watrous/Papers/IntroductionQuantumCircuits.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[QC-A] Quantum Complexity Theory, Lecture 3",
+      "institution": "Scott Aaronson，MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-845-quantum-complexity-theory-fall-2010/4888858eafba14b6aea04af31706c528_MIT6_845F10_lec03.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[QC-G] A fast quantum mechanical algorithm for database search",
+      "institution": "Lov K. Grover",
+      "url": "https://arxiv.org/pdf/quant-ph/9605043",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[QC-S] Polynomial-Time Algorithms for Prime Factorization and Discrete Logarithms on a Quantum Computer",
+      "institution": "Peter W. Shor",
+      "url": "https://arxiv.org/pdf/quant-ph/9508027",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "QC-Q",
+      "sourceType": "教师讲义",
+      "title": "[QC-Q] Foundations of Quantum Theory I: States and Ensembles",
+      "institution": "John Preskill，Caltech",
+      "url": "https://www.preskill.caltech.edu/ph229/notes/chap2.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "QC-P",
+      "sourceType": "教师讲义",
+      "title": "[QC-P] Quantum Computation",
+      "institution": "John Preskill，Caltech",
+      "url": "https://www.preskill.caltech.edu/ph229/notes/chap6.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "QC-W",
+      "sourceType": "教师讲义",
+      "title": "[QC-W] An introduction to quantum information and quantum circuits",
+      "institution": "John Watrous，University of Waterloo",
+      "url": "https://cs.uwaterloo.ca/~watrous/Papers/IntroductionQuantumCircuits.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "QC-A",
+      "sourceType": "教师讲义",
+      "title": "[QC-A] Quantum Complexity Theory, Lecture 3",
+      "institution": "Scott Aaronson，MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-845-quantum-complexity-theory-fall-2010/4888858eafba14b6aea04af31706c528_MIT6_845F10_lec03.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "QC-G",
+      "sourceType": "其他",
+      "title": "[QC-G] A fast quantum mechanical algorithm for database search",
+      "institution": "Lov K. Grover",
+      "url": "https://arxiv.org/pdf/quant-ph/9605043",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "QC-S",
+      "sourceType": "其他",
+      "title": "[QC-S] Polynomial-Time Algorithms for Prime Factorization and Discrete Logarithms on a Quantum Computer",
+      "institution": "Peter W. Shor",
+      "url": "https://arxiv.org/pdf/quant-ph/9508027",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "QC-E01｜题目：对 |ψ⟩=(3|0⟩+4i|1⟩)/5 求计算基测量概率，写出乘全局相位 i 的向量并比较。\n解析：范数平方为 (9+16)/25=1；原态的概率为 9/25、16/25。乘 i 得 (3i|0⟩−4|1⟩)/5，两项模方相同，任何线性幺正变换后的两个向量也仍只差同一个 i。\n掌握检查：对复数振幅取模方，不能把 (4i/5)² 当成概率。"
+    },
+    {
+      "type": "证明题",
+      "description": "QC-E02｜题目：记 H|0⟩=(|0⟩+|1⟩)/√2，H|1⟩=(|0⟩−|1⟩)/√2，Z=diag(1,−1)。求 HZH|0⟩，比较 H(−I)H|0⟩ 的测量。\n解析：第一个 H 产生 |+⟩。Z 仅翻转 |1⟩ 振幅，使中间态为 |−⟩；末个 H 得 |1⟩，所以测到 1 的概率是 1。−I 翻转全部振幅，最后得到 −|0⟩，测到 0 的概率是 1。\n掌握检查：两个中间态各自计算基测量均匀，但末端换基显示相对相位与全局相位的差异。"
+    },
+    {
+      "type": "综合题",
+      "description": "QC-E03｜题目：张量积态 |1⟩⊗(3|0⟩+4|1⟩)/5，用基 (00,01,10,11) 写系数。求首位为 1、两位都为 1 的概率，并给测得首位 1 后的第二位状态。\n解析：张量展开给 (0,0,3/5,4/5)。首位为 1 的概率是 9/25+16/25=1，两位为 1 是 16/25。投影保留全部非零振幅，因此第二位仍为 (3|0⟩+4|1⟩)/5。\n掌握检查：测一个寄存器时把另一个所有可能值的概率相加，按指定顺序解释二进制标号。"
+    },
+    {
+      "type": "证明题",
+      "description": "QC-E04｜题目：从 |01⟩ 先对第一位施 H，再用第一位控制、第二位为目标施 CNOT。计算终态、测量边缘与给定首位为 1 时次位为 0 的条件概率，并判断能否分解。\n解析：H 后是 (|01⟩+|11⟩)/√2；CNOT 后为 (|01⟩+|10⟩)/√2。各出现概率 1/2，两寄存器各自边缘均匀。给定首位 1，次位为 0 的概率为 1。系数矩阵的两条非零副对角元素使行列式为 −1/2，秩为 2，不能写成两个单比特向量的外积。\n掌握检查：判断纠缠需看指定纯态或矩阵。仅观察某个基底中的相关性不足以处理一般混态。"
+    },
+    {
+      "type": "证明题",
+      "description": "QC-E05｜题目：证明没有一个固定幺正算子能把 |0⟩⊗|0⟩ 和 |+⟩⊗|0⟩ 分别映为同一未知输入的两份副本。比较输入、输出内积的模。\n解析：输入两态的内积模为 |⟨0|+⟩|·|⟨0|0⟩|=1/√2。输出若分别为 |0⟩⊗|0⟩ 和 |+⟩⊗|+⟩，内积模为 (1/√2)²=1/2。幺正变换保持内积，允许全局相位也不改变模，矛盾。\n掌握检查：两种输入必须用同一个克隆操作。同一结论不排除复制事先给定的一组正交基态。"
+    },
+    {
+      "type": "证明题",
+      "description": "QC-E06｜题目：对 |Φ₊⟩=(|00⟩+|11⟩)/√2 和 |Φ₋⟩=(|00⟩−|11⟩)/√2，比较直接计算基测量与先施 H⊗H 再测量。\n解析：两态直接测量都在 00、11 各有 1/2。先施 H⊗H 后，|Φ₊⟩ 仍为同一向量；|Φ₋⟩ 变为 (|01⟩+|10⟩)/√2，所以后一实验的结果各以 1/2 落在 01、10。展开两基态后用加减消去另外两项。\n掌握检查：保持计算基概率相同的符号差异，可以通过有针对性的基变换显现。"
+    },
+    {
+      "type": "编程题",
+      "description": "QC-E07｜题目：给十六态均匀向量与标记集合 {1,4,9,14}，实现一次相位翻转与平均反射。求标记及未标记振幅、测量时每个标记的概率。\n解析：以 1/4 为单位，查询后四项为 −1，十二项为 1，均值 1/2。反射后标记项为 2，未标记项为 0，所以实振幅分别 1/2、0。四个标记各以 1/4 得到，总成功率 1。\n掌握检查：模拟器根据整个向量求平均。检查平方和为 1，并避免把总成功率分配给单个标记。"
+    },
+    {
+      "type": "综合题",
+      "description": "QC-E08｜题目：十六态均匀向量仅标记一个元素。精确比较两轮、三轮、四轮的标记成功率。\n解析：以 1/4 为单位，初始标记项 a 和各未标记项 b 均为 1。每轮取 μ=(−a+15b)/16，再令 (a,b)=(2μ+a,2μ−b)。两、三、四轮的 a 分别为 61/16、251/64、781/256，平方再除 16，概率依次为 3721/4096、63001/65536、609961/1048576。三轮在这些候选中最高。\n掌握检查：每轮都使用旧一对 (a,b) 算同一 μ。把候选比较与任意轮数的最优性断言区分开。"
+    },
+    {
+      "type": "证明题",
+      "description": "QC-E09｜题目：查询 U_f 把 |x,y⟩ 送到 |x,y⊕f(x)⟩，f(0)=1、f(1)=0。输入首位 (3|0⟩+4|1⟩)/5，辅助位为 |−⟩。求输出并说明能否去掉辅助位而保留首位纯态。\n解析：对 |−⟩ 作用 X 产生 −|−⟩，I 保持原值。线性延拓得到 (−3|0⟩+4|1⟩)/5⊗|−⟩，因此首位与辅助位仍分解。单测首位的计算基依然给 9/25、16/25，符号可在之后干涉中产生影响。\n掌握检查：查询翻转的是所选首位分量的相对相位，辅助位回到相同状态。"
+    },
+    {
+      "type": "编程题",
+      "description": "QC-E10｜题目：用 F₄ 的正指数约定实现四点 QFT。计算 |1⟩ 以及 (|1⟩+|3⟩)/√2 的输出与后者的测量分布。\n解析：F₄|1⟩=(1,i,−1,−i)/2，F₄|3⟩=(1,−i,−1,i)/2。叠加后振幅为 (1/√2,0,−1/√2,0)，偶数频率各以 1/2 出现。可对照逐列归一和列间正交。\n掌握检查：测量概率不保留负号，但相消来自相位。用正指数约定算基矢列。"
+    },
+    {
+      "type": "综合题",
+      "description": "QC-E11｜题目：玩具模数 21，底数 2。逐次列余数确定乘法阶 r，说明 Shor 的经典后处理怎样从 r 获得两个因子。\n解析：2ᵏ mod 21 在 k=0 至 6 为 1、2、4、8、16、11、1，所以 r=6。半阶幂 2³=8，既非 1 也非 −1 mod 21。因 (8−1)(8+1) 与 0 同余，取 gcd(7,21)=7、gcd(9,21)=3。逐次枚举只用于小例复核，量子算法把阶的获得交给周期过程。\n掌握检查：先检查 r 偶数且半阶幂不平凡，再取最大公因数。"
+    },
+    {
+      "type": "证明题",
+      "description": "QC-E12｜题目：同一个判定输入，每次独立运行正确概率恰为 2/3。执行五次取多数，算新成功率。说明这属于哪类量子复杂性论证，并指出需要报告哪些代价。\n解析：至少三次正确，概率 10·(2/3)³(1/3)²+5·(2/3)⁴(1/3)+(2/3)⁵=64/81。重复依赖每次重新准备系统且结果独立，采用经典多数汇总。若原电路族一致且规模多项式，固定五次重复及汇总仍为多项式，可作 BQP 阈值放大的实例。\n掌握检查：BQP 对每个输入约束判定正确概率。一次查看成功样例不能建立统一界，报告中应分别给调用次数与真实电路开销。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "写一个小状态向量模拟器",
+      "description": "用 Python 实现最多四比特的门应用、计算基分布与测量采样。用 QC-E04、E06、E07、E10 的确定结果作回归，再复现不同 Grover 轮数的成功率曲线。固定种子，列出理论分布、采样偏差、查询次数和模拟时所用的状态维数。",
+      "deliverable": "模拟器和测试、运行说明、两种测量基的结果表、Grover 曲线以及资源模型说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 QC-E01–E12 中至少九题，QC-E02、E04、E07、E08、E10、E12 必须正确。",
+    "proficient": "完成 QC-E01–E12 和项目，再用自选小输入检查一个相位门顺序和一个过度迭代反例。",
+    "researchReady": "能用 QC-E08–E12 为后量子密码区分黑盒搜索与结构化周期算法。小电路计算只验证理想模型，实际规模、安全边界和设备开销需要另行论证。"
+  }
+}

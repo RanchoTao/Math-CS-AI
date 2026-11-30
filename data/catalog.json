@@ -2302,7 +2302,7 @@
    "cluster": "c-theory",
    "stage": 5,
    "type": "course",
-   "summary": "量子计算的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用复向量与幺正门描述量子电路，计算测量概率与干涉，并在查询模型中推导 Grover 搜索。学完能手算小电路，解释周期怎样进入 Shor 分解，并把实验成功率放回量子复杂性模型中比较。",
    "prerequisites": [
     "linear-algebra",
     "probability",
