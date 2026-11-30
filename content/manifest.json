@@ -148,6 +148,12 @@
       "title": "概率方法",
       "aliases": [],
       "path": "./content/pages/probabilistic-method.json"
+    },
+    {
+      "slug": "ramsey-theory",
+      "title": "Ramsey 理论",
+      "aliases": [],
+      "path": "./content/pages/ramsey-theory.json"
     }
   ]
 }

@@ -1693,7 +1693,7 @@
    "cluster": "m-number-comb",
    "stage": 6,
    "type": "course",
-   "summary": "Ramsey 理论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究任意着色的组合结构中何时必然出现同色子结构。学完能证明经典递推和概率下界，验证小阶构造，并把对子着色的证明思路推广到三元组。",
    "prerequisites": [
     "extremal-combinatorics"
    ],
