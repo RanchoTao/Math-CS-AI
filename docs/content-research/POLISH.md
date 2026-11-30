@@ -45,3 +45,4 @@
 | 31 | 2026-12-01 | type-systems, virtualization-containers, visual-analytics（L4 全部完成） |
 | 32 | 2026-12-01 | adversarial-ml, ai-governance, ai-safety, algebraic-number-theory, analytic-number-theory |
 | 33 | 2026-12-01 | approximation-algorithms, bioinformatics, brownian-motion, calculus-of-variations, category-theory |
+| 34 | 2026-12-01 | causal-inference, combinatorial-optimization, commutative-algebra, computability-theory, computational-economics |

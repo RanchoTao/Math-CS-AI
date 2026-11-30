@@ -844,7 +844,7 @@
    "cluster": "m-algebra",
    "stage": 5,
    "type": "course",
-   "summary": "研究交换环在素理想附近的结构及其有限性。学完能计算局部化，使用 Noether 条件控制理想，并用素理想链求维数和高度。",
+   "summary": "研究交换环在素理想附近的结构以及它的有限性。学完能计算局部化，利用诺特条件控制理想，并通过素理想链求出维数和高度。",
    "prerequisites": [
     "abstract-algebra-2",
     "module-theory"
@@ -1792,7 +1792,7 @@
    "cluster": "m-logic",
    "stage": 5,
    "type": "course",
-   "summary": "研究自然数函数和集合的有效计算及其边界。学完能证明停机不可判定，利用归约比较图灵度，并按量词交替定位算术层级。",
+   "summary": "研究自然数上的函数和集合能否被有效地计算，以及这种能力的边界。学完能证明停机问题不可判定，用归约比较图灵度，并按照量词交替的次数确定一个集合在算术层级中的位置。",
    "prerequisites": [
     "mathematical-logic",
     "discrete-structures"
@@ -2364,7 +2364,7 @@
    "cluster": "c-theory",
    "stage": 5,
    "type": "course",
-   "summary": "利用图和离散可行集的结构寻找最优解。学完能构造流与割证书，检验整数规划的松弛，并区分拟阵贪心和次模近似的保证。",
+   "summary": "利用图和离散可行集的结构来寻找最优解。学完能构造网络流和割作为最优性的证据，检验整数规划的松弛，并分清拟阵上的贪心算法和次模函数上的近似算法各自提供什么保证。",
    "prerequisites": [
     "algorithm-design",
     "optimization",
@@ -3757,7 +3757,7 @@
    "cluster": "c-scientific",
    "stage": 5,
    "type": "course",
-   "summary": "把市场、机制和策略互动写成可计算模型。学完能求解出清价格、核验有限博弈的均衡，比较拍卖规则和动态模拟结果。",
+   "summary": "把市场、机制和策略互动写成可以计算的模型。学完能求出使市场出清的价格，验证有限博弈的均衡，并比较不同拍卖规则的结果和动态模拟的结果。",
    "prerequisites": [
     "optimization",
     "probability",
@@ -4366,7 +4366,7 @@
    "cluster": "a-theory",
    "stage": 5,
    "type": "course",
-   "summary": "用潜在结果和结构因果模型刻画行动改变后的结果。学完能写出目标效应、判断可识别条件，并用调整与逆概率加权复算因果差异。",
+   "summary": "用潜在结果和结构因果模型刻画“改变行动之后结果会怎样”。学完能写出要估计的因果效应，判断它在什么条件下可以识别，并用协变量调整和逆概率加权重新算出因果差异。",
    "prerequisites": [
     "probability",
     "mathematical-statistics",
