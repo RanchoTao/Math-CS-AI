@@ -6,40 +6,55 @@
   "tier": "标准页",
   "status": "draft",
   "kind": "course",
-  "summary": "把一阶公式、结构与形式证明放在同一框架中，辨析满足、后承与可证性。学完能构造有限结构的特征句、检验量词规则，并区分一阶逻辑的完备性（completeness）与算术理论的不完全性（incompleteness）。",
-  "why": "模型论用公式比较结构，证明论研究推导本身，程序语义和形式化验证则需要说清哪些规则能保证模型中的性质。数理逻辑基础提供联结词和量词，本页开始为符号给出统一解释、把推导编码为有限规则链，并比较两层结论。模型论的初等嵌入、证明论的消去技术和可计算性理论的归约各有独立节点。开始前应能找出一个交替量词句的反例，并用归纳法证明按步骤生成的表达式具有某性质。先读 [LGM] 的第 4 章，再用 [LGU]、[LGC] 对照证明规则与后承，完成 LG-E01–LG-E12 后检查解析中的赋值和假设。习题与完成门槛是本项目编写的草稿（draft），不对应任何学校的作业或评分标准。",
+  "summary": "把一阶公式、结构和形式证明放进同一个框架，辨析“满足”“逻辑后承”和“可证明”这几个概念。学完能为有限结构写出刻画它的句子，检验量词规则，并分清一阶逻辑的完备性和算术理论的不完全性。",
+  "why": "后面的模型论用公式来比较结构，证明论研究推导本身，程序语义和形式化验证则要说清哪些规则能保证模型具有某些性质。数理逻辑基础提供了联结词和量词，本页开始为符号给出统一的解释，把推导写成由有限条规则组成的链，并比较语义和语法这两个层面的结论。模型论的初等嵌入、证明论的消去技术和可计算性理论的归约各有独立的节点。开始前，你应该能为一个交替出现量词的句子找出反例，并能用归纳法证明，按步骤生成的表达式都具有某个性质。建议先读 [LGM] 第 4 章，再用 [LGU] 和 [LGC] 对照证明规则和后承，完成 LG-E01–LG-E12 后，检查解析中的赋值和假设。习题与完成门槛是本项目编写的草稿，不对应任何学校的作业或评分标准。",
   "lesson": {
-    "intuition": "两份场地登记表可以给同一间屋子不同的编号。登记表会记哪一间是入口、每间屋子的对门是谁，以及哪些屋子之间有一条单向通道。把一张表的编号逐一换成另一张表的编号，只要入口、对门和通道的每项记录都对得上，按这些记录写出的询问就会得到同样的回答。反过来，若要用一句话指定这张有限表，可以先要求找出正好那么多个不同标记，然后把每项记录都写入条件。这里还可以追问两件事：某个结论是否在每一份符合条件的表中成立，或者能否只用指定规则从条件推出来。前一个问题要检查解释，后一个问题要检查证明步骤。",
+    "intuition": "两份场地登记表，可以给同一间屋子编上不同的号码。登记表里记着：哪一间是入口，每间屋子对门是哪一间，以及哪些屋子之间有一条单向的通道。把一张表的编号逐一换成另一张表的编号，只要入口、对门和通道的每一条记录都能对上，这两张表就是同构的；凡是只依据这些记录提出的问题，在两张表上都会得到同样的回答。反过来，如果想用一句话把这张有限的表完全确定下来，可以先要求恰好存在这么多个不同的屋子，再把每一条记录都写进条件里。在这里还可以追问两个不同的问题：某个结论是不是在每一张满足条件的表里都成立，这是语义后承；它能不能只用规定好的规则，从这些条件一步步推出来，这是可证明性。前一个问题要检查解释，后一个问题要检查证明步骤。一阶逻辑的完备性定理说，这两者其实是一致的。",
     "definitions": [
       {
         "term": "一阶签名与结构",
         "english": "first-order signature and structure",
         "statement": "签名 L 指定常元、函数和关系符号以及后两者的元数。一阶 L-结构 M 给出非空论域，每个常元解释为一个元素，每个 k 元函数解释为从 Mᵏ 到 M 的全函数，每个 k 元关系解释为 Mᵏ 的子集。本页允许等号且始终解释为对象相等。",
-        "cite": { "source": "LGM", "at": "§4.1 Definition 4.1.2；§4.2 Definition 4.2.1" }
+        "cite": {
+          "source": "LGM",
+          "at": "§4.1 Definition 4.1.2；§4.2 Definition 4.2.1"
+        }
       },
       {
         "term": "项、公式与满足",
         "english": "term, formula and satisfaction",
         "statement": "变量、常元及由函数符号作用于子项得到的表达式是项。把项代入关系，或用等号连接两项，得到原子公式。用联结词和量词可形成更多公式。一旦给定结构 M 和变量赋值 s，项求值为元素，公式求值为真或假。M,s ⊨ φ 表示 φ 为真；∃x 通过改变 x 的赋值寻找见证，∀x 遍历论域中的每个候选。",
-        "cite": { "source": "LGM", "at": "§4.1 Terms 与 Formulas；§4.2 Definitions 4.2.3–4.2.5" }
+        "cite": {
+          "source": "LGM",
+          "at": "§4.1 Terms 与 Formulas；§4.2 Definitions 4.2.3–4.2.5"
+        }
       },
       {
         "term": "语义后承与形式可证性",
         "english": "semantic consequence and derivability",
         "statement": "给定同一签名的句子集 Γ 和句子 φ，若每个使 Γ 全部成立的结构也使 φ 成立，写 Γ ⊨ φ；若存在使用 Γ 中前提并遵守固定一阶演算规则的有限证明，写 Γ ⊢ φ。经典一阶演算的可靠性给出 Γ ⊢ φ ⇒ Γ ⊨ φ，完备性给出反向蕴含。",
-        "cite": { "source": "LGC", "at": "第 3 章 §1 Theorem 1.1(b) 与定理后的 Soundness 指引" }
+        "cite": {
+          "source": "LGC",
+          "at": "第 3 章 §1 Theorem 1.1(b) 与定理后的 Soundness 指引"
+        }
       },
       {
         "term": "一阶结构同构",
         "english": "isomorphism of first-order structures",
         "statement": "同一签名的结构 M、N 若有双射 h，将每个常元解释送到对方对应的常元，并满足 h(fᴹ(a₁,…,aₖ))=fᴺ(h(a₁),…,h(aₖ))，且对每个关系元组，其属于 Rᴹ 当且仅当像元组属于 Rᴺ，则称 h 为同构。",
-        "cite": { "source": "LGD", "at": "§2.1 Definition 2.1 Isomorphism 的关系、函数和常元条件" }
+        "cite": {
+          "source": "LGD",
+          "at": "§2.1 Definition 2.1 Isomorphism 的关系、函数和常元条件"
+        }
       },
       {
         "term": "理论一致性与否定完备性",
         "english": "consistency and negation completeness",
         "statement": "固定公理集 T。若任何句子都不会同时和自己的否定在 T 中可证，则称 T 一致。若对签名的每个句子 σ，T ⊢ σ 或 T ⊢ ¬σ，则称 T 在否定意义下完备。对一致的 T，每个句子最多有上述两种可证性之一。",
-        "cite": { "source": "LGO", "at": "Theorem tcp.1 与其后一致性、完备性和可公理化的比较段落" }
+        "cite": {
+          "source": "LGO",
+          "at": "Theorem tcp.1 与其后一致性、完备性和可公理化的比较段落"
+        }
       }
     ],
     "derivation": {
@@ -59,7 +74,10 @@
         "这就得到同构 h，完成两个方向。任意满足 χᴹ 的 N 都必须正好有 n 个元素，即使在开始时未假定 N 有限。"
       ],
       "conclusion": "用一个句子刻画有限表时，需同时保证槽位互异、覆盖整个论域，并锁定每个符号的全部解释。一个有限签名是把全部表项合并为一句话的条件。",
-      "cite": { "source": "LGD", "at": "§2.1 Proposition 2.5、Exercise 10 和 Definition 2.1；本页改用有限签名的全表合取来给出单句刻画" }
+      "cite": {
+        "source": "LGD",
+        "at": "§2.1 Proposition 2.5、Exercise 10 和 Definition 2.1；本页改用有限签名的全表合取来给出单句刻画"
+      }
     },
     "example": {
       "title": "用一阶句识别有入口的三室通道表",
@@ -72,28 +90,43 @@
       ],
       "answer": "B 满足特征句，见证是 (6,9,4)。B′ 不满足，新增的一条通道违反关系的完整表项。",
       "check": "单独列出九个有序对并核验关系双条件。再从 c 和 f(c) 独立算出前两个见证，确认 B′ 没有别的合法标号可尝试。",
-      "cite": { "source": "LGD", "at": "§2.1 Definition 2.1 的关系双向保持与 Exercise 10 的精确基数条件；三室数据为本页编写" }
+      "cite": {
+        "source": "LGD",
+        "at": "§2.1 Definition 2.1 的关系双向保持与 Exercise 10 的精确基数条件；三室数据为本页编写"
+      }
     },
     "misconceptions": [
       {
         "wrong": "一个句子在我正在用的结构中为真，它就是逻辑有效式。",
         "right": "逻辑有效要求在同一签名的所有结构中都真。主例的特征句在 A 中为真，可在加入一条通道的 B′ 中为假。若希望从 Γ 推出它，应核验所有满足 Γ 的结构。",
-        "cite": { "source": "LGM", "at": "§5.1 Semantic Implication；§4.2 Structures 的满足关系" }
+        "cite": {
+          "source": "LGM",
+          "at": "§5.1 Semantic Implication；§4.2 Structures 的满足关系"
+        }
       },
       {
         "wrong": "用一项替换自由变量时，把同名字符换掉就够了。",
         "right": "要核对新代入项的变量是否会被原有量词约束。若会捕获，先把相应绑定变量及其绑定出现一致改成新名，再替换自由出现。",
-        "cite": { "source": "LGM", "at": "§4.6 Substitution，Theorem 4.6.7 的有效替换条件" }
+        "cite": {
+          "source": "LGM",
+          "at": "§4.6 Substitution，Theorem 4.6.7 的有效替换条件"
+        }
       },
       {
         "wrong": "用双射把所有已存在的关系边送到对方，就已经检查完同构。",
         "right": "还要让不存在的元组在像中仍不属于关系。主例的 A 到 B′ 保留了两条已有通道，但 B′ 还有一条额外通道。",
-        "cite": { "source": "LGD", "at": "§2.1 Definition 2.1 的关系条件" }
+        "cite": {
+          "source": "LGD",
+          "at": "§2.1 Definition 2.1 的关系条件"
+        }
       },
       {
         "wrong": "一阶逻辑既然完备，任何一阶算术公理集就能判定每个句子或其否定。",
         "right": "逻辑完备性让所有模型共同满足的句子都有证明。理论的否定完备性要求对每个句子都证明它或其否定。满足哥德尔—罗瑟条件的算术理论有两边都不可证的句子，对应理论有模型使它真，也有模型使它假。",
-        "cite": { "source": "LGF", "at": "Theorem 3.3.9 的双侧不可证结论；§2.3 的一阶完备性框架" }
+        "cite": {
+          "source": "LGF",
+          "at": "Theorem 3.3.9 的双侧不可证结论；§2.3 的一阶完备性框架"
+        }
       }
     ]
   },
@@ -165,12 +198,42 @@
     }
   ],
   "resources": [
-    { "type": "主教材", "title": "[LGM] Joseph R. Mileti：A Mathematical Introduction to Mathematical Logic", "verification": "已核验", "url": "https://mileti.math.grinnell.edu/MathematicalLogic.pdf" },
-    { "type": "讲义", "title": "[LGU] David W. Kueker：Elementary Mathematical Logic 第 2 章", "verification": "已核验", "url": "https://math.umd.edu/~dkueker/Logic2r.pdf" },
-    { "type": "讲义", "title": "[LGC] David W. Kueker：Elementary Mathematical Logic 第 3 章", "verification": "已核验", "url": "https://math.umd.edu/~dkueker/Logic3r.pdf" },
-    { "type": "进阶教材", "title": "[LGD] Kees Doets：Basic Model Theory §2.1", "verification": "已核验", "url": "https://web.stanford.edu/group/cslipublications/cslipublications/Online/doets-basic-model-theory.pdf" },
-    { "type": "讲义", "title": "[LGF] Anton Freund：An Introduction to Mathematical Logic §3.3", "verification": "已核验", "url": "https://arxiv.org/pdf/2310.09921" },
-    { "type": "参考资料", "title": "[LGO] Open Logic Project：Q 的一致完备可公理化扩张限制", "verification": "已核验", "url": "https://builds.openlogicproject.org/content/incompleteness/theories-computability/first-incompleteness.pdf" }
+    {
+      "type": "主教材",
+      "title": "[LGM] Joseph R. Mileti：A Mathematical Introduction to Mathematical Logic",
+      "verification": "已核验",
+      "url": "https://mileti.math.grinnell.edu/MathematicalLogic.pdf"
+    },
+    {
+      "type": "讲义",
+      "title": "[LGU] David W. Kueker：Elementary Mathematical Logic 第 2 章",
+      "verification": "已核验",
+      "url": "https://math.umd.edu/~dkueker/Logic2r.pdf"
+    },
+    {
+      "type": "讲义",
+      "title": "[LGC] David W. Kueker：Elementary Mathematical Logic 第 3 章",
+      "verification": "已核验",
+      "url": "https://math.umd.edu/~dkueker/Logic3r.pdf"
+    },
+    {
+      "type": "进阶教材",
+      "title": "[LGD] Kees Doets：Basic Model Theory §2.1",
+      "verification": "已核验",
+      "url": "https://web.stanford.edu/group/cslipublications/cslipublications/Online/doets-basic-model-theory.pdf"
+    },
+    {
+      "type": "讲义",
+      "title": "[LGF] Anton Freund：An Introduction to Mathematical Logic §3.3",
+      "verification": "已核验",
+      "url": "https://arxiv.org/pdf/2310.09921"
+    },
+    {
+      "type": "参考资料",
+      "title": "[LGO] Open Logic Project：Q 的一致完备可公理化扩张限制",
+      "verification": "已核验",
+      "url": "https://builds.openlogicproject.org/content/incompleteness/theories-computability/first-incompleteness.pdf"
+    }
   ],
   "exercises": [
     {
@@ -235,11 +298,53 @@
     "researchReady": "以 LG-E07、LG-E08、LG-E11、LG-E12 的解答说明同构、紧致性和形式可证性的区别，可进入模型论、证明论与形式化验证。有限检查无法给出所有结构的一般判定，也未证明算术不完全性的编码步骤。"
   },
   "sources": [
-    { "id": "LGM", "sourceType": "教材", "title": "Joseph R. Mileti：A Mathematical Introduction to Mathematical Logic", "url": "https://mileti.math.grinnell.edu/MathematicalLogic.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "LGU", "sourceType": "教师讲义", "title": "David W. Kueker：Elementary Mathematical Logic 第 2 章", "url": "https://math.umd.edu/~dkueker/Logic2r.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "LGC", "sourceType": "教师讲义", "title": "David W. Kueker：Elementary Mathematical Logic 第 3 章", "url": "https://math.umd.edu/~dkueker/Logic3r.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "LGD", "sourceType": "教材", "title": "Kees Doets：Basic Model Theory", "url": "https://web.stanford.edu/group/cslipublications/cslipublications/Online/doets-basic-model-theory.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "LGF", "sourceType": "教师讲义", "title": "Anton Freund：An Introduction to Mathematical Logic", "url": "https://arxiv.org/pdf/2310.09921", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "LGO", "sourceType": "教材", "title": "Open Logic Project：Q has no Complete, Consistent, Axiomatizable Extensions", "url": "https://builds.openlogicproject.org/content/incompleteness/theories-computability/first-incompleteness.pdf", "verification": "已核验", "checkedAt": "2026-11-30" }
+    {
+      "id": "LGM",
+      "sourceType": "教材",
+      "title": "Joseph R. Mileti：A Mathematical Introduction to Mathematical Logic",
+      "url": "https://mileti.math.grinnell.edu/MathematicalLogic.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "LGU",
+      "sourceType": "教师讲义",
+      "title": "David W. Kueker：Elementary Mathematical Logic 第 2 章",
+      "url": "https://math.umd.edu/~dkueker/Logic2r.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "LGC",
+      "sourceType": "教师讲义",
+      "title": "David W. Kueker：Elementary Mathematical Logic 第 3 章",
+      "url": "https://math.umd.edu/~dkueker/Logic3r.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "LGD",
+      "sourceType": "教材",
+      "title": "Kees Doets：Basic Model Theory",
+      "url": "https://web.stanford.edu/group/cslipublications/cslipublications/Online/doets-basic-model-theory.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "LGF",
+      "sourceType": "教师讲义",
+      "title": "Anton Freund：An Introduction to Mathematical Logic",
+      "url": "https://arxiv.org/pdf/2310.09921",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "LGO",
+      "sourceType": "教材",
+      "title": "Open Logic Project：Q has no Complete, Consistent, Axiomatizable Extensions",
+      "url": "https://builds.openlogicproject.org/content/incompleteness/theories-computability/first-incompleteness.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
   ]
 }

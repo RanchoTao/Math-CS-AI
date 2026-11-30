@@ -35,3 +35,4 @@
 | 21 | 2026-12-01 | data-warehouses, distributed-systems, dynamic-analysis, dynamical-systems, embedded-systems |
 | 22 | 2026-12-01 | evolutionary-computation, field-theory, galois-theory, gans, generative-models |
 | 23 | 2026-12-01 | gpu-architecture, gpu-computing-ai, graph-neural-networks, graphical-models, imitation-learning |
+| 24 | 2026-12-01 | information-extraction, information-retrieval, machine-translation, mathematical-logic, measure-theory |
