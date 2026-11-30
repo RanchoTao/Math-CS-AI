@@ -167,6 +167,12 @@
       "title": "随机积分与 Itô 公式",
       "aliases": [],
       "path": "./content/pages/stochastic-calculus.json"
+    },
+    {
+      "slug": "stochastic-analysis",
+      "title": "随机分析",
+      "aliases": [],
+      "path": "./content/pages/stochastic-analysis.json"
     }
   ]
 }
