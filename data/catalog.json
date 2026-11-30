@@ -5956,7 +5956,7 @@
    "cluster": "a-safety",
    "stage": 6,
    "type": "course",
-   "summary": "AI 对齐的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "让系统的学习目标、实际行为与规定的人类意图及控制条件一致。学完能推导代理误差下的目标损失，评估反馈与监督在偏移中的局限，并设计可停止和可复验的验收。",
    "prerequisites": [
     "preference-optimization",
     "ai-safety"

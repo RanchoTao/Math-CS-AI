@@ -154,6 +154,12 @@
       "title": "AI for Science",
       "aliases": [],
       "path": "./content/pages/ai-for-science.json"
+    },
+    {
+      "slug": "alignment",
+      "title": "AI 对齐",
+      "aliases": [],
+      "path": "./content/pages/alignment.json"
     }
   ]
 }
