@@ -73,3 +73,4 @@
 | 59 | 2026-12-01 | linear-algebra, probability, mathematical-statistics, optimization, machine-learning, neural-networks（路径页，只改摘要与学习理由） |
 | 60 | 2026-12-01 | automatic-differentiation, deep-learning, sequence-models, attention-mechanisms, transformer（路径页，只改摘要与学习理由） |
 | 61 | 2026-12-01 | arithmetic-geometry, stochastic-analysis, digital-life（GPT 新交付，审核后润色） |
+| 62 | 2026-12-01 | higher-category-theory, homotopy-type-theory（GPT 新交付，审核后润色） |
