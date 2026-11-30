@@ -144,6 +144,12 @@
       "title": "PAC 学习",
       "aliases": [],
       "path": "./content/pages/pac-learning.json"
+    },
+    {
+      "slug": "uncertainty-quantification",
+      "title": "不确定性量化",
+      "aliases": [],
+      "path": "./content/pages/uncertainty-quantification.json"
     }
   ]
 }

@@ -1,0 +1,331 @@
+{
+  "schemaVersion": 2,
+  "slug": "uncertainty-quantification",
+  "title": "不确定性量化",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "把点预测扩展为可评估的概率、区间或预测集合。学完能复算预测方差、校准指标和有限样本覆盖，解释它们需要的假设，并设计分布变化下的复验。",
+  "why": "Bayesian 推断给出后验和预测分布，数理统计提供方差、样本划分和分位数。入门前应能从离散混合分布算期望和方差，并能给一列数据排序取指定秩。这里比较后验预测、分类概率校准和回归区间，推断算法、因果外推和域适应属于相邻课题。先读 [UQ-K]、[UQ-G] 做指标题，再按 [UQ-A] 推分裂共形秩，最后用 [UQ-O] 审计分布变化与拒答策略。习题和完成门槛由本项目编写，处于 draft 状态，各来源另有考核。",
+  "lesson": {
+    "intuition": "一个点预测为 10，可能源于稳定测量，也可能源于两种相反的判断互相抵消，后续决策应能看见这种差别。条件噪声与模型不确定提供一种解释，置信度分箱和预测区间则问可检验的问题。说置信度为 80% 的预测，应在指定总体中约有八成正确。说区间覆盖率为 90%，要指定对哪类新样本以及哪种重复抽样成立。数据来源改变后，之前算出的比例和区间要重新核查。",
+    "definitions": [
+      {
+        "term": "偶然与认知不确定性",
+        "english": "aleatoric and epistemic uncertainty",
+        "statement": "给定模型的观察噪声对应偶然不确定性，模型参数或结构信息有限时存在认知不确定性。二者的数值分解依赖观测和模型设定。",
+        "cite": {
+          "source": "UQ-K",
+          "at": "§2.1 的预测方差和 §2.2 的异方差，§3.1 的联合回归"
+        }
+      },
+      {
+        "term": "后验预测分布与总方差",
+        "english": "posterior predictive distribution and total variance",
+        "statement": "对模型的后验加权，可得预测分布。写 m(θ)=E[Y∣x,θ]、v(θ)=Var(Y∣x,θ)，预测方差等于 E[v(θ)]+Var(m(θ))。",
+        "cite": {
+          "source": "UQ-K",
+          "at": "§2.1 的预测方差和 §2.2 的异方差，§3.1 的联合回归"
+        }
+      },
+      {
+        "term": "置信度校准",
+        "english": "confidence calibration",
+        "statement": "分类器 top-1 置信度 C 与正确指示 A 满足 E[A∣C]=C 时称置信度校准。可靠性图用分箱估计；分箱 ECE 取各箱正确率与平均置信的差的绝对值，再按样本数加权。",
+        "cite": {
+          "source": "UQ-G",
+          "at": "§2 Definitions，可靠性图及 ECE 式 (3)"
+        }
+      },
+      {
+        "term": "适当评分规则",
+        "english": "proper scoring rule",
+        "statement": "以越小越好定义时，正确预测分布使期望得分最小。常用真实类的负对数概率与类别概率平方误差。校准、区分能力和误差分布可用互补指标衡量。",
+        "cite": {
+          "source": "UQ-O",
+          "at": "§3 Methods and Metrics，NLL 与 Brier Score"
+        }
+      },
+      {
+        "term": "预测区间与分裂共形",
+        "english": "prediction interval and split conformal prediction",
+        "statement": "预测区间用于新观测值。冻结分数函数，取校准分数的有限样本秩阈值，得到边际覆盖。区间宽度与分组覆盖需要另外评估。",
+        "cite": {
+          "source": "UQ-A",
+          "at": "Theorem 1 前的校准步骤、Theorem 1 与 Appendix D 的秩证明"
+        }
+      },
+      {
+        "term": "分布变化与分布外输入",
+        "english": "dataset shift and out-of-distribution inputs",
+        "statement": "评估要分同分布、带标签的偏移域，以及可能不具同一标签语义的域外输入。概率分数和覆盖率的报告要跟随相应标签和抽样定义。",
+        "cite": {
+          "source": "UQ-O",
+          "at": "§3 的指标和 OOD 说明，§4 的环境变化实验及 §5 要点"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用秩推导分裂共形的边际覆盖",
+      "claim": "固定模型与分数后，n 条校准分数和一条新分数可交换且无并列时，令 k=⌈(n+1)(1−α)⌉。若 k≤n，校准第 k 小值 q 产生新样本边际覆盖率 k/(n+1)≥1−α。",
+      "assumptions": [
+        "0<α<1。独立训练的数据与后续校准、测试分开；也可理解为条件于已固定的模型。给定模型，n+1 个分数联合分布对置换不变。",
+        "分数大表示拟合差，接受集合 C(x)={y:s(x,y)≤q}。手推等号先假设没有并列，实际用闭阈值可保守处理并列。"
+      ],
+      "steps": [
+        "把测试分数连同 n 个校准分数排序。在无并列且可交换时，测试分数的秩 R 在 {1,…,n+1} 上均匀。",
+        "校准第 k 小是只在 n 个已知分数里排序。若 R≤k，测试分数插在该值之前，因而 s_test≤q。",
+        "若 R>k，插入测试分数不影响前 k 个校准分数，因而 s_test>q。两事件等价，覆盖概率为 k/(n+1)。",
+        "向上取整保证 k/(n+1)≥1−α。若 k=n+1，约定 q=+∞ 并接受所有标签。对绝对残差，C(x)=[f(x)−q,f(x)+q]。",
+        "概率同时平均了校准和测试抽样。固定一次校准，或单独条件于某个类别、输入区域时，不能从该证明直接得到相同覆盖率。"
+      ],
+      "conclusion": "有限样本保证来自新分数的秩对称性。分数设计影响宽度，校准域与测试域的关系决定保证是否适用。",
+      "cite": {
+        "source": "UQ-A",
+        "at": "Theorem 1 前的校准步骤、Theorem 1 与 Appendix D 的秩证明"
+      }
+    },
+    "example": {
+      "title": "为新点形成 75% 边际覆盖的区间",
+      "problem": "已冻结回归器 f。7 条独立校准的绝对残差为 4、0.5、2、0.25、1.5、3、1，新点 f(x)=10。假定校准与测试分数可交换，求 α=0.25 的分裂共形区间及无并列时的理论覆盖。",
+      "steps": [
+        "校准排序为 (0.25,0.5,1,1.5,2,3,4)。",
+        "k=⌈8×0.75⌉=6，第 6 小值为 3。",
+        "接受 |y−10|≤3，即 [7,13]。在无并列抽样模型下，8 个可能秩中前 6 个覆盖。"
+      ],
+      "answer": "q=3，区间 [7,13]，总宽度 6，理论边际覆盖 6/8=0.75。",
+      "check": "不要对分位数做线性插值，也不要用 7×0.75 后再四舍五入。覆盖是跨校准集和新点抽样的概率。",
+      "cite": {
+        "source": "UQ-A",
+        "at": "Theorem 1 前的校准步骤、Theorem 1 与 Appendix D 的秩证明；数值是自拟数据"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "离线分类正确率很高，报告的 90% 置信度就接近九成正确。",
+        "right": "正确率只计选中的类。可靠性图及分箱差异专门检验概率与真频率的关系。",
+        "cite": {
+          "source": "UQ-G",
+          "at": "§2 Definitions，可靠性图及 ECE 式 (3)"
+        }
+      },
+      {
+        "wrong": "ECE 为零的模型能准确判断哪些样本会失败。",
+        "right": "常数置信度可与总体正确率相等，却没有逐样本区分能力。再看适当评分、分组可靠性和置信度筛选的准确率。",
+        "cite": {
+          "source": "UQ-O",
+          "at": "§3 的适当评分与常数边际概率说明"
+        }
+      },
+      {
+        "wrong": "90% 边际覆盖保证每个子群都有 90% 覆盖。",
+        "right": "边际覆盖对校准及测试总体取平均，稀疏子群可能明显低于总体。应分组报告分母并明确抽样前提。",
+        "cite": {
+          "source": "UQ-A",
+          "at": "Theorem 1 的边际概率，§3.1 的分组覆盖诊断"
+        }
+      },
+      {
+        "wrong": "独立测试集上校准很好，因此换设备或时间范围后无需再测。",
+        "right": "分布变化可能同时影响标签、错误类型和概率。保留独立变化域并比较对应可靠性、覆盖和决策性能。",
+        "cite": {
+          "source": "UQ-O",
+          "at": "§3 的指标和 OOD 说明，§4 的环境变化实验及 §5 要点"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "在离散模型后验与给定条件方差下推导并复算总预测方差。",
+    "为分类输出计算可靠性分箱、ECE、负对数损失和二分类 Brier 分数。",
+    "实现正温度缩放，验证预测类别和保留集损失各自如何变化。",
+    "推导分裂共形秩条件，在小校准集和并列情况下计算阈值。",
+    "按子群计算覆盖率和宽度，并区分边际概率、条件概率与离线频率。",
+    "设计按域保留的偏移和拒答实验，报告覆盖、风险和失效条件。"
+  ],
+  "coreTopics": [
+    "偶然与认知不确定性",
+    "后验预测与全方差",
+    "分类可靠性图与 ECE",
+    "适当概率评分",
+    "温度缩放",
+    "分裂共形与预测区间",
+    "分组评估和分布变化",
+    "覆盖、宽度与拒答风险"
+  ],
+  "syllabus": [
+    {
+      "title": "后验预测与全方差",
+      "topics": [
+        "先对每个模型输出均值和条件方差，再对模型混合。用 E[v]+Var(m) 分开两种变化，并注明先验、数据和条件噪声的假设。",
+        "读 [UQ-K] §2–3 的回归部分，做 UQ-E01、E02。"
+      ]
+    },
+    {
+      "title": "概率校准和评分",
+      "topics": [
+        "用 top-1 正确率与平均置信度构造可靠性图。报告分箱边界与大小，并用真实类负对数概率和 Brier 检查整体概率。",
+        "读 [UQ-G] §2 和 [UQ-O] §3，做 UQ-E03、E04。"
+      ]
+    },
+    {
+      "title": "温度缩放与独立评估",
+      "topics": [
+        "用验证集最小化负对数损失，部署固定 T>0 的 softmax(z/T)。并列约定固定时，缩放保留类顺序。",
+        "读 [UQ-G] Calibration Methods 中 Temperature scaling 段与式 (9)，做 UQ-E05、E06。"
+      ]
+    },
+    {
+      "title": "预测集合、秩和校准规模",
+      "topics": [
+        "用校准第 ⌈(n+1)(1−α)⌉ 小分数定阈值。样本有限时，极高目标覆盖允许全域集合，需要把宽度同覆盖一起报告。",
+        "读 [UQ-A] Theorem 1 与 Appendix D，做主例及 UQ-E07、E08。"
+      ]
+    },
+    {
+      "title": "边际和分组覆盖及区间效率",
+      "topics": [
+        "边际保证控制总体平均。合理的标准化分数能让区间宽度随难度变化，仍需分组检查覆盖、缺失与支持范围。",
+        "读 [UQ-A] §2.3.2 的不确定性尺度及 §3.1，做 UQ-E09、E10。"
+      ]
+    },
+    {
+      "title": "偏移评估、拒答及边界",
+      "topics": [
+        "把拒答后的错误和留用比例一起报告。标签仍有效时比覆盖与风险，完全域外场景应说明评价及标签语义。",
+        "读 [UQ-O] §3–5 和 [UQ-A] §4.5，做 UQ-E11、E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[UQ-K] What Uncertainties Do We Need in Bayesian Deep Learning for Computer Vision?",
+      "institution": "Alex Kendall、Yarin Gal，NeurIPS",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2017/file/2650d6089a6d640c5e85b2b88265dc2b-Paper.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[UQ-G] On Calibration of Modern Neural Networks",
+      "institution": "Chuan Guo 等，PMLR",
+      "url": "https://proceedings.mlr.press/v70/guo17a/guo17a.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[UQ-A] A Gentle Introduction to Conformal Prediction and Distribution-Free Uncertainty Quantification",
+      "institution": "Anastasios N. Angelopoulos、Stephen Bates",
+      "url": "https://people.eecs.berkeley.edu/~angelopoulos/publications/downloads/gentle_intro_conformal_dfuq.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[UQ-O] Can You Trust Your Model’s Uncertainty? Evaluating Predictive Uncertainty Under Dataset Shift",
+      "institution": "Yaniv Ovadia 等，NeurIPS",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2019/file/8558cb408c1d76621371888657d2eb1d-Paper.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "UQ-K",
+      "sourceType": "其他",
+      "title": "[UQ-K] What Uncertainties Do We Need in Bayesian Deep Learning for Computer Vision?",
+      "institution": "Alex Kendall、Yarin Gal，NeurIPS",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2017/file/2650d6089a6d640c5e85b2b88265dc2b-Paper.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "UQ-G",
+      "sourceType": "其他",
+      "title": "[UQ-G] On Calibration of Modern Neural Networks",
+      "institution": "Chuan Guo 等，PMLR",
+      "url": "https://proceedings.mlr.press/v70/guo17a/guo17a.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "UQ-A",
+      "sourceType": "教师讲义",
+      "title": "[UQ-A] A Gentle Introduction to Conformal Prediction and Distribution-Free Uncertainty Quantification",
+      "institution": "Anastasios N. Angelopoulos、Stephen Bates",
+      "url": "https://people.eecs.berkeley.edu/~angelopoulos/publications/downloads/gentle_intro_conformal_dfuq.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "UQ-O",
+      "sourceType": "其他",
+      "title": "[UQ-O] Can You Trust Your Model’s Uncertainty? Evaluating Predictive Uncertainty Under Dataset Shift",
+      "institution": "Yaniv Ovadia 等，NeurIPS",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2019/file/8558cb408c1d76621371888657d2eb1d-Paper.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "证明题",
+      "description": "UQ-E01｜题目：给定输入，两模型后验权重各 1/2，预测均值为 2、6，条件方差为 1、3。展开二阶矩证明总方差式并复算。\n解析：对固定模型 E[Y²∣θ]=v(θ)+m(θ)²；混合后减去 (E[m])²，得 E[v]+Var(m)。均值 4，条件项 (1+3)/2=2，均值项 ((2−4)²+(6−4)²)/2=4，总方差 6。\n掌握检查：不要把条件标准差直接取平均，也不要把两项当作独立观测求样本方差。"
+    },
+    {
+      "type": "综合题",
+      "description": "UQ-E02｜题目：模型后验权重 (1/4,3/4)，均值 0、4，条件方差 1、9。算混合均值及两种贡献；给出一个方差大小不能说明的问题。\n解析：均值 3，条件贡献 1/4+27/4=7，均值贡献 9/4+3/4=3，总方差 10。相同的均值和方差可对应多峰或单峰，若问尾部区间需看完整预测分布。\n掌握检查：认知项按后验权重计算。总方差大小单独无法给出任意预测区间。"
+    },
+    {
+      "type": "编程题",
+      "description": "UQ-E03｜题目：输入置信度 (0.8,0.7,0.6,0.9)，正确指示 (1,0,1,1)。用 [0.5,0.75)、[0.75,1] 实现 top-1 ECE，并和总体平均差比较。\n解析：首箱正确率 0.5，置信均值 0.65；次箱正确率 1，置信均值 0.85。两个绝对差均 0.15，权重各 1/2，ECE=0.15。总体正确率和置信均值都为 0.75，总体差为 0。\n掌握检查：先逐箱取绝对值再加权。空箱无贡献，落在边界的输入恰有一个归属。"
+    },
+    {
+      "type": "综合题",
+      "description": "UQ-E04｜题目：二分类预测正类概率为 0.8、0.4，真标签 1、0。算平均负对数损失与采用 (p−y)² 的二分类 Brier 分数。\n解析：真实类概率为 0.8、0.6，平均损失 −ln(0.48)/2≈0.366985。平方误差为 0.04、0.16，平均 0.1。若对两个类别的概率向量逐维求和再均值，则为 0.2。\n掌握检查：给负例用 1−p。Brier 的类别求和与二元标量版本相差因子 2。"
+    },
+    {
+      "type": "证明题",
+      "description": "UQ-E05｜题目：二分类分数向量 (ln9,0)，先用 T=1，再用 T=2。计算第一类概率并证明温度缩放保留最大类。\n解析：温度 1 的指数权重 (9,1) 给 9/10。温度 2 的权重 (3,1) 给 3/4。任意正 T 保留分数大小关系，指数严格递增，公共归一化不改变次序。并列索引用固定规则处理。\n掌握检查：比较的是正温度下的类别排序。不同 T 仍可产生不同概率和损失。"
+    },
+    {
+      "type": "编程题",
+      "description": "UQ-E06｜题目：4 条独立验证样本的分数均为 (ln9,0)，真第一类出现 3 次。实现稳定 softmax 或 log-sum-exp，比较温度 1、2 的验证平均 NLL。\n解析：T=1 给 p=0.9，平均 −(3ln0.9+ln0.1)/4≈0.654667。T=2 给 p=0.75，均值 −(3ln0.75+ln0.25)/4≈0.562335。候选中选 2，分类正确率均 3/4。留出测试数据估计选定模型的性能。\n掌握检查：先减最大分数再求指数。选温度用验证集，报告最终误差需要独立测试集。"
+    },
+    {
+      "type": "编程题",
+      "description": "UQ-E07｜题目：校准分数依次为 0.1、0.4、0.2、0.7、0.3，α=1/3，预测 f(x)=2。用精确秩实现 split conformal，给阈值与区间。\n解析：n=5，k=⌈6×2/3⌉=4。排序第四项 q=0.4，故区间 [1.6,2.4]。一般接口取1起始秩并处理 k>n；禁止默认插值。\n掌握检查：向上取整对输入的数学值执行；有理数版能避免浮点结果刚高于整数。"
+    },
+    {
+      "type": "证明题",
+      "description": "UQ-E08｜题目：只有 3 条校准分数 (1,1,4)，目标 90% 边际覆盖。指出秩与阈值。把 α 改成 1/2 时，求阈值并说明并列规则。\n解析：90% 时 k=⌈4×0.9⌉=4>3，取 +∞。α=1/2 时 k=2，q=1，接受所有不大于 1 的分数。并列时保留阈值等号，无并列的精确覆盖等式此时只用于原证明条件。\n掌握检查：校准样本少时目标覆盖可能要求无界区间。强制取现有最大值可能不足。"
+    },
+    {
+      "type": "综合题",
+      "description": "UQ-E09｜题目：测试集覆盖表为 A 组 7 条覆盖、1 条未覆盖，B 组 1 条覆盖、1 条未覆盖。求总体、两组的覆盖，并比较三个经验比例与 80% 目标。\n解析：总体 (7+1)/10=0.8，A 为 7/8=0.875，B 为 1/2=0.5。总体恰好达到经验目标，A 高于目标，B 低于目标。B 只有两条，这次样本比例无法单独验证关于重复抽样的条件覆盖。\n掌握检查：逐组写分母。不能按两个组的覆盖率取等权平均来代替总体覆盖。"
+    },
+    {
+      "type": "编程题",
+      "description": "UQ-E10｜题目：冻结评分 s(x,y)=|y−f(x)|/u(x)，u>0，得到阈值 q=0.5。两个相同点预测 10 的输入有 u=2、8。实现区间反解并计算区间与宽度。\n解析：条件等价于 |y−10|≤0.5u。两区间分别 [9,11]、[6,14]，宽度 2、8。代码必须拒绝非正尺度并用同一冻结评分在校准、测试计算。\n掌握检查：不要把阈值直接当作固定宽度。调整 u 后需用对应的分数重新校准。"
+    },
+    {
+      "type": "实验题",
+      "description": "UQ-E11｜题目：模型对四题的正确情况为 (1,0,1,0)，置信度依次 (0.9,0.8,0.7,0.6)。以至少 0.75 留用，求留用比例和留用样本错误率，比较全量。\n解析：保留前两条，留用比例 2/4=1/2，留用错误率 1/2。全量错误率 2/4 也是 1/2。报告风险与覆盖的配对，并在验证集选阈值后，分别对新域测试。\n掌握检查：这里的覆盖指留用率，和区间覆盖是不同量。零条留用时错误率无定义。"
+    },
+    {
+      "type": "实验题",
+      "description": "UQ-E12｜题目：冻结同一个区间生成器。原域 20 条中覆盖 18，偏移域 20 条中覆盖 14，两域区间总宽度 40、50。计算各自覆盖和平均宽度，写一项更严格验证。\n解析：原域覆盖 0.9、均宽 2；偏移覆盖 0.7、均宽 2.5。覆盖下降 0.2，宽度增加 0.5。按时间或来源另保留多个环境，记录每域样本量、标签规则与缺项，同域内用重复抽样或区间报告不确定。\n掌握检查：不从宽度增长推断覆盖改善。偏移域的结果不能用于再次挑阈值后仍充当独立测试。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "不确定性评估的小型复现实验",
+      "description": "选择可重复生成的分类与回归数据，隔离训练、概率校准或残差校准、原域测试和偏移测试。实现温度缩放与分裂共形，对比固定原域校准时的 ECE、概率损失、间隔宽度、覆盖和拒答曲线。至少报告两个子群与一个可能破坏交换性的过程。",
+      "deliverable": "可运行脚本、随机种子和样本切分、可靠性图、分组覆盖及拒答报告。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 UQ-E01–E12 中至少九题，UQ-E01、E03、E06–E08 和 E12 必须正确。",
+    "proficient": "完成 UQ-E01–E12 与项目，解释每个分母、温度验证集、共形秩以及两种不同含义的覆盖率。",
+    "researchReady": "能按 UQ-E08–E12 为 Bayesian 预测、保序区间或域偏移研究写出估计量和可复验的假设。离线边际覆盖不证明任意条件覆盖或部署稳健性。"
+  }
+}

@@ -4387,7 +4387,7 @@
    "cluster": "a-theory",
    "stage": 5,
    "type": "course",
-   "summary": "不确定性量化的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把点预测扩展为可评估的概率、区间或预测集合。学完能复算预测方差、校准指标和有限样本覆盖，解释它们需要的假设，并设计分布变化下的复验。",
    "prerequisites": [
     "bayesian-inference",
     "mathematical-statistics"
