@@ -1,0 +1,362 @@
+{
+  "schemaVersion": 2,
+  "slug": "post-quantum-cryptography",
+  "title": "后量子密码",
+  "aliases": [],
+  "kind": "frontier",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "研究在量子计算威胁模型下使用的经典密钥建立和数字签名。学完能核对格密码的含噪关系、区分标准接口及参数成本，并制定可复核的迁移评估。",
+  "why": "现代密码学提供密钥建立、签名与安全游戏，量子计算提供量子查询与资源假设，格理论与格算法提供模结构、距离和误差。开始前应能算一个模内积，并能说明签名验收与密钥建立的输入各是什么。本页聚焦 ML-KEM、ML-DSA、SLH-DSA 及迁移；同态加密处理密文运算，可信执行与硬件安全讨论运行边界。先读 [PQC-R]、[PQC-K] 做主例和 PQC-E01–E05，再用签名、组合和迁移文档做其余题并对照解析。习题和门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "一个服务可能对外协商会话密钥，同时验证升级包签名。这两项依赖不同的公钥接口，迁移其中一项仍需查另一项。格类方案用含误差的结构组织公钥计算，哈希签名通过认证路径和分层签名核对根。工程验收还要检查服务真正协商了什么，以及公钥、密文和签名带来的独立预算。",
+    "definitions": [
+      {
+        "term": "带误差学习与模格版本",
+        "english": "learning with errors and module LWE",
+        "statement": "在模数 q 下观察带噪线性关系 b=⟨a,s⟩+e，恢复秘密或区分分布是不同任务。MLWE 在多项式环的模结构上定义相关困难性。",
+        "cite": {
+          "source": "PQC-K",
+          "at": "§3.2 The ML-KEM Scheme 的 LWE 和 MLWE 段；普通 LWE 见 [PQC-R] Introduction"
+        }
+      },
+      {
+        "term": "密钥封装机制",
+        "english": "key-encapsulation mechanism, KEM",
+        "statement": "生成公有封装键及私有解封键，封装输出密文与共享秘密，另一方解封计算对应秘密。应用协议负责身份、上下文和后续对称保护。",
+        "cite": {
+          "source": "PQC-K",
+          "at": "§3.1 Key-Encapsulation Mechanisms 与 Figure 1"
+        }
+      },
+      {
+        "term": "模格数字签名",
+        "english": "module-lattice-based digital signature",
+        "statement": "ML-DSA 以私钥和消息产生签名，以公钥、同一消息、签名和指定上下文验证结果。签名是独立的应用接口。",
+        "cite": {
+          "source": "PQC-D",
+          "at": "§4 Table 2、§5.2 ML-DSA Signing 与 §5.3 ML-DSA Verifying"
+        }
+      },
+      {
+        "term": "无状态哈希签名",
+        "english": "stateless hash-based digital signature",
+        "statement": "SLH-DSA 以树和子签名层级组织验签证据，公钥含顶层根。无状态指签名者无需跨签名持久维护已用叶序号，仍需遵循各参数使用条件。",
+        "cite": {
+          "source": "PQC-H",
+          "at": "§3 Figure 1 与 §11 Table 2"
+        }
+      },
+      {
+        "term": "多算法组合",
+        "english": "multi-algorithm combination",
+        "statement": "在定义完整的协议中依规范组合多套共享秘密，并将所需的公钥、密文、参数等上下文按要求绑定。安全性质依赖组合器及假设。",
+        "cite": {
+          "source": "PQC-C",
+          "at": "§4.6.2 Approved Key Combiners 与 §4.6.3 Security Considerations"
+        }
+      },
+      {
+        "term": "密码资产清单",
+        "english": "cryptographic inventory",
+        "statement": "按业务记录算法、角色、实现、数据保密期限、迁移依赖与负责人。对长保密期数据同时检查当前传输和未来存续。",
+        "cite": {
+          "source": "PQC-M",
+          "at": "首页 harvest now, decrypt later 段与 Prepare a Cryptographic Inventory"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "证明环形余数上的两中心解码界",
+      "claim": "在 ℤ_q 上定义 d_q(x,y)=minₖ∈ℤ|x−y+kq|。若两中心 c₀、c₁ 的距离为 D>0，接收 r=(cₘ+e) mod q 且 |e|<D/2，按最近中心返回唯一的 m。",
+      "assumptions": [
+        "本页用两中心刻画带误差的正确性思路，忽略实际标准中的多项式、压缩、校验和封装构造。",
+        "q 为正整数，两中心互异，噪声 e 是整数代表；如有平局则在模型中显式报不确定。"
+      ],
+      "steps": [
+        "在圆环上比较差的所有整数代表。加减 q 不改变距离，d_q 满足三角不等式，因为可把两个最短差代表相加。",
+        "由于 r 来自 cₘ+e，正确中心的距离 d_q(r,cₘ)≤|e|<D/2。",
+        "由三角不等式，D≤d_q(cₘ,r)+d_q(r,c₁₋ₘ)，故另一中心的距离 >D/2。",
+        "两距离严格分离，最近中心的选择唯一。此界说明为什么比较要用严格不等，并报告错误幅度和编码间距。",
+        "正确性证明只针对假设中的误差与代码中心。标准的安全性和错误概率还依赖噪声分布、参数与协议。"
+      ],
+      "conclusion": "用模距离复算回绕与判决边界，再到标准区分含噪模型、编码与封装接口。",
+      "cite": {
+        "source": "PQC-K",
+        "at": "§3.2 The ML-KEM Scheme 的 LWE 和 MLWE 段；该圆环正确性界为本页独立示例"
+      }
+    },
+    "example": {
+      "title": "复算一对带回绕的示意余数",
+      "problem": "用非实用的教学参数 q=17、c₀=0、c₁=8。对 (m,e)=(1,−2) 和 (0,−3) 算接收余数和距离，给出判决。",
+      "steps": [
+        "中心距是 min(8,17−8)=8，误差绝对值均小于 4。",
+        "第一项接收 r=6，对 c₀、c₁ 的距离分别 6、2，解码 1。",
+        "第二项 r=−3 mod 17=14，两距离为 3、6，解码 0。普通整数绝对值会遗漏回绕距离 3。"
+      ],
+      "answer": "两接收余数为 6、14，最近中心返回 1、0。",
+      "check": "这里的 q、中心和运算只检验题设算术，读标准时使用其指定参数。",
+      "cite": {
+        "source": "PQC-K",
+        "at": "§3.2 The ML-KEM Scheme 的 LWE 和 MLWE 段；全部数值是本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "后量子密钥封装自动提供身份认证。",
+        "right": "验证对端公钥与实体的关联，并核对协议的密钥确认和上下文绑定。",
+        "cite": {
+          "source": "PQC-C",
+          "at": "§4.2 的所有权要求 RM3 与 §4.4 Key Confirmation"
+        }
+      },
+      {
+        "wrong": "一个低维模运算例重复解码成功就说明参数安全。",
+        "right": "把有界噪声下的正确性与困难性及其参数假设分开验证。",
+        "cite": {
+          "source": "PQC-K",
+          "at": "§3.2 The ML-KEM Scheme 的 LWE 和 MLWE 段"
+        }
+      },
+      {
+        "wrong": "同为后量子签名的参数集有相同的字节预算和用途成本。",
+        "right": "核对所选算法与参数；密钥、签名与实际验证时延分别量。",
+        "cite": {
+          "source": "PQC-H",
+          "at": "§3 Figure 1 与 §11 Table 2，另见 [PQC-D] §4 Table 2"
+        }
+      },
+      {
+        "wrong": "只替换在线协商就解决所有迁移依赖。",
+        "right": "清点签名、协议、认证钥匙、库、离线数据和供应商支持，按保护期限以及测试范围验收。",
+        "cite": {
+          "source": "PQC-M",
+          "at": "首页 harvest now, decrypt later 段与 Prepare a Cryptographic Inventory"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "计算给定模内积的误差代表，并用最近中心证明一个正确性界。",
+    "分别写出 KEM 封装、解封及签名验证的角色、输入和输出。",
+    "按三份标准表计算原始密钥、密文、签名的容量约束。",
+    "实现新的合成 Merkle 路径复核并描述它与签名组件的边界。",
+    "为既定协议检查身份、组合、版本和编码的兼容性。",
+    "对合成资产计算迁移余量，并按可复核指标评估试运行。"
+  ],
+  "coreTopics": [
+    "经典接口与量子威胁模型",
+    "LWE、MLWE 与误差",
+    "ML-KEM 的密钥建立",
+    "ML-DSA 与上下文",
+    "SLH-DSA 与认证路径",
+    "组合器和协议认证",
+    "资产清单、尺寸和迁移评估"
+  ],
+  "syllabus": [
+    {
+      "title": "威胁场景和密码接口",
+      "topics": [
+        "区分长期保密、签名真实性与算法的量子威胁模型。先定位具体业务所用公钥算法。",
+        "读 [PQC-M] 首页及 [PQC-K] §3.1，完成 PQC-E04。"
+      ]
+    },
+    {
+      "title": "模格与带误差关系",
+      "topics": [
+        "在小模数中计算噪声、回绕和阈值，解释正确性与困难性假设。读实际标准时保留多项式和参数语境。",
+        "读 [PQC-R] Introduction、[PQC-K] §3.2，做主例、PQC-E01–E03。"
+      ]
+    },
+    {
+      "title": "ML-KEM 与协商成本",
+      "topics": [
+        "画出各方持有的键和传输项，分别计公钥、密文和协商附加成本。内部组件有单独的使用范围。",
+        "读 [PQC-K] §3.1、§3.3 K-PKE 组件要求和 §8 Tables 2–3，做 PQC-E05。"
+      ]
+    },
+    {
+      "title": "标准化签名与证据",
+      "topics": [
+        "用同一消息及上下文验证。哈希路径逐层重建，参数取舍应比较字节和用例。",
+        "读 [PQC-D] §4–§5.3、[PQC-H] Figure 1 和 §11 Table 2，做 PQC-E06–E09。"
+      ]
+    },
+    {
+      "title": "协议绑定与组合边界",
+      "topics": [
+        "列出身份、会话与解封的一致性验证。组合方案按协议选择和合成，区分结合材料的字节演示与真实密钥派生。",
+        "读 [PQC-C] §4.2、§4.4、§4.6.2–§4.6.3，做 PQC-E10。"
+      ]
+    },
+    {
+      "title": "迁移台账与试运行",
+      "topics": [
+        "合成台账分别记录数据寿命和实施时间，用真实支持矩阵、尺寸限制、错误类型检验阶段策略。与后端密钥保护的议题分开。",
+        "读 [PQC-M] Prepare a Cryptographic Inventory 与 Discuss Post-Quantum Roadmaps with Technology Vendors，做 PQC-E11、E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "官方文档",
+      "title": "[PQC-K] FIPS 203 · Module-Lattice-Based Key-Encapsulation Mechanism Standard",
+      "institution": "NIST",
+      "url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[PQC-D] FIPS 204 · Module-Lattice-Based Digital Signature Standard",
+      "institution": "NIST",
+      "url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.204.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[PQC-H] FIPS 205 · Stateless Hash-Based Digital Signature Standard",
+      "institution": "NIST",
+      "url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[PQC-R] On Lattices, Learning with Errors, Random Linear Codes, and Cryptography",
+      "institution": "Oded Regev",
+      "url": "https://arxiv.org/pdf/2401.03703",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[PQC-C] SP 800-227 · Recommendations for Key-Encapsulation Mechanisms",
+      "institution": "NIST",
+      "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-227.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[PQC-M] Quantum-Readiness: Migration to Post-Quantum Cryptography",
+      "institution": "CISA、NSA、NIST",
+      "url": "https://www.nccoe.nist.gov/sites/default/files/2023-08/quantum-readiness-fact-sheet.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "PQC-K",
+      "sourceType": "官方文档",
+      "title": "[PQC-K] FIPS 203 · Module-Lattice-Based Key-Encapsulation Mechanism Standard",
+      "institution": "NIST",
+      "url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "PQC-D",
+      "sourceType": "官方文档",
+      "title": "[PQC-D] FIPS 204 · Module-Lattice-Based Digital Signature Standard",
+      "institution": "NIST",
+      "url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.204.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "PQC-H",
+      "sourceType": "官方文档",
+      "title": "[PQC-H] FIPS 205 · Stateless Hash-Based Digital Signature Standard",
+      "institution": "NIST",
+      "url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "PQC-R",
+      "sourceType": "其他",
+      "title": "[PQC-R] On Lattices, Learning with Errors, Random Linear Codes, and Cryptography",
+      "institution": "Oded Regev",
+      "url": "https://arxiv.org/pdf/2401.03703",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "PQC-C",
+      "sourceType": "官方文档",
+      "title": "[PQC-C] SP 800-227 · Recommendations for Key-Encapsulation Mechanisms",
+      "institution": "NIST",
+      "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-227.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "PQC-M",
+      "sourceType": "官方文档",
+      "title": "[PQC-M] Quantum-Readiness: Migration to Post-Quantum Cryptography",
+      "institution": "CISA、NSA、NIST",
+      "url": "https://www.nccoe.nist.gov/sites/default/files/2023-08/quantum-readiness-fact-sheet.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "PQC-E01｜题目：用 q=17、已知的 s=(3,5) 和 a=(2,4)，造误差 e=−2 的一条教学 LWE 记录。复算无噪模值、b 与中心代表下的差。\n解析：整数内积 2·3+4·5=26，模值 9。加误差得 24 mod 17=7，b−9=−2，已在中心区间 [−8,8]。\n掌握检查：已知 s 是合成生成条件。验证残差不等于解决针对未知秘密的困难问题。"
+    },
+    {
+      "type": "证明题",
+      "description": "PQC-E02｜题目：沿用中心 0、8 和模数 17，计算余数 4、12 到中心的模距离和输出。解释第一个余数暴露的假设。\n解析：r=4 给 (4,4) 平局；r=12 给 (5,4) 选 1。正确性条件需要 |e|<4，仅给 |e|≤4 会允许第一例的平局。\n掌握检查：用 d₁₇(12,0)=5。选中心前首先执行环形距离计算。"
+    },
+    {
+      "type": "编程题",
+      "description": "PQC-E03｜题目：用主例参数枚举 m∈{0,1}、e∈{−3,−2,−1,0,1,2,3}。输出总案例、判决正确数及最小正确距离优势。\n解析：总 2×7=14，全部判对。对每条取另一距离减正确距离，最小 2，例如 m=1、e=−3 时距离是 5 和 3。\n掌握检查：遍历两中心并处理平局。有限正确性测试不能估计实用密码的安全强度。"
+    },
+    {
+      "type": "基础题",
+      "description": "PQC-E04｜题目：画出标准中的三步 KEM 流程。若选 ML-KEM-768，只传一把封装键和一条密文，按 Table 3 给总字节数。\n解析：一方 KeyGen 产生两键，公开封装键；另一方 Encaps 取回 K 与密文，只发密文；首方 Decaps 恢复 K′。公开载荷 1184+1088=2272 字节，共享秘密 32 字节不直接传输。\n掌握检查：身份认证和会话协议字段在另一个预算。解封私钥留在持有者。"
+    },
+    {
+      "type": "编程题",
+      "description": "PQC-E05｜题目：只按 [PQC-K] Table 3 的封装公钥与密文，算 ML-KEM-512、768、1024 的合计。若教学系统上限 2300 字节，且策略明确允许 768、1024，求交集。\n解析：合计 800+768=1568、1184+1088=2272、1568+1568=3136。纯预算通过 512、768，和题设策略相交只余 768。\n掌握检查：预算和安全策略是独立筛选。结果未计实际证书和编码开销。"
+    },
+    {
+      "type": "编程题",
+      "description": "PQC-E06｜题目：一包档案放一把验签公钥及两条同参数签名。依 FIPS 204 Table 2 比较 ML-DSA-44 与 ML-DSA-65，逐项列字节数。\n解析：ML-DSA-44 是 1312+2×2420=6152；ML-DSA-65 是 1952+2×3309=8570，差 2418。\n掌握检查：公钥与私钥列顺序以表头为准。题目只算原始字节。"
+    },
+    {
+      "type": "基础题",
+      "description": "PQC-E07｜题目：从 FIPS 205 Table 2 取 SLH-DSA-SHA2-128s、128f。一把公钥及一条签名总预算 10000 字节，两者怎样？\n解析：公钥各 32 字节，签名 7856、17088 字节，合计 7888、17120。只有 128s 符合此题预算。后缀 s 与 f 表示设计取舍，时延需用设备实测。\n掌握检查：用同一消息与参数比较。公钥很小也可能搭配较大签名。"
+    },
+    {
+      "type": "编程题",
+      "description": "PQC-E08｜题目：给自编 Merkle 例，叶为 SHA-256(0x00∥字节 A、B、C 或 D)，父节点为 SHA-256(0x01∥左∥右)。从 C 的两兄弟摘要 D 叶与 AB 子树验证根。给摘要总长度与交换 D 为 B 后的布尔结果。\n解析：C 是右子树的左叶，先 H(1∥C 叶∥D 叶)，再 H(1∥AB 根∥右根)。正确路径相等，换错兄弟则此例不等。两摘要各 32 字节，共 64。这里 H(1∥…) 的 1 表示单字节 0x01。\n掌握检查：左右次序和叶、父前缀都写入。此例演示认证路径，完整验证仍需基于标准签名。"
+    },
+    {
+      "type": "基础题",
+      "description": "PQC-E09｜题目：ML-DSA 的 ctx 限为 255 字节。题设文本仅由每个 UTF-8 编码恰为 3 字节的「甲」重复组成，比较 85、86 字并写验收条件。\n解析：长度分别 255、258。前者满足长度条件，后者错误。验签要用签名时约定的同一编码和上下文。\n掌握检查：字符数不能直接当作字节数。通过长度检查并未表示内容已验证。"
+    },
+    {
+      "type": "实验题",
+      "description": "PQC-E10｜题目：一个合成帧含固定 8 字节标签、两个 2 字节长度和两段各 32 字节的占位材料。算帧长，交换两段时哪些条件应拒绝，能否据此声称组合安全？\n解析：帧长 8+2+2+32+32=76。若标签、顺序、角色或算法标识与配置不符，按实际规范拒绝；等长材料互换需由明确的绑定规则处理。此例只有序列化，实际协议依规定的组合器和验收。\n掌握检查：原始拼接和约定的组合操作分开列。长度正确不足以验证角色和安全性质。"
+    },
+    {
+      "type": "综合题",
+      "description": "PQC-E11｜题目：迁移台账做情景分析。在完全虚构的风险时点 H=10 年后，A 每批数据需保密 D=8 年、迁移需 M=3 年，B 分别是 2、2 年。按 D+M−H 计算迁移结束前最后一批数据的保护期限与假设时点之差。\n解析：A 是 8+3−10=1 年，保护期超出假设时点 1 年。B 是 2+2−10=−6 年，提前 6 年结束。结合暴露面、依赖、已有加密数据和期限安排优先级。\n掌握检查：H 是情景参数。对已收集的存量密文还应按实际生成时间独立评估。"
+    },
+    {
+      "type": "实验题",
+      "description": "PQC-E12｜题目：用合成数据试跑 200 次协商，184 次按预期建立，10 次对端不支持，6 次因大小约束中止。给总体成功率和错误比例，写三个验收记录。\n解析：成功率 92%，不支持 5%，大小失败 3%。记录实际协商套件及身份确认、回退决策及失败类型、原始与封装尺寸。还要核对未成功的会话未被记成预期算法成功。\n掌握检查：记录分母、协议版本和对端能力。大小失败可发生在证书或传输层，分层定位。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "为虚构文档服务做后量子迁移评估",
+      "description": "在纯合成台账里列出旧接口、拟支持的密钥建立和签名组合、数据期限及参与方。用脚本计算公钥、密文、签名尺寸，在仿真握手记录预期模式、对端不支持和超预算。记录认证和组合证据。",
+      "deliverable": "合成密码资产清单、标准参数尺寸脚本、兼容矩阵、试运行指标与失败复盘。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 PQC-E01–E12 至少九题，PQC-E02–E05、E08–E10 正确。",
+    "proficient": "完成 PQC-E01–E12 与项目，在另一组约束下重新计算预算与优先级，并复核协议角色。",
+    "researchReady": "依据 PQC-E05–E12 阅读密码协议和隐私计算中的组合性声明，分别报告依赖假设、实现与评测证据。尺寸和有限算术测试不能证明密码安全。"
+  }
+}

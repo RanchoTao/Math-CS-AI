@@ -1,0 +1,388 @@
+{
+  "schemaVersion": 2,
+  "slug": "software-security",
+  "title": "软件安全",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把边界、权限和依赖来源写成软件可复核的契约。学完能审查内存访问条件，用合成记录检验默认拒绝和独立复核，并用回归与构建证据核对修复。",
+  "why": "软件设计需要同时约束输入值、程序读写的内存和构建所用的组件。系统程序设计提供缓冲区、引用与资源生命周期，软件测试提供边界分类、属性与回归。本页把两者用于安全开发中的输入契约、最小权限、内存安全、依赖来源和修复证据。网络安全处理跨区通信与连接信任，系统安全处理主机和进程的隔离。这里用可审查的设计和离线合成样本检查软件自身的条件。开始前应能用数组长度判断读取窗口是否有效，并为一个纯函数写出预期返回值和边界断言。先读 [SS2] 和 [SS4]，做 SS-E01 至 SS-E04，再读 [SS1]、[SS3]、[SS5]，做其余题并逐项比对解析。习题与完成门槛是本项目编写的草稿（draft），与学校作业和评分标准无关。",
+  "lesson": {
+    "intuition": "一个小型展馆有两项工作。第一位工作人员为一件物品拟好说明，另一位查过记录以后确认它可以进入印刷稿。工作表应该说清哪些标签有效、谁可以做哪一步、确认时要核对哪份记录。即使同一个人平时能做两种工作，也要对这件物品使用独立复核。程序内部同样有边界。读取一段数据前须知道它的范围和有效期，拿到一份构建也须确认来源证据对应手里的具体产物。最后把这些约定写成可以重复运行的小用例，同时检查该通过的正常操作以及该拒绝的边界条件。",
+    "definitions": [
+      {
+        "term": "输入契约",
+        "english": "input contract",
+        "statement": "在软件使用值之前，明确允许的类型、范围、标签和跨字段关系，并规定不满足时的返回。本页把合法组与整数区间作为例子，调用者是否有权使用合格输入要进一步检查。",
+        "cite": {
+          "source": "SS2",
+          "at": "Input Validation Strategies 对类型、格式及业务含义的区分，以及 Allowlist vs Denylist。"
+        }
+      },
+      {
+        "term": "默认拒绝与最小权限",
+        "english": "deny by default and least privilege",
+        "statement": "授权策略依主体、操作、对象和上下文判定。有明确许可且满足全部必要条件才允许，信息缺失时拒绝。每种职责只分配完成所需操作的许可。",
+        "cite": {
+          "source": "SS1",
+          "at": "Enforce Least Privileges、Deny by Default 和 Validate the Permissions on Every Request。"
+        }
+      },
+      {
+        "term": "对象级职责分离",
+        "english": "object-level separation of duties",
+        "statement": "本页为每份合成记录分别保存提交者和复核者。两项操作需要各自的组内许可，复核还要求两个主体不同。即使某个主体同时有两类许可，也不能独自完成同一件记录的两步。",
+        "cite": {
+          "source": "SS3",
+          "at": "表 1 PW.2.1 关于未参与设计的合格人员复核。[SS1] Enforce Least Privileges 按主体、对象和操作确定权限。本页的双主体规则为教学模型。"
+        }
+      },
+      {
+        "term": "内存访问范围与引用有效期",
+        "english": "memory bounds and reference lifetime",
+        "statement": "访问连续数据时，位置或读取区间必须处于已知长度内，且被引用对象必须在整个使用期间有效。Rust 的共享引用和独占可变引用规则限制写入与读取的重叠。可返回空结果的受检访问让调用者显式处理缺失。",
+        "cite": {
+          "source": "SS4",
+          "at": "§4.2 Dangling References、The Rules of References；受检元素和区间读取见 [SS7] get。"
+        }
+      },
+      {
+        "term": "构建来源证明",
+        "english": "build provenance",
+        "statement": "来源证明包含把产物绑定到构建信息的可核对声明，例如产物摘要、构建者标识和构建参数。核验时检查证据的可信来源、声明指向的内容和团队事先写下的预期。产物版本名本身仅是标签。",
+        "cite": {
+          "source": "SS5",
+          "at": "How to verify 下的 Step 1: Check SLSA Build level、Step 2: Check expectations，和 [SS8] Model 对构建声明的说明。"
+        }
+      },
+      {
+        "term": "安全回归用例",
+        "english": "security regression case",
+        "statement": "把已确认的安全要求和预期结果绑定到固定输入及候选版本，修改后重跑。生成测试通过组合输入覆盖更多契约情况。模糊测试（fuzz testing）也是面向输入处理的测试类别，常借助生成或变换输入尝试更多行为。本页练习穷举已列明的合成标签和整数。",
+        "cite": {
+          "source": "SS3",
+          "at": "表 1 PW.8.2 的范围、结果记录及示例 3、5；[SS6] Tests with multiple arguments 的普通输入生成示例。"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "一条已复核记录需要两位不同的合格主体",
+      "claim": "对固定权限表和空的合成台账，按本页规则依次处理有限事件。每条成功复核的记录都能追溯到唯一一条获准提交，并由同组且不同于提交者的合格主体复核。同一编号至多出现一次成功复核。",
+      "assumptions": [
+        "身份、组权限表和记录编号是给定的本地数据。输入只含提交与复核。每一步都使用本轮开始时固定的权限表，台账不含删除、覆盖或并发操作。",
+        "提交要求该组的提交权限且编号尚未出现。复核要求编号处于待审、组匹配、主体有该组复核权且不是提交者。拒绝事件不改变台账。"
+      ],
+      "steps": [
+        "为每个编号保留空缺、待审、已复核三种状态之一。待审记录保存唯一的提交事件、组及提交者，已复核记录在其上附上复核者。",
+        "开始时台账为空，所有已存在记录都具有唯一提交的断言成立。拒绝时记录保持为原值，断言全都保留。",
+        "一次获准提交只将空缺变为待审，写下当前事件、固定组和提交者。要求编号空缺，故成功提交只能出现一次。",
+        "一次获准复核只将待审变为已复核。它引用保存的组与提交者，逐项比较权限、组和不同主体，遂可追溯至那条唯一提交。",
+        "已复核记录不处于待审，也不空缺。后续的提交和复核事件都不会改变这一编号。",
+        "对所有事件重复上述论证，得到两位主体、同一组、唯一提交和至多一次成功复核。"
+      ],
+      "conclusion": "角色授权决定谁有资格参与，记录中保存的提交者身份让独立复核条件落到每个对象。结论依赖事件按顺序处理和状态变更规则。",
+      "cite": {
+        "source": "SS3",
+        "at": "表 1 PW.2.1 的独立设计复核；[SS1] Validate the Permissions on Every Request 的逐次核验。台账模型与不变量为本项目推导。"
+      }
+    },
+    "example": {
+      "title": "展馆说明卡的六条离线判定",
+      "problem": "给权限表，甲可提交和复核 A 组，乙可复核 A 组，丙可复核 B 组，丁没有许可。初始台账空。处理 (提交,甲,p,A)、(复核,甲,p,A)、(复核,丙,p,A)、(复核,乙,p,A)、(复核,乙,p,A)、(提交,丁,q,A)。输出允许项和最终台账。",
+      "steps": [
+        "事件 1 的甲有 A 组提交权，p 尚未存在。新建待审记录 (p,A,甲)。事件 2 是同一提交者的复核请求，拒绝。",
+        "事件 3 的丙没有 A 组复核权，拒绝，p 仍待审。事件 4 的乙有权限，又与提交者不同，改 p 为已复核并保存乙。",
+        "事件 5 到来时 p 已复核，拒绝重复确认。事件 6 的丁无提交许可，q 保持缺席。"
+      ],
+      "answer": "第 1、4 项允许，另外 4 项拒绝。结束时台账仅含 p，一条已复核记录，组 A，提交者甲，复核者乙。",
+      "check": "针对每一行先查看权限表，再查编号当前阶段及已存提交者。记下拒绝前后的台账快照，核对每一次拒绝均未改变记录。",
+      "cite": {
+        "source": "SS1",
+        "at": "Enforce Least Privileges、Deny by Default、Validate the Permissions on Every Request。事件、规则和轨迹由本项目编写。"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "输入格式合法，就算有权操作记录。",
+        "right": "格式和业务范围由输入契约决定，谁能对哪份记录做什么由授权决定。两个条件均通过才保留允许结论。",
+        "cite": {
+          "source": "SS2",
+          "at": "Input Validation Strategies 区分输入类型和业务语义，[SS1] Validate the Permissions on Every Request 另行检查授权。"
+        }
+      },
+      {
+        "wrong": "读取时位置还在范围内，引用就一直有效。",
+        "right": "边界和有效期是两项条件。作用域结束后原来存在的区间不能继续当作有效引用。共享读取期间还要遵守相应的写入限制。",
+        "cite": {
+          "source": "SS4",
+          "at": "§4.2 Mutable References、Dangling References 和 The Rules of References。"
+        }
+      },
+      {
+        "wrong": "同一个版本号和摘要字段就足以确认构建来源。",
+        "right": "版本名是标识。把独立计算的摘要与可信签名声明的摘要比较，再检查构建者、来源和参数是否符合事先确定的预期。",
+        "cite": {
+          "source": "SS5",
+          "at": "Step 1: Check SLSA Build level 和 Step 2: Check expectations。"
+        }
+      },
+      {
+        "wrong": "总通过率变高，就可以关闭修复记录。",
+        "right": "检查关键用例、明确失败方向，并核对证据属于同一候选版本。关键验收仍失败或证据缺失时，保留待解决项。",
+        "cite": {
+          "source": "SS3",
+          "at": "表 1 PW.8.2 的结果记录与跟踪，RV.2.2 的修复和版本记录，RV.3.1 的根因复盘。"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "为给定整数与标签写出输入契约及边界用例，给出合格和拒绝的预期输出。",
+    "以主体、动作、对象和组写出权限矩阵，在合成记录上验证默认拒绝。",
+    "证明一份合成记录的独立复核不变量，并逐步核对允许和拒绝留下的状态。",
+    "推导有界读取窗口的判定，区分范围、有效期和共享读写约束。",
+    "比对构建摘要、受信记录和来源预期，列出直接与传递依赖。",
+    "比较安全回归的失败方向、输入类别覆盖和版本绑定，形成可复核的修复结论。"
+  ],
+  "coreTopics": [
+    "安全开发的输入契约",
+    "默认拒绝与最小权限",
+    "独立复核与状态不变量",
+    "内存范围与生命周期",
+    "受限生成测试和模糊测试概念",
+    "依赖清单与构建来源",
+    "修复验证和证据归档"
+  ],
+  "syllabus": [
+    {
+      "title": "写清输入契约和拒绝路径",
+      "topics": [
+        "给字段定义类型和范围，给组合定义可接受的关系。先验证可接受数据，再独立检查操作权限，可以把拒绝原因按契约定位。",
+        "阅读 [SS2] 的 Input Validation Strategies、Allowlist vs Denylist，完成 SS-E01。"
+      ]
+    },
+    {
+      "title": "权限最小化与独立复核",
+      "topics": [
+        "对每个动作和对象显式列出获准主体或职责，表中缺失即拒绝。对需要不同主体的复核，用已保存的提交者和阶段校验独立性。",
+        "阅读 [SS1] 的 Enforce Least Privileges、Deny by Default 和 [SS3] 表 1 PW.2.1，完成 SS-E02、SS-E05。"
+      ]
+    },
+    {
+      "title": "访问范围、生命周期和写入责任",
+      "topics": [
+        "受检区间先核对起点与可用剩余长度，再返回所需元素或明确无结果。引用保持有效且共享读取和独占写入各有约束，生命周期与位置范围分别核验。",
+        "阅读 [SS4] §4.2 的 Mutable References、The Rules of References 和 [SS7] get，完成 SS-E03、SS-E04。"
+      ]
+    },
+    {
+      "title": "依赖清单和构建证据",
+      "topics": [
+        "记录直接和传递依赖，以产物摘要把来源声明绑到具体内容。核对受信构建者、来源和预期参数，并明确标记依赖信息缺失。",
+        "阅读 [SS5] 的 How to verify 及 [SS8] 的 Model，完成 SS-E07、SS-E08。"
+      ]
+    },
+    {
+      "title": "用合成输入检查安全属性",
+      "topics": [
+        "用有限值域枚举普通和边界输入，对合格值检查正确允许，对区间外或未知标签检查拒绝。模糊测试作为输入处理测试的一类，根据测试目标和可观察结果制定范围。",
+        "阅读 [SS3] 表 1 PW.8.2 示例 5 和 [SS6] 的 Tests with multiple arguments，做 SS-E06、SS-E11。"
+      ]
+    },
+    {
+      "title": "修复记录、回归与验收",
+      "topics": [
+        "记录受影响版本、责任人、根因和验证结果，从设计约束定位修复要求。允许和拒绝两类结果分开报，关键回归和候选构建的来源完整后才形成验收结论。",
+        "阅读 [SS3] 表 1 PW.7.2、PW.8.2、RV.2.2、RV.3.1，完成 SS-E09、SS-E10、SS-E12。"
+      ]
+    },
+    {
+      "title": "安全边界与证据限度",
+      "topics": [
+        "本页检查软件自身的数据、授权和构建条件。同群的系统安全和网络安全分别处理进程或主机隔离、跨区通信与连接信任。",
+        "回看 [SS3] 表 1 PO.5.1 及 [SS1] 的 Create Unit and Integration Test Cases for Authorization Logic，说明 SS-E06、SS-E12 的证据覆盖范围。"
+      ]
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "SS-E01｜题目：离线展馆记录只接受组 A、B，份数为 1 到 4 的整数，均含端点。给 (A,1)、(B,4)、(A,0)、(B,5)、(C,2)、(A,2)，逐项判定并计数。\n解析：第 1、2、6 项组标签在清单内且份数合格，接受 3 项。第 3 项低于下界，第 4 项高于上界，第 5 项的 C 属于虚构未知标签，三项拒绝。\n掌握检查：输入契约覆盖两个字段。组标签有效无法替代份数检查，份数合格也不会使未知组通过。"
+    },
+    {
+      "type": "综合题",
+      "description": "SS-E02｜题目：某流程有策展、复核、导出三种角色，动作是查看、注释、复核、导出。策展需要查看与注释，复核需要查看与复核，导出在给定固定组内只需要导出。填写该组的最小权限矩阵，计数允许和拒绝。\n解析：依序写四个动作，策展行为 (允,允,拒,拒)，复核行为 (允,拒,允,拒)，导出行为 (拒,拒,拒,允)。矩阵 3×4=12 项，其中 5 允许，7 拒绝。\n掌握检查：指定组之外须重新判定。矩阵只列履职所需权限，不能把查看自动附给所有角色。"
+    },
+    {
+      "type": "编程题",
+      "description": "SS-E03｜题目：数据清单 [A,B,C,D,E] 长 L=5。一个只读窗口给起点 s 和数量 n，允许长度为零的窗口，定义返回规则并测试 (0,5)、(5,0)、(4,1)、(4,2)、(6,0)。\n解析：先验证两者均为整数且 0≤s≤L、0≤n≤L−s，合格再取对应区间。依序得到整个清单、空清单、[E]、拒绝、拒绝。合格窗口长度为 5、0、1。\n掌握检查：空清单代表通过检查的空区间，拒绝须有可区分的返回。先核对已知剩余长度，再计算结束位置。"
+    },
+    {
+      "type": "综合题",
+      "description": "SS-E04｜题目：用纸面模型分析读写责任。值初始为 2，B 表示开始一段只读观察并立即读值，E 表示结束，W 表示独占写成 9。规定 B 在 E 之前，且 W 不得发生在观察期间。比较 BWE、WBE、BEW 三个顺序。\n解析：BWE 的 W 在已开始的读取期间，顺序拒绝。WBE 先写再读，读到 9。BEW 在写之前已结束读取，读到 2。两条合格轨迹最终值都为 9。\n掌握检查：先按纸面规则划分读取期间，再解释读到的版本。实际语言的借用范围按相应编译规则判定。"
+    },
+    {
+      "type": "证明题",
+      "description": "SS-E05｜题目：同组有两位合格提交者 A、B 和三位合格复核者 A、B、C。统计一条记录的合法 (提交者,复核者) 配对，并说明角色列表为何需要额外的对象级检查。\n解析：两表的有序对共有 2×3=6。A 对 A 与 B 对 B 两对违反独立条件，余 (A,B)、(A,C)、(B,A)、(B,C) 共 4 对。仅匹配两张角色表时六对均匹配，所以还须比较本记录保存的提交者与申请复核的主体。\n掌握检查：把两类角色都存在与两名实际主体不同分别验证，顺序对的两个位置代表不同操作。"
+    },
+    {
+      "type": "编程题",
+      "description": "SS-E06｜题目：用本地 Python 组合组标签 {A,B,C} 和份数 {0,1,2,3,4,5}，测试 SS-E01 的契约。独立预期集合是组 A、B 与数量 1 至 4 的全部有序对。输出用例数、允许数和拒绝数。\n解析：笛卡尔积有 3×6=18 条。允许集合大小 2×4=8，拒绝 10 条。固定输入枚举顺序，用集合比较所有允许项，再验证每个剩余项都是拒绝。C 只有合成标签含义。\n掌握检查：用预先构造的预期集合对照每条输入，不能只断言允许总数。相同数量也可能来自错误的具体项。"
+    },
+    {
+      "type": "综合题",
+      "description": "SS-E07｜题目：用虚构元数据核对一份展馆构建。教学预期是签名已核验、构建者 B1、来源 S1、声明摘要与本地观察摘要 d8 相等。候选 X 全满足，Y 仅构建者 B2，Z 仅来源 S2，W 仅声明摘要 d9，V 仅签名核验未通过。列出接受项与拒绝理由。\n解析：仅 X 满足全部条件。Y 拒于构建者，Z 拒于来源，W 拒于摘要不符，V 拒于独立的签名核验条件。d8、d9 是合成摘要标记，这道题验证条件组合。\n掌握检查：把可信核验结果与被核验的材料分开。证据记录须对应正在检查的具体产物。"
+    },
+    {
+      "type": "编程题",
+      "description": "SS-E08｜题目：给一张静态依赖表，展览根模块 A 直接用 B、C，B 用 D，C 用 D 和 E，D、E 无依赖。用 Python 列出 A 的直接依赖和所有依赖，不计 A。D 有几条从 A 出发的依赖路径？\n解析：直接是 B、C 两个。沿每条边遍历并以已访问集合去重，得到 B、C、D、E 四个依赖。D 从 A 出发有 A→B→D、A→C→D 两条路径，清单只列 D 一次。\n掌握检查：区分清单元素数和依赖路径数。此题的输入表完整，实际清单还应标出给定记录的范围。"
+    },
+    {
+      "type": "实验题",
+      "description": "SS-E09｜题目：8 个独立的合成回归用例，P1 至 P4 应允许，N1 至 N4 应拒绝。旧结果依序为 (允,允,允,拒,拒,拒,拒,允)，候选结果为 (允,允,允,允,拒,拒,拒,允)。分别报告总通过率、该拒却允许的个数，并依 N1 至 N4 必须全过的条件判断。\n解析：旧结果 P4、N4 不合预期，通过 6/8。候选仅 N4 不符，通过 7/8，但该拒却允许仍有 1 条。拒绝类只有 3/4 正确，候选仍未通过给定验收。\n掌握检查：报告分母和失败方向。正向修复使总分提高时，仍要逐项核对负向条件。"
+    },
+    {
+      "type": "综合题",
+      "description": "SS-E10｜题目：一个合成修复记录第 0 天登记，第 1 天确定负责人，第 3 天有候选修订，第 5 天独立审查通过，第 6 天固定测试全部通过，第 8 天绑定候选版本与构建证据。题设只有审查、测试和版本证据齐备才完成。给最早完成时间和从登记到完成的间隔。\n解析：第 5 天审查通过时缺测试与版本记录，第 6 天测试完成时仍缺绑定。第 8 天最后一项齐备，最早完成，历时 8 天。登记、候选和验收应保留不同日期与版本标记。\n掌握检查：逐项写出哪个记录证明哪个条件。在只有候选版本的日期，结论是候选已就绪供复核。"
+    },
+    {
+      "type": "实验题",
+      "description": "SS-E11｜题目：把 SS-E06 的输入按六类划分，已知组的合法下界、中间、上界，已知组的过低、过高，以及未知组。未知组优先归入未知类。对照四个手选输入 (A,1)、(A,4)、(B,1)、(B,4) 和 18 个全部输入，计算类别覆盖数。\n解析：手选用例只命中合法下界和上界，覆盖 2/6。全部输入分别有 2、4、2、2、2、6 条落在六类，覆盖 6/6。类别中的预期结果还须逐项核对。\n掌握检查：保持同样的类别定义和判定函数，只换输入集合。全类别覆盖并不代表范围之外的输入也受检查。"
+    },
+    {
+      "type": "综合题",
+      "description": "SS-E12｜题目：为候选 A、B、C、D 决定是否给出验收建议。要求独立审查通过、全部关键回归通过、来源证据通过且三组证据都属于同一候选版本。A 全满足，B 来源未知，C 有一条关键回归失败，D 各项表中均通过但回归来自旧版本。输出验收建议及补齐事项。\n解析：只给 A 正面建议。B 仍需核对来源，C 需修订并重跑失败项和相关回归，D 需在当前候选上重跑并重新绑定版本。最终 1 个候选达标，3 个留下待完成事项。\n掌握检查：不要把未知当成功或把旧版结果移用给新版。把待补事项写成可复核的条件和证据。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "展馆说明卡的离线安全验收",
+      "description": "建立一份合成标签、角色、记录和依赖表。用纯函数核对输入区间、默认拒绝和独立复核，列出至少两类应该允许和两类应该拒绝的用例。为两个虚构构建版本分别附上来源检查和关键回归记录，给出验收结论和一条待补证据。",
+      "deliverable": "版本化权限矩阵、契约说明、可运行的本地 Python、合成用例、测试断言及带版本的验收表。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 SS-E01 至 SS-E12 至少 9 题，其中 SS-E02、SS-E03、SS-E05、SS-E06、SS-E07 正确。逐项指出数据范围、授权和证据的参照。",
+    "proficient": "完成全部 12 题和离线验收项目。另换一组标签和窗口复算 SS-E03、SS-E06，并保留 SS-E09 与 SS-E12 的关键失败项和版本记录。",
+    "researchReady": "用 SS-E04、SS-E05、SS-E08、SS-E09、SS-E11、SS-E12 复核一份未见的防御设计，逐项说明状态假设、输入覆盖、依赖范围和证据质量。可将方法用于系统软件审查，真实部署的安全判断需要其实际环境和对应验证。"
+  },
+  "resources": [
+    {
+      "type": "官方文档",
+      "title": "[SS1] OWASP Authorization Cheat Sheet",
+      "institution": "OWASP",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[SS2] OWASP Input Validation Cheat Sheet",
+      "institution": "OWASP",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[SS3] NIST SP 800-218，Secure Software Development Framework v1.1",
+      "institution": "NIST",
+      "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-218.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[SS4] The Rust Programming Language §4.2 References and Borrowing",
+      "institution": "Rust Project",
+      "url": "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[SS5] SLSA v1.2 Build: Verifying Artifacts",
+      "institution": "SLSA",
+      "url": "https://slsa.dev/spec/v1.2/verifying-artifacts",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[SS6] Hypothesis，Introduction to Hypothesis",
+      "institution": "Hypothesis",
+      "url": "https://hypothesis.readthedocs.io/en/latest/tutorial/introduction.html",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "SS1",
+      "sourceType": "官方文档",
+      "title": "[SS1] OWASP Authorization Cheat Sheet",
+      "institution": "OWASP",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SS2",
+      "sourceType": "官方文档",
+      "title": "[SS2] OWASP Input Validation Cheat Sheet",
+      "institution": "OWASP",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SS3",
+      "sourceType": "官方文档",
+      "title": "[SS3] NIST SP 800-218，Secure Software Development Framework v1.1",
+      "institution": "NIST",
+      "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-218.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SS4",
+      "sourceType": "教材",
+      "title": "[SS4] The Rust Programming Language §4.2 References and Borrowing",
+      "institution": "Rust Project",
+      "url": "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SS5",
+      "sourceType": "官方文档",
+      "title": "[SS5] SLSA v1.2 Build: Verifying Artifacts",
+      "institution": "SLSA",
+      "url": "https://slsa.dev/spec/v1.2/verifying-artifacts",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SS6",
+      "sourceType": "官方文档",
+      "title": "[SS6] Hypothesis，Introduction to Hypothesis",
+      "institution": "Hypothesis",
+      "url": "https://hypothesis.readthedocs.io/en/latest/tutorial/introduction.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SS7",
+      "sourceType": "官方文档",
+      "title": "[SS7] Rust 标准库，切片的 get 方法",
+      "institution": "Rust Project",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.get",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SS8",
+      "sourceType": "官方文档",
+      "title": "[SS8] SLSA v1.2 Build: Provenance",
+      "institution": "SLSA",
+      "url": "https://slsa.dev/spec/v1.2/build-provenance",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}

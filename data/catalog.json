@@ -3412,7 +3412,7 @@
    "cluster": "c-security",
    "stage": 3,
    "type": "course",
-   "summary": "网络空间安全基础的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "为数字系统界定保护目标、信任边界与威胁模型（threat model），区分身份认证（authentication）与授权（authorization）。用合成用例验证默认拒绝、最小权限、审计和恢复。",
    "prerequisites": [
     "operating-systems",
     "computer-networks"
@@ -3432,7 +3432,7 @@
    "cluster": "c-security",
    "stage": 4,
    "type": "course",
-   "summary": "现代密码学的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究如何为保密、完整性、身份认证与密钥建立写出可检验的安全目标。给定通信场景，能选择原语、标明协议的信任条件，并用概率界审查一次性编号的参数。",
    "prerequisites": [
     "probability",
     "elementary-number-theory",
@@ -3453,7 +3453,7 @@
    "cluster": "c-security",
    "stage": 4,
    "type": "course",
-   "summary": "网络安全的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从信任边界出发设计跨区通信策略，用状态表解释防火墙的判定，用 TLS 区分加密和服务身份核验，再通过合成日志复核策略变化和告警质量。",
    "prerequisites": [
     "cybersecurity-foundations",
     "computer-networks"
@@ -3473,7 +3473,7 @@
    "cluster": "c-security",
    "stage": 4,
    "type": "course",
-   "summary": "系统安全的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用进程隔离、访问授权和资源配额限制主机上程序的行为。学完能给出可审计的最小权限策略，用离线合成数据检查授权、撤销、日志与修复后的防护是否符合预期。",
    "prerequisites": [
     "cybersecurity-foundations",
     "operating-systems",
@@ -3494,7 +3494,7 @@
    "cluster": "c-security",
    "stage": 4,
    "type": "course",
-   "summary": "软件安全的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把边界、权限和依赖来源写成软件可复核的契约。学完能审查内存访问条件，用合成记录检验默认拒绝和独立复核，并用回归与构建证据核对修复。",
    "prerequisites": [
     "systems-programming",
     "software-testing"
@@ -3514,7 +3514,7 @@
    "cluster": "c-security",
    "stage": 5,
    "type": "course",
-   "summary": "隐私计算的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究多方持有数据时，如何计算共同结果并限定各方可知信息。学完能从参与者和输出权限选择安全多方计算、差分隐私与联邦组件，手算共享、预算和安全聚合基线。",
    "prerequisites": [
     "cryptography",
     "distributed-systems"
@@ -3554,7 +3554,7 @@
    "cluster": "c-security",
    "stage": 6,
    "type": "course",
-   "summary": "同态加密的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "让评估方在密文上计算，而解密结果对应允许的明文运算。学完能验证部分同态的模运算、比较精确与近似方案，并为小型聚合核对层级、精度和输出权限。",
    "prerequisites": [
     "cryptography",
     "abstract-algebra-2"
@@ -3574,7 +3574,7 @@
    "cluster": "c-security",
    "stage": 5,
    "type": "course",
-   "summary": "可信执行与硬件安全的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用信任根（root of trust）、硬件隔离和可验证证据约束系统的启动与执行。学完能复算启动度量、设计远程证明的验收策略，并说明隔离和证明在一个具体威胁模型下提供的保证。",
    "prerequisites": [
     "computer-architecture",
     "system-security"
@@ -3594,7 +3594,7 @@
    "cluster": "c-security",
    "stage": 6,
    "type": "frontier",
-   "summary": "后量子密码的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究在量子计算威胁模型下使用的经典密钥建立和数字签名。学完能核对格密码的含噪关系、区分标准接口及参数成本，并制定可复核的迁移评估。",
    "prerequisites": [
     "cryptography",
     "quantum-computing",
