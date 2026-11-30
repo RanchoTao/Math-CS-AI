@@ -152,6 +152,12 @@
       "title": "工具使用与程序执行",
       "aliases": [],
       "path": "./content/pages/tool-use-ai.json"
+    },
+    {
+      "slug": "world-models",
+      "title": "世界模型",
+      "aliases": [],
+      "path": "./content/pages/world-models.json"
     }
   ]
 }
