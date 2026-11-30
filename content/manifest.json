@@ -160,6 +160,12 @@
       "title": "近似算法",
       "aliases": [],
       "path": "./content/pages/approximation-algorithms.json"
+    },
+    {
+      "slug": "combinatorial-optimization",
+      "title": "组合优化",
+      "aliases": [],
+      "path": "./content/pages/combinatorial-optimization.json"
     }
   ]
 }
