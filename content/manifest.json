@@ -161,6 +161,12 @@
       "title": "调和分析",
       "aliases": [],
       "path": "./content/pages/harmonic-analysis.json"
+    },
+    {
+      "slug": "pde",
+      "title": "偏微分方程",
+      "aliases": [],
+      "path": "./content/pages/pde.json"
     }
   ]
 }

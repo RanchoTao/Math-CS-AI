@@ -585,7 +585,7 @@
    "cluster": "m-analysis",
    "stage": 5,
    "type": "course",
-   "summary": "偏微分方程的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用偏导数表达平衡、扩散和传播。学完能按主部辨认典型方程，构造初值或边值问题的显式解，并用能量、极值原理和弱形式检查存在性、唯一性与稳定性。",
    "prerequisites": [
     "real-analysis-2",
     "measure-theory",
