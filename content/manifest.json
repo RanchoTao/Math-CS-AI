@@ -160,6 +160,12 @@
       "title": "模形式",
       "aliases": [],
       "path": "./content/pages/modular-forms.json"
+    },
+    {
+      "slug": "arithmetic-geometry",
+      "title": "算术几何",
+      "aliases": [],
+      "path": "./content/pages/arithmetic-geometry.json"
     }
   ]
 }
