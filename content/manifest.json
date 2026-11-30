@@ -137,6 +137,12 @@
       "title": "高级代数拓扑",
       "aliases": [],
       "path": "./content/pages/advanced-algebraic-topology.json"
+    },
+    {
+      "slug": "complex-geometry",
+      "title": "复几何",
+      "aliases": [],
+      "path": "./content/pages/complex-geometry.json"
     }
   ]
 }

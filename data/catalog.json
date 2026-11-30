@@ -1166,7 +1166,7 @@
    "cluster": "m-geometry",
    "stage": 6,
    "type": "course",
-   "summary": "复几何的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究具有全纯坐标过渡的流形及其 Hermitian 和 Kähler 度量。学完能计算型分解与 Dolbeault 算子，验证度量从局部拼成全局，并用射影直线和复环面检验闭性及体积。",
    "prerequisites": [
     "complex-analysis",
     "smooth-manifolds"
