@@ -2644,7 +2644,7 @@
    "cluster": "c-architecture",
    "stage": 3,
    "type": "course",
-   "summary": "用指令集体系结构（instruction set architecture）描述软件可见的机器状态和指令效果。以 RV32I 为例编码、译码并跟踪寻址、分支、异常、特权之间的状态变化。",
+   "summary": "用指令集体系结构描述软件能看到的机器状态，以及每条指令产生的效果。以 RV32I 为例，练习指令的编码和译码，并跟踪寻址、分支、异常和特权级切换带来的状态变化。",
    "prerequisites": [
     "computer-organization",
     "systems-programming"
@@ -3332,7 +3332,7 @@
    "cluster": "c-graphics",
    "stage": 3,
    "type": "course",
-   "summary": "从用户任务发现需求，借认知模型（cognitive model）分析操作和反馈，再以原型和可用性测试（usability testing）检查设计。记录任务成功率与耗时，用次序平衡比较两个方案。",
+   "summary": "从用户要完成的任务里发现需求，借助认知模型分析操作和反馈，再用原型和可用性测试检查设计。会记录任务成功率和耗时，并用平衡先后顺序的方法比较两个方案。",
    "prerequisites": [
     "software-engineering",
     "mathematical-statistics"
@@ -3352,7 +3352,7 @@
    "cluster": "c-graphics",
    "stage": 3,
    "type": "course",
-   "summary": "把用户的任务变成可找到的入口、可操作的流程和可感知的反馈。学完可以用导航树和状态表说明设计，用原型（prototype）重现成功与失败路径，并检查键盘、表单及状态提示的无障碍（accessibility）。",
+   "summary": "把用户的任务变成找得到的入口、走得通的流程和看得见的反馈。学完能用导航树和状态表说明一个设计，用原型重现成功和失败的路径，并检查键盘操作、表单和状态提示的无障碍设计。",
    "prerequisites": [
     "hci"
    ],
@@ -3939,7 +3939,7 @@
    "cluster": "m-probability",
    "stage": 3,
    "type": "course",
-   "summary": "用有限概率表计算熵、互信息与 KL 散度，证明二进制前缀码的平均长度下界，再比较无损压缩、带噪信道与允许失真的表示分别受什么限制。",
+   "summary": "用有限的概率表计算熵、互信息和 KL 散度，证明二进制前缀码平均长度的下界，再比较无损压缩、有噪声的信道和允许失真的表示，各自受到什么样的限制。",
    "prerequisites": [
     "probability",
     "calculus"
@@ -4671,7 +4671,7 @@
    "cluster": "a-perception",
    "stage": 3,
    "type": "course",
-   "summary": "把数字灰度图像看成二维采样阵列，学习空间滤波、边缘定位与二维频域滤波。学完能实现卷积，解释填充、噪声和采样对图像的影响，并用直接计算与离散傅里叶变换核对同一个滤波结果。",
+   "summary": "把灰度图像看成一张二维的采样表，学习空间滤波、边缘定位和二维频域滤波。学完能实现卷积，解释填充、噪声和采样对图像的影响，并用直接计算和离散傅里叶变换两种办法核对同一个滤波结果。",
    "prerequisites": [
     "linear-algebra",
     "multivariable-calculus"

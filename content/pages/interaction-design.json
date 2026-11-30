@@ -6,34 +6,46 @@
   "tier": "标准页",
   "status": "draft",
   "kind": "course",
-  "summary": "把用户的任务变成可找到的入口、可操作的流程和可感知的反馈。学完可以用导航树和状态表说明设计，用原型（prototype）重现成功与失败路径，并检查键盘、表单及状态提示的无障碍（accessibility）。",
-  "why": "公共服务、产品和内部工具都会遇到同一类设计决定：用户下一步到哪里、表单出错怎样恢复、提交后能看到什么。人机交互提供用户研究、可用性和认知模型的背景，本页把给定的任务转成信息架构（information architecture）、状态表和原型验收用例，实验招募、变量控制和总体推断由人机交互讨论。入门前应能写出一项用户任务的开始和成功条件，并区分观察到的操作与对用户动机的推测。先读 [IXN] 的组织和导航，再用 [IXM] 与 [IXG] 选原型，做 IX-E01–IX-E05，随后按 [IXW] 与 [IXA] 做 IX-E06–IX-E12，最后对照解析回放失败路径。习题和完成门槛由本项目编写，均为草稿（draft），不对应任何学校的作业或评分标准。",
+  "summary": "把用户的任务变成找得到的入口、走得通的流程和看得见的反馈。学完能用导航树和状态表说明一个设计，用原型重现成功和失败的路径，并检查键盘操作、表单和状态提示的无障碍设计。",
+  "why": "公共服务、产品和内部工具都会遇到同一类设计问题：用户下一步该去哪里，表单填错了怎样改正，提交之后能看到什么。人机交互提供了用户研究、可用性和认知模型的背景；本页把一个给定的任务落实成信息架构、状态表和原型的验收用例，实验的招募、变量控制和总体推断仍由人机交互讨论。开始前，你应该能写出一项用户任务从哪里开始、什么算成功，并能分清“观察到的操作”和“对用户动机的推测”。建议先读 [IXN] 讲组织和导航的部分，再用 [IXM] 和 [IXG] 选择原型的方式，做 IX-E01–IX-E05；随后按 [IXW] 和 [IXA] 做 IX-E06–IX-E12，最后对照解析，把失败的路径重放一遍。习题与完成门槛是本项目编写的草稿，不对应任何学校的作业或评分标准。",
   "lesson": {
-    "intuition": "以到社区服务站预约维修为例，访客先要从目录找到预约，再选择时段、填联系人、提交并看到结果。选择时段之后，目录已经完成了自己的作用，接下来每一步的可用操作和反馈应随当前情形变化。为空的姓名对应一条可修正的文字提示，服务端暂时失败对应保留资料和给出重试入口。先画这几种情形的草图，再写清何时切换、何时保留输入和键盘位置。同一份任务脚本应能分别检查入口、错误恢复和状态消息，让团队在真正接入服务前看到哪些路径走得通。",
+    "intuition": "以在社区服务站网上预约维修为例：访客先要从目录里找到“预约”，再选时段、填联系人、提交，最后看到结果。选好时段以后，目录就完成了它的使命；接下来每一步，界面上能做什么、给出什么反馈，都应该随当前的情形而变。姓名没填，应该给出一条能照着改的文字提示；服务器一时出错，应该保留用户已经填好的资料，并给出重试的入口，而不是让人从头再来。动手做之前，先把这几种情形各画一张草图，再写清楚什么时候切换到下一个状态、什么时候保留输入内容和键盘焦点的位置。最后用同一份任务脚本，分别检查入口能不能找到、出错后能不能恢复、状态消息有没有被读到。这样在真正接上后台服务之前，团队就能看出哪些路径走得通，哪些还走不通。",
     "definitions": [
       {
         "term": "信息架构",
         "english": "information architecture",
         "statement": "组织、命名和连接信息，以便人从一个入口定位与任务相关的内容。页面目录记录内容的分组及层级，导航还可以提供从流程中途返回、继续或转到关联内容的链接。",
-        "cite": { "source": "IXN", "at": "Organisation → Group topics in ways that make sense to the user；Navigation → Support navigation from any entry-point" }
+        "cite": {
+          "source": "IXN",
+          "at": "Organisation → Group topics in ways that make sense to the user；Navigation → Support navigation from any entry-point"
+        }
       },
       {
         "term": "原型保真度",
         "english": "prototype fidelity",
         "statement": "原型在某个维度接近目标界面的程度。广度是覆盖多少功能，深度是每个功能实现到什么程度。预约原型可以只覆盖一项业务，同时让这项业务有可回放的错误和重试。",
-        "cite": { "source": "IXM", "at": "Lecture 17 Prototyping，PDF 第 6–7 页，fidelity、breadth 和 depth" }
+        "cite": {
+          "source": "IXM",
+          "at": "Lecture 17 Prototyping，PDF 第 6–7 页，fidelity、breadth 和 depth"
+        }
       },
       {
         "term": "交互状态",
         "english": "interaction state",
         "statement": "本页把会影响接下来界面行为的当前情况记为状态，包括所处阶段、草稿值和活动请求。事件是一次操作或回执，转移写明它在给定状态改变哪些值、允许哪些操作以及显示哪种反馈。",
-        "cite": { "source": "IXM", "at": "Lecture 17 Prototyping，PDF 第 7 页，功能深度与错误处理；状态记法为本页约定" }
+        "cite": {
+          "source": "IXM",
+          "at": "Lecture 17 Prototyping，PDF 第 7 页，功能深度与错误处理；状态记法为本页约定"
+        }
       },
       {
         "term": "键盘焦点",
         "english": "keyboard focus",
         "statement": "当前接收键盘输入的位置。顺序导航时，焦点序列应维持操作含义，用户能辨认当前焦点并从可聚焦控件移开。输入错误被发现后，原型可把焦点带回对应字段以便修正。",
-        "cite": { "source": "IXA", "at": "成功准则 2.1.2 No Keyboard Trap、2.4.3 Focus Order 和 2.4.7 Focus Visible" }
+        "cite": {
+          "source": "IXA",
+          "at": "成功准则 2.1.2 No Keyboard Trap、2.4.3 Focus Order 和 2.4.7 Focus Visible"
+        }
       }
     ],
     "derivation": {
@@ -53,7 +65,10 @@
         "遍历两个失败入口，校验失败和服务失败的转移都没有清空草稿。恢复时可以沿修改或重试继续；进入目录的显式放弃动作才丢弃当前草稿。"
       ],
       "conclusion": "转移表明确了原型要显示的阶段、保留的数据和有效的回执。六个状态覆盖本任务的正常路径与两种失败恢复，可逐项回放检查。",
-      "cite": { "source": "IXM", "at": "Lecture 17 Prototyping，PDF 第 7 页，feature depth、error handling 和 scenario；六状态推导为本页原创" }
+      "cite": {
+        "source": "IXM",
+        "at": "Lecture 17 Prototyping，PDF 第 7 页，feature depth、error handling 和 scenario；六状态推导为本页原创"
+      }
     },
     "example": {
       "title": "回放一次输错又重试的预约",
@@ -65,28 +80,43 @@
       ],
       "answer": "阶段依次是目录、编辑、校验失败、编辑、提交中、提交中、服务失败、提交中、已确认。共发出 2 次请求，确认结果保留时段 14:30 和联系人小林。",
       "check": "把初始状态和每个事件后的状态各记一次。重复点击对应一行阶段相同、请求计数相同的记录，最终计数为 2。",
-      "cite": { "source": "IXG", "at": "Using code prototypes；示例事件、状态和数值为本页原创" }
+      "cite": {
+        "source": "IXG",
+        "at": "Using code prototypes；示例事件、状态和数值为本页原创"
+      }
     },
     "misconceptions": [
       {
         "wrong": "把内容按维护它的部门分组，用户就能从组名找到任务。",
         "right": "从用户想完成的动作拟出标签，并让未见过布局的人在文字树里查找目标。保留走错和回退记录，作为修改分组的依据。",
-        "cite": { "source": "IXN", "at": "Organisation → Group topics in ways that make sense to the user；Navigation → Tools to help — tree testing" }
+        "cite": {
+          "source": "IXN",
+          "at": "Organisation → Group topics in ways that make sense to the user；Navigation → Tools to help — tree testing"
+        }
       },
       {
         "wrong": "三张精细静态稿足以验证提交等待、服务失败和重试。",
         "right": "给原型增加这些事件、对应反馈和状态切换。验证时间敏感或依赖浏览器行为的操作时，可以使用可交互的代码原型。",
-        "cite": { "source": "IXG", "at": "Types of prototype；Using code prototypes" }
+        "cite": {
+          "source": "IXG",
+          "at": "Types of prototype；Using code prototypes"
+        }
       },
       {
         "wrong": "把输入框边框改红，就是给用户提供了完整的错误信息。",
         "right": "用文字点明哪个字段有何问题、怎样改正，并让字段关联对应的提示。颜色可以帮助定位这段文字。",
-        "cite": { "source": "IXW", "at": "User Notification → Listing errors；In-line feedback → After submit" }
+        "cite": {
+          "source": "IXW",
+          "at": "User Notification → Listing errors；In-line feedback → After submit"
+        }
       },
       {
         "wrong": "同页出现非紧急提交结果时，必须把键盘焦点移到消息上才能让辅助技术感知。",
         "right": "用具有状态语义的消息区域呈现反馈，使辅助技术可以在用户仍停在当前控件时获取更新。表单错误后回到待改字段是另一种焦点安排。",
-        "cite": { "source": "IXA", "at": "成功准则 4.1.3 Status Messages；术语 status message" }
+        "cite": {
+          "source": "IXA",
+          "at": "成功准则 4.1.3 Status Messages；术语 status message"
+        }
       }
     ]
   },
@@ -167,25 +197,86 @@
     }
   ],
   "resources": [
-    { "type": "官方文档", "title": "[IXN] NZ Digital government：Information architecture (IA)", "verification": "已核验", "url": "https://www.digital.govt.nz/standards-and-guidance/design-and-ux/content-design-guidance/research-plan-maintain/information-architecture-ia" },
-    { "type": "讲义", "title": "[IXM] MIT OCW 6.831/6.813：第 17 讲 Prototyping", "verification": "已核验", "url": "https://ocw.mit.edu/courses/6-831-user-interface-design-and-implementation-spring-2011/0cb56de7b984807475bbfe76ccba8423_MIT6_831S11_lec17.pdf" },
-    { "type": "官方文档", "title": "[IXG] GOV.UK Service Manual：Making prototypes", "verification": "已核验", "url": "https://www.gov.uk/service-manual/design/making-prototypes" },
-    { "type": "官方文档", "title": "[IXW] W3C WAI：Forms Tutorial", "verification": "已核验", "url": "https://www.w3.org/WAI/tutorials/forms/" },
-    { "type": "官方文档", "title": "[IXA] W3C：Web Content Accessibility Guidelines (WCAG) 2.2", "verification": "已核验", "url": "https://www.w3.org/TR/WCAG22/" }
+    {
+      "type": "官方文档",
+      "title": "[IXN] NZ Digital government：Information architecture (IA)",
+      "verification": "已核验",
+      "url": "https://www.digital.govt.nz/standards-and-guidance/design-and-ux/content-design-guidance/research-plan-maintain/information-architecture-ia"
+    },
+    {
+      "type": "讲义",
+      "title": "[IXM] MIT OCW 6.831/6.813：第 17 讲 Prototyping",
+      "verification": "已核验",
+      "url": "https://ocw.mit.edu/courses/6-831-user-interface-design-and-implementation-spring-2011/0cb56de7b984807475bbfe76ccba8423_MIT6_831S11_lec17.pdf"
+    },
+    {
+      "type": "官方文档",
+      "title": "[IXG] GOV.UK Service Manual：Making prototypes",
+      "verification": "已核验",
+      "url": "https://www.gov.uk/service-manual/design/making-prototypes"
+    },
+    {
+      "type": "官方文档",
+      "title": "[IXW] W3C WAI：Forms Tutorial",
+      "verification": "已核验",
+      "url": "https://www.w3.org/WAI/tutorials/forms/"
+    },
+    {
+      "type": "官方文档",
+      "title": "[IXA] W3C：Web Content Accessibility Guidelines (WCAG) 2.2",
+      "verification": "已核验",
+      "url": "https://www.w3.org/TR/WCAG22/"
+    }
   ],
   "exercises": [
-    { "type": "基础题", "description": "IX-E01｜题目：旧目录的路径为首页→服务中心→设施服务→预约维修或查看维修进度，首页→账户→联系方式。用首页下的「维修」重组，保持三个终点都可到达。按给出的终点顺序计算重组前后的点击数。\n解析：旧树的两个维修终点各跨 3 条边，联系方式跨 2 条边。新树按首页→维修→预约维修、首页→维修→查看维修进度、首页→账户→联系方式布置，点击数为 2、2、2，三个终点仍各有一条路径。保留预约与查进度两个具体动作，随后可让人用文字树验证标签是否符合预期。\n掌握检查：从首页开始按边计数，首页自身不算一次点击。能写出每个终点的完整新路径。" },
-    { "type": "基础题", "description": "IX-E02｜题目：任务是找到预约维修，五条路径为「首页→维修→预约维修」「首页→帮助→首页→维修→预约维修」「首页→维修→查看维修进度」「首页→维修→预约维修」「首页→帮助」。到目标且未回退才算直接到达。求到达率、直接到达率和每次成功路径的点击数。\n解析：第 1、2、4 次到预约维修，所以到达率为 3/5。第 2 次经过帮助再回首页，只有第 1、4 次直接到达，直接到达率为 2/5。三条成功路径跨过的边依次是 2、4、2，帮助入口值得在下一次树检验中重点观察。\n掌握检查：两种比率均以五次尝试为分母。第 3 次进入维修组但停在查进度，不能计为到达。" },
-    { "type": "综合题", "description": "IX-E03｜题目：纸样只有目录、编辑、已确认三张卡，可演示找入口、正常办理、主动取消。给定六个场景，还包括校验失败、提交等待、服务失败后重试。问纸样覆盖多少个场景，补哪几处才可回放余下场景？\n解析：按题设可演示场景逐项勾选，覆盖 3/6。给编辑增加空姓名触发的错误卡和修改动作，给已提交增加等待卡和两种回执，给失败卡增加保留资料的重试入口。可先由主持人按事件换卡，若要验收真实键盘焦点，再把该段转成代码原型。\n掌握检查：能指出三个缺失场景各缺哪个事件和反馈。覆盖率只针对给定六个场景。" },
-    { "type": "综合题", "description": "IX-E04｜题目：按本页模型选择 09:00，把姓名填为三个空格并提交，改为小周再提交，收到请求 1 的失败回执，进入编辑未改值，再提交并收到请求 2 的成功回执。列状态、发送次数和草稿变化。如果在服务失败时改选取消，结果怎样？\n解析：状态依次是目录、编辑、编辑、校验失败、编辑、提交中、服务失败、编辑、提交中、已确认。空格校验发出 0 次，保留 09:00。小周通过校验，服务失败后回编辑仍保留 09:00 和小周，再提交发出第 2 次。在服务失败处改选取消则回目录并清除草稿，历史请求计数仍为 1。\n掌握检查：校验失败、服务失败、显式取消三处的草稿变化能分别写出。" },
-    { "type": "编程题", "description": "IX-E05｜题目：用 Python 实现一次处理一个事件的 dispatch。输入依次为选择 10:00、填王、提交、再次提交、收到请求 1 失败、重试、收到请求 1 成功、收到请求 2 成功。断言重复提交与旧成功回执均不改变状态，最终已确认且发送次数为 2。\n解析：用记录保存阶段、草稿、累计请求数与活动编号。编辑且姓名非空的提交和服务失败处的重试才令请求数加 1，把该编号设为活动编号并进入提交中。提交中只处理编号等于活动编号的回执。上述输入在等待期间再提交时保持编号 1，旧回执出现时已等待编号 2，忽略后由编号 2 完成。分别比较两次被忽略事件前后的整个记录。\n掌握检查：重试会产生新编号，判断回执时比较的是活动编号。最终时段和联系人仍与有效草稿一致。" },
-    { "type": "基础题", "description": "IX-E06｜题目：原型在本段按返回、时段、联系人、提交的顺序遍历。校验失败后焦点落在联系人。随后按 Tab，再按 Shift+Tab，分别到哪里？说明从两端怎样检查键盘不会被困住。\n解析：Tab 从联系人到提交，Shift+Tab 从提交回联系人。再从提交正向 Tab 和从返回反向 Shift+Tab，焦点应可离开本段进入外侧正常顺序。用键盘实际回放时记录每次焦点的位置，确认焦点指示可见并能继续其他操作。\n掌握检查：反向 Tab 按同一顺序往回走。只检查内部两次移动不足以排查边界困住焦点。" },
-    { "type": "编程题", "description": "IX-E07｜题目：网页的联系人只有占位文字，出错只变红。写出三段元素的 HTML 并用 Python 的 HTMLParser 检查结构。要求标签可见且明确关联，错误文字可关联，两个目标 id 唯一。\n解析：用 <label for=\"contact\">联系人姓名</label>、<input id=\"contact\" aria-invalid=\"true\" aria-describedby=\"contact-error\">、<p id=\"contact-error\">请输入联系人姓名。</p>。解析三个元素的属性，断言 for 等于输入框 id，aria-describedby 等于错误段 id，收集所有 id 得到两个不同值。修正成功后应更新无效标志和错误提示。\n掌握检查：标签与错误段是两条不同的关联。为出错状态编写结构断言后，还要手动走一次修正路径。" },
-    { "type": "基础题", "description": "IX-E08｜题目：普通文字的相对亮度为 1，候选背景的相对亮度分别是 0.25 和 0.18。用 (L₁+0.05)/(L₂+0.05) 算对比度，判断各自是否达到 4.5∶1。\n解析：第一个背景得到 1.05/0.30=3.5∶1。第二个得到 1.05/0.23=105/23∶1，约 4.565∶1。第一个低于题设门槛，第二个达到该文字对比度门槛。精确比较可用 105×2 大于 23×9。\n掌握检查：L₁ 取较亮值，L₂ 取较暗值，两个亮度都先加 0.05。验收时比较未四舍五入的比值。" },
-    { "type": "综合题", "description": "IX-E09｜题目：提交等待、服务失败、成功都在同一页面显示。写出三条状态文字及区域属性，让用户在当前操作位置即可取得消息，同时保留适合下一步的操作。\n解析：事先放置 <p id=\"state\" role=\"status\"></p>，依阶段把内容更新为「正在提交」「提交失败，请重试」「已预约 14:30」。失败时在合适位置显示可操作的重试入口，更新这条非紧急状态消息本身无需移动焦点。如果控件因阶段变化被移除，还要单独检查焦点有没有落到有意义的位置。\n掌握检查：三个状态用不同的文字表达，在同一消息区域更新。实际辅助技术测试时验看消息能否在焦点不变时被感知。" },
-    { "type": "编程题", "description": "IX-E10｜题目：对本页六阶段写从起点逐层扩展的 Python 搜索，搜索每到一个新阶段就记下最少转移数。计算目录能到达的阶段总数，以及目录、校验失败、服务失败分别到已确认的最少转移数。回执也算事件。\n解析：建邻接表时纳入所有合法边，再用队列从起点扩展，阶段首次入队时记为父节点距离加 1，已见阶段跳过。六个阶段都可从目录到达。目录可经编辑和提交中三步到确认，校验失败经修改到编辑也是三步，服务失败经重试到提交中则两步。检查只有提交中的出边能进入已确认。\n掌握检查：目录初始距离为 0。最短距离只反映合法回执可能发生时的路径，等待时间未纳入计算。" },
-    { "type": "实验题", "description": "IX-E11｜题目：回放两版原型，各查键盘进入表单、取消清草稿、服务失败后重试、查进度四项。旧版通过前两项，新版通过前三项。计算通过率并写一条可验证的结论和待办。\n解析：分母固定为四条，旧版 2/4，新版 3/4。新版在这组固定回放中新增通过服务失败后重试的用例，其检验点是重试后保留时段、收到成功回执后有确认文字。查进度仍失败，记录复现路径与实际停点，再检查目录标签和跳转。这里的比率描述这组用例的覆盖结果。\n掌握检查：能明确说出新增通过和仍失败的用例。若要估计新用户的任务成功率，需要另造可回答该问题的用户研究。" },
-    { "type": "综合题", "description": "IX-E12｜题目：为编辑、提交中、服务失败、已确认写一张可用操作验收表。规定等待期间只显示进度，没有可执行的表单动作。怎样避免旧按钮可点击和错误地沿用上一阶段标签？\n解析：编辑给提交和取消，提交中按题设无可执行的表单动作，持续显示状态。服务失败给重试、修改资料、取消，已确认给返回目录。每次切换由当前阶段生成动作表，用等待中派发重复提交仍不产生请求、失败后可按键盘触发重试两路回放核对。给仍可用的控件保持正确名称与顺序，若移除焦点所在控件，回放时确认新的焦点位置。\n掌握检查：等待可显示文字且收得到匹配回执。重试只属于服务失败，编辑再次发送走通过校验的提交。" }
+    {
+      "type": "基础题",
+      "description": "IX-E01｜题目：旧目录的路径为首页→服务中心→设施服务→预约维修或查看维修进度，首页→账户→联系方式。用首页下的「维修」重组，保持三个终点都可到达。按给出的终点顺序计算重组前后的点击数。\n解析：旧树的两个维修终点各跨 3 条边，联系方式跨 2 条边。新树按首页→维修→预约维修、首页→维修→查看维修进度、首页→账户→联系方式布置，点击数为 2、2、2，三个终点仍各有一条路径。保留预约与查进度两个具体动作，随后可让人用文字树验证标签是否符合预期。\n掌握检查：从首页开始按边计数，首页自身不算一次点击。能写出每个终点的完整新路径。"
+    },
+    {
+      "type": "基础题",
+      "description": "IX-E02｜题目：任务是找到预约维修，五条路径为「首页→维修→预约维修」「首页→帮助→首页→维修→预约维修」「首页→维修→查看维修进度」「首页→维修→预约维修」「首页→帮助」。到目标且未回退才算直接到达。求到达率、直接到达率和每次成功路径的点击数。\n解析：第 1、2、4 次到预约维修，所以到达率为 3/5。第 2 次经过帮助再回首页，只有第 1、4 次直接到达，直接到达率为 2/5。三条成功路径跨过的边依次是 2、4、2，帮助入口值得在下一次树检验中重点观察。\n掌握检查：两种比率均以五次尝试为分母。第 3 次进入维修组但停在查进度，不能计为到达。"
+    },
+    {
+      "type": "综合题",
+      "description": "IX-E03｜题目：纸样只有目录、编辑、已确认三张卡，可演示找入口、正常办理、主动取消。给定六个场景，还包括校验失败、提交等待、服务失败后重试。问纸样覆盖多少个场景，补哪几处才可回放余下场景？\n解析：按题设可演示场景逐项勾选，覆盖 3/6。给编辑增加空姓名触发的错误卡和修改动作，给已提交增加等待卡和两种回执，给失败卡增加保留资料的重试入口。可先由主持人按事件换卡，若要验收真实键盘焦点，再把该段转成代码原型。\n掌握检查：能指出三个缺失场景各缺哪个事件和反馈。覆盖率只针对给定六个场景。"
+    },
+    {
+      "type": "综合题",
+      "description": "IX-E04｜题目：按本页模型选择 09:00，把姓名填为三个空格并提交，改为小周再提交，收到请求 1 的失败回执，进入编辑未改值，再提交并收到请求 2 的成功回执。列状态、发送次数和草稿变化。如果在服务失败时改选取消，结果怎样？\n解析：状态依次是目录、编辑、编辑、校验失败、编辑、提交中、服务失败、编辑、提交中、已确认。空格校验发出 0 次，保留 09:00。小周通过校验，服务失败后回编辑仍保留 09:00 和小周，再提交发出第 2 次。在服务失败处改选取消则回目录并清除草稿，历史请求计数仍为 1。\n掌握检查：校验失败、服务失败、显式取消三处的草稿变化能分别写出。"
+    },
+    {
+      "type": "编程题",
+      "description": "IX-E05｜题目：用 Python 实现一次处理一个事件的 dispatch。输入依次为选择 10:00、填王、提交、再次提交、收到请求 1 失败、重试、收到请求 1 成功、收到请求 2 成功。断言重复提交与旧成功回执均不改变状态，最终已确认且发送次数为 2。\n解析：用记录保存阶段、草稿、累计请求数与活动编号。编辑且姓名非空的提交和服务失败处的重试才令请求数加 1，把该编号设为活动编号并进入提交中。提交中只处理编号等于活动编号的回执。上述输入在等待期间再提交时保持编号 1，旧回执出现时已等待编号 2，忽略后由编号 2 完成。分别比较两次被忽略事件前后的整个记录。\n掌握检查：重试会产生新编号，判断回执时比较的是活动编号。最终时段和联系人仍与有效草稿一致。"
+    },
+    {
+      "type": "基础题",
+      "description": "IX-E06｜题目：原型在本段按返回、时段、联系人、提交的顺序遍历。校验失败后焦点落在联系人。随后按 Tab，再按 Shift+Tab，分别到哪里？说明从两端怎样检查键盘不会被困住。\n解析：Tab 从联系人到提交，Shift+Tab 从提交回联系人。再从提交正向 Tab 和从返回反向 Shift+Tab，焦点应可离开本段进入外侧正常顺序。用键盘实际回放时记录每次焦点的位置，确认焦点指示可见并能继续其他操作。\n掌握检查：反向 Tab 按同一顺序往回走。只检查内部两次移动不足以排查边界困住焦点。"
+    },
+    {
+      "type": "编程题",
+      "description": "IX-E07｜题目：网页的联系人只有占位文字，出错只变红。写出三段元素的 HTML 并用 Python 的 HTMLParser 检查结构。要求标签可见且明确关联，错误文字可关联，两个目标 id 唯一。\n解析：用 <label for=\"contact\">联系人姓名</label>、<input id=\"contact\" aria-invalid=\"true\" aria-describedby=\"contact-error\">、<p id=\"contact-error\">请输入联系人姓名。</p>。解析三个元素的属性，断言 for 等于输入框 id，aria-describedby 等于错误段 id，收集所有 id 得到两个不同值。修正成功后应更新无效标志和错误提示。\n掌握检查：标签与错误段是两条不同的关联。为出错状态编写结构断言后，还要手动走一次修正路径。"
+    },
+    {
+      "type": "基础题",
+      "description": "IX-E08｜题目：普通文字的相对亮度为 1，候选背景的相对亮度分别是 0.25 和 0.18。用 (L₁+0.05)/(L₂+0.05) 算对比度，判断各自是否达到 4.5∶1。\n解析：第一个背景得到 1.05/0.30=3.5∶1。第二个得到 1.05/0.23=105/23∶1，约 4.565∶1。第一个低于题设门槛，第二个达到该文字对比度门槛。精确比较可用 105×2 大于 23×9。\n掌握检查：L₁ 取较亮值，L₂ 取较暗值，两个亮度都先加 0.05。验收时比较未四舍五入的比值。"
+    },
+    {
+      "type": "综合题",
+      "description": "IX-E09｜题目：提交等待、服务失败、成功都在同一页面显示。写出三条状态文字及区域属性，让用户在当前操作位置即可取得消息，同时保留适合下一步的操作。\n解析：事先放置 <p id=\"state\" role=\"status\"></p>，依阶段把内容更新为「正在提交」「提交失败，请重试」「已预约 14:30」。失败时在合适位置显示可操作的重试入口，更新这条非紧急状态消息本身无需移动焦点。如果控件因阶段变化被移除，还要单独检查焦点有没有落到有意义的位置。\n掌握检查：三个状态用不同的文字表达，在同一消息区域更新。实际辅助技术测试时验看消息能否在焦点不变时被感知。"
+    },
+    {
+      "type": "编程题",
+      "description": "IX-E10｜题目：对本页六阶段写从起点逐层扩展的 Python 搜索，搜索每到一个新阶段就记下最少转移数。计算目录能到达的阶段总数，以及目录、校验失败、服务失败分别到已确认的最少转移数。回执也算事件。\n解析：建邻接表时纳入所有合法边，再用队列从起点扩展，阶段首次入队时记为父节点距离加 1，已见阶段跳过。六个阶段都可从目录到达。目录可经编辑和提交中三步到确认，校验失败经修改到编辑也是三步，服务失败经重试到提交中则两步。检查只有提交中的出边能进入已确认。\n掌握检查：目录初始距离为 0。最短距离只反映合法回执可能发生时的路径，等待时间未纳入计算。"
+    },
+    {
+      "type": "实验题",
+      "description": "IX-E11｜题目：回放两版原型，各查键盘进入表单、取消清草稿、服务失败后重试、查进度四项。旧版通过前两项，新版通过前三项。计算通过率并写一条可验证的结论和待办。\n解析：分母固定为四条，旧版 2/4，新版 3/4。新版在这组固定回放中新增通过服务失败后重试的用例，其检验点是重试后保留时段、收到成功回执后有确认文字。查进度仍失败，记录复现路径与实际停点，再检查目录标签和跳转。这里的比率描述这组用例的覆盖结果。\n掌握检查：能明确说出新增通过和仍失败的用例。若要估计新用户的任务成功率，需要另造可回答该问题的用户研究。"
+    },
+    {
+      "type": "综合题",
+      "description": "IX-E12｜题目：为编辑、提交中、服务失败、已确认写一张可用操作验收表。规定等待期间只显示进度，没有可执行的表单动作。怎样避免旧按钮可点击和错误地沿用上一阶段标签？\n解析：编辑给提交和取消，提交中按题设无可执行的表单动作，持续显示状态。服务失败给重试、修改资料、取消，已确认给返回目录。每次切换由当前阶段生成动作表，用等待中派发重复提交仍不产生请求、失败后可按键盘触发重试两路回放核对。给仍可用的控件保持正确名称与顺序，若移除焦点所在控件，回放时确认新的焦点位置。\n掌握检查：等待可显示文字且收得到匹配回执。重试只属于服务失败，编辑再次发送走通过校验的提交。"
+    }
   ],
   "projects": [
     {
@@ -200,10 +291,45 @@
     "researchReady": "用 IX-E02、IX-E09–IX-E12 的记录描述原型的可查找性、失败路径和交互约束，再为后续设计迭代提出两项可验证假设。总体人群效果、生产可靠性和整体无障碍符合程度需要各自新增证据。"
   },
   "sources": [
-    { "id": "IXN", "sourceType": "官方文档", "title": "NZ Digital government：Information architecture (IA)", "url": "https://www.digital.govt.nz/standards-and-guidance/design-and-ux/content-design-guidance/research-plan-maintain/information-architecture-ia", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "IXM", "sourceType": "教师讲义", "title": "MIT OCW 6.831/6.813：第 17 讲 Prototyping", "url": "https://ocw.mit.edu/courses/6-831-user-interface-design-and-implementation-spring-2011/0cb56de7b984807475bbfe76ccba8423_MIT6_831S11_lec17.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "IXG", "sourceType": "官方文档", "title": "GOV.UK Service Manual：Making prototypes", "url": "https://www.gov.uk/service-manual/design/making-prototypes", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "IXW", "sourceType": "官方文档", "title": "W3C WAI：Forms Tutorial", "url": "https://www.w3.org/WAI/tutorials/forms/", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "IXA", "sourceType": "官方文档", "title": "W3C：Web Content Accessibility Guidelines (WCAG) 2.2", "url": "https://www.w3.org/TR/WCAG22/", "verification": "已核验", "checkedAt": "2026-11-30" }
+    {
+      "id": "IXN",
+      "sourceType": "官方文档",
+      "title": "NZ Digital government：Information architecture (IA)",
+      "url": "https://www.digital.govt.nz/standards-and-guidance/design-and-ux/content-design-guidance/research-plan-maintain/information-architecture-ia",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "IXM",
+      "sourceType": "教师讲义",
+      "title": "MIT OCW 6.831/6.813：第 17 讲 Prototyping",
+      "url": "https://ocw.mit.edu/courses/6-831-user-interface-design-and-implementation-spring-2011/0cb56de7b984807475bbfe76ccba8423_MIT6_831S11_lec17.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "IXG",
+      "sourceType": "官方文档",
+      "title": "GOV.UK Service Manual：Making prototypes",
+      "url": "https://www.gov.uk/service-manual/design/making-prototypes",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "IXW",
+      "sourceType": "官方文档",
+      "title": "W3C WAI：Forms Tutorial",
+      "url": "https://www.w3.org/WAI/tutorials/forms/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "IXA",
+      "sourceType": "官方文档",
+      "title": "W3C：Web Content Accessibility Guidelines (WCAG) 2.2",
+      "url": "https://www.w3.org/TR/WCAG22/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
   ]
 }
