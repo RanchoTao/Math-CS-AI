@@ -152,6 +152,12 @@
       "title": "格理论与格算法",
       "aliases": [],
       "path": "./content/pages/lattice-theory.json"
+    },
+    {
+      "slug": "representation-theory",
+      "title": "表示论",
+      "aliases": [],
+      "path": "./content/pages/representation-theory.json"
     }
   ]
 }

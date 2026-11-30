@@ -864,7 +864,7 @@
    "cluster": "m-algebra",
    "stage": 5,
    "type": "course",
-   "summary": "表示论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把有限群的作用写成线性变换，并将大表示分解成不可约成分。学完能用平均投影证明分解，读写小群特征标表，并用迹和正交关系求重数。",
    "prerequisites": [
     "abstract-algebra-1",
     "linear-algebra"
