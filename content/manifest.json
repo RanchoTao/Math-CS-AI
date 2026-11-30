@@ -134,6 +134,12 @@
       "title": "类型论",
       "aliases": [],
       "path": "./content/pages/type-theory-math.json"
+    },
+    {
+      "slug": "higher-category-theory",
+      "title": "高阶范畴",
+      "aliases": [],
+      "path": "./content/pages/higher-category-theory.json"
     }
   ]
 }

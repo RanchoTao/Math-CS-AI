@@ -1851,7 +1851,7 @@
    "cluster": "m-logic",
    "stage": 8,
    "type": "frontier",
-   "summary": "高阶范畴的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用高阶态射记录复合选择及其相干性，并通过映射空间表达极限。学完能检验低维角填充，计算一个群胚的同伦拉回，并说明普通拉回何时丢失数据。",
    "prerequisites": [
     "category-theory",
     "advanced-algebraic-topology"
