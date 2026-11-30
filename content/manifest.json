@@ -122,6 +122,12 @@
       "title": "模型论",
       "aliases": [],
       "path": "./content/pages/model-theory.json"
+    },
+    {
+      "slug": "proof-theory",
+      "title": "证明论",
+      "aliases": [],
+      "path": "./content/pages/proof-theory.json"
     }
   ]
 }

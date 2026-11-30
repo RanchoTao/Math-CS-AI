@@ -1812,7 +1812,7 @@
    "cluster": "m-logic",
    "stage": 6,
    "type": "course",
-   "summary": "证明论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把形式证明当作树来研究，分析哪些推理规则可消去以及变换如何影响证明。学完能手算局部归约，并从无切证明推出子公式性质。",
    "prerequisites": [
     "mathematical-logic"
    ],
