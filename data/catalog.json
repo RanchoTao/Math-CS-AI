@@ -3615,7 +3615,7 @@
    "cluster": "m-algebra",
    "stage": 5,
    "type": "course",
-   "summary": "格理论与格算法的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究欧氏空间中由基向量的整数线性组合形成的点格。学完能核对格基变换，证明二维约化给出最短向量，并比较高维 LLL 和最近平面法提供的近似。",
    "prerequisites": [
     "linear-algebra",
     "abstract-algebra-2"

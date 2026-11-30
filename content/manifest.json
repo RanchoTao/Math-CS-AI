@@ -146,6 +146,12 @@
       "title": "同调代数",
       "aliases": [],
       "path": "./content/pages/homological-algebra.json"
+    },
+    {
+      "slug": "lattice-theory",
+      "title": "格理论与格算法",
+      "aliases": [],
+      "path": "./content/pages/lattice-theory.json"
     }
   ]
 }
