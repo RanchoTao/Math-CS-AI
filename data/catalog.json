@@ -4325,7 +4325,7 @@
    "cluster": "a-theory",
    "stage": 5,
    "type": "course",
-   "summary": "变分推断的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "将难算的后验近似写成分布族上的最优化。学完能推导证据下界和坐标更新，复算随机梯度与摊销误差，并用精确小模型识别近似分布的偏差。",
    "prerequisites": [
     "bayesian-inference",
     "optimization"

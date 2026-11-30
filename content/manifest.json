@@ -150,6 +150,12 @@
       "title": "不确定性量化",
       "aliases": [],
       "path": "./content/pages/uncertainty-quantification.json"
+    },
+    {
+      "slug": "variational-inference",
+      "title": "变分推断",
+      "aliases": [],
+      "path": "./content/pages/variational-inference.json"
     }
   ]
 }
