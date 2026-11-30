@@ -149,6 +149,12 @@
       "title": "基于物理的渲染",
       "aliases": [],
       "path": "./content/pages/rendering.json"
+    },
+    {
+      "slug": "vr-ar",
+      "title": "虚拟现实与增强现实",
+      "aliases": [],
+      "path": "./content/pages/vr-ar.json"
     }
   ]
 }

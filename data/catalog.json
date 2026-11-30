@@ -3391,7 +3391,7 @@
    "cluster": "c-graphics",
    "stage": 5,
    "type": "course",
-   "summary": "虚拟现实与增强现实的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "虚拟现实（virtual reality，VR）呈现可交互的虚拟环境，增强现实（augmented reality，AR）将内容配准到实际环境。学完能复算坐标、视差、命中和帧时序，并设计可检验的空间交互与舒适度评估。",
    "prerequisites": [
     "computer-graphics",
     "hci",
