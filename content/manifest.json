@@ -155,6 +155,12 @@
       "title": "指令微调",
       "aliases": [],
       "path": "./content/pages/instruction-tuning.json"
+    },
+    {
+      "slug": "multimodal-foundation-models",
+      "title": "多模态基础模型",
+      "aliases": [],
+      "path": "./content/pages/multimodal-foundation-models.json"
     }
   ]
 }

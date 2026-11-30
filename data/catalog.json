@@ -5382,7 +5382,7 @@
    "cluster": "a-generative",
    "stage": 6,
    "type": "course",
-   "summary": "多模态基础模型的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把图像、文本、视频等输入接入可迁移的预训练模型，并将生成目标扩展到受约束的动作表示。学完能推导视觉条件损失、计算长度及训练权重，并检验视觉依据和闭环误差。",
    "prerequisites": [
     "foundation-models",
     "multimodal-learning"
