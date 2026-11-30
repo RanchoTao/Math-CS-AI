@@ -1065,7 +1065,7 @@
    "cluster": "m-geometry",
    "stage": 4,
    "type": "course",
-   "summary": "用基本群（fundamental group）、覆盖空间（covering space）、同调与上同调比较拓扑空间。学完能借路径提升计算圆周上的环路，写出有限单纯复形的边界，并判断一个闭合链或一个取值规则代表什么类。",
+   "summary": "用基本群、覆盖空间、同调和上同调来比较拓扑空间。学完能借助道路提升计算圆周上的环路，写出有限单纯复形的边界映射，并判断一条闭链或一个赋值规则代表哪个类。",
    "prerequisites": [
     "point-set-topology",
     "abstract-algebra-1"
@@ -2122,7 +2122,7 @@
    "cluster": "c-theory",
    "stage": 4,
    "type": "course",
-   "summary": "用残量网络求最大流并构造最小割证书，再练习三类常见的进阶分析：用随机选择控制代价或错误概率，用下界证明近似比，以及用离线最优评价在线决策。",
+   "summary": "用残量网络求最大流，并构造最小割作为最优性的证据；再练习三类常见的进阶分析：用随机化控制代价或出错的概率，用下界证明近似比，以及拿知道全部未来的离线最优解来评价在线决策。",
    "prerequisites": [
     "algorithm-design",
     "probability"
@@ -2323,7 +2323,7 @@
    "cluster": "c-theory",
    "stage": 4,
    "type": "course",
-   "summary": "用冗余设计纠错码（error-correcting code），让传输或存储中受损的符号仍可恢复。学完能用最小距离判断纠错能力，构造线性编码和译码程序，并区分最坏情形保证与随机信道上的实测表现。",
+   "summary": "用冗余来设计纠错码，让传输或存储中受损的符号仍然能够恢复。学完能用最小距离判断一个码能纠正多少错误，构造线性码并写出译码程序，并分清“最坏情况下的保证”和“随机信道上的实际表现”。",
    "prerequisites": [
     "linear-algebra",
     "probability",
@@ -2505,7 +2505,7 @@
    "cluster": "c-systems",
    "stage": 4,
    "type": "course",
-   "summary": "从共享资源池按需求获得计算能力。学完能区分云服务的管理边界，估算弹性副本与排队积压，并按租户隔离和冷启动条件比较容器服务与无服务器计算（serverless computing）。",
+   "summary": "从共享的资源池里按需获得计算能力。学完能区分不同云服务各自由谁管理哪一层，估算弹性扩展的副本数和排队积压，并根据租户隔离和冷启动条件比较容器服务和无服务器计算。",
    "prerequisites": [
     "distributed-systems",
     "virtualization-containers"
@@ -4305,7 +4305,7 @@
    "cluster": "a-theory",
    "stage": 4,
    "type": "course",
-   "summary": "把先验与观测合成为后验，再将参数不确定性传入预测与决策。学完能推导共轭更新，计算可信区间和后验期望损失，并诊断先验或抽样假设对结论的影响。",
+   "summary": "把先验和观测合成为后验，再把参数的不确定性带进预测和决策。学完能推导共轭更新，计算可信区间和后验期望损失，并诊断先验或抽样假设对结论有多大影响。",
    "prerequisites": [
     "probabilistic-modeling",
     "measure-theory"

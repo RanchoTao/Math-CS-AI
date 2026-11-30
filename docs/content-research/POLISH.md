@@ -29,3 +29,4 @@
 | 15 | 2026-12-01 | kernel-methods, knowledge-representation, mdp, numerical-analysis, operating-systems |
 | 16 | 2026-12-01 | optimization-for-ml, pipeline-cache, planning-ai, point-set-topology, probabilistic-modeling |
 | 17 | 2026-12-01 | programming-languages, real-analysis-i, real-analysis-2, software-testing, tree-ensembles（L3 全部完成） |
+| 18 | 2026-12-01 | advanced-algorithms, algebraic-topology, bayesian-inference, cloud-computing, coding-theory |

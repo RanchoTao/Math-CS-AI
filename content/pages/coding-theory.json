@@ -6,40 +6,55 @@
   "tier": "标准页",
   "status": "draft",
   "kind": "course",
-  "summary": "用冗余设计纠错码（error-correcting code），让传输或存储中受损的符号仍可恢复。学完能用最小距离判断纠错能力，构造线性编码和译码程序，并区分最坏情形保证与随机信道上的实测表现。",
-  "why": "通信协议和存储系统需要决定多加多少校验位、哪些故障能恢复以及何时报告失败。线性代数给出矩阵核和方程求解，概率论用于计算随机错误，信息论描述可靠传输的容量约束。本页练习有限长度下码字、替换、擦除和译码器的具体行为，压缩与容量定理的推导留给信息论。入门前应能用行消元判断一个方程组是否唯一可解，并计算若干独立事件同时不发生的概率。先读 [CTD] 的模型和距离，按 [CTF] 完成 CT-E01–CT-E07，再读 [CTS] 和 [CTU] 完成 CT-E08–CT-E12，最后对照解析核查失败的输入。习题和完成门槛由本项目编写，均为草稿（draft），不对应任何学校的作业或评分标准。",
+  "summary": "用冗余来设计纠错码，让传输或存储中受损的符号仍然能够恢复。学完能用最小距离判断一个码能纠正多少错误，构造线性码并写出译码程序，并分清“最坏情况下的保证”和“随机信道上的实际表现”。",
+  "why": "通信协议和存储系统都要决定：多加几位校验，哪些故障能够恢复，什么时候应该报告失败。线性代数提供了矩阵的零空间和方程求解，概率论用来计算随机错误出现的可能，信息论描述可靠传输的容量上限。本页练习有限长度下码字、替换错误、擦除和译码器的具体行为；压缩和容量定理的推导留给信息论。开始前，你应该能用行消元判断一个方程组是否有唯一解，并能计算几个独立事件都不发生的概率。建议先读 [CTD] 讲模型和距离的部分，按 [CTF] 完成 CT-E01–CT-E07；再读 [CTS] 和 [CTU]，完成 CT-E08–CT-E12，最后对照解析检查译码失败的输入。习题与完成门槛是本项目编写的草稿，不对应任何学校的作业或评分标准。",
   "lesson": {
-    "intuition": "想象发送一列标记时，接收方偶尔会看错某个标记，有时还会收到一个明确的空位。若原本允许发送的图样彼此长得很像，一点变化就可能让接收方无从判断原图样。加入有规律的额外标记，可以让合法图样彼此远一些。接收方检查哪些规则被破坏，再猜是哪一位出了错。知道哪里是空位可以缩小猜测范围，没被标出来的错误则需要同时判断位置与原值。规则还应当告诉我们何时无法唯一恢复，否则一个看似合法的结果也可能来自错误的猜测。",
+    "intuition": "设想你在发送一串标记，接收方偶尔会看错其中某一个，有时还会收到一个明确标出的空位。如果所有允许发送的图样彼此长得很像，只要有一点改动，接收方就分不清原来发的是哪一个。在原有内容之外，按一定规律加进一些额外的标记，可以让合法的图样彼此离得更远，这就是增加码的最小距离。接收方先检查哪些规律被破坏了，再推断是哪一位出了错，这就是译码。知道空位在哪里，可以大大缩小猜测的范围，这就是擦除；而没被标出来的错误，就得同时判断出错的位置和原来的值，所以纠正一个错误比填补一个空位更难。好的规则还应该告诉我们，什么时候已经无法唯一地恢复原文。否则，一个看起来合法的结果，也可能只是猜错之后恰好落在了另一个码字上。",
     "definitions": [
       {
         "term": "分组纠错码与码率",
         "english": "block error-correcting code and rate",
         "statement": "对有 q 个符号的有限字母表 Σ，长度 n 的分组码是集合 C⊆Σⁿ，元素称码字（codeword）。若共有 M 个码字，归一化码率为 log_q(M)/n。在线性 [n,k,d]₍q₎ 码中 M=qᵏ，码率等于 k/n。",
-        "cite": { "source": "CTU", "at": "§1.2 Some Definitions and Codes，Definitions 1.2.1、1.2.3–1.2.4" }
+        "cite": {
+          "source": "CTU",
+          "at": "§1.2 Some Definitions and Codes，Definitions 1.2.1、1.2.3–1.2.4"
+        }
       },
       {
         "term": "Hamming 距离与最小距离",
         "english": "Hamming distance and minimum distance",
         "statement": "长度相同的字 u、v 的 Hamming 距离 d_H(u,v) 为两者不同的坐标数。Hamming 重量（weight）是字与零字的距离。码至少有两个码字时，最小距离 d 是不同码字间距离的最小值。",
-        "cite": { "source": "CTS", "at": "§1 Linear Error Correcting Codes，公式 (2) 及其前后的 Hamming 距离和重量定义" }
+        "cite": {
+          "source": "CTS",
+          "at": "§1 Linear Error Correcting Codes，公式 (2) 及其前后的 Hamming 距离和重量定义"
+        }
       },
       {
         "term": "线性码与校验矩阵",
         "english": "linear code and parity-check matrix",
         "statement": "线性码 C 是 𝔽_qⁿ 的 k 维线性子空间。这里用列向量，取满行秩的校验矩阵 H，使 C=ker H。生成矩阵 G 的 k 个独立列张成 C，于是 HG=0。二元域 𝔽₂={0,1} 的加法是异或，乘法和所有求和结果按模 2 计算。",
-        "cite": { "source": "CTS", "at": "§1 Linear Error Correcting Codes；§2 Hamming Code 的 Theorem 1；本文使用列向量等价写法" }
+        "cite": {
+          "source": "CTS",
+          "at": "§1 Linear Error Correcting Codes；§2 Hamming Code 的 Theorem 1；本文使用列向量等价写法"
+        }
       },
       {
         "term": "综合征",
         "english": "syndrome",
         "statement": "收到向量 r 时，综合征是 Hr。若 r=c+e、c 是码字，则 Hr=He。二元码中恰有位置 i 翻转时，综合征等于 H 的第 i 列。零综合征表示收到的字属于码，实际是否出错还取决于原码字。",
-        "cite": { "source": "CTS", "at": "§2 Hamming Code，Theorem 1 后由接收字求 syndrome 并定位单处错误的段落" }
+        "cite": {
+          "source": "CTS",
+          "at": "§2 Hamming Code，Theorem 1 后由接收字求 syndrome 并定位单处错误的段落"
+        }
       },
       {
         "term": "替换错误与擦除",
         "english": "symbol error and erasure",
         "statement": "替换错误会把某位置的原符号换成另一符号，译码器事先不知道位置。擦除（erasure）用专门标记报告某位置的值未知。给定擦除位置后，候选码字与接收字的差异只数剩余可见坐标。",
-        "cite": { "source": "CTF", "at": "Chapter 8，§8.1 的 2t+s<d 与 §8.2 把擦除位置 puncture 的解释" }
+        "cite": {
+          "source": "CTF",
+          "at": "Chapter 8，§8.1 的 2t+s<d 与 §8.2 把擦除位置 puncture 的解释"
+        }
       }
     ],
     "derivation": {
@@ -58,7 +73,10 @@
         "两组大小都不超过 t，因此该观察字与 u、v 均一致。从任一字发送都允许出现同一观察，译码器无法保证恢复两个可能来源。"
       ],
       "conclusion": "保证唯一恢复的预算由 2t+s<d 给出。只有替换时半径为 ⌊(d−1)/2⌋，只有擦除时最多恢复 d−1 个。超出保证时，某些输入仍可能唯一。",
-      "cite": { "source": "CTF", "at": "Chapter 8，§8.1 的 Hamming 距离保证；本文另构造两候选写出必要性" }
+      "cite": {
+        "source": "CTF",
+        "at": "Chapter 8，§8.1 的 Hamming 距离保证；本文另构造两候选写出必要性"
+      }
     },
     "example": {
       "title": "六位二元码的单错译码与混合歧义",
@@ -71,28 +89,43 @@
       ],
       "answer": "系统码字为 101101，综合征 010 定位第 5 位并恢复原码字。混合损坏的观察有两个候选 000000 和 100110，无法唯一恢复。",
       "check": "重算 H 与恢复字的乘积应为 000，再只比较问号以外的位置，确认两个候选距观察各为 1。",
-      "cite": { "source": "CTS", "at": "§2 Hamming Code，Theorem 1 后的 syndrome 单错推导；矩阵和样本为本页编写" }
+      "cite": {
+        "source": "CTS",
+        "at": "§2 Hamming Code，Theorem 1 后的 syndrome 单错推导；矩阵和样本为本页编写"
+      }
     },
     "misconceptions": [
       {
         "wrong": "接收字过了校验，就能断定一路没有错误。",
         "right": "通过只说明它是某个合法码字。如果错误把一个码字变成另一个，综合征仍为零，例如偶校验码里两位同时翻转。",
-        "cite": { "source": "CTU", "at": "§1.3.1 Error-Correcting Capabilities of Parity and Repetition Codes；§1.4 Proposition 1.4.2" }
+        "cite": {
+          "source": "CTU",
+          "at": "§1.3.1 Error-Correcting Capabilities of Parity and Repetition Codes；§1.4 Proposition 1.4.2"
+        }
       },
       {
         "wrong": "最小距离为 3，所以可以保证纠正两位错误。",
         "right": "无擦除时保证纠错半径是 1，检测预算是 2。综合征译码做出一位修正时，收到的字还可能来自另一码字的两位错误。",
-        "cite": { "source": "CTU", "at": "§1.4 Proposition 1.4.2 与 Remark 1.4.3，检测和纠错的区别" }
+        "cite": {
+          "source": "CTU",
+          "at": "§1.4 Proposition 1.4.2 与 Remark 1.4.3，检测和纠错的区别"
+        }
       },
       {
         "wrong": "一次擦除和一次替换应在纠错预算里各算一次。",
         "right": "擦除标记给出位置，未知位置的替换会消耗双倍距离预算。主例的边界输入在 2t+s=d 时恰有两个候选。",
-        "cite": { "source": "CTF", "at": "Chapter 8，§8.1 的混合损坏判据 2t+s<d" }
+        "cite": {
+          "source": "CTF",
+          "at": "Chapter 8，§8.1 的混合损坏判据 2t+s<d"
+        }
       },
       {
         "wrong": "块成功率等于一位不翻转的概率。",
         "right": "块成功取决于整个错误图样和译码器。独立翻转时把成功图样的概率加起来，并按同一信息量记下用了多少信道符号。",
-        "cite": { "source": "CTD", "at": "Introduction to Coding，第 3 页 The binary symmetric channel 段；本文习题给出具体短码块事件" }
+        "cite": {
+          "source": "CTD",
+          "at": "Introduction to Coding，第 3 页 The binary symmetric channel 段；本文习题给出具体短码块事件"
+        }
       }
     ]
   },
@@ -173,25 +206,86 @@
     }
   ],
   "resources": [
-    { "type": "讲义", "title": "[CTS] MIT 18.200：Linear Error-Correcting Codes", "verification": "已核验", "url": "https://ocw.mit.edu/courses/18-200-principles-of-discrete-applied-mathematics-spring-2024/mit18_200_s24_lec21-22.pdf" },
-    { "type": "讲义", "title": "[CTF] MIT 6.451：Reed-Solomon Codes，第 8 章", "verification": "已核验", "url": "https://ocw.mit.edu/courses/6-451-principles-of-digital-communication-ii-spring-2005/01060b08ba74792ee8d85eb82b9efdb4_chap8.pdf" },
-    { "type": "主教材", "title": "[CTU] Guruswami、Rudra 与 Sudan：Essential Coding Theory", "verification": "已核验", "url": "https://cse.buffalo.edu/faculty/atri/courses/coding-theory/book/web-coding-book.pdf" },
-    { "type": "讲义", "title": "[CTD] Duke ECE 590.10：Introduction to Coding", "verification": "已核验", "url": "https://pfister.ee.duke.edu/courses/ece590_ecc/coding_intro.pdf" },
-    { "type": "讲义", "title": "[CTB] Duke ECE 590.10：Bounds on Code Parameters", "verification": "已核验", "url": "https://pfister.ee.duke.edu/courses/ece590_ecc/bounds.pdf" }
+    {
+      "type": "讲义",
+      "title": "[CTS] MIT 18.200：Linear Error-Correcting Codes",
+      "verification": "已核验",
+      "url": "https://ocw.mit.edu/courses/18-200-principles-of-discrete-applied-mathematics-spring-2024/mit18_200_s24_lec21-22.pdf"
+    },
+    {
+      "type": "讲义",
+      "title": "[CTF] MIT 6.451：Reed-Solomon Codes，第 8 章",
+      "verification": "已核验",
+      "url": "https://ocw.mit.edu/courses/6-451-principles-of-digital-communication-ii-spring-2005/01060b08ba74792ee8d85eb82b9efdb4_chap8.pdf"
+    },
+    {
+      "type": "主教材",
+      "title": "[CTU] Guruswami、Rudra 与 Sudan：Essential Coding Theory",
+      "verification": "已核验",
+      "url": "https://cse.buffalo.edu/faculty/atri/courses/coding-theory/book/web-coding-book.pdf"
+    },
+    {
+      "type": "讲义",
+      "title": "[CTD] Duke ECE 590.10：Introduction to Coding",
+      "verification": "已核验",
+      "url": "https://pfister.ee.duke.edu/courses/ece590_ecc/coding_intro.pdf"
+    },
+    {
+      "type": "讲义",
+      "title": "[CTB] Duke ECE 590.10：Bounds on Code Parameters",
+      "verification": "已核验",
+      "url": "https://pfister.ee.duke.edu/courses/ece590_ecc/bounds.pdf"
+    }
   ],
   "exercises": [
-    { "type": "基础题", "description": "CT-E01｜题目：求二元字 01011 与 11101 各自的重量、逐位异或结果及两者的 Hamming 距离。\n解析：两个字分别有 3、4 个 1。异或是 10110，其重量为 3，也等于恰在第 1、3、4 位不同的个数。因此距离为 3。\n掌握检查：距离数两字不同的位置。直接把各自的重量相减不会得到此处距离。" },
-    { "type": "证明题", "description": "CT-E02｜题目：用主例码编码 011，说明为什么 H 的列设计排除了重量 1、2 的非零码字，同时说明距离为何正好为 3。\n解析：对 011，三个校验位为 1、1、0，得到 011110。重量 1 的非零字其综合征是 H 的一列，所有列非零。重量 2 对应两列异或，不同列的异或仍非零。输入 100 给 100110，重量 3，故最小非零重量与最小距离均为 3。\n掌握检查：排除前两个重量只给下界，还需要找到一条恰为 3 的码字。" },
-    { "type": "综合题", "description": "CT-E03｜题目：四位偶校验码由所有偶重量字组成。求最小距离，判断保证检测和纠正的最大错误数，并给出两位错误漏检与一位错误歧义的例子。\n解析：非零偶重量至少是 2，0011 取到 2。可保证检测 1 位，保证纠正 0 位。从 1001 翻第 1、2 位得到 0101，两个都通过校验。收到 0001 时到 0000 和 0011 的距离均为 1，给出一位错误也无法保证恢复的见证。\n掌握检查：同时写出一个漏检的码字对和一个非码字的歧义观察。" },
-    { "type": "基础题", "description": "CT-E04｜题目：对主例码观察 000111，求综合征并决定单错译码器的输出。它到任一码字的最小距离是多少？\n解析：综合征是后 3 列之和 111。它既非 0，也不在六个列值中，所以没有距离 0 或 1 的码字，单错译码器拒绝。翻第 1、6 位会使综合征再异或 110 和 001 后变零，给出距离 2 的合法字，故最小距离为 2。\n掌握检查：不能忽略未出现在 H 中的非零综合征。证明最小距离为 2 要同时排除 0、1 并给到达 2 的方法。" },
-    { "type": "综合题", "description": "CT-E05｜题目：主例码发送 000000，第 4、5 位同时翻转。算接收字、综合征及假定至多一错的译码结果。该结果是否为原码字？\n解析：得到 000110，综合征为 100⊕010=110。这与第 1 列相同，单错译码器翻第 1 位输出 100110，校验通过但与原码字不同。这条观察到两者的距离分别为 2 与 1，所选算法按自己的预算输出了错误来源。\n掌握检查：最终字既能合法又能错误。记录误纠而不是把它算为成功或拒绝。" },
-    { "type": "证明题", "description": "CT-E06｜题目：长度 7 的二元重复码只有 0000000 与 1111111。证明能保证纠正两次替换与两次擦除，并在三次擦除时给出不能保证唯一恢复的观察。\n解析：两码字距离为 7，预算 2×2+2=6<7，主推导保证唯一。取 00???11，擦除 3 位，剩余两零两一。从全零或全一出发分别替换两位即可产生这个观察，故边界 2×2+3=7 时出现歧义。\n掌握检查：两种来源必须有相同擦除标记和相同可见符号，不能给两个不同的接收字。" },
-    { "type": "证明题", "description": "CT-E07｜题目：在所有 6 位二元字中，若一个码能保证纠正一错，证明其码字数最多为 9。再算主例中半径 1 的球覆盖多少个字、漏多少个字。\n解析：每个半径 1 的球包含中心和翻任一位的 6 个字，共 7 个。任意两个球若相交会造成一错译码歧义，所以 M×7≤2⁶=64，M≤9。主例码有 2³=8 个码字，覆盖 56，漏 8。若只考虑线性码，M 是 2 的幂，因此不可能超过 8。\n掌握检查：9 是计数上界，未说明存在 9 码字的二元码。球中要包含本身未损坏的字。" },
-    { "type": "编程题", "description": "CT-E08｜题目：只用 Python 标准库实现主例的一错译码。输入长度 6 的二元字符串，输出最近的零或一错码字，无候选返回 None。检查 101111、000111，并穷举所有六位字验证成功范围和拒绝数。\n解析：预先存 H 的列值到从 1 起的下标。对值为 1 的位异或相应列求综合征。零综合征直接返回，非零且命中列时只翻该位，无匹配则返回 None。101111 输出 101101，000111 输出 None。对每个合法码字构造零错和六个单错，各有唯一来源，共 56 个不同输入；余下 8 个字拒绝。\n掌握检查：用 8 个原码字逐一生成损坏字并检查恢复原字，而不仅在解码后重新跑一次校验。" },
-    { "type": "综合题", "description": "CT-E09｜题目：在 𝔽₇ 上把次数至多为 1 的多项式 f(x)=a+bx 在 0、1、2、3、4 处求值。编码 (a,b)=(3,2)，证明最小距离，并对观察 (3,?,0,6,4) 找允许一错的恢复。\n解析：按模 7 求值得 (3,5,0,2,4)。两个不同多项式之差若为非零常数则无根，若为一次则最多一个根，因此至少四位不同，且 f(x)=x 与零多项式恰在 0 相同，d=4。用观察中 x=0、2 的点试插值得 a=3、2b≡−3，乘 2 的逆元 4 得 b=2。其五位求值只有 x=3 的可见值不合，满足预算。因 2×1+1<4，该候选唯一。\n掌握检查：试插值选的点可能有错，所以必须用剩余可见点验证候选，不能仅由两点吻合就宣布恢复。" },
-    { "type": "证明题", "description": "CT-E10｜题目：对 q 元长度 n、最小距离 d 的码证明 Singleton 界。验证 CT-E09 的码满足等号，并说明为何任意两个求值坐标已经确定码字。\n解析：任选 d−1 个坐标删掉。若两个码字在剩余位置一样，它们原来至多在 d−1 处不同，矛盾。因此投影是单射，码字数至多 qⁿ⁻ᵈ⁺¹。在题给码中 q=7、n=5、d=4，界为 7²=49；(a,b) 各有 7 种，确实有 49 个不同码字。任意两点的横坐标不同，插值的斜率分母在 𝔽₇ 非零可逆，由两个值可以解出 a、b。\n掌握检查：删的是 d−1 个任意坐标。投影目标的长度是 n−d+1。" },
-    { "type": "实验题", "description": "CT-E11｜题目：在各位独立且翻转概率 p=1/10 的信道上，比较 3 位信息使用主例码与直接发 3 位的块成功率。用一错综合征译码和穷举给出准确结果，并记录每块位数。\n解析：一错译码至多更改一位，故恢复原字当且仅当噪声重量为 0 或 1。6 位的成功率为 (9/10)⁶+6·(1/10)(9/10)⁵=177147/200000=0.885735。直发要求无翻转，成功率 (9/10)³=729/1000。两者发送同为 3 位的信息，却分别用 6 位、3 位信道符号，码率 1/2 与 1。\n掌握检查：成功事件按整个块定义，接受但误纠不算成功。比较不同码率时把每块信道位数写出来。" },
-    { "type": "综合题", "description": "CT-E12｜题目：假定只有擦除。对主例码的 ?01?01 与 ?00??0，分别判断有几个补全，并用 H 的擦除列说明原因。\n解析：对 ?01?01 把擦除先置零得 001001，综合征 010。未知位置 1、4 的对应列是 110 与 100，异或为 010；两列独立，所以两未知位都取 1 是唯一解，补成 101101。对 ?00??0，未知位置 1、4、5 的列满足 110⊕100⊕010=000。能补全为全零，也可把三个未知位都置 1 得 100110。前两列独立而第三列为两者之和，只有这两组解。\n掌握检查：纯擦除只解未知位置的值。不够列秩会产生自由度，但必须先有相容的已知位。" }
+    {
+      "type": "基础题",
+      "description": "CT-E01｜题目：求二元字 01011 与 11101 各自的重量、逐位异或结果及两者的 Hamming 距离。\n解析：两个字分别有 3、4 个 1。异或是 10110，其重量为 3，也等于恰在第 1、3、4 位不同的个数。因此距离为 3。\n掌握检查：距离数两字不同的位置。直接把各自的重量相减不会得到此处距离。"
+    },
+    {
+      "type": "证明题",
+      "description": "CT-E02｜题目：用主例码编码 011，说明为什么 H 的列设计排除了重量 1、2 的非零码字，同时说明距离为何正好为 3。\n解析：对 011，三个校验位为 1、1、0，得到 011110。重量 1 的非零字其综合征是 H 的一列，所有列非零。重量 2 对应两列异或，不同列的异或仍非零。输入 100 给 100110，重量 3，故最小非零重量与最小距离均为 3。\n掌握检查：排除前两个重量只给下界，还需要找到一条恰为 3 的码字。"
+    },
+    {
+      "type": "综合题",
+      "description": "CT-E03｜题目：四位偶校验码由所有偶重量字组成。求最小距离，判断保证检测和纠正的最大错误数，并给出两位错误漏检与一位错误歧义的例子。\n解析：非零偶重量至少是 2，0011 取到 2。可保证检测 1 位，保证纠正 0 位。从 1001 翻第 1、2 位得到 0101，两个都通过校验。收到 0001 时到 0000 和 0011 的距离均为 1，给出一位错误也无法保证恢复的见证。\n掌握检查：同时写出一个漏检的码字对和一个非码字的歧义观察。"
+    },
+    {
+      "type": "基础题",
+      "description": "CT-E04｜题目：对主例码观察 000111，求综合征并决定单错译码器的输出。它到任一码字的最小距离是多少？\n解析：综合征是后 3 列之和 111。它既非 0，也不在六个列值中，所以没有距离 0 或 1 的码字，单错译码器拒绝。翻第 1、6 位会使综合征再异或 110 和 001 后变零，给出距离 2 的合法字，故最小距离为 2。\n掌握检查：不能忽略未出现在 H 中的非零综合征。证明最小距离为 2 要同时排除 0、1 并给到达 2 的方法。"
+    },
+    {
+      "type": "综合题",
+      "description": "CT-E05｜题目：主例码发送 000000，第 4、5 位同时翻转。算接收字、综合征及假定至多一错的译码结果。该结果是否为原码字？\n解析：得到 000110，综合征为 100⊕010=110。这与第 1 列相同，单错译码器翻第 1 位输出 100110，校验通过但与原码字不同。这条观察到两者的距离分别为 2 与 1，所选算法按自己的预算输出了错误来源。\n掌握检查：最终字既能合法又能错误。记录误纠而不是把它算为成功或拒绝。"
+    },
+    {
+      "type": "证明题",
+      "description": "CT-E06｜题目：长度 7 的二元重复码只有 0000000 与 1111111。证明能保证纠正两次替换与两次擦除，并在三次擦除时给出不能保证唯一恢复的观察。\n解析：两码字距离为 7，预算 2×2+2=6<7，主推导保证唯一。取 00???11，擦除 3 位，剩余两零两一。从全零或全一出发分别替换两位即可产生这个观察，故边界 2×2+3=7 时出现歧义。\n掌握检查：两种来源必须有相同擦除标记和相同可见符号，不能给两个不同的接收字。"
+    },
+    {
+      "type": "证明题",
+      "description": "CT-E07｜题目：在所有 6 位二元字中，若一个码能保证纠正一错，证明其码字数最多为 9。再算主例中半径 1 的球覆盖多少个字、漏多少个字。\n解析：每个半径 1 的球包含中心和翻任一位的 6 个字，共 7 个。任意两个球若相交会造成一错译码歧义，所以 M×7≤2⁶=64，M≤9。主例码有 2³=8 个码字，覆盖 56，漏 8。若只考虑线性码，M 是 2 的幂，因此不可能超过 8。\n掌握检查：9 是计数上界，未说明存在 9 码字的二元码。球中要包含本身未损坏的字。"
+    },
+    {
+      "type": "编程题",
+      "description": "CT-E08｜题目：只用 Python 标准库实现主例的一错译码。输入长度 6 的二元字符串，输出最近的零或一错码字，无候选返回 None。检查 101111、000111，并穷举所有六位字验证成功范围和拒绝数。\n解析：预先存 H 的列值到从 1 起的下标。对值为 1 的位异或相应列求综合征。零综合征直接返回，非零且命中列时只翻该位，无匹配则返回 None。101111 输出 101101，000111 输出 None。对每个合法码字构造零错和六个单错，各有唯一来源，共 56 个不同输入；余下 8 个字拒绝。\n掌握检查：用 8 个原码字逐一生成损坏字并检查恢复原字，而不仅在解码后重新跑一次校验。"
+    },
+    {
+      "type": "综合题",
+      "description": "CT-E09｜题目：在 𝔽₇ 上把次数至多为 1 的多项式 f(x)=a+bx 在 0、1、2、3、4 处求值。编码 (a,b)=(3,2)，证明最小距离，并对观察 (3,?,0,6,4) 找允许一错的恢复。\n解析：按模 7 求值得 (3,5,0,2,4)。两个不同多项式之差若为非零常数则无根，若为一次则最多一个根，因此至少四位不同，且 f(x)=x 与零多项式恰在 0 相同，d=4。用观察中 x=0、2 的点试插值得 a=3、2b≡−3，乘 2 的逆元 4 得 b=2。其五位求值只有 x=3 的可见值不合，满足预算。因 2×1+1<4，该候选唯一。\n掌握检查：试插值选的点可能有错，所以必须用剩余可见点验证候选，不能仅由两点吻合就宣布恢复。"
+    },
+    {
+      "type": "证明题",
+      "description": "CT-E10｜题目：对 q 元长度 n、最小距离 d 的码证明 Singleton 界。验证 CT-E09 的码满足等号，并说明为何任意两个求值坐标已经确定码字。\n解析：任选 d−1 个坐标删掉。若两个码字在剩余位置一样，它们原来至多在 d−1 处不同，矛盾。因此投影是单射，码字数至多 qⁿ⁻ᵈ⁺¹。在题给码中 q=7、n=5、d=4，界为 7²=49；(a,b) 各有 7 种，确实有 49 个不同码字。任意两点的横坐标不同，插值的斜率分母在 𝔽₇ 非零可逆，由两个值可以解出 a、b。\n掌握检查：删的是 d−1 个任意坐标。投影目标的长度是 n−d+1。"
+    },
+    {
+      "type": "实验题",
+      "description": "CT-E11｜题目：在各位独立且翻转概率 p=1/10 的信道上，比较 3 位信息使用主例码与直接发 3 位的块成功率。用一错综合征译码和穷举给出准确结果，并记录每块位数。\n解析：一错译码至多更改一位，故恢复原字当且仅当噪声重量为 0 或 1。6 位的成功率为 (9/10)⁶+6·(1/10)(9/10)⁵=177147/200000=0.885735。直发要求无翻转，成功率 (9/10)³=729/1000。两者发送同为 3 位的信息，却分别用 6 位、3 位信道符号，码率 1/2 与 1。\n掌握检查：成功事件按整个块定义，接受但误纠不算成功。比较不同码率时把每块信道位数写出来。"
+    },
+    {
+      "type": "综合题",
+      "description": "CT-E12｜题目：假定只有擦除。对主例码的 ?01?01 与 ?00??0，分别判断有几个补全，并用 H 的擦除列说明原因。\n解析：对 ?01?01 把擦除先置零得 001001，综合征 010。未知位置 1、4 的对应列是 110 与 100，异或为 010；两列独立，所以两未知位都取 1 是唯一解，补成 101101。对 ?00??0，未知位置 1、4、5 的列满足 110⊕100⊕010=000。能补全为全零，也可把三个未知位都置 1 得 100110。前两列独立而第三列为两者之和，只有这两组解。\n掌握检查：纯擦除只解未知位置的值。不够列秩会产生自由度，但必须先有相容的已知位。"
+    }
   ],
   "projects": [
     {
@@ -206,10 +300,45 @@
     "researchReady": "用 CT-E06、CT-E07、CT-E09、CT-E11 对照最坏情形、码率上界、显式构造和随机块错误，可继续阅读代数译码与信道编码专题。有限实验无法替代一般长度的保证或复杂度证明。"
   },
   "sources": [
-    { "id": "CTS", "sourceType": "教师讲义", "title": "Peter Shor：MIT 18.200 Linear Error-Correcting Codes", "url": "https://ocw.mit.edu/courses/18-200-principles-of-discrete-applied-mathematics-spring-2024/mit18_200_s24_lec21-22.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "CTF", "sourceType": "教师讲义", "title": "MIT 6.451 Principles of Digital Communication II，第 8 章 Reed-Solomon Codes", "url": "https://ocw.mit.edu/courses/6-451-principles-of-digital-communication-ii-spring-2005/01060b08ba74792ee8d85eb82b9efdb4_chap8.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "CTU", "sourceType": "教材", "title": "Guruswami、Rudra 与 Sudan：Essential Coding Theory", "url": "https://cse.buffalo.edu/faculty/atri/courses/coding-theory/book/web-coding-book.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "CTD", "sourceType": "教师讲义", "title": "Duke ECE 590.10：Introduction to Coding", "url": "https://pfister.ee.duke.edu/courses/ece590_ecc/coding_intro.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "CTB", "sourceType": "教师讲义", "title": "Duke ECE 590.10：Bounds on Code Parameters", "url": "https://pfister.ee.duke.edu/courses/ece590_ecc/bounds.pdf", "verification": "已核验", "checkedAt": "2026-11-30" }
+    {
+      "id": "CTS",
+      "sourceType": "教师讲义",
+      "title": "Peter Shor：MIT 18.200 Linear Error-Correcting Codes",
+      "url": "https://ocw.mit.edu/courses/18-200-principles-of-discrete-applied-mathematics-spring-2024/mit18_200_s24_lec21-22.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CTF",
+      "sourceType": "教师讲义",
+      "title": "MIT 6.451 Principles of Digital Communication II，第 8 章 Reed-Solomon Codes",
+      "url": "https://ocw.mit.edu/courses/6-451-principles-of-digital-communication-ii-spring-2005/01060b08ba74792ee8d85eb82b9efdb4_chap8.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CTU",
+      "sourceType": "教材",
+      "title": "Guruswami、Rudra 与 Sudan：Essential Coding Theory",
+      "url": "https://cse.buffalo.edu/faculty/atri/courses/coding-theory/book/web-coding-book.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CTD",
+      "sourceType": "教师讲义",
+      "title": "Duke ECE 590.10：Introduction to Coding",
+      "url": "https://pfister.ee.duke.edu/courses/ece590_ecc/coding_intro.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CTB",
+      "sourceType": "教师讲义",
+      "title": "Duke ECE 590.10：Bounds on Code Parameters",
+      "url": "https://pfister.ee.duke.edu/courses/ece590_ecc/bounds.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
   ]
 }
