@@ -19,3 +19,4 @@
 | 05 | 2026-12-01 | recursion, set-maps（L0–L1 全部完成） |
 | 06 | 2026-12-01 | calculus, classical-ai, clustering, complexity-analysis, computer-organization |
 | 07 | 2026-12-01 | data-governance-ai, data-structures, elementary-number-theory, linear-models, linguistics-for-nlp |
+| 08 | 2026-12-01 | ml-experiment-design, multivariable-calculus, ode, relational-databases, search-ai |

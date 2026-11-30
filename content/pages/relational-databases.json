@@ -6,40 +6,55 @@
   "tier": "标准页",
   "status": "draft",
   "kind": "course",
-  "summary": "用关系表示事实和约束，用关系代数与 SQL 写出所需行集。学完能预测重复、缺失值、连接与分组的结果，并用函数依赖判断范式、无损分解和依赖保持。",
-  "why": "查询处理与优化、事务处理和数据仓库都依赖对查询结果与表约束的准确描述。本页从二维表开始，集中于关系代数、SQL 表定义与查询、函数依赖和范式。图谱推荐的数据库系统节点讨论这些操作怎样借助存储、索引和事务机制实现，查询执行代价也由相应节点展开。开始前，在一张纸表里找出一列能唯一识别行的编号，再按另一个表中共有的编号手工配对。先读 [RD1] §4、§6，完成 SQL 题组并在 SQLite 回查。随后读 [RD2] §3，做闭包与分解题，对比题解的证明和行集。习题和完成门槛是本项目编写的草稿（draft），并非任何学校的作业或评分标准。",
+  "summary": "用关系表示事实和约束，用关系代数和 SQL 写出想要的那些行。学完能预测重复值、缺失值、连接和分组的结果，并用函数依赖判断范式、无损分解和依赖保持。",
+  "why": "后面的查询处理与优化、事务处理和数据仓库，都依赖对查询结果和表约束的准确描述。本页从二维表开始，集中讲关系代数、SQL 的建表和查询、函数依赖和范式；这些操作怎样借助存储、索引和事务机制实现，由图谱推荐的数据库系统节点讨论，查询执行的代价也由相应节点展开。开始前，试着在一张纸质表格里找出一列能唯一区分每一行的编号，再按另一张表里共有的编号手工把两张表的行配对起来。建议先读 [RD1] §4、§6，完成 SQL 题组并在 SQLite 里实际运行核对；再读 [RD2] §3，做闭包和分解的题，把题解里的证明和查询结果对照着看。习题与完成门槛是本项目编写的草稿，不是任何学校的作业或评分标准。",
   "lesson": {
-    "intuition": "活动登记时，可以每行都写参与者、设备、房间和楼栋。这样一眼能查到楼栋，但同一个房间有很多次登记时，楼栋名称就在许多行里重复。若改了其中一行，其他行还可能留着旧名。将房间和楼栋另放一表可以只改一次，查询时按房间号配回去。分表时要小心，若改用楼栋名称当共同列，同一楼里的多个房间都能和一条登记配对，结果会给原登记加上从未使用的房间。要判断一次拆分是否可靠，需要说清哪些列能决定其他列，再验证连接确实还原记录。",
+    "intuition": "登记活动时，最省事的写法是每一行都写上参与者、设备、房间和楼栋。这样一眼就能查到楼栋，可是同一个房间被登记了很多次，楼栋名称就在许多行里重复出现。改动其中一行时，其他行可能还留着旧名字，数据就自相矛盾了。把“房间—楼栋”单独放进一张表，楼栋名称只需改一次，查询时再按房间号把两张表配回去，这就是规范化。但拆表时要小心选配对用的列。如果改用楼栋名称作为两张表的共同列，同一栋楼里的每个房间都能和一条登记配上对，连接出来的结果就会凭空多出那次活动从没用过的房间，这样的拆分就不是无损的。要判断一次拆分是否可靠，先要说清哪些列能决定其他列，也就是函数依赖，再验证把拆开的表连接回去，确实能原样还原所有记录。",
     "definitions": [
       {
         "term": "关系模式、元组与实例",
         "english": "relation schema, tuple, and instance",
         "statement": "关系模式规定属性名和允许的取值。元组给每个属性一个值，可视为一行。经典关系实例是满足模式约束的一组不重复元组，本身不带行顺序。实际 SQL 的查询结果可以保留内容相同的行。",
-        "cite": { "source": "RD1", "at": "CMU 15-445/645 第 1 讲 §4 Relational Model；SQL 的重复处理见 [RD6] §2.6" }
+        "cite": {
+          "source": "RD1",
+          "at": "CMU 15-445/645 第 1 讲 §4 Relational Model；SQL 的重复处理见 [RD6] §2.6"
+        }
       },
       {
         "term": "候选键、主键与外键",
         "english": "candidate key, primary key, and foreign key",
         "statement": "一组属性若在所有合法实例中都能唯一识别一行，就是超键。候选键是删去任一属性便失去这个性质的超键。主键是选来标识行的候选键，外键约束本表的引用值须匹配目标表的指定键。本页要求必填的外键列同时声明 NOT NULL。",
-        "cite": { "source": "RD2", "at": "Berkeley CS 186 DB Design §3 的 superkey 与 candidate key；主外键见 [RD1] §4、[RD8] §1–2" }
+        "cite": {
+          "source": "RD2",
+          "at": "Berkeley CS 186 DB Design §3 的 superkey 与 candidate key；主外键见 [RD1] §4、[RD8] §1–2"
+        }
       },
       {
         "term": "选择、投影与自然连接",
         "english": "selection, projection, and natural join",
         "statement": "选择 σ 按条件保留行，投影 π 只保留指定列并消除重复元组。自然连接 ⋈ 配对所有共同列都相等的元组，合并列且共同列只记一份。本页的这套集合运算使用无 NULL 的关系。",
-        "cite": { "source": "RD1", "at": "CMU 15-445/645 第 1 讲 §6 Select、Projection 与 Join；自然连接的共同列见 [RD6] §2.1 的 NATURAL 与 USING" }
+        "cite": {
+          "source": "RD1",
+          "at": "CMU 15-445/645 第 1 讲 §6 Select、Projection 与 Join；自然连接的共同列见 [RD6] §2.1 的 NATURAL 与 USING"
+        }
       },
       {
         "term": "函数依赖与属性闭包",
         "english": "functional dependency and attribute closure",
         "statement": "X→Y 表示在每个合法实例中，任意两行若在 X 中各列的值全相同，就在 Y 中各列也相同。X⁺ 是由已知函数依赖能从 X 推出的全部列，包含 X 自身。闭包可以从 X 出发，反复用已取得的左边加入新列，直至再无变化。",
-        "cite": { "source": "RD2", "at": "Berkeley CS 186 DB Design §3 Functional Dependencies 与 B⁺、D⁺、AD⁺ 的例子" }
+        "cite": {
+          "source": "RD2",
+          "at": "Berkeley CS 186 DB Design §3 Functional Dependencies 与 B⁺、D⁺、AD⁺ 的例子"
+        }
       },
       {
         "term": "无损分解与依赖保持",
         "english": "lossless decomposition and dependency preservation",
         "statement": "将原关系投影到多个子模式后再自然连接，若对所有合法原实例都恰好得到原数据，分解就是无损的。若仅检查各子模式内各自蕴含的依赖便已保证所有原依赖，分解就是保持依赖的。这两项各自需要验证。",
-        "cite": { "source": "RD2", "at": "Berkeley CS 186 DB Design §3.2 Lossless Decomposition、§3.3 Dependency Preserving Decompositions" }
+        "cite": {
+          "source": "RD2",
+          "at": "Berkeley CS 186 DB Design §3.2 Lossless Decomposition、§3.3 Dependency Preserving Decompositions"
+        }
       }
     ],
     "derivation": {
@@ -57,7 +72,10 @@
         "两边的包含关系都成立，连接结果与 r 相等。论证只用到给定规则，因此可以覆盖任意合法实例。"
       ],
       "conclusion": "共同列若决定任意一张子表的全部列，同样可以对称使用这套证明。只试一个数据样例能发现反例，但要说明对所有合法数据无损，还需使用依赖。",
-      "cite": { "source": "RD5", "at": "Database System Concepts 7e 幻灯片 7.8、7.18 的无损定义与二表充分条件；正文另写双向包含证明" }
+      "cite": {
+        "source": "RD5",
+        "at": "Database System Concepts 7e 幻灯片 7.8、7.18 的无损定义与二表充分条件；正文另写双向包含证明"
+      }
     },
     "example": {
       "title": "借用登记按房间归并楼栋",
@@ -70,28 +88,43 @@
       ],
       "answer": "候选键为 (reader,kit)。两子表有 4 行和 3 行，按 room 连接得题中恰好 4 行。这次分解既无损也保持原依赖。",
       "check": "核对原行和重建行双向相同。尤其检查 A 虽对应两条 Loan，却只对应一条 Room。两个北楼的房间仍能按编号区分。",
-      "cite": { "source": "RD2", "at": "Berkeley CS 186 DB Design §3.1–3.3 的 BCNF、无损及依赖保持；模式、行集与查询为本项目编写" }
+      "cite": {
+        "source": "RD2",
+        "at": "Berkeley CS 186 DB Design §3.1–3.3 的 BCNF、无损及依赖保持；模式、行集与查询为本项目编写"
+      }
     },
     "misconceptions": [
       {
         "wrong": "SQL 的 SELECT room 就是集合投影，会自动删除重复行。",
         "right": "普通 SELECT 保留重复结果。需要集合投影时，使用 SELECT DISTINCT room。若要求先后顺序，写明确的 ORDER BY。",
-        "cite": { "source": "RD6", "at": "SQLite SELECT §2.6 Removal of duplicate rows 与 §4 ORDER BY" }
+        "cite": {
+          "source": "RD6",
+          "at": "SQLite SELECT §2.6 Removal of duplicate rows 与 §4 ORDER BY"
+        }
       },
       {
         "wrong": "列的值未知时，可以用 WHERE minutes = NULL 找出那行。",
         "right": "普通相等比较遇到 NULL 结果为未知，WHERE 只保留结果为真的行。检查缺失用 IS NULL。",
-        "cite": { "source": "RD3", "at": "Berkeley CS 186 SQL Part 1，Filtering Null Values" }
+        "cite": {
+          "source": "RD3",
+          "at": "Berkeley CS 186 SQL Part 1，Filtering Null Values"
+        }
       },
       {
         "wrong": "只要 LEFT JOIN 写在 SQL 里，左表的每一行最后一定都保留。",
         "right": "没有匹配时先生成右列为 NULL 的补行。若随后 WHERE 对右表列要求比较为真，补行仍可能被筛掉。",
-        "cite": { "source": "RD6", "at": "SQLite SELECT §2.1 左外连接补行及 §2.3 WHERE clause filtering" }
+        "cite": {
+          "source": "RD6",
+          "at": "SQLite SELECT §2.1 左外连接补行及 §2.3 WHERE clause filtering"
+        }
       },
       {
         "wrong": "在当前表中号码不同，说明它一定是业务上的候选键。",
         "right": "小样本可以偶然不重复。键和函数依赖涉及所有合法数据，要先写出业务规则，再找能识别行的最小属性集合。",
-        "cite": { "source": "RD5", "at": "Database System Concepts 7e 幻灯片 7.16 的合法实例与偶然成立的依赖" }
+        "cite": {
+          "source": "RD5",
+          "at": "Database System Concepts 7e 幻灯片 7.16 的合法实例与偶然成立的依赖"
+        }
       }
     ]
   },
@@ -173,26 +206,97 @@
     }
   ],
   "resources": [
-    { "type": "讲义", "title": "[RD1] CMU 15-445/645 第 1 讲：关系模型与代数", "institution": "Carnegie Mellon University", "url": "https://15445.courses.cs.cmu.edu/spring2025/notes/01-relationalmodel.pdf", "verification": "已核验" },
-    { "type": "讲义", "title": "[RD2] Berkeley CS 186 春季 2023：DB Design", "institution": "UC Berkeley", "url": "https://cs186berkeley.net/resources/static/notes/n13-DBDesign.pdf", "verification": "已核验" },
-    { "type": "讲义", "title": "[RD3] Berkeley CS 186：SQL Part 1 基本查询", "institution": "UC Berkeley", "url": "https://cs186berkeley.net/notes/note1/", "verification": "已核验" },
-    { "type": "讲义", "title": "[RD4] Berkeley CS 186：SQL Part 2 连接与子查询", "institution": "UC Berkeley", "url": "https://cs186berkeley.net/notes/note2/", "verification": "已核验" },
-    { "type": "主教材", "title": "[RD5] Database System Concepts 7e：第 7 章作者幻灯片", "url": "https://www.db-book.com/slides-dir/PDF-dir/ch7.pdf", "verification": "已核验" },
-    { "type": "官方文档", "title": "[RD6] SQLite SELECT：过滤、连接、去重与排序", "institution": "SQLite", "url": "https://sqlite.org/lang_select.html", "verification": "已核验" }
+    {
+      "type": "讲义",
+      "title": "[RD1] CMU 15-445/645 第 1 讲：关系模型与代数",
+      "institution": "Carnegie Mellon University",
+      "url": "https://15445.courses.cs.cmu.edu/spring2025/notes/01-relationalmodel.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[RD2] Berkeley CS 186 春季 2023：DB Design",
+      "institution": "UC Berkeley",
+      "url": "https://cs186berkeley.net/resources/static/notes/n13-DBDesign.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[RD3] Berkeley CS 186：SQL Part 1 基本查询",
+      "institution": "UC Berkeley",
+      "url": "https://cs186berkeley.net/notes/note1/",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[RD4] Berkeley CS 186：SQL Part 2 连接与子查询",
+      "institution": "UC Berkeley",
+      "url": "https://cs186berkeley.net/notes/note2/",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[RD5] Database System Concepts 7e：第 7 章作者幻灯片",
+      "url": "https://www.db-book.com/slides-dir/PDF-dir/ch7.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[RD6] SQLite SELECT：过滤、连接、去重与排序",
+      "institution": "SQLite",
+      "url": "https://sqlite.org/lang_select.html",
+      "verification": "已核验"
+    }
   ],
   "exercises": [
-    { "type": "编程题", "description": "RD-E01｜题目：建立 Person(person_id,name) 和 Visit(id,person_id,room,minutes)。Person 为 (1,安)、(2,柏)、(3,岑)、(4,丁)。Visit 为 (10,1,A,12)、(11,1,A,8)、(12,1,B,NULL)、(13,2,A,5)、(14,2,C,0)、(15,4,B,NULL)。约定两个编号主键，Visit.person_id 为必填外键，分钟只输入整数或 NULL，非空时不得为负。分别尝试新增 Person(1,新名)、Visit(16,99,A,4)、Visit(16,2,B,NULL)、Visit(17,2,B,−1)，每次从原样例独立测试。\n解析：依次执行 PRAGMA foreign_keys=ON、CREATE TABLE Person (person_id INTEGER PRIMARY KEY, name TEXT NOT NULL) 和 CREATE TABLE Visit (id INTEGER PRIMARY KEY, person_id INTEGER NOT NULL REFERENCES Person(person_id), room TEXT NOT NULL, minutes INTEGER CHECK(minutes>=0))。用 INSERT INTO Person VALUES (1,'安') 和 INSERT INTO Visit VALUES (12,1,'B',NULL) 的写法录入样例，先录完 Person 再录 Visit。四次新增依次因主键拒绝、因外键拒绝、成功和因 CHECK 拒绝。编号 14 的记录允许 0 分钟，CHECK 表达式为 NULL 时也允许入表。\n掌握检查：四种情况各自复查。测试完成后恢复原六条登记供后续题使用。" },
-    { "type": "编程题", "description": "RD-E02｜题目：用 RD-E01 数据，先把 minutes 已知的行当作无 NULL 关系 K。写出选择分钟非负并投影房间的集合表达式，再用 SQLite 查询，比较加与不加 DISTINCT 的行。\n解析：用 π_room(σ_minutes≥0(K)) 先筛再投影，得到集合 {A,C}。SQL 可写 SELECT room FROM Visit WHERE minutes>=0 ORDER BY id，输出 A、A、A、C，两个 NULL 不满足比较。改成 SELECT DISTINCT room FROM Visit WHERE minutes>=0 ORDER BY room 得 A、C。\n掌握检查：记录三次出现的 A 来自三条不同行。只保留 room 列会丢掉编号，普通 SQL 投影仍可保留重复值。" },
-    { "type": "编程题", "description": "RD-E03｜题目：使用 RD-E01，写 Person 和 Visit 内连接。按 Visit.id 顺序打印 (姓名,房间)，并计算概念上的候选行对、匹配行及去重后的输出行数。\n解析：SELECT p.name,v.room FROM Person p JOIN Visit v ON p.person_id=v.person_id ORDER BY v.id。笛卡尔积有 4×6=24 对，按编号过滤剩 6 对，输出 (安,A)、(安,A)、(安,B)、(柏,A)、(柏,C)、(丁,B)。只有 (安,A) 重复，去重得到 5 行。\n掌握检查：岑没有 Visit 行，内连接不会保留。可能行对的个数是解释语义用的，数据库执行不一定真的构造这些行对。" },
-    { "type": "编程题", "description": "RD-E04｜题目：用 RD-E01 的 Visit 分别执行 WHERE minutes>=8、WHERE NOT (minutes>=8)、WHERE minutes IS NULL、WHERE minutes = NULL，列出各自 id 升序。\n解析：第一条只取 12、8 分钟的记录，id 为 10、11。第二条取已知且小于 8 的 id 13、14，NULL 比较得到未知且取反仍未知。第三条得 12、15，第四条因普通相等比较的结果为未知，保留不了任何行。四次都可用 SELECT id FROM Visit 后加对应条件和 ORDER BY id。\n掌握检查：确认空值行在前两个结果都不出现，因此仅用互为否定的两条条件无法把全表分成这两组。" },
-    { "type": "编程题", "description": "RD-E05｜题目：用 RD-E01 的 Visit，按 room 给出 COUNT(*)、COUNT(minutes)、SUM(minutes)，并写 SQL。哪些房间用 HAVING COUNT(minutes)=0 能筛到？\n解析：SELECT room,COUNT(*),COUNT(minutes),SUM(minutes) FROM Visit GROUP BY room ORDER BY room。结果是 (A,3,3,25)、(B,2,0,NULL)、(C,1,1,0)。B 有行但都无已知分钟，C 有一个已知的 0。把 HAVING COUNT(minutes)=0 放在 GROUP BY 后、ORDER BY 前，只剩 B。\n掌握检查：COUNT(*) 包含未知分钟所在行，COUNT(minutes) 不含。SUM 在 B 和 C 的结果不同。" },
-    { "type": "编程题", "description": "RD-E06｜题目：用 RD-E01，为每个人计 minutes≥8 的登记，并保留没有合格登记的人。比较把分钟条件放在 ON 或 WHERE 后面，分别列出 (person_id,次数)。\n解析：SELECT p.person_id,COUNT(v.id) FROM Person p LEFT JOIN Visit v ON p.person_id=v.person_id AND v.minutes>=8 GROUP BY p.person_id ORDER BY p.person_id。结果 (1,2)、(2,0)、(3,0)、(4,0)。把 AND v.minutes>=8 从 ON 改为 WHERE v.minutes>=8，放在 GROUP BY 前，只剩 (1,2)。WHERE 会筛除不合格与补出的 NULL 行。\n掌握检查：用 COUNT(v.id) 数实际匹配。COUNT(*) 会把没有合格匹配的补行也数成 1。" },
-    { "type": "编程题", "description": "RD-E07｜题目：用 RD-E01 找没有在 A 房间登记过的人。写 NOT EXISTS，再用集合差集复核编号。\n解析：SELECT p.person_id FROM Person p WHERE NOT EXISTS (SELECT 1 FROM Visit v WHERE v.person_id=p.person_id AND v.room='A') ORDER BY p.person_id，得 3、4。所有编号 {1,2,3,4} 减去 A 中有登记的编号 {1,2} 也是 {3,4}，可用 SELECT person_id FROM Person EXCEPT SELECT person_id FROM Visit WHERE room='A'。\n掌握检查：只筛键是否存在。即使同一个人在 A 有多行，只要有一行就排除他；在 B 的登记不影响判断。" },
-    { "type": "证明题", "description": "RD-E08｜题目：用正文 Borrow 模式和两条函数依赖计算 {room}⁺、{reader}⁺、{reader,kit}⁺，说明 (reader,kit) 是唯一候选键。\n解析：room 推 building 然后停止，闭包是 {room,building}。reader 单独无法应用任一条，闭包只有 reader。reader、kit 合起来推出 room 及 building，闭包是全列。所有依赖右边都没有 reader 或 kit，每个超键从一开始就需要包含两者；多放任何列都非最小，因此候选键唯一。\n掌握检查：不能从 room→building 反推 building→room。判断候选键要基于规则和最小性，不靠样本碰巧唯一。" },
-    { "type": "综合题", "description": "RD-E09｜题目：有 Tag(member,kit,member_name,room)，所有列按单值看待。依赖是 member→member_name 与 {member,kit}→room。样例为 (m1,k1,安,A)、(m1,k2,安,B)、(m2,k1,柏,A)。判断 2NF 和 3NF，给一组拆分及恢复后的行数。\n解析：唯一候选键 (member,kit)，member_name 是非主属性，却只依赖真子集 member，违反 2NF。该依赖左边不是超键且右边不是主属性，也违反 3NF。拆为 MemberInfo(member,member_name) 和 Allocation(member,kit,room)，分别得两行、三行。member 决定第一表，连接无损，恢复三行，两条依赖也可分别检查。\n掌握检查：要检查属性是否属于任何候选键。样例里两条含有同一名字的记录对应不同的设备，都要保留。" },
-    { "type": "综合题", "description": "RD-E10｜题目：样例 Seat(student,session,desk) 有 (r1,S,D1)、(r2,S,D2)、(r1,T,D3)。业务允许同一场次多人多桌。拆成 (student,session) 和 (session,desk) 后计算自然连接，指出伪行。\n解析：两个投影各三行。在 S 组左边有两人、右边有两桌，组合四行；T 组各一行，组合一行。原三行都返回，却增加 (r1,S,D2)、(r2,S,D1)，所以这次分解有损。可以用 SELECT DISTINCT 生成两个投影，再 JOIN ... USING(session) 核对。\n掌握检查：共同列 session 确实能让两个表连接起来，但不保证原来的配对关系。" },
-    { "type": "证明题", "description": "RD-E11｜题目：无 NULL、各列为单值的 R(A,B,C,D) 给定依赖 AB→CD、C→B、D→A。计算 C⁺、D⁺，找全部候选键并判断 3NF 与 BCNF。AB 是 {A,B} 的省写。\n解析：C⁺={B,C}，D⁺={A,D}，A、B 单独也无法决定别列。两列的组合中，AB 直接推出 CD；AC 先得 B；BD 先得 A；CD 先得 B 与 A，故这四个都是最小超键。AD 或 BC 的闭包只含自身，任一更大超键已含上述某一最小超键。所以四列全是主属性，对所有非平凡的单列右边依赖均满足 3NF。C→B 的 C 非超键，违反 BCNF。\n掌握检查：3NF 需考虑所有推出的依赖。这里用每一列都是主属性一次覆盖所有右边，便无需逐条列举。" },
-    { "type": "证明题", "description": "RD-E12｜题目：将 RD-E11 的 R 拆成 (C,B) 与 (A,C,D)。证明无损，再用两组局部行检验是否保持 AB→CD。各用 (c1,b1)、(c2,b1) 和 (a1,c1,d1)、(a1,c2,d2)。\n解析：共同列 C→B，故 C 决定第一张表，分解无损。局部非平凡依赖可分别由 C→B，及 D→A、AC→D 生成。两张给定表都满足各自的这些依赖，但连接为 (a1,b1,c1,d1)、(a1,b1,c2,d2)，同一 AB 对应两种 CD，故不保持 AB→CD。这两张局部合法表并不来自同一个满足原依赖的实例。\n掌握检查：无损比较的是合法原实例投影再连接。依赖保持比较的是单独满足局部约束能否保证原来的业务规则。" }
+    {
+      "type": "编程题",
+      "description": "RD-E01｜题目：建立 Person(person_id,name) 和 Visit(id,person_id,room,minutes)。Person 为 (1,安)、(2,柏)、(3,岑)、(4,丁)。Visit 为 (10,1,A,12)、(11,1,A,8)、(12,1,B,NULL)、(13,2,A,5)、(14,2,C,0)、(15,4,B,NULL)。约定两个编号主键，Visit.person_id 为必填外键，分钟只输入整数或 NULL，非空时不得为负。分别尝试新增 Person(1,新名)、Visit(16,99,A,4)、Visit(16,2,B,NULL)、Visit(17,2,B,−1)，每次从原样例独立测试。\n解析：依次执行 PRAGMA foreign_keys=ON、CREATE TABLE Person (person_id INTEGER PRIMARY KEY, name TEXT NOT NULL) 和 CREATE TABLE Visit (id INTEGER PRIMARY KEY, person_id INTEGER NOT NULL REFERENCES Person(person_id), room TEXT NOT NULL, minutes INTEGER CHECK(minutes>=0))。用 INSERT INTO Person VALUES (1,'安') 和 INSERT INTO Visit VALUES (12,1,'B',NULL) 的写法录入样例，先录完 Person 再录 Visit。四次新增依次因主键拒绝、因外键拒绝、成功和因 CHECK 拒绝。编号 14 的记录允许 0 分钟，CHECK 表达式为 NULL 时也允许入表。\n掌握检查：四种情况各自复查。测试完成后恢复原六条登记供后续题使用。"
+    },
+    {
+      "type": "编程题",
+      "description": "RD-E02｜题目：用 RD-E01 数据，先把 minutes 已知的行当作无 NULL 关系 K。写出选择分钟非负并投影房间的集合表达式，再用 SQLite 查询，比较加与不加 DISTINCT 的行。\n解析：用 π_room(σ_minutes≥0(K)) 先筛再投影，得到集合 {A,C}。SQL 可写 SELECT room FROM Visit WHERE minutes>=0 ORDER BY id，输出 A、A、A、C，两个 NULL 不满足比较。改成 SELECT DISTINCT room FROM Visit WHERE minutes>=0 ORDER BY room 得 A、C。\n掌握检查：记录三次出现的 A 来自三条不同行。只保留 room 列会丢掉编号，普通 SQL 投影仍可保留重复值。"
+    },
+    {
+      "type": "编程题",
+      "description": "RD-E03｜题目：使用 RD-E01，写 Person 和 Visit 内连接。按 Visit.id 顺序打印 (姓名,房间)，并计算概念上的候选行对、匹配行及去重后的输出行数。\n解析：SELECT p.name,v.room FROM Person p JOIN Visit v ON p.person_id=v.person_id ORDER BY v.id。笛卡尔积有 4×6=24 对，按编号过滤剩 6 对，输出 (安,A)、(安,A)、(安,B)、(柏,A)、(柏,C)、(丁,B)。只有 (安,A) 重复，去重得到 5 行。\n掌握检查：岑没有 Visit 行，内连接不会保留。可能行对的个数是解释语义用的，数据库执行不一定真的构造这些行对。"
+    },
+    {
+      "type": "编程题",
+      "description": "RD-E04｜题目：用 RD-E01 的 Visit 分别执行 WHERE minutes>=8、WHERE NOT (minutes>=8)、WHERE minutes IS NULL、WHERE minutes = NULL，列出各自 id 升序。\n解析：第一条只取 12、8 分钟的记录，id 为 10、11。第二条取已知且小于 8 的 id 13、14，NULL 比较得到未知且取反仍未知。第三条得 12、15，第四条因普通相等比较的结果为未知，保留不了任何行。四次都可用 SELECT id FROM Visit 后加对应条件和 ORDER BY id。\n掌握检查：确认空值行在前两个结果都不出现，因此仅用互为否定的两条条件无法把全表分成这两组。"
+    },
+    {
+      "type": "编程题",
+      "description": "RD-E05｜题目：用 RD-E01 的 Visit，按 room 给出 COUNT(*)、COUNT(minutes)、SUM(minutes)，并写 SQL。哪些房间用 HAVING COUNT(minutes)=0 能筛到？\n解析：SELECT room,COUNT(*),COUNT(minutes),SUM(minutes) FROM Visit GROUP BY room ORDER BY room。结果是 (A,3,3,25)、(B,2,0,NULL)、(C,1,1,0)。B 有行但都无已知分钟，C 有一个已知的 0。把 HAVING COUNT(minutes)=0 放在 GROUP BY 后、ORDER BY 前，只剩 B。\n掌握检查：COUNT(*) 包含未知分钟所在行，COUNT(minutes) 不含。SUM 在 B 和 C 的结果不同。"
+    },
+    {
+      "type": "编程题",
+      "description": "RD-E06｜题目：用 RD-E01，为每个人计 minutes≥8 的登记，并保留没有合格登记的人。比较把分钟条件放在 ON 或 WHERE 后面，分别列出 (person_id,次数)。\n解析：SELECT p.person_id,COUNT(v.id) FROM Person p LEFT JOIN Visit v ON p.person_id=v.person_id AND v.minutes>=8 GROUP BY p.person_id ORDER BY p.person_id。结果 (1,2)、(2,0)、(3,0)、(4,0)。把 AND v.minutes>=8 从 ON 改为 WHERE v.minutes>=8，放在 GROUP BY 前，只剩 (1,2)。WHERE 会筛除不合格与补出的 NULL 行。\n掌握检查：用 COUNT(v.id) 数实际匹配。COUNT(*) 会把没有合格匹配的补行也数成 1。"
+    },
+    {
+      "type": "编程题",
+      "description": "RD-E07｜题目：用 RD-E01 找没有在 A 房间登记过的人。写 NOT EXISTS，再用集合差集复核编号。\n解析：SELECT p.person_id FROM Person p WHERE NOT EXISTS (SELECT 1 FROM Visit v WHERE v.person_id=p.person_id AND v.room='A') ORDER BY p.person_id，得 3、4。所有编号 {1,2,3,4} 减去 A 中有登记的编号 {1,2} 也是 {3,4}，可用 SELECT person_id FROM Person EXCEPT SELECT person_id FROM Visit WHERE room='A'。\n掌握检查：只筛键是否存在。即使同一个人在 A 有多行，只要有一行就排除他；在 B 的登记不影响判断。"
+    },
+    {
+      "type": "证明题",
+      "description": "RD-E08｜题目：用正文 Borrow 模式和两条函数依赖计算 {room}⁺、{reader}⁺、{reader,kit}⁺，说明 (reader,kit) 是唯一候选键。\n解析：room 推 building 然后停止，闭包是 {room,building}。reader 单独无法应用任一条，闭包只有 reader。reader、kit 合起来推出 room 及 building，闭包是全列。所有依赖右边都没有 reader 或 kit，每个超键从一开始就需要包含两者；多放任何列都非最小，因此候选键唯一。\n掌握检查：不能从 room→building 反推 building→room。判断候选键要基于规则和最小性，不靠样本碰巧唯一。"
+    },
+    {
+      "type": "综合题",
+      "description": "RD-E09｜题目：有 Tag(member,kit,member_name,room)，所有列按单值看待。依赖是 member→member_name 与 {member,kit}→room。样例为 (m1,k1,安,A)、(m1,k2,安,B)、(m2,k1,柏,A)。判断 2NF 和 3NF，给一组拆分及恢复后的行数。\n解析：唯一候选键 (member,kit)，member_name 是非主属性，却只依赖真子集 member，违反 2NF。该依赖左边不是超键且右边不是主属性，也违反 3NF。拆为 MemberInfo(member,member_name) 和 Allocation(member,kit,room)，分别得两行、三行。member 决定第一表，连接无损，恢复三行，两条依赖也可分别检查。\n掌握检查：要检查属性是否属于任何候选键。样例里两条含有同一名字的记录对应不同的设备，都要保留。"
+    },
+    {
+      "type": "综合题",
+      "description": "RD-E10｜题目：样例 Seat(student,session,desk) 有 (r1,S,D1)、(r2,S,D2)、(r1,T,D3)。业务允许同一场次多人多桌。拆成 (student,session) 和 (session,desk) 后计算自然连接，指出伪行。\n解析：两个投影各三行。在 S 组左边有两人、右边有两桌，组合四行；T 组各一行，组合一行。原三行都返回，却增加 (r1,S,D2)、(r2,S,D1)，所以这次分解有损。可以用 SELECT DISTINCT 生成两个投影，再 JOIN ... USING(session) 核对。\n掌握检查：共同列 session 确实能让两个表连接起来，但不保证原来的配对关系。"
+    },
+    {
+      "type": "证明题",
+      "description": "RD-E11｜题目：无 NULL、各列为单值的 R(A,B,C,D) 给定依赖 AB→CD、C→B、D→A。计算 C⁺、D⁺，找全部候选键并判断 3NF 与 BCNF。AB 是 {A,B} 的省写。\n解析：C⁺={B,C}，D⁺={A,D}，A、B 单独也无法决定别列。两列的组合中，AB 直接推出 CD；AC 先得 B；BD 先得 A；CD 先得 B 与 A，故这四个都是最小超键。AD 或 BC 的闭包只含自身，任一更大超键已含上述某一最小超键。所以四列全是主属性，对所有非平凡的单列右边依赖均满足 3NF。C→B 的 C 非超键，违反 BCNF。\n掌握检查：3NF 需考虑所有推出的依赖。这里用每一列都是主属性一次覆盖所有右边，便无需逐条列举。"
+    },
+    {
+      "type": "证明题",
+      "description": "RD-E12｜题目：将 RD-E11 的 R 拆成 (C,B) 与 (A,C,D)。证明无损，再用两组局部行检验是否保持 AB→CD。各用 (c1,b1)、(c2,b1) 和 (a1,c1,d1)、(a1,c2,d2)。\n解析：共同列 C→B，故 C 决定第一张表，分解无损。局部非平凡依赖可分别由 C→B，及 D→A、AC→D 生成。两张给定表都满足各自的这些依赖，但连接为 (a1,b1,c1,d1)、(a1,b1,c2,d2)，同一 AB 对应两种 CD，故不保持 AB→CD。这两张局部合法表并不来自同一个满足原依赖的实例。\n掌握检查：无损比较的是合法原实例投影再连接。依赖保持比较的是单独满足局部约束能否保证原来的业务规则。"
+    }
   ],
   "projects": [
     {
@@ -207,15 +311,94 @@
     "researchReady": "对新模式重复 RD-E08、RD-E11、RD-E12 的闭包、范式与分解证明，并用 SQL 在一个非空实例上展示各自结果。可按图谱关联准备数据库系统与查询处理专题。本页的证明针对逻辑行集和约束，执行速度与并发正确性另由相应节点检验。"
   },
   "sources": [
-    { "id": "RD1", "sourceType": "大学课程", "title": "[RD1] CMU 15-445/645 春季 2025 第 1 讲 Relational Model & Algebra", "institution": "Carnegie Mellon University", "url": "https://15445.courses.cs.cmu.edu/spring2025/notes/01-relationalmodel.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "RD2", "sourceType": "大学课程", "title": "[RD2] UC Berkeley CS 186 春季 2023 DB Design", "institution": "UC Berkeley", "url": "https://cs186berkeley.net/resources/static/notes/n13-DBDesign.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "RD3", "sourceType": "大学课程", "title": "[RD3] UC Berkeley CS 186 SQL Part 1 – Basic Queries", "institution": "UC Berkeley", "url": "https://cs186berkeley.net/notes/note1/", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "RD4", "sourceType": "大学课程", "title": "[RD4] UC Berkeley CS 186 SQL Part 2 – Joins & Subqueries", "institution": "UC Berkeley", "url": "https://cs186berkeley.net/notes/note2/", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "RD5", "sourceType": "教材", "title": "[RD5] Silberschatz、Korth、Sudarshan《Database System Concepts》第 7 版第 7 章作者幻灯片", "url": "https://www.db-book.com/slides-dir/PDF-dir/ch7.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "RD6", "sourceType": "官方文档", "title": "[RD6] SQLite SELECT", "institution": "SQLite", "url": "https://sqlite.org/lang_select.html", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "RD7", "sourceType": "官方文档", "title": "[RD7] SQLite Built-in Aggregate Functions", "institution": "SQLite", "url": "https://sqlite.org/lang_aggfunc.html", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "RD8", "sourceType": "官方文档", "title": "[RD8] SQLite Foreign Key Support", "institution": "SQLite", "url": "https://www.sqlite.org/foreignkeys.html", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "RD9", "sourceType": "大学课程", "title": "[RD9] UT Arlington Lecture Notes on Database Normalization", "institution": "University of Texas at Arlington", "url": "https://ranger.uta.edu/~cli/lecnotes/notes-db-normalization.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "RD10", "sourceType": "官方文档", "title": "[RD10] SQLite CREATE TABLE", "institution": "SQLite", "url": "https://sqlite.org/lang_createtable.html", "verification": "已核验", "checkedAt": "2026-11-30" }
+    {
+      "id": "RD1",
+      "sourceType": "大学课程",
+      "title": "[RD1] CMU 15-445/645 春季 2025 第 1 讲 Relational Model & Algebra",
+      "institution": "Carnegie Mellon University",
+      "url": "https://15445.courses.cs.cmu.edu/spring2025/notes/01-relationalmodel.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RD2",
+      "sourceType": "大学课程",
+      "title": "[RD2] UC Berkeley CS 186 春季 2023 DB Design",
+      "institution": "UC Berkeley",
+      "url": "https://cs186berkeley.net/resources/static/notes/n13-DBDesign.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RD3",
+      "sourceType": "大学课程",
+      "title": "[RD3] UC Berkeley CS 186 SQL Part 1 – Basic Queries",
+      "institution": "UC Berkeley",
+      "url": "https://cs186berkeley.net/notes/note1/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RD4",
+      "sourceType": "大学课程",
+      "title": "[RD4] UC Berkeley CS 186 SQL Part 2 – Joins & Subqueries",
+      "institution": "UC Berkeley",
+      "url": "https://cs186berkeley.net/notes/note2/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RD5",
+      "sourceType": "教材",
+      "title": "[RD5] Silberschatz、Korth、Sudarshan《Database System Concepts》第 7 版第 7 章作者幻灯片",
+      "url": "https://www.db-book.com/slides-dir/PDF-dir/ch7.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RD6",
+      "sourceType": "官方文档",
+      "title": "[RD6] SQLite SELECT",
+      "institution": "SQLite",
+      "url": "https://sqlite.org/lang_select.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RD7",
+      "sourceType": "官方文档",
+      "title": "[RD7] SQLite Built-in Aggregate Functions",
+      "institution": "SQLite",
+      "url": "https://sqlite.org/lang_aggfunc.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RD8",
+      "sourceType": "官方文档",
+      "title": "[RD8] SQLite Foreign Key Support",
+      "institution": "SQLite",
+      "url": "https://www.sqlite.org/foreignkeys.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RD9",
+      "sourceType": "大学课程",
+      "title": "[RD9] UT Arlington Lecture Notes on Database Normalization",
+      "institution": "University of Texas at Arlington",
+      "url": "https://ranger.uta.edu/~cli/lecnotes/notes-db-normalization.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RD10",
+      "sourceType": "官方文档",
+      "title": "[RD10] SQLite CREATE TABLE",
+      "institution": "SQLite",
+      "url": "https://sqlite.org/lang_createtable.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
   ]
 }

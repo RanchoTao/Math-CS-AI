@@ -422,7 +422,7 @@
    "cluster": "m-analysis",
    "stage": 2,
    "type": "course",
-   "summary": "把一元导数推广为输入增量到输出增量的线性近似（linear approximation），用梯度（gradient）和链式法则（chain rule）分析方向变化与极值。学完能设置多重积分（multiple integral），计算曲线上的功和曲面通量，并用边界与内部积分相互核对。",
+   "summary": "把一元函数的导数推广成“输入的小变化怎样线性地决定输出的小变化”，用梯度和链式法则分析沿各个方向的变化和极值。学完能列出并计算多重积分，计算沿曲线做的功和穿过曲面的通量，并用“边界上的积分等于内部的积分”互相核对。",
    "prerequisites": [
     "calculus",
     "linear-algebra"
@@ -1407,7 +1407,7 @@
    "cluster": "m-probability",
    "stage": 2,
    "type": "course",
-   "summary": "从给定状态和变化率建立常微分方程（ordinary differential equation），求一阶和二阶典型初值问题的解。用线性系统、相平面（phase plane）与数值步进比较长期方向和局部近似。",
+   "summary": "根据当前状态和变化率建立常微分方程，求解一阶和二阶的典型初值问题。用线性方程组、相平面和数值逐步计算，比较解的长期走向和局部近似。",
    "prerequisites": [
     "calculus",
     "linear-algebra"
@@ -3049,7 +3049,7 @@
    "cluster": "c-data",
    "stage": 2,
    "type": "course",
-   "summary": "用关系表示事实和约束，用关系代数与 SQL 写出所需行集。学完能预测重复、缺失值、连接与分组的结果，并用函数依赖判断范式、无损分解和依赖保持。",
+   "summary": "用关系表示事实和约束，用关系代数和 SQL 写出想要的那些行。学完能预测重复值、缺失值、连接和分组的结果，并用函数依赖判断范式、无损分解和依赖保持。",
    "prerequisites": [],
    "recommended": [
     "database-systems"
@@ -3839,7 +3839,7 @@
    "cluster": "a-foundations",
    "stage": 2,
    "type": "practice",
-   "summary": "用隔离的训练、验证与测试数据比较机器学习方案。学完能找出信息泄漏，设计基线和消融对照，并交付可重跑、可核对的实验报告。",
+   "summary": "用彼此隔离的训练集、验证集和测试集比较机器学习方案。学完能找出信息泄漏，设计基线和消融对照，并交出一份别人能重跑、能核对的实验报告。",
    "prerequisites": [
     "mathematical-statistics",
     "machine-learning"
@@ -3980,7 +3980,7 @@
    "cluster": "a-classic",
    "stage": 2,
    "type": "course",
-   "summary": "把确定性任务表示成状态和动作，比较按深度、代价或估计代价选择候选的搜索。学完能检查 A* 的启发式条件、找出重复状态处理的错误，并诊断局部搜索卡在哪里。",
+   "summary": "把确定性的任务表示成状态和动作，比较几种挑选下一个候选的搜索方式：按深度、按已花代价、按估计的总代价。学完能检查 A* 的启发式是否满足条件，找出重复状态处理不当的错误，并诊断局部搜索卡在了哪里。",
    "prerequisites": [
     "data-structures"
    ],
