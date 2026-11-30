@@ -3108,7 +3108,7 @@
    "cluster": "c-data",
    "stage": 5,
    "type": "course",
-   "summary": "分布式数据库的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "分布式数据库把记录拆到多个分片，为每份数据保留副本，并协调跨分片操作。学完能设计路由和副本布置，核对读取一致性，并模拟分布式事务的提交与恢复。",
    "prerequisites": [
     "distributed-systems",
     "transaction-systems"

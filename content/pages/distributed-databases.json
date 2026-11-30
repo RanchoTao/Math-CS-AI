@@ -1,0 +1,363 @@
+{
+  "schemaVersion": 2,
+  "slug": "distributed-databases",
+  "title": "分布式数据库",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "分布式数据库把记录拆到多个分片，为每份数据保留副本，并协调跨分片操作。学完能设计路由和副本布置，核对读取一致性，并模拟分布式事务的提交与恢复。",
+  "why": "分布式系统给出复制与故障模型，事务处理提供原子性、隔离和日志。本页连接二者，围绕数据布局、固定副本集的读写交叠、跨分片提交和一致快照。同群事务处理深入并发控制，查询优化处理执行计划。本页只讨论简化的存储与提交，完整共识实现和生产重配置留给专题。入门应能画出单事务的提交或回滚日志顺序，并判断固定三副本中哪个集合包含多数。先读 [DB-C]、[DB-D] 做路由和副本题，再读 [DB-G]、[DB-S] 完成提交与读快照题。习题和完成门槛为本项目编写的 draft，各课程有独立考核。",
+  "lesson": {
+    "intuition": "仓库系统的物品可以按照编号分箱，一箱由一个负责位置的分片保存。为了应对机器暂时离线，同一箱的记录还可以留几份在不同机器上。把货物从甲仓挪到乙仓时，程序会碰到两层协调。一层让甲仓自己的副本能恢复其记录，另一层让甲仓的减少和乙仓的增加共享同一提交结果。读取也需要明确约定，可能要求马上看到最近提交，也可能需要跨两箱读取同一时刻的历史版本。只看副本数量无法回答这些问题，要分别写清每一层的规则。",
+    "definitions": [
+      {
+        "term": "分片与范围路由",
+        "english": "sharding and range routing",
+        "statement": "把键集分给多组。范围分片以相邻键区间划分，可用区间边界和副本位置定位目标。哈希方式按哈希值分布，连续键通常需要跨多组扫描。",
+        "cite": {
+          "source": "DB-C",
+          "at": "Range descriptors 与 Range splits"
+        }
+      },
+      {
+        "term": "副本组与法定人数",
+        "english": "replica group and quorum",
+        "statement": "副本组保存同一分片的多份状态。固定 N 份的模型规定成功读、写各需 R、W 份回应。R+W>N 保证集合交叠，读取新鲜度仍需版本及提交规则。",
+        "cite": {
+          "source": "DB-D",
+          "at": "原论文 §4.5 的 R、W 和 quorum-like system 段"
+        }
+      },
+      {
+        "term": "版本因果关系",
+        "english": "version causality",
+        "statement": "向量时钟按节点记录计数。若两个版本计数逐分量有序，可以判断祖先关系。若彼此都有更大的分量，两个版本并发，需要合并或保留分支。",
+        "cite": {
+          "source": "DB-D",
+          "at": "原论文 §4.4 Data Versioning 的 vector clocks 与 Figure 3"
+        }
+      },
+      {
+        "term": "两阶段提交",
+        "english": "two-phase commit",
+        "statement": "协调者收集参与方能否提交。提交需要各方都已准备，协调者先记录最终决定，再通知各方按同一决定结案。传统协议中，完成准备而不知道结果的参与方可能等待。",
+        "cite": {
+          "source": "DB-G",
+          "at": "§3.1 The Protocol 与 §3.3 The Problem with Two-Phase Commit"
+        }
+      },
+      {
+        "term": "一致快照与外部一致性",
+        "english": "consistent snapshot and external consistency",
+        "statement": "快照读按同一时间戳选各键的可见版本。外部一致性要求事务表现为串行，并保留实际完成在先、开始在后的事务顺序。快照的时点选择另依接口语义。",
+        "cite": {
+          "source": "DB-T",
+          "at": "What consistency guarantees does Spanner provide? 与上文 snapshot read"
+        }
+      },
+      {
+        "term": "分片内复制与跨分片原子性",
+        "english": "intra-shard replication and cross-shard atomicity",
+        "statement": "分片内的共识复制负责副本日志的一致性和可恢复性。跨分片事务另外协调参与组，保证所有相关写入共享一个提交决定。",
+        "cite": {
+          "source": "DB-S",
+          "at": "§4.2.1 Read-Write Transactions 的 prepare record、commit record 与 Paxos"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "固定成员上的读写集合为何交叠",
+      "claim": "若 N 个固定副本上的一次成功写与随后一次成功读分别选 W、R 个不同副本，则两集合至少共有 max(0,R+W−N) 个成员。",
+      "assumptions": [
+        "读与写使用同一固定成员表 U，且都按不同副本计数。此处只讨论 R、W 在 1 到 N 之间。",
+        "集合结论只保证交叠。若需读回最新已提交版本，还要规定稳定保留、版本排序和对外可见的时机。"
+      ],
+      "steps": [
+        "设写集合 S_W，读集合 S_R。两者并集为 U 的子集，所以 |S_W∪S_R|≤N。",
+        "容斥给 |S_W∩S_R|=W+R−|S_W∪S_R|≥W+R−N。交叠数非负，合并即得下界。",
+        "这个下界可以达到。先固定 W 个写副本，让读集合尽量从其余 N−W 个选。只有不足 R 时才从 S_W 补齐。",
+        "在单键、写顺序固定且读取只返回已提交版本的简化模型里，若每个写确认者留下该版本，读到交叠成员后可用最大版本号选中最新已提交版本。",
+        "若在故障期间把写副本替换成固定成员表外的机器，原并集界不再适用。并发写、未提交版本和旧成员表也需要各自的规则。"
+      ],
+      "conclusion": "同成员表及交叠可以成为一致读的组成条件。实际系统还须定义版本、提交和故障恢复的规则。",
+      "cite": {
+        "source": "DB-D",
+        "at": "原论文 §4.5 的 R+W>N 与 §4.6 Handling Failures 中的 sloppy quorum"
+      }
+    },
+    "example": {
+      "title": "两分片库存转移只提交一次",
+      "problem": "库存 A=13、B=7 分属两个分片，各有三副本。事务 tx-42 要将 4 件库存从 A 移到 B。设分片日志每次需要多数副本持久保存。两方均准备成功，B 在收到决定前短暂离线。求逻辑提交结果并描述 B 恢复后的处理。",
+      "steps": [
+        "每组三副本中多数是 2。准备阶段，A 组记录拟扣 4，B 组记录拟加 4，参与方收到足够确认后回复已准备。准备记录还不能对外声明事务成功。",
+        "两方均回复后，协调者持久记录 COMMIT，再发决定。逻辑新值 A=9、B=11，总量 20。",
+        "B 若恢复时只见准备记录，应通过持久的协调决定确认结果。已有 COMMIT 后，B 应应用拟加 4，并记下该事务完成。",
+        "重发同一 tx-42 不能再加一次。对要求最新事务可见性的读，B 未接到决定时不能返回半提交结果，按实现等待或查证结果。"
+      ],
+      "answer": "事务提交版本为 (9,11)，总量 20。B 恢复后依据 COMMIT 仅应用一次自己的更新。",
+      "check": "分别指出分片内多数持久化与跨分片全部准备成功的位置。",
+      "cite": {
+        "source": "DB-L",
+        "at": "多分片写入流程第 9–11 步，库存和事务号为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "复制与分片都会把同一个键的所有记录放进多个新组。",
+        "right": "分片决定不同键由谁负责，复制给同一分片保留多个副本。分片目录可同时记录边界和各副本位置。",
+        "cite": {
+          "source": "DB-C",
+          "at": "Range descriptors 与 Range splits"
+        }
+      },
+      {
+        "wrong": "只要写入存到了各分片的一份副本，跨分片就自动原子。",
+        "right": "准备与提交由事务协议协调，副本日志还要满足各组持久条件。应独立检查两个层次。",
+        "cite": {
+          "source": "DB-S",
+          "at": "§4.2.1 的跨组两阶段提交及组内 Paxos"
+        }
+      },
+      {
+        "wrong": "R+W>N 在临时替换成员时也无条件线性化。",
+        "right": "集合交叠用共同成员表。Dynamo 可选择替代副本，并允许不同版本并发，读取还要处理版本关系。",
+        "cite": {
+          "source": "DB-D",
+          "at": "原论文 §4.4、§4.5、§4.6"
+        }
+      },
+      {
+        "wrong": "参与方投赞成票后超时，可以自行判为中止或者提交。",
+        "right": "超时后协调者可能已持久做出决定。已准备的参与方必须查询可靠决定或等待恢复。",
+        "cite": {
+          "source": "DB-G",
+          "at": "§3.3 The Problem with Two-Phase Commit"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "按给定范围边界和副本目录定位单键及跨段扫描。",
+    "计算固定副本集的读写交叠下界，并构造非固定成员的反例。",
+    "比较两个向量时钟，区分因果继承和并发版本。",
+    "模拟两阶段提交的准备、决定和崩溃恢复，核对重复消息的幂等行为。",
+    "按单一时间戳计算多键历史快照，并判定读结果是否符合事务历史。",
+    "用明确的网络和副本假设比较可用性与延迟。"
+  ],
+  "coreTopics": [
+    "范围与哈希分片",
+    "副本目录与路由",
+    "固定成员读写交叠",
+    "因果版本与冲突",
+    "两阶段提交与恢复",
+    "快照及外部一致性",
+    "跨分片时延和故障场景"
+  ],
+  "syllabus": [
+    {
+      "title": "记录分布与分片路由",
+      "topics": [
+        "范围布局有利于邻近键扫描，哈希调整负载但可能打散局部性。更新路由元数据时应处理上下界和过期目录。",
+        "读 [DB-C] 的 Range descriptors、Range splits，做 DB-E01、E02。"
+      ]
+    },
+    {
+      "title": "复制和固定成员的交叠",
+      "topics": [
+        "分别配置读、写回应数。在单一成员表中推导交叠最小值，再对照分区期间两侧的进度。",
+        "读 [DB-D] 原论文 §4.5–4.6，做 DB-E03–E06、E11。"
+      ]
+    },
+    {
+      "title": "多版本和因果排序",
+      "topics": [
+        "向量计数逐分量比较。遇到并发分支，应显式规定版本保留与合并。",
+        "读 [DB-D] 原论文 §4.4，做 DB-E07。"
+      ]
+    },
+    {
+      "title": "跨分片提交与恢复",
+      "topics": [
+        "分阶段记录准备、决定及应用。协调者失联时观察参与方能够知道的事实，并测试重复和延迟消息。",
+        "读 [DB-G] §3.1、§3.3 和 [DB-L] 多分片写入步骤，做 DB-E08、E09、E12。"
+      ]
+    },
+    {
+      "title": "快照读和事务一致性",
+      "topics": [
+        "读取统一时间戳所对应的多个版本，再用发生顺序检查事务历史。复制服务和事务隔离提供不同约束。",
+        "读 [DB-S] §4.1–4.2 及 [DB-T] 对快照的说明，做 DB-E10。"
+      ]
+    },
+    {
+      "title": "实验与节点边界",
+      "topics": [
+        "在可控事件序列中记录路由、参与组、延迟和提交日志。生产拓扑、跨地域部署和共识证明另需专题。",
+        "完成模拟项目，用 [DB-L] 的单分片和多分片流程核对职责。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "官方文档",
+      "title": "[DB-C] CockroachDB Distribution Layer",
+      "institution": "Cockroach Labs",
+      "url": "https://docs.cockroachlabs.com/docs/stable/architecture/distribution-layer",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[DB-D] Dynamo: Amazon’s Highly Available Key-value Store",
+      "institution": "Giuseppe DeCandia 等，Amazon",
+      "url": "https://docs.riak.com/riak/kv/2.2.3/learn/dynamo/index.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[DB-G] Consensus on Transaction Commit",
+      "institution": "Jim Gray、Leslie Lamport，Microsoft Research",
+      "url": "https://www.cs.cmu.edu/~15721-f24/papers/Paxos_and_2PC.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[DB-S] Spanner: Google’s Globally-Distributed Database",
+      "institution": "James C. Corbett 等，Google",
+      "url": "https://pdos.csail.mit.edu/6.5840/papers/spanner.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[DB-L] Life of Spanner Reads & Writes",
+      "institution": "Google Cloud",
+      "url": "https://docs.cloud.google.com/spanner/docs/whitepapers/life-of-reads-and-writes",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[DB-T] Spanner: TrueTime and external consistency",
+      "institution": "Google Cloud",
+      "url": "https://docs.cloud.google.com/spanner/docs/true-time-external-consistency",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "DB-C",
+      "sourceType": "其他",
+      "title": "[DB-C] CockroachDB Distribution Layer",
+      "institution": "Cockroach Labs",
+      "url": "https://docs.cockroachlabs.com/docs/stable/architecture/distribution-layer",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DB-D",
+      "sourceType": "其他",
+      "title": "[DB-D] Dynamo: Amazon’s Highly Available Key-value Store",
+      "institution": "Giuseppe DeCandia 等，Amazon",
+      "url": "https://docs.riak.com/riak/kv/2.2.3/learn/dynamo/index.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DB-G",
+      "sourceType": "其他",
+      "title": "[DB-G] Consensus on Transaction Commit",
+      "institution": "Jim Gray、Leslie Lamport，Microsoft Research",
+      "url": "https://www.cs.cmu.edu/~15721-f24/papers/Paxos_and_2PC.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DB-S",
+      "sourceType": "其他",
+      "title": "[DB-S] Spanner: Google’s Globally-Distributed Database",
+      "institution": "James C. Corbett 等，Google",
+      "url": "https://pdos.csail.mit.edu/6.5840/papers/spanner.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DB-L",
+      "sourceType": "其他",
+      "title": "[DB-L] Life of Spanner Reads & Writes",
+      "institution": "Google Cloud",
+      "url": "https://docs.cloud.google.com/spanner/docs/whitepapers/life-of-reads-and-writes",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DB-T",
+      "sourceType": "其他",
+      "title": "[DB-T] Spanner: TrueTime and external consistency",
+      "institution": "Google Cloud",
+      "url": "https://docs.cloud.google.com/spanner/docs/true-time-external-consistency",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "DB-E01｜题目：范围分片 A=[0,10)、B=[10,25)、C=[25,40)。给键 0、10、24、25、39 路由，列出扫描区间 [8,26) 涉及的每个分片子区间。\n解析：五个键依次属于 A、B、B、C、C。扫描与三段取交，依次为 [8,10)、[10,25)、[25,26)。若按分片边界裁剪，键 10、25 不会被重复扫描。\n掌握检查：区间左闭右开，等于分界点的键从右段开始。"
+    },
+    {
+      "type": "编程题",
+      "description": "DB-E02｜题目：用 k mod m 把整数键 0 到 11 分给编号 0 到 m−1 的分片。m 从 3 变 4，计算原来和新的桶大小，列出保留原分片编号的键。\n解析：旧桶各有 4 个键，新桶各有 3 个。逐键比较 k mod 3 和 k mod 4，仅 0、1、2 保持原编号，共 9 个键迁移。该算式是直接取模的示例，一致性哈希的重新分布规则另算。\n掌握检查：键连续也可能均匀分桶。负载均匀与扩容要迁移多少记录是不同指标。"
+    },
+    {
+      "type": "证明题",
+      "description": "DB-E03｜题目：固定五副本 A、B、C、D、E，写集合 {A,B,C}。构造 R=2 时读不到任何写确认者的读集合，再给出 R=3 时最小可能交叠的例子。\n解析：R=2 可取 {D,E}，交叠为零。R=3 至少交叠 3+3−5=1，取 {C,D,E} 即达到 1。若只允许从确认者读新版本，第一种读可能全是旧值。\n掌握检查：给出具体集合，并核对并集最多含五个成员。"
+    },
+    {
+      "type": "编程题",
+      "description": "DB-E04｜题目：对 N=5、R=3、W=4 枚举所有读写集合对。输出总对数、最小交叠数和各交叠数的次数。\n解析：共有 C(5,3)·C(5,4)=50 对。每个写集合排除 1 个副本，含它的读集合有 C(4,2)=6 套，交叠数 2。不含它的有 C(4,3)=4 套，交叠数 3。计数分别为 30、20，最小为 2。\n掌握检查：读写集合分别枚举组合，集合中的元素顺序不应重复计数。"
+    },
+    {
+      "type": "综合题",
+      "description": "DB-E05｜题目：五副本分到互不连通的两侧，甲可达三份、乙可达两份。固定 R=W=3，假设本题只检查能否从同一侧拿足副本响应。哪边能完成读写？\n解析：甲可取三份，读和写均达到阈值。乙最多两份，两个阈值都达不到。若系统还要求领导者或租约，三份可达只是其中的一个条件。\n掌握检查：这里先判断数量，涉及选举、租约或跨组事务时应继续检查其他条件。"
+    },
+    {
+      "type": "综合题",
+      "description": "DB-E06｜题目：名义三副本为 A、B、C，R=W=2。当普通节点临时被替代，一次写到 {A,D} 确认，随后读到 {B,C}。四者原版本为 4，写是版本 5。读取版本可能是多少，哪一条交叠假设失效？\n解析：读集合与写集合无交叠，B 和 C 仍可只看见版本 4。虽然 R+W=4>3，两个集合并集有四个节点，超出名义成员表。故先前按 N=3 的界不能用于这次请求。\n掌握检查：临时副本的位置也要列进集合。"
+    },
+    {
+      "type": "基础题",
+      "description": "DB-E07｜题目：向量顺序为 (A,B)，两个版本的时钟为 (2,1) 和 (1,2)。判断因果关系，给出二者合并后由 B 写出新版本的时钟。\n解析：每个版本有一维大于另一个，故并发。合并上下文取分量最大值得 (2,2)，B 再把自己的计数加 1 得 (2,3)。它逐分量支配两个旧时钟。\n掌握检查：不要把计数总和当作因果顺序。"
+    },
+    {
+      "type": "基础题",
+      "description": "DB-E08｜题目：两个分片的库存初值为 (7,5)，拟从首分片移出 2 给第二分片。首分片准备成功，第二分片投反对票。给出结局与能对外正确返回的值。\n解析：协调者应持久记录 ABORT。首分片撤销预留并释放必要锁，第二分片也无需更新。可见库存保持 (7,5)，总量 12。只读到首分片的准备日志无法证明已扣减。\n掌握检查：能指出反对票使整笔事务中止，准备记录不直接改对外值。"
+    },
+    {
+      "type": "证明题",
+      "description": "DB-E09｜题目：参与方 A 已准备并在等待。构造 A 当前日志相同的两个历史，一个最终提交，一个最终中止，说明超时为何不足以判断结果。\n解析：甲历史中 B 同意，协调者已持久记录提交，但发给 A 的消息延迟。乙历史中 B 拒绝，协调者已持久记录中止，消息也延迟。A 的局部日志都只有 PREPARED，选择任一终局都会在一个历史中出错。\n掌握检查：历史不同处应发生在 A 尚未观察到的参与方或协调者。"
+    },
+    {
+      "type": "综合题",
+      "description": "DB-E10｜题目：初始 (x,y)=(8,5)。原子事务 T₁ 在时间戳 12 令值变为 (6,7)，T₂ 在 17 令值变为 (9,4)。求快照 11、15、18 的结果，解释从两个不同时间读出 (9,7) 有何问题。\n解析：快照依次为 (8,5)、(6,7)、(9,4)。每次取同一时刻的两份版本。把 18 的 x 与 15 的 y 拼接得到 (9,7)，总量 16，与任何提交时刻的总量 13 都不同。\n掌握检查：边界包含该时间戳已经提交的版本。给不同键选择不同时间会破坏快照。"
+    },
+    {
+      "type": "实验题",
+      "description": "DB-E11｜题目：在简化延迟模型中向五份副本并行发送写入，确认时间为 7、11、30、31、60 毫秒。无额外开销。求 W=3、4 的最早完成时间。若第三快那份的确认改为 80 毫秒，重算两种配置。\n解析：最早完成是排序后的第 W 个确认，最初是 30、31 毫秒。改动后排序为 7、11、31、60、80，分别为 31、60 毫秒。实验可固定到达序列再改变单一参数，分开测回应门槛与网络。\n掌握检查：取次序统计量，不能用均值或所有回复中的最大值。"
+    },
+    {
+      "type": "编程题",
+      "description": "DB-E12｜题目：模拟带事务号的两阶段提交账本。以 (10,2) 开始，事务 T 移动 3 且双方同意。令 B 晚到，并给 B 重放两次提交消息。再运行事务 U，移动 2 但 B 拒绝。报告最后库存、总量与每一方实际应用次数。\n解析：T 记录提交后 A 扣 3，B 首次收到决定时加 3。保存每方 T 的已应用标记，额外两次消息无效。U 记中止，两方不改值。最后为 (7,5)，总量 12，T 在每方各应用 1 次，U 为 0 次。真实实现需使更新和已应用标记原子持久化。\n掌握检查：检查物理迟到时允许两个本地值不同步，并在最终状态读取事务一致结果。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "搭建分片账户的确定性事件模拟",
+      "description": "写四个部件处理分片目录、组内确认、两阶段提交和带时间戳的读。给两个或三个分片生成确定性事件，在准备、决定、应用各处模拟离线或重复消息。断言每个事务至多应用一次、最终决定一致、完成后的库存守恒，另输出在故障点的可见读结果。",
+      "deliverable": "可复跑程序、分片和副本配置、事件日志、故障矩阵、库存和快照断言。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 DB-E01–E10 中至少八题，DB-E03、E06、E08、E09 必须正确。明确每个结论依赖的成员和可见性条件。",
+    "proficient": "完成 DB-E01–E12 和项目。在不同到达顺序下可复查提交一致性和幂等应用，写出两种提交与读取轨迹。",
+    "researchReady": "能继续研究分布式系统、事务处理中的多组协调或快照约束，说明 DB-E06、E09、E11 所用模型的故障条件。真实系统的共识实现和性能需另行验证。"
+  }
+}

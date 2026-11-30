@@ -152,6 +152,12 @@
       "title": "事务处理",
       "aliases": [],
       "path": "./content/pages/transaction-systems.json"
+    },
+    {
+      "slug": "distributed-databases",
+      "title": "分布式数据库",
+      "aliases": [],
+      "path": "./content/pages/distributed-databases.json"
     }
   ]
 }
