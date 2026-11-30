@@ -134,6 +134,12 @@
       "title": "分布式训练",
       "aliases": [],
       "path": "./content/pages/distributed-training.json"
+    },
+    {
+      "slug": "edge-ai",
+      "title": "边缘智能",
+      "aliases": [],
+      "path": "./content/pages/edge-ai.json"
     }
   ]
 }

@@ -5896,7 +5896,7 @@
    "cluster": "a-systems",
    "stage": 5,
    "type": "course",
-   "summary": "边缘智能的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把训练好的模型放在靠近数据源的设备上运行，并按内存、时延和能量选择端侧或协同执行。学完能复算定点推理，设计端到端测量和离线方案。",
    "prerequisites": [
     "model-compression",
     "embedded-systems"
