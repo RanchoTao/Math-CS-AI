@@ -178,6 +178,12 @@
       "title": "量子计算",
       "aliases": [],
       "path": "./content/pages/quantum-computing.json"
+    },
+    {
+      "slug": "streaming-algorithms",
+      "title": "流式算法",
+      "aliases": [],
+      "path": "./content/pages/streaming-algorithms.json"
     }
   ]
 }

@@ -2262,7 +2262,7 @@
    "cluster": "c-theory",
    "stage": 5,
    "type": "course",
-   "summary": "流式算法的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在只能顺序读取长输入、工作内存远小于频率向量时，构造可更新的近似统计量。学完能实现重频候选与线性草图，证明误差和失败概率，并检查去重计数、频率矩和可合并性。",
    "prerequisites": [
     "randomized-algorithms",
     "complexity-theory"
