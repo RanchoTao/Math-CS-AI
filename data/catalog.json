@@ -5733,7 +5733,7 @@
    "cluster": "a-systems",
    "stage": 5,
    "type": "course",
-   "summary": "分布式训练的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把一次学习更新分派到多张设备或多个进程，用集体通信同步梯度并控制显存。学完能核对分布式更新与单机更新，算通信量，比较数据、张量和流水线并行。",
    "prerequisites": [
     "ml-systems",
     "distributed-systems",

@@ -128,6 +128,12 @@
       "title": "模型监控",
       "aliases": [],
       "path": "./content/pages/model-monitoring.json"
+    },
+    {
+      "slug": "distributed-training",
+      "title": "分布式训练",
+      "aliases": [],
+      "path": "./content/pages/distributed-training.json"
     }
   ]
 }
