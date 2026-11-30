@@ -3391,7 +3391,7 @@
    "cluster": "c-graphics",
    "stage": 5,
    "type": "course",
-   "summary": "虚拟现实（virtual reality，VR）呈现可交互的虚拟环境，增强现实（augmented reality，AR）将内容配准到实际环境。学完能复算坐标、视差、命中和帧时序，并设计可检验的空间交互与舒适度评估。",
+   "summary": "虚拟现实呈现一个可以交互的虚拟环境，增强现实则把虚拟内容准确地叠加到真实环境里。学完能重算坐标变换、双眼视差、交互命中和每一帧的时序，并设计可以检验的空间交互和舒适度评估。",
    "prerequisites": [
     "computer-graphics",
     "hci",
@@ -4325,7 +4325,7 @@
    "cluster": "a-theory",
    "stage": 5,
    "type": "course",
-   "summary": "将难算的后验近似写成分布族上的最优化。学完能推导证据下界和坐标更新，复算随机梯度与摊销误差，并用精确小模型识别近似分布的偏差。",
+   "summary": "把难以计算的后验分布的近似问题，写成在一族分布上的最优化问题。学完能推导证据下界和坐标上升的更新公式，重算随机梯度和摊销推断带来的误差，并借助能精确计算的小模型，识别近似分布的偏差。",
    "prerequisites": [
     "bayesian-inference",
     "optimization"
@@ -4732,7 +4732,7 @@
    "cluster": "a-perception",
    "stage": 5,
    "type": "course",
-   "summary": "从连续帧和时间顺序识别发生的动作及其位置。学完能计算采样跨度、三维卷积的输出、时空注意力的比较量和动作定位指标，并设计能检验模型是否利用时间的对照。",
+   "summary": "从连续的帧和它们的时间顺序中，识别出发生了什么动作、发生在什么时候。学完能计算采样的时间跨度、三维卷积的输出尺寸、时空注意力需要比较的数量和动作定位的指标，并设计对照实验，检验模型是否真的利用了时间信息。",
    "prerequisites": [
     "computer-vision",
     "sequence-models"
@@ -5138,7 +5138,7 @@
    "cluster": "a-generative",
    "stage": 5,
    "type": "course",
-   "summary": "变分自编码器（variational autoencoder，VAE）通过潜变量生成模型和共享编码器联合学习分布。学完能推导 ELBO、复算对角高斯的损失和重参数化梯度，并用重建、先验样本和潜变量诊断评价模型。",
+   "summary": "变分自编码器通过一个带潜变量的生成模型和一个共享的编码器，共同学习数据的分布。学完能推导证据下界，重算对角高斯情形下的损失和重参数化梯度，并用重建结果、从先验采样的结果和潜变量的诊断来评价模型。",
    "prerequisites": [
     "variational-inference",
     "generative-models"
