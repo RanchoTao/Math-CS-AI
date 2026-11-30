@@ -2565,7 +2565,7 @@
    "cluster": "c-systems",
    "stage": 5,
    "type": "course",
-   "summary": "高性能计算的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "分析并加速需要多核、多个进程或 GPU 的数值程序。学完能量化任务负载、内存流量和跨进程消息的成本，解释强弱扩展曲线，并对照串行参考检查并行结果。",
    "prerequisites": [
     "parallel-computing",
     "numerical-linear-algebra"

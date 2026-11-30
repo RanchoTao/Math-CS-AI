@@ -154,6 +154,12 @@
         "Virtualization and Containers"
       ],
       "path": "./content/pages/virtualization-containers.json"
+    },
+    {
+      "slug": "high-performance-computing",
+      "title": "高性能计算",
+      "aliases": [],
+      "path": "./content/pages/high-performance-computing.json"
     }
   ]
 }
