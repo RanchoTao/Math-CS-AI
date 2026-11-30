@@ -122,6 +122,12 @@
       "title": "持续学习",
       "aliases": [],
       "path": "./content/pages/continual-learning.json"
+    },
+    {
+      "slug": "memory-systems-ai",
+      "title": "智能体记忆系统",
+      "aliases": [],
+      "path": "./content/pages/memory-systems-ai.json"
     }
   ]
 }

@@ -5444,7 +5444,7 @@
    "cluster": "a-agents",
    "stage": 6,
    "type": "course",
-   "summary": "智能体记忆系统的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把持续交互中的事件压缩、索引并在适当的时间重新载入。学完能实现有预算的检索、核对版本与遗忘，并区分检索遗漏、错误写入和读取错误。",
    "prerequisites": [
     "agent-systems",
     "information-retrieval",
