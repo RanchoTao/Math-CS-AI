@@ -130,6 +130,12 @@
       "title": "解析数论",
       "aliases": [],
       "path": "./content/pages/analytic-number-theory.json"
+    },
+    {
+      "slug": "extremal-combinatorics",
+      "title": "极值组合",
+      "aliases": [],
+      "path": "./content/pages/extremal-combinatorics.json"
     }
   ]
 }

@@ -1653,7 +1653,7 @@
    "cluster": "m-number-comb",
    "stage": 5,
    "type": "course",
-   "summary": "极值组合的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在禁止某些局部结构时求集合或图的最大规模。学完能分别证明上界和构造下界，计算 Turán 型极值，并用编辑距离分析近极值图。",
    "prerequisites": [
     "combinatorics",
     "graph-theory"
