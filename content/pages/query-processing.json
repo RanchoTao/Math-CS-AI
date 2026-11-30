@@ -1,0 +1,374 @@
+{
+  "schemaVersion": 2,
+  "slug": "query-processing",
+  "title": "查询处理与优化",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把查询写成执行计划，比较扫描方式、连接算子和多表连接顺序。学完能手算基数与代价，在小数据上复算候选计划，并用执行计划解释索引与统计误差的影响。",
+  "why": "同一条 SQL 可以因访问路径和连接顺序而读取不同的页、生成不同数量的中间行。数据库系统介绍页、索引和单个执行算子，算法设计与分析提供代价推导与动态规划。本页用这两项前置比较完整查询的候选计划，解释数据库和分析任务中同一查询为什么会变慢。关系数据库展开查询语义与模式设计，事务处理负责并发时的读写约束，分布式数据库另计网络交换和数据放置。入门前应能从两张表按键列出所有匹配行，并用已知局部代价比较两种求解顺序。先读 [QP2] 的执行模型并完成 QP-E01 至 QP-E05，再看 [QP5] 的基数估计及 [QP4] 的计划枚举，完成其余题后对照推导和脚本。习题与完成门槛是本项目编写的草稿（draft），与学校作业及评分标准无关。",
+  "lesson": {
+    "intuition": "某展馆的借阅系统需要把读者表、借阅表和展品表配起来，最后只留下一个展区。你可以先给借阅记录配读者，也可以先检查借阅的展品是否在目标展区。只要匹配条件保持一致，最后留下的原始记录组合相同，中间摊开的清单却可能大小悬殊。还可以在内存中给读者编号分桶，或利用已经按编号排好的清单逐段配对。选择前只能根据已有统计猜中间清单的大小。若某个编号在两边都反复出现，匹配时每条都得配给对面同编号的每条，猜错清单长度就可能选错第一步。",
+    "definitions": [
+      {
+        "term": "逻辑计划与物理计划",
+        "english": "logical and physical plans",
+        "statement": "逻辑计划规定扫描、过滤、投影和连接等操作如何产生查询结果。物理计划为操作确定实现与访问路径，并记录算子所需及提供的顺序等属性。本页用树表示，数据从叶结点流向根。",
+        "cite": {
+          "source": "QP3",
+          "at": "§1 图 1 及 Logical vs. Physical Plans，描述从查询到逻辑代数、物理算子和访问路径。"
+        }
+      },
+      {
+        "term": "拉取式迭代器和阻塞算子",
+        "english": "pull iterator and blocking operator",
+        "statement": "在按行拉取的模型中，父算子调用子算子的 next()，取得下一行或结束信号。过滤可以逐行输出；对整个无序输入做普通排序须读完数据才出第一行。哈希连接也须先消耗建表侧才能对探测行产生结果。",
+        "cite": {
+          "source": "QP2",
+          "at": "§§1–3 Query Execution、Query Plan 和 Iterator Model，图 1。"
+        }
+      },
+      {
+        "term": "等值连接与行重数",
+        "english": "equijoin and row multiplicity",
+        "statement": "内等值连接对每对键相等的输入行产生一条由两行拼接的输出记录。本页按多重集计数，相同值的行仍各自参与匹配。对等值键 k，记 fᵣ(k)、fₛ(k) 为两侧出现次数，键缺席时记 0。",
+        "cite": {
+          "source": "QP1",
+          "at": "§§1–2 说明内等值连接及逐匹配元组的输出，§2 Cost Analysis 给出重复匹配的极端情况。"
+        }
+      },
+      {
+        "term": "基数、选择率与估计量",
+        "english": "cardinality, selectivity and estimator",
+        "statement": "基数是算子输入或输出的行数。输入至少有一行时，过滤选择率是谓词为真的行数除以全部输入行数，乘以输入基数可还原输出基数。优化器在执行前可由目录统计估计该比率，估计应列明均匀、包含或独立等条件。",
+        "cite": {
+          "source": "QP3",
+          "at": "§5 Cost Estimations 的 Selection Statistics 和 Selectivity Computation Assumptions。"
+        }
+      },
+      {
+        "term": "左深树与有用顺序",
+        "english": "left-deep tree and interesting order",
+        "statement": "左深连接树中每个连接的右输入是基表一侧，左输入可包含较早完成的连接。输出已有的顺序若能用于后继连接、分组或排序，就是有用顺序。比较同一关系子集的子计划须考虑这类物理属性。",
+        "cite": {
+          "source": "QP4",
+          "at": "Common Heuristics 的左深定义，Pass 1 的有用顺序列表和 Passes 2..n 的保留规则。"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从匹配记录精确计数导出均匀估计",
+      "claim": "有限表 R、S 以一列非空键作内等值连接，输出基数 J=Σₖ fᵣ(k)fₛ(k)。若两侧非空，各自的键频数均匀且较小键域被较大键域包含，则 J=|R||S|/max(Vᵣ,Vₛ)，其中 V 是各自键的去重数量。",
+      "assumptions": [
+        "按记录实例保留重数，连接只要求指定键相同。键域是实际出现过的值集合，各表至少一行。",
+        "第二个等式额外要求各侧内部在本侧键域上完全均匀，且一侧键域包含另一侧键域。"
+      ],
+      "steps": [
+        "按共同键 k 给所有合法的配对分组。任一配对只属于一组，因为两个输入记录在连接键上都只有一个值。",
+        "在键 k 这组，每个 R 实例要与所有同键 S 实例配对，所以有 fᵣ(k)fₛ(k) 项。把不同组相加就得到精确计数。",
+        "均匀条件下，每个见过的 R 键都出现 |R|/Vᵣ 次，每个 S 键出现 |S|/Vₛ 次。",
+        "包含条件使共同键恰有 min(Vᵣ,Vₛ) 个。把这个数量与每组相同的两个频数相乘，得到 |R||S|min(Vᵣ,Vₛ)/(VᵣVₛ)。",
+        "用 VᵣVₛ=min(Vᵣ,Vₛ)max(Vᵣ,Vₛ) 化简。两侧非空保证两个去重数为正。",
+        "若输入为空，直接由配对规则得到 J=0。若频数或重合未知，用简式预测时要和执行观察分开。"
+      ],
+      "conclusion": "按键频率乘积求和可以核查连接行数。只有总行数和去重数时，简式依赖额外的分布与重合信息，偏斜和不重合会改变结果。",
+      "cite": {
+        "source": "QP5",
+        "at": "Query Plan Costs 的 Cardinality Estimation: JOIN 页及紧邻的 Assumptions 页，给出包含假设、重合数和化简公式。按记录实例分组的证明为本项目编写。"
+      }
+    },
+    "example": {
+      "title": "展馆三个小表的两种连接计划",
+      "problem": "R(r,k)=[(r1,a),(r2,a),(r3,b),(r4,d)]，S(s,k,h)=[(s1,a,x),(s2,a,x),(s3,b,y),(s4,c,y),(s5,d,z)]，T(t,h)=[(t1,y),(t2,z)]。只用 R.k=S.k 和 S.h=T.h，输出 (r,s,t)。在内存哈希模型中，一次建表插入、一次按键探测和一次发出各记 1 单位。比较先 R⋈S 与先 S⋈T 的左深计划。",
+      "steps": [
+        "先连接 R、S 时，键 a 贡献 2×2=4 行，b、d 各 1 行，共 6 行。再按 h 连 T，只能匹配来自 s3、s5 的两行。",
+        "先连接 S、T 时，只有 y 和 z 匹配，得到 s3、s4 和 s5 的 3 行。再按 k 连 R，s4 的 c 被筛掉，余下完全相同的两条记录 (r3,s3,t1)、(r4,s5,t2)。",
+        "每次连接的模型代价为建表行数 m 加探测行数 n 加输出行数 o。先 R⋈S 的总成本是 (4+5+6)+(6+2+2)=25，先 S⋈T 是 (5+2+3)+(3+4+2)=19。",
+        "两次计划都计了三张基表的输入和两条最终输出，每个中间行写成第一步输出并成为第二步输入。这个模型下成本差恰是 2×(6−3)=6。"
+      ],
+      "answer": "两个计划均输出 (r3,s3,t1)、(r4,s5,t2)。中间基数分别为 6、3，代价分别为 25、19，在给定成本模型中先连 S 与 T。",
+      "check": "枚举三表的记录实例，保留同时满足两个等式的三元组。分别核对中间配对数量，再把成本分成基表行、两倍中间行和最终行。实际系统的页读取和时钟耗时需要单独观测。",
+      "cite": {
+        "source": "QP1",
+        "at": "§5 Basic Hash Join 中的 Build、Probe 和逐匹配输出。候选数据、三种计数同权与两棵树的对比为本项目编写。"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "哈希表只要每个键留一行，重复值自然会在结果里恢复。",
+        "right": "建表侧对每个键保存所有输入行的列表。探测匹配后发出整组，单值映射会丢掉重数。",
+        "cite": {
+          "source": "QP1",
+          "at": "§5 Basic Hash Join 探测阶段及 §2 Join Operators 的逐匹配输出。"
+        }
+      },
+      {
+        "wrong": "把条件提前以后，顺序扫描也只读命中行所在的页。",
+        "right": "当扫描没有可用跳过机制时，它先扫描输入页再过滤。下推可减少送往下游的行，页读取还取决于访问路径。",
+        "cite": {
+          "source": "QP4",
+          "at": "Pass 1 的全扫与索引访问成本对照，以及 Calculating I/O Costs for Join Operations 的算子下推例。"
+        }
+      },
+      {
+        "wrong": "左外连接右表的 WHERE 条件可以照搬进 ON。",
+        "right": "外连接在 ON 判定后填入未匹配左行的 NULL。随后 WHERE 会丢掉判断为未知的行，改成 ON 则可以保留这些左行。",
+        "cite": {
+          "source": "QP7",
+          "at": "§§2.1、2.3 的外连接填充规则和 WHERE 过滤顺序。"
+        }
+      },
+      {
+        "wrong": "每个子集只保留最便宜的前缀，一定能找到最便宜的全计划。",
+        "right": "若后续排序可复用某个更贵前缀自带的顺序，排序后的总代价会反转。为同一子集保留对后续有用的输出属性。",
+        "cite": {
+          "source": "QP4",
+          "at": "Pass 1 末尾对 interesting order 的解释，Passes 2..n 的多候选保留和三表例。"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "把含过滤、投影和两次内等值连接的查询画成算子树，写清列依赖与数据流。",
+    "在给定记录上执行拉取链和阻塞排序，分别计数首批输出前扫描的行数。",
+    "实现保留重复行的哈希连接，与双重循环或排序归并的输出比较。",
+    "按已给数据页访问条件推导全扫和索引访问的成本界点。",
+    "推导等值连接的频数公式，比较均匀估计、偏斜分布和谓词相关的误差。",
+    "按子集动态规划枚举受限左深计划，判断输出顺序何时改变全计划选择。",
+    "用 SQLite 检查索引前后的计划和行集，再用受控数据比较两种连接顺序的模型成本。"
+  ],
+  "coreTopics": [
+    "逻辑与物理计划",
+    "拉取流水与阻塞",
+    "扫描和索引访问",
+    "嵌套循环与索引连接",
+    "哈希连接与排序归并",
+    "谓词下推与语义约束",
+    "选择率与基数估计",
+    "连接顺序与动态规划",
+    "计划检查和误差对照"
+  ],
+  "syllabus": [
+    {
+      "title": "从查询语义到执行树",
+      "topics": [
+        "解析和绑定把列名与表对应，逻辑重写须保留结果及重数。单表过滤可在符合语义的内连接前执行，下推投影应保留后续连接键，普通投影保留重复。",
+        "读 [QP3] §1、§3 图 2–3，及 [QP7] §§2.1、2.3、2.6，完成 QP-E01、QP-E10。"
+      ]
+    },
+    {
+      "title": "拉取、流水和中间结果",
+      "topics": [
+        "在 next() 模型中根算子按需拉取数据，过滤可以在行仍流动时输出。普通全量排序与哈希连接建表阶段有阻塞点，是否把结果存成独立中间表另有取舍。",
+        "读 [QP2] §§1–3 与 [QP4] Iterator Interface，完成 QP-E02。"
+      ]
+    },
+    {
+      "title": "访问路径和页代价",
+      "topics": [
+        "顺序扫描与索引路径都能输出同一筛选结果，访问的页和产生的顺序可能不同。给索引页、数据页和回表条件后再计代价。",
+        "读 [QP2] §4 Access Methods 和 [QP4] Pass 1，完成 QP-E05。"
+      ]
+    },
+    {
+      "title": "单个连接的物理实现",
+      "topics": [
+        "嵌套循环逐对比较或通过内表索引定位，哈希连接对等值键建表并探测，排序归并可以复用已有顺序。重复键组仍须发出每一对，哈希能否放入内存和排序是否付费均影响选择。",
+        "读 [QP1] §§3–5，完成 QP-E03、QP-E04。"
+      ]
+    },
+    {
+      "title": "用统计量预测行数",
+      "topics": [
+        "用键频率乘积可数出等值连接的真实基数。只知道去重数时的均匀估计依赖键域包含，合取选择率的相乘另需独立条件。",
+        "读 [QP5] 的 Selectivity Factors for Conditions、Assumptions、Cardinality Estimation: JOIN 及 [QP3] §§5–6，做 QP-E06、QP-E07。"
+      ]
+    },
+    {
+      "title": "枚举连接顺序与物理属性",
+      "topics": [
+        "在受限左深树搜索中，较优前缀可用子集动态规划保存。若输出顺序影响后继成本，状态还要区分有用顺序；贪选最便宜的首对可能错过低成本完成方案。",
+        "读 [QP3] §§9–10 和 [QP4] Passes 2..n，完成 QP-E08、QP-E09、QP-E12。"
+      ]
+    },
+    {
+      "title": "读计划并核验估计的使用范围",
+      "topics": [
+        "SQLite 的计划树展示访问方式及连接嵌套，索引改变后先比较结果行，再解释访问路径。教材计数、引擎观测和实际耗时各有观测条件，事务与分布式调度留给相邻节点。",
+        "读 [QP6] 的导言及 Table and Index Scans，完成 QP-E11，并用 QP-E12 对照固定模型的失效情形。"
+      ]
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "QP-E01｜题目：R(k,v)=[(a,1),(a,2),(b,2)]，S(k,w)=[(a,x),(a,y),(b,z)]。先内连后筛选 v≥2，输出 (k,v,w)。把筛选移到 R 扫描之后、连接之前，计算两方案首次连接和最终输出的行数与最终记录。\n解析：晚筛选的连接先得到键 a 的 4 行和键 b 的 1 行，共 5 行。去掉 v=1 的两行，留下 (a,2,x)、(a,2,y)、(b,2,z)。早筛选让 R 只剩两行，首次连接直接输出同样的 3 行。谓词只引用 R 列，配对前后留住的是同一组实例。\n掌握检查：核对两条 k=a 的有效输出都在，多重集结果一致。扫描 R 时可能仍查看全部 3 行。"
+    },
+    {
+      "type": "编程题",
+      "description": "QP-E02｜题目：依序读 (编号,分数)=[(1,2),(2,5),(3,4),(4,7)]，过滤分数≥4。用生成器实现只取前两个合格编号的拉取链，并比较先按分数递减排序再取两个的计划。记录两种首次交付这两项前总扫描的行数。\n解析：流式过滤依次查看 1、2、3 号，丢弃 1，输出 [2,3]，读 3 行即停。全量排序必须消耗全部 4 行，合格行有 3 个，降序选 [4,2]。两个计划给出不同的先后语义，比较时分别说明需要的顺序。\n掌握检查：在扫描发生时更新计数，把计数留在生成器内。预先把过滤结果存成列表会破坏本题的拉取对照。"
+    },
+    {
+      "type": "编程题",
+      "description": "QP-E03｜题目：给 R 键序列 [2,2,4,7] 和 S 键序列 [2,3,2,7,7]，记录从 1 编号。实现双重循环与建 R 的哈希内等值连接，比较结果多重集，报告比较次数、建表行数、探测行数和输出行数。\n解析：双重循环比较 4×5=20 个行对。哈希表在键 2 保留 R 的两个位置，在 4、7 各留一个，插入 4 次，探测 5 次。键 2 发出 2×2=4 行，键 7 发出 1×2=2 行，共 6。产出行对为 (1,1)、(1,3)、(2,1)、(2,3)、(4,4)、(4,5)。\n掌握检查：用计数器比较两个行对列表，忽略输出顺序但保留重复规则。探测次数与哈希实现内部的比较次数是不同指标。"
+    },
+    {
+      "type": "编程题",
+      "description": "QP-E04｜题目：两个原序列已按键排序，R=[1,2,2,5]，S=[2,2,4,5,5]。用 Python 实现逐键组归并，列出从 1 起算的全部匹配位置对。\n解析：两个指针指向当前键组，较小的组前移；键相同就发出两个组的笛卡尔积再同时前移。键 2 输出 (2,1)、(2,2)、(3,1)、(3,2)，键 5 输出 (4,4)、(4,5)。键 1 和键 4 无匹配，共 6 对。\n掌握检查：遇到等键时，检查整个相等键组的两侧长度。只同步移动两个逐行游标会漏掉重复配对。"
+    },
+    {
+      "type": "综合题",
+      "description": "QP-E05｜题目：全扫读 80 个数据页。某索引路径读 3 页到达首个叶页，3 页已包含该叶页，再读 1 个额外叶页，然后读 D 个不同的数据页，每页读一次。只比较页读数。求平局点及 D=5、78 时的选择。\n解析：索引成本 4+D，全扫 80。D=76 时两者相等；D<76 选索引，D>76 选全扫。D=5 时索引 9 页，D=78 时索引 82 页。命中行的分布会改变 D，集中在少数页和散布在许多页的同样行数可能给出不同结论。\n掌握检查：不要重复计首个叶页。阈值来自题设等权的页读，未引入随机访问延迟。"
+    },
+    {
+      "type": "综合题",
+      "description": "QP-E06｜题目：R 的键频数为 {a:6,b:2}。分别与 S₁={a:7,b:1,c:1}、S₂={c:7,d:1,e:1} 做内等值连接。计算简式估计、精确基数和绝对误差，指出哪项假设在各例有问题。\n解析：两组简式均为 8×9/max(2,3)=24。第一组的共同键贡献 6×7+2×1=44，绝对误差 20，键域包含成立，均匀失效。第二组键域不重合，真实为 0，绝对误差 24，包含和均匀均失效。\n掌握检查：仅匹配键的频数相乘，不把重合键数误写成两边去重数中的最小值。真实为零时用绝对误差。"
+    },
+    {
+      "type": "基础题",
+      "description": "QP-E07｜题目：100 行中 P 为真 25 行、Q 为真 40 行、两者同真 20 行。对 P AND Q 用独立性估计行数，再算 P 为真时 Q 的条件比例及独立估计与真实值的比例。\n解析：独立预测 100×(25/100)×(40/100)=10 行，实际 20 行。P 内 Q 的比例 20/25=4/5，高于整体 2/5。估计量是真实量的 1/2。\n掌握检查：条件比例的分母是 P 为真的 25 行。单独准确的两个边际计数仍不足以保证合取估计。"
+    },
+    {
+      "type": "综合题",
+      "description": "QP-E08｜题目：连接图 A—B—C—D，每步只允许把一张有谓词相连的基表拼到已有子集，单表成本为 0。第一对 AB、BC、CD 的成本各为 8、4、7，方向对称。追加成本为 AB+C=9、BC+A=3、BC+D=10、CD+B=2、ABC+D=8、BCD+A=2，只依赖现有子集和追加表。算左深最小树，并与先贪选 BC 的完成成本比较。\n解析：令 F(S)=min{F(S−{j})+c(S−{j},j)}，只枚举允许追加。两张表候选就是给定三对。F(ABC)=min(8+9,4+3)=7，F(BCD)=min(4+10,7+2)=9。全计划 min(7+8,9+2)=11，取 ((C⋈D)⋈B)⋈A。固定先 BC 时，可经 ABC 得 15 或经 BCD 得 16，最好仍为 15。\n掌握检查：从最后一道连接反推最优前缀，不能把相邻边代价当成整个子计划代价。本题输出属性固定，按子集保留一个成本才充分。"
+    },
+    {
+      "type": "综合题",
+      "description": "QP-E09｜题目：同一个关系子集的代价模型中，哈希计划成本 12 且无可用顺序，排序归并计划成本 18 且输出已按 k 排序。剩余操作需要 k 顺序，未排序时新增 9 单位，两计划其余后续成本相同。应该保留哪一个前缀？\n解析：最终比较时，哈希方案的有关成本 12+9=21，归并方案为 18。若仅看前缀会选 12，按最终需求应选 18。在尚未确定后续是否用到 k 时，两类输出属性各留当前最便宜方案。\n掌握检查：说明复用的是 k 顺序；若下游改按无关列排序，18 的方案未必节省任何代价。"
+    },
+    {
+      "type": "证明题",
+      "description": "QP-E10｜题目：R(k)=[1,2]，S(k,flag)=[(1,old),(1,new)]。比较 SQL 的 R LEFT JOIN S ON R.k=S.k WHERE S.flag='new' 与 R LEFT JOIN S ON R.k=S.k AND S.flag='new'，都输出 (R.k,S.flag)。用结果举证这次重写不等价。\n解析：第一式先按 k 左连接，得到 (1,old)、(1,new)、(2,NULL)。WHERE 只保留条件为真的 (1,new)。第二式匹配时排除 old，R 中的 2 未匹配，按左连接填 NULL，于是得到 (1,new)、(2,NULL)。两式行集不同。\n掌握检查：逐步区分 ON 执行和未匹配左行填充，NULL 与 'new' 的比较在 WHERE 中得不到真值。"
+    },
+    {
+      "type": "实验题",
+      "description": "QP-E11｜题目：在 SQLite 内存库建 item(id INTEGER PRIMARY KEY,shelf INTEGER NOT NULL,label TEXT NOT NULL)，放入 id=1…300、shelf=id mod 15、任意标签。执行 SELECT id FROM item WHERE shelf=7 ORDER BY id。在创建 item_shelf(shelf) 索引前后分别看 EXPLAIN QUERY PLAN 并比较行集。\n解析：满足 id≡7 mod 15 的编号为 7、22、…、292，共 20 行。复核环境中，建索引前为 SCAN item，建后可按 shelf 的索引 SEARCH，计划报告覆盖索引。查询结果完全相同。记录自己的 SQLite 版本和观察到的访问路径，计划文字可能随版本变化。\n掌握检查：比较两次完整行集。EXPLAIN QUERY PLAN 的 SCAN 和 SEARCH 描述访问方式，不能用文字差异换算耗时或页读。"
+    },
+    {
+      "type": "实验题",
+      "description": "QP-E12｜题目：复用正文的 R、S、T 三表及单元计数，保持 R、S 不变，在 T 中加入 (t3,x)、(t4,x)、(t5,x)。对两份数据分别比较两种连接顺序。在新增数据上继续采用旧的赢家，较新赢家多付多少模型单位？\n解析：原数据两个代价是先 R⋈S 的 25、先 S⋈T 的 19。新增数据中 R⋈S 仍为 6 行，S⋈T 加了 2×3 行，变为 9。R 与 S 的中间结果里，h=x 的 4 行都来自键 a，新增 4×3 行，最后变为 14 行。基表输入共 4+5+5=14，两个总成本是 14+2×6+14=40 和 14+2×9+14=46。旧赢家多付 6 个单位。\n掌握检查：每份数据的两计划最终行多重集一致。赢家反转来自这批输入对中间基数的改变，实际数据库计时和其他物理实现仍须另外观察。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "三表连接的计划解释器",
+      "description": "实现过滤、双重循环和保留重数的哈希连接，枚举至少两种有连接谓词的左深树。生成两份只有连接键分布不同的合成数据，记录每步预测行数、实际行数及同一模型成本。用 SQLite 复核最终行多重集与一个访问路径，定位一次预测和观察的差异。",
+      "deliverable": "可运行 Python、两份输入、SQL 和 SQLite 版本、计划对照表、逐行结果校验与一页误差分析。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 QP-E01 至 QP-E12 至少 9 题，且 QP-E01、QP-E03、QP-E06、QP-E08、QP-E10 正确。能给出每个数字的分母或成本单位。",
+    "proficient": "完成全部 12 题及三表项目。为 QP-E04 新添同时有重复组与未匹配键的未见输入，再用朴素配对复核，为 QP-E11 保留真实计划与行集。",
+    "researchReady": "用 QP-E05、QP-E06、QP-E08、QP-E09、QP-E11、QP-E12 审核一份未见执行计划，区分估计误差、搜索限制和执行器约束。可把分析用于分布式数据库或分析引擎的查询诊断，跨节点通信、并发与实际延迟仍需额外模型和测量。"
+  },
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[QP1] CMU 15-445/645 秋季 2024 第 12 讲 Joins Algorithms",
+      "institution": "Carnegie Mellon University",
+      "url": "https://15445.courses.cs.cmu.edu/fall2024/notes/12-joins.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[QP2] CMU 15-445/645 秋季 2024 第 13 讲 Query Processing I",
+      "institution": "Carnegie Mellon University",
+      "url": "https://15445.courses.cs.cmu.edu/fall2024/notes/13-queryexecution1.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[QP3] CMU 15-445/645 秋季 2024 第 15 讲 Query Planning & Optimization",
+      "institution": "Carnegie Mellon University",
+      "url": "https://15445.courses.cs.cmu.edu/fall2024/notes/15-optimization.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[QP4] UC Berkeley CS 186 Query Optimization",
+      "institution": "UC Berkeley",
+      "url": "https://cs186berkeley.net/notes/note10/",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[QP5] UW CSE 444 春季 2024 第 10 讲 Query Plan Costs",
+      "institution": "University of Washington",
+      "url": "https://courses.cs.washington.edu/courses/cse444/24sp/lectures/lecture10-plan-cost.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[QP6] SQLite EXPLAIN QUERY PLAN",
+      "institution": "SQLite",
+      "url": "https://www.sqlite.org/eqp.html",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "QP1",
+      "sourceType": "大学课程",
+      "title": "[QP1] CMU 15-445/645 秋季 2024 第 12 讲 Joins Algorithms",
+      "institution": "Carnegie Mellon University",
+      "url": "https://15445.courses.cs.cmu.edu/fall2024/notes/12-joins.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "QP2",
+      "sourceType": "大学课程",
+      "title": "[QP2] CMU 15-445/645 秋季 2024 第 13 讲 Query Processing I",
+      "institution": "Carnegie Mellon University",
+      "url": "https://15445.courses.cs.cmu.edu/fall2024/notes/13-queryexecution1.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "QP3",
+      "sourceType": "大学课程",
+      "title": "[QP3] CMU 15-445/645 秋季 2024 第 15 讲 Query Planning & Optimization",
+      "institution": "Carnegie Mellon University",
+      "url": "https://15445.courses.cs.cmu.edu/fall2024/notes/15-optimization.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "QP4",
+      "sourceType": "大学课程",
+      "title": "[QP4] UC Berkeley CS 186 Query Optimization",
+      "institution": "UC Berkeley",
+      "url": "https://cs186berkeley.net/notes/note10/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "QP5",
+      "sourceType": "大学课程",
+      "title": "[QP5] UW CSE 444 春季 2024 第 10 讲 Query Plan Costs",
+      "institution": "University of Washington",
+      "url": "https://courses.cs.washington.edu/courses/cse444/24sp/lectures/lecture10-plan-cost.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "QP6",
+      "sourceType": "官方文档",
+      "title": "[QP6] SQLite EXPLAIN QUERY PLAN",
+      "institution": "SQLite",
+      "url": "https://www.sqlite.org/eqp.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "QP7",
+      "sourceType": "官方文档",
+      "title": "[QP7] SQLite SELECT，§§2.1、2.3、2.6",
+      "institution": "SQLite",
+      "url": "https://www.sqlite.org/lang_select.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}

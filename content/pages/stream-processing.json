@@ -1,0 +1,374 @@
+{
+  "schemaVersion": 2,
+  "slug": "stream-processing",
+  "title": "流处理系统",
+  "aliases": [
+    "Stream Processing",
+    "流式处理"
+  ],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "流处理系统持续处理可能乱序、迟到且可重放的事件。学完后，你能按事件时间分配窗口，推算水位线和迟到修正，并通过故障重放检验算子状态与外部写入各自的交付保证。",
+  "why": "实时统计、告警和持续更新的数据视图，都需要在输入持续到达时给出可用结果，还要解释迟到与重试会怎样改变结果。本页从分布式系统（distributed systems）的日志、故障恢复和数据库系统（database systems）的有键更新出发，讨论有状态窗口、进度、输出修订与恢复。日志存储与分布式事务协议的内部机制留在对应专题。入门自检是给追加日志中的记录标出偏移量，并写出一次带唯一键的插入或更新如何处理重复键。先读 [SP1] §1.3 和 [SP2] §8.2，再手算主例与 SP-E01–SP-E06，最后做 SP-E08–SP-E12 并对照解析。习题与完成门槛均由本项目编写，处于草稿状态，仅用于自学与自查。",
+  "lesson": {
+    "intuition": "一张图书馆还书看板要随时给出每个时段的册数。分馆先后传来的两条记录，可能是较晚的归还先到、较早的归还后到。看板按书实际归还的时刻归档，先发布眼下的统计，留一段时间等补报，再清理已经保存的明细。机器故障后，可以从保存过的位置重读传输记录。若看板每收到一次更新就再写一行，即使恢复后的统计完全正确，读者也可能看到两行相同的修订。设计者要同时决定何时给出结果、何时还接收补报，以及重复投递时下游应该如何解释同一条更新。",
+    "definitions": [
+      {
+        "term": "事件时间与处理时间",
+        "english": "event time, processing time",
+        "statement": "事件时间 t 记录事件何时发生。处理时间 p 由处理该事件的算子时钟给出。同一事件在不同算子或重放时可有不同的 p，按事件时间分组使用输入携带的 t。",
+        "cite": {
+          "source": "SP1",
+          "at": "§1.3 Time Domains"
+        }
+      },
+      {
+        "term": "按键窗口",
+        "english": "keyed window",
+        "statement": "窗口（window）在事件时间上规定哪些记录共同聚合，组的标识还包含业务键 k。对起点对齐到零、宽度 d>0 的固定窗口（fixed window），t 的区间是 [s,s+d)，其中 s=d⌊t/d⌋。滑动窗口（sliding window）可以重叠，会话窗口（session window）依据同一键的活动间隔形成。",
+        "cite": {
+          "source": "SP2",
+          "at": "§8.2.1 Fixed time windows 至 §8.2.3 Session windows"
+        }
+      },
+      {
+        "term": "水位线与迟到",
+        "english": "watermark, late data",
+        "statement": "水位线 W 是系统关于事件时间进度的单调信号，具体生成方式取决于系统与输入。本页模型用窗口结束 E 判定：若事件到达时 W≥E，则对该窗口为迟到。若 E≤W<E+L 则允许修订，若 W≥E+L 则状态可清理，后到记录转给旁路。允许迟到量 L≥0。生成 W 的滞后参数含义另行定义。",
+        "cite": {
+          "source": "SP2",
+          "at": "§8.4 Watermarks and late data 与 §8.4.1 Managing late data"
+        }
+      },
+      {
+        "term": "触发器与输出批次",
+        "english": "trigger, pane",
+        "statement": "触发器（trigger）规定一个窗口何时产生一批输出（pane），可依据事件时间、处理时间或记录数。累积输出（accumulating mode）用截至该次触发的全部已纳入记录，丢弃式输出（discarding mode）只用自上次触发以来新增的记录。两种输出都要让下游知道其含义。",
+        "cite": {
+          "source": "SP2",
+          "at": "§9.4.1.1 Accumulating mode 与 §9.4.1.2 Discarding mode"
+        }
+      },
+      {
+        "term": "检查点与状态恰好一次",
+        "english": "checkpoint, exactly-once state",
+        "statement": "一致检查点（consistent checkpoint）把算子状态与对应的源位置绑定到同一个可恢复切面。对可按相同逻辑输入重放的确定性模型，状态恰好一次指恢复后的状态等同于相同输入由无故障执行推进一次所得的状态。同一日志记录可以物理执行多次。",
+        "cite": {
+          "source": "SP4",
+          "at": "State Persistence → Checkpointing，首两段与 Barriers"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "一致检查点和确定性重放保持算子状态",
+      "claim": "若最近一次完成的检查点包含输入前缀对应的全部算子状态和下一条日志位置，恢复后读到同一日志位置时，状态与无故障执行一致。",
+      "assumptions": [
+        "用一条可重放日志描述本页算子的逻辑输入顺序。日志包含数据事件和水位线标记，每个位置的内容固定。",
+        "算子转移由当前状态和下一条记录完全决定。窗口聚合值、事件 ID 集合、窗口版本和水位线都在快照内。",
+        "恢复时选取已完成的检查点并丢弃故障尝试中的未持久化算子状态。外部写入另按输出端契约讨论。"
+      ],
+      "steps": [
+        "记 Sᵢ 为无故障执行读完前 i 条日志时的状态，aᵢ 为从零开始的日志位置 i 上的记录。用固定转移规则 F 表示 Sᵢ₊₁=F(Sᵢ,aᵢ)。",
+        "设检查点持久化的是同一前缀的 (Sₖ,k)。将 k 解释为恢复后下一条应读的位置，因此当重放尚未读新记录时，恢复状态 Rₖ=Sₖ。",
+        "假定重放到下一条位置为 i 时 Rᵢ=Sᵢ。恢复与无故障执行都读取同一记录 aᵢ，并且水位线推进也属于这套记录。",
+        "按确定性，下一状态 Rᵢ₊₁=F(Rᵢ,aᵢ)=F(Sᵢ,aᵢ)=Sᵢ₊₁。相同状态也给出相同的版本、触发结果和迟到判定。",
+        "由归纳，该等式对重放读取的每个位置都成立。故障前检查点之后的暂态会由重放重新计算，恢复状态不会叠加两段尝试留下的计数。"
+      ],
+      "conclusion": "一致检查点和可重放输入保证本模型的状态具有恰好一次效果。若检查点后曾向外部系统写出结果，同版本仍可能再次发送。端到端可见效果还依赖协调提交或持久、原子的幂等（idempotent）写入。",
+      "cite": {
+        "source": "SP4",
+        "at": "State Persistence 与 Checkpointing → Barriers，源位置 Sₙ 与状态快照"
+      }
+    },
+    "example": {
+      "title": "北馆还书计数的迟到修订与故障恢复",
+      "problem": "用固定窗口 [0,10)、[10,20) 和允许迟到 L=4。窗口只为收到数据的键和区间建状态，水位线初值 −1。第一次 W≥E 时发布累积版本，随后在 E≤W<E+L 时每纳入一条新事件就重发全量。W≥E+L 时清理，迟到记录进旁路。输入均为北馆。从位置 0 起，按先后依次为 e1(2,4)、e2(8,7)、W=10、e3(3,5)、重复的 e3(3,5)、e4(10,6)、W=14、e5(9,2)、W=20。括号为（事件时间，册数），相同 ID 仅在该窗口内计入一次。假设在 W=10 后完成检查点，随后首次 e3 的修订已对外可见、下一检查点尚未完成时故障。求正常与恢复的窗口输出和旁路记录。",
+      "steps": [
+        "按事件时间，e1、e2 都进 [0,10)。W 到 10 时发布该窗口 v1=4+7=11。检查点记住下一位置 3、水位线 10、窗口和 11、版本 1、已见 e1 与 e2。",
+        "首次 e3 属于 [0,10)，且 10≤W=10<14。纳入后发布 v2=11+5=16。故障丢弃本次内存状态，重放时先从位置 3 再处理 e3，从快照里的 11 重新得出 v2=16。位置 4 的重复 e3 仍忽略。",
+        "e4 的事件时间恰为 10，所以进 [10,20)。W 到 14 时删除 [0,10) 的状态。随后出现的 e5 对应结束为 10 的窗口，作为超出期限的迟到记录进入旁路。",
+        "W 到 20 时，[10,20) 发布 v1=6。故障运行的逐次写入是 11、16、16、6。用（键、窗口起点、终点、版本）标识修订，只接受每个标识的一份相同结果。查询最新值时为同一窗口选最大版本。"
+      ],
+      "answer": "正常与恢复最终状态一致。去除失败尝试的临时计算后，算出的修订依次为 [0,10) 的 v1=11、v2=16，以及 [10,20) 的 v1=6。到 W=20、下一位置 9 时，活跃状态仅有 [10,20)、版本 1、计数 6，旁路记录为 e5。该故障下追加型输出端有 4 次写入，幂等修订存储保留 3 条修订，最新视图分别为 16 与 6。",
+      "check": "用 Python 按日志位置跑两次：第一遍无故障，第二遍在位置 3 的修订已输出后回到位置 3 重放。比较最终状态全量相等，并检查外部追加记录恰好为 [11,16,16,6]。再按窗口与版本去重、按窗口选最大版本，并核对 e5 只在本次模拟的旁路出现一次。",
+      "cite": {
+        "source": "SP3",
+        "at": "Windows → Late Events。窗口状态保留、迟到重触发与 Side Outputs"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "水位线过了窗口结束点，早于结束点的事件以后就不会到。",
+        "right": "水位线表达系统的进度判断。预测仍可能遇到乱序或补报。主例 W=10 后出现 t=3 的 e3，仍在允许迟到期内，所以早先的窗口结果需要更新。",
+        "cite": {
+          "source": "SP3",
+          "at": "Event Time and Watermarks → Latency vs. Completeness 与 Lateness"
+        }
+      },
+      {
+        "wrong": "窗口先后发布的每条计数都能直接相加。",
+        "right": "下游先读取输出契约。若 11 和 16 是同一窗口的两个累积版本，最新值为 16。若要叠加，需要接收 11 和增量 5 或按修订语义撤回旧值。",
+        "cite": {
+          "source": "SP1",
+          "at": "§2.3 Triggers & Incremental Processing，三种 refinement modes"
+        }
+      },
+      {
+        "wrong": "算子支持恰好一次，因此写到外部系统的回调也只会执行一次。",
+        "right": "一次恢复可以重复调用同一外部写入。以 Spark 的 foreachBatch 为例，默认写入保证为至少一次（at-least-once）。可以用批次 ID 配合输出端去重。对其他写法，需要检查实际连接器的提交与重试协议。",
+        "cite": {
+          "source": "SP5",
+          "at": "Using Foreach and ForeachBatch → ForeachBatch，末尾 Note 的第一条"
+        }
+      },
+      {
+        "wrong": "定期保存聚合值，再从刚刚读过的最新位置开始读，就有一致检查点。",
+        "right": "源位置要与保存的状态覆盖同一个输入前缀。主例把值 11 与位置 3 配对。若改成从位置 5 读取，会跳过本应把 11 修订为 16 的 e3。",
+        "cite": {
+          "source": "SP4",
+          "at": "Checkpointing → Barriers，源位置与状态快照"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给定同时记录事件时间与处理时间的输入，分别计算两种时钟下的窗口计数。",
+    "对给定的宽度、步长或会话间隔，列出每个事件所属的窗口并判断一次迟到合并。",
+    "由多输入水位线计算算子进度，并判断首次发布、允许修订与清理的时点。",
+    "把同一聚合的输出转换为全量版本、增量或撤回，并为下游选择对应的更新规则。",
+    "推导一致检查点下的重放状态等价，指出不同步保存源位置可能造成的遗漏或重复。",
+    "用 Python 重放含乱序、迟到和故障的记录，比较追加写入与幂等写入的结果。",
+    "在固定输入上改变允许迟到量，报告漏计、输出修订次数和保留窗口数。"
+  ],
+  "coreTopics": [
+    "源日志与事件顺序",
+    "事件时间与处理时间",
+    "固定、滑动与会话窗口",
+    "多输入水位线",
+    "触发、迟到与状态清理",
+    "累积、增量与撤回",
+    "检查点与输入重放",
+    "外部写入保证与去重"
+  ],
+  "syllabus": [
+    {
+      "title": "无界输入、键和两种时钟",
+      "topics": [
+        "输入可以持续增长，算子用日志位置记录消费进度，用业务键组织聚合状态。重放可能改变处理时间。输入携带的事件时间仍用于原来的窗口归属。",
+        "阅读 [SP1] §1.1 与 §1.3，或 [SP6] 的 Notions of Time: Event Time and Processing Time，完成 SP-E01。"
+      ]
+    },
+    {
+      "title": "固定、滑动与会话窗口",
+      "topics": [
+        "固定窗口用 s=d⌊t/d⌋ 定位半开区间。重叠滑动窗口允许一条记录落入多组。会话窗口依据每个键的活动间隔合并，迟到记录有时能连接已经发过结果的会话。",
+        "阅读 [SP2] §8.2.1–§8.2.3 和 [SP3] 的 Late Events Can Cause Late Merges，完成 SP-E02、SP-E03。"
+      ]
+    },
+    {
+      "title": "水位线与慢输入",
+      "topics": [
+        "事件时间进度可以滞后于所见的最大事件时间。对 [SP6] 描述的多输入算子，进度取活跃输入水位线的最小值。一个慢输入可能推迟窗口首次输出或清理。",
+        "阅读 [SP6] 的 Watermarks in Parallel Streams 与 [SP3] 的 Latency vs. Completeness，完成 SP-E04。"
+      ]
+    },
+    {
+      "title": "触发、期限与清理",
+      "topics": [
+        "窗口分配规定记录归属，触发器决定何时发布，允许迟到期决定何时停止修订。本页按 W≥E 首发、W≥E+L 清理的规则练习。Spark 的延迟阈值则参与构造查询水位线。",
+        "阅读 [SP2] §9.1 与 §9.4.2、[SP5] 的 Handling Late Data and Watermarking，完成 SP-E05、SP-E10、SP-E11。"
+      ]
+    },
+    {
+      "title": "累积、增量和撤回",
+      "topics": [
+        "同一窗口的累积结果适合用最新版本替换，丢弃式输出的每批只包含新增记录。若一条结果已经改变下游的分组键或计数，可发送撤回旧贡献和加入新贡献。",
+        "阅读 [SP2] §9.4.1 和 [SP1] §2.3 的 refinement modes，完成 SP-E06、SP-E07、SP-E12。"
+      ]
+    },
+    {
+      "title": "算子状态、检查点和重放",
+      "topics": [
+        "检查点把源位置和状态绑定到一致切面。恢复后重放位置以后的输入。可重放的数据、可恢复的状态与确定性条件决定能否得到同一结果。",
+        "阅读 [SP4] 的 State Persistence 和 Checkpointing → Barriers，手算主例并完成 SP-E08。"
+      ]
+    },
+    {
+      "title": "端到端写入与输入重复",
+      "topics": [
+        "相同日志位置的重放、不同位置中重复的业务事件和重复发送的外部修订，需要各自的标识和规则。若外部系统需要可见效果恰好一次，应检查它能否与检查点协调提交，或能否按稳定修订标识做原子幂等写入。",
+        "阅读 [SP5] 的 ForeachBatch 与 Recovering from Failures with Checkpointing，完成 SP-E08、SP-E09、SP-E12。"
+      ]
+    },
+    {
+      "title": "测试时间策略与节点边界",
+      "topics": [
+        "用固定到达序、同一日志和几个故障位置，分别比较结果差值、窗口保留量和对外写入次数。扩大迟到期可能减少漏记，同时增加保留开销。实测范围取决于输入分布与资源。",
+        "重读 [SP3] 的 Latency vs. Completeness 和 Late Events，完成 SP-E11 和项目。更底层的故障协调与数据写入原理参见图谱中的分布式系统与数据库系统。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[SP1] The Dataflow Model：时间域、窗口与结果修订",
+      "institution": "Proceedings of the VLDB Endowment",
+      "url": "https://www.vldb.org/pvldb/vol8/p1792-Akidau.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[SP2] Beam Programming Guide：窗口与触发器",
+      "institution": "Apache Beam",
+      "url": "https://beam.apache.org/documentation/programming-guide/",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[SP3] Learn Flink：窗口状态与迟到事件",
+      "institution": "Apache Flink",
+      "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/learn-flink/streaming_analytics/",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[SP4] Flink Stateful Stream Processing：检查点和重放",
+      "institution": "Apache Flink",
+      "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/stateful-stream-processing/",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[SP5] Spark Structured Streaming 4.0.1：水位线、恢复与外部写入",
+      "institution": "Apache Spark",
+      "url": "https://spark.apache.org/docs/4.0.1/streaming/apis-on-dataframes-and-datasets.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[SP6] Flink Timely Stream Processing：多输入水位线",
+      "institution": "Apache Flink",
+      "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/time/",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "SP-E01｜题目：给定（事件时间，处理时间，值）为 (1,11,2)、(8,13,3)、(10,19,5)、(19,21,7)。使用宽 10、起点对齐到零的半开固定窗口，分别按事件时间和处理时间求和。\n解析：按事件时间，1、8 归 [0,10)，和为 5。10、19 归 [10,20)，和为 12。按处理时间，11、13、19 归 [10,20)，和为 10。21 归 [20,30)，和为 7。\n掌握检查：两套统计的总和都为 17，边界 t=10 属于以 10 为起点的窗口。"
+    },
+    {
+      "type": "基础题",
+      "description": "SP-E02｜题目：在同一键上给定 (t,值)=(3,2)、(6,5)、(8,7)、(12,11)。滑动窗宽 8、步长 4，从非负的 4 的倍数开始。求四个非空窗口之和，并比较将这些和相加得到的数与输入总和。\n解析：[0,8) 收 3、6，和 7。[4,12) 收 6、8，和 12。[8,16) 收 8、12，和 18。[12,20) 收 12，和 11。窗口和之和为 7+12+18+11=48，输入总和为 2+5+7+11=25。差来自重复覆盖的事件。\n掌握检查：t=8 不进入 [0,8)，t=12 不进入 [4,12)，但二者都可进入两个窗口。"
+    },
+    {
+      "type": "编程题",
+      "description": "SP-E03｜题目：实现 sessions(times,5) 返回按起点排序的 (起点,终点,成员)。同键的相邻时间差严格小于 5 就合并，终点取组内末项加 5。输入 [2,5,10,16,20]，随后补报 t=13。状态一直保留，已对外显示原结果。给出两次返回值和更新方式。\n解析：排序后逐项扫描。首项建组，若与上一项的差≥5 则新建组，其余追加到当前组。初次三组为 [2,10)→(2,5)、[10,15)→(10)、[16,25)→(16,20)。插入 13 后，10→13→16 的两段间隔均为 3，合并成 [10,25)→(10,13,16,20)，[2,10) 保持原样。若输出以端点为键，删除 [10,15) 与 [16,25) 的旧行，再写入合并行。\n掌握检查：间隔 5 不合并相邻的两组。补报后只能留下两个可见会话键。"
+    },
+    {
+      "type": "基础题",
+      "description": "SP-E04｜题目：某双输入算子只在双方都活跃的条件下取局部水位线的最小值。三次观测两侧分别为 (18,9)、(18,12)、(18,14)。已有非空窗口 [0,10)，L=4。指出何时首次发布、何时清理。\n解析：全局 W 依次是 9、12、14。第一步 W<10，状态保留但不输出。第二步达到 10，首次发布且 12<14 仍保留。第三步达到 14，清理并不再触发首发。\n掌握检查：水位线快速的一侧无法单独推动算子关闭窗口。"
+    },
+    {
+      "type": "编程题",
+      "description": "SP-E05｜题目：按主例算子规则，用 Python 重放序列 W=9、a(t=6,值2)、W=10、b(t=6,值3)、W=13、c(t=6,值5)、W=14、d(t=6,值7)，四条事件 ID 均不同，L=4。输出每个版本和旁路记录的值。\n解析：先建活动窗并记总和 2，W=10 触发 v1=2。b 到达时处在允许迟到期，得到 v2=5。c 到达时仍在期限内，得到 v3=10。W=14 清理旧窗，d 的值 7 只进入旁路。\n掌握检查：逐条移动 W，再判断事件归属或拒收。最后一次拒收条件使用 W≥14。"
+    },
+    {
+      "type": "基础题",
+      "description": "SP-E06｜题目：一个窗口用三次触发处理新增值 (4,6)、(3,5)、(2)。分别列出累积模式与丢弃式模式下的输出，并说明将前三个累积结果相加的偏差。\n解析：每批新增和为 10、8、2，丢弃式结果即为这三个数。累积结果是 10、18、20。将三份累积结果相加得 48，而各条输入相加为 20，多加 28。\n掌握检查：下游想取最终累积值时只取 20。若消费增量才可以跨批直接相加。"
+    },
+    {
+      "type": "综合题",
+      "description": "SP-E07｜题目：下游按组求和，组内 x 的第一版贡献是 8，y 的贡献为 3。x 的第二版将其贡献改为 5，且第二版包会重复投递一次。设计撤回与新增，使两次投递后下游仍显示正确值。\n解析：组初始总和 8+3=11。第一次接收 x 的第二版，撤回 −8、加入 +5，净变化 −3，新总和为 8。输出端用持久标识 (x,2) 识别同一修订，并把去重标记和两项更新放在同一原子操作中，重复收到时总和仍为 8。\n掌握检查：撤回的是旧值 8。对同一版本不再执行第二次 −8+5。"
+    },
+    {
+      "type": "综合题",
+      "description": "SP-E08｜题目：偏移量 0、1、2 的数值为 4、5、6，算子求和并把每条输入值写到外部。处理位置 0 后保存状态 4 和下一位置 1。处理位置 1 后已把值写到外部，尚无新检查点时故障。比较恢复总和、追加输出和按偏移去重的输出。\n解析：从 4 恢复后重读位置 1、2，状态为 4+5+6=15。外部追加的内容依时序为 [4,5,5,6]，和为 20。使用稳定源偏移量作幂等键，唯一写入为 {0:4,1:5,2:6}，和为 15。\n掌握检查：重放起点为 1。追加输出会重复 5，即使算子状态的 5 只产生一次逻辑贡献。"
+    },
+    {
+      "type": "综合题",
+      "description": "SP-E09｜题目：同一分区日志位置 0、1、2 依次是 (a,7)、(b,2)、(a,7)，这里位置不同，a 是同一业务 ID。先按位置处理恰好一次，再按业务 ID 去重，分别求总和并说明区别。\n解析：按位置，三个不同记录各贡献一次，和为 7+2+7=16。若业务契约规定同一 ID 只记一次，维护 ID 集合保留首个 a 与 b，和为 7+2=9。源记录的恰好一次执行与业务去重判据分别绑定了不同的身份。\n掌握检查：偏移键不会把位置 0 和 2 合成一条。业务 ID 键会。"
+    },
+    {
+      "type": "编程题",
+      "description": "SP-E10｜题目：宽 10 的固定窗口先接收 t=1、11、21、31、41 的五条同键数据，再来 W=26。用 Python 分别设置 L=6、L=9，求清理后活跃窗口的数量与区间。\n解析：依事件时间先建立起点 0、10、20、30、40 的窗口。L=6 时，前两个窗口的截止为 16、26，都达到清理条件，留下 [20,30)、[30,40)、[40,50)，共 3 个。L=9 时只有首窗已到截止 19，第二窗截止 29，留下 [10,20) 起的四个窗口。\n掌握检查：分别从空状态重跑两个设置。W=26 处第二窗在 L=6 时已经清理。"
+    },
+    {
+      "type": "实验题",
+      "description": "SP-E11｜题目：固定 [0,10) 的已知输入：W 到 10 前有值 4。W=11 后到一条 t=3、值 5 的补报。W=15 后到一条 t=4、值 7 的补报。保持到达顺序与触发规则，比较 L=0、4、6 的版本序列、旁路记录数和未入计册数。\n解析：清理线依次是 10、14、16。L=0 时版本 [4]，旁路有 2 条，少计 12 册。L=4 时版本 [4,9]，旁路有 1 条，少计 7 册。L=6 时版本 [4,9,16]，旁路为 0 条且少计 0 册。三个设置首发时点相同，后续修订次数不同。\n掌握检查：同一日志只改变 L。少计是将旁路值求和，和旁路条数分别报告。"
+    },
+    {
+      "type": "编程题",
+      "description": "SP-E12｜题目：一个窗口的下游依次收到 (版本,总和)=(1,8)、(3,11)、(2,14)、(3,11)。实现接受更高版本的更新，同时要求同一当前版本的重复投递值相同。给出每步可见值、最终版本与直接累加四条消息所得结果。\n解析：以窗口标识存本地最新版本和值，空表接收第一条。版本 3 较新，覆盖为 11。版本 2 较旧，忽略。再次收到版本 3 且值相同，保留原值。可见值为 [8,11,11,11]，最终版本与值为 (3,11)。直接加总得到 8+11+14+11=44。\n掌握检查：版本跳跃允许直接接受，因为消息含全量结果。迟到的旧版本不能把 11 改成 14。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "带恢复和版本视图的分馆统计",
+      "description": "做一个纯本地 Python 窗口聚合器。输入为含两个分馆、至少两个固定窗口、乱序、迟到补报与一个业务重复 ID 的事件日志。记录首发、修订、清理、旁路和外部可见版本。在两个不同的未持久化位置注入故障，各次都验证恢复后的窗口状态与无故障对照一致，记录追加输出的重复，并使幂等版输出的最终视图与无故障对照相同。",
+      "deliverable": "合成事件日志、可运行的 Python 模拟与断言、两次故障的重放记录、三个允许迟到设置的旁路和保留量对比。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 SP-E01–SP-E10 中至少 8 题，且 SP-E03、SP-E05、SP-E08 必须正确。按主例说明位置 3为什么重读，并复写 4 次外部写入顺序。",
+    "proficient": "完成 SP-E01–SP-E12 和项目。在提交的日志上用断言验证两次故障后的算子状态、最新版本及旁路结果，并解释 SP-E09 的两个去重范围。",
+    "researchReady": "以 SP-E08、SP-E11、SP-E12 为基线，另外设计带慢分区或更长延迟尾部的对照，给出事件时间、恢复和输出契约的书面说明。可进一步研究分布式流式连接与状态存储系统。生产连接器的端到端提交和性能，需要依实际配置与负载另行验证。"
+  },
+  "sources": [
+    {
+      "id": "SP1",
+      "sourceType": "其他",
+      "title": "The Dataflow Model: A Practical Approach to Balancing Correctness, Latency, and Cost in Massive-Scale, Unbounded, Out-of-Order Data Processing",
+      "institution": "Proceedings of the VLDB Endowment",
+      "url": "https://www.vldb.org/pvldb/vol8/p1792-Akidau.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SP2",
+      "sourceType": "官方文档",
+      "title": "Apache Beam Programming Guide",
+      "institution": "Apache Beam",
+      "url": "https://beam.apache.org/documentation/programming-guide/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SP3",
+      "sourceType": "官方文档",
+      "title": "Apache Flink Learn Flink: Streaming Analytics",
+      "institution": "Apache Flink",
+      "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/learn-flink/streaming_analytics/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SP4",
+      "sourceType": "官方文档",
+      "title": "Apache Flink: Stateful Stream Processing",
+      "institution": "Apache Flink",
+      "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/stateful-stream-processing/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SP5",
+      "sourceType": "官方文档",
+      "title": "Apache Spark 4.0.1 Structured Streaming Programming Guide: API using Datasets and DataFrames",
+      "institution": "Apache Spark",
+      "url": "https://spark.apache.org/docs/4.0.1/streaming/apis-on-dataframes-and-datasets.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SP6",
+      "sourceType": "官方文档",
+      "title": "Apache Flink: Timely Stream Processing",
+      "institution": "Apache Flink",
+      "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/time/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}
