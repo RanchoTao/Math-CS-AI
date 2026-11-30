@@ -564,7 +564,7 @@
    "cluster": "m-analysis",
    "stage": 5,
    "type": "course",
-   "summary": "用傅里叶分析（Fourier analysis）把周期函数和实线函数拆成频率分量。学完能在时域和频域计算卷积，证明连续函数的 Fejér 平均收敛，并用对称截断和频率乘子分析 Hilbert 变换。",
+   "summary": "用傅里叶分析把周期函数和实数轴上的函数拆成不同频率的分量。学完能在时域和频域两边计算卷积，证明连续函数的费耶尔平均一致收敛，并用对称截断和频率乘子分析希尔伯特变换。",
    "prerequisites": [
     "measure-theory",
     "functional-analysis",
@@ -884,7 +884,7 @@
    "cluster": "m-algebra",
    "stage": 5,
    "type": "course",
-   "summary": "用链复形（chain complex）记录核与像如何相接，用同调刻画正合性差在哪里。学完能构造长正合列的连接同态，并由自由分解计算基本的 Ext 与 Tor。",
+   "summary": "用链复形记录各个映射的核与像怎样衔接，用同调刻画正合性在哪里被破坏。学完能为长正合列构造连接同态，并通过自由分解计算基本的 Ext 和 Tor。",
    "prerequisites": [
     "module-theory",
     "category-theory"
@@ -2565,7 +2565,7 @@
    "cluster": "c-systems",
    "stage": 5,
    "type": "course",
-   "summary": "分析并加速需要多核、多个进程或 GPU 的数值程序。学完能量化任务负载、内存流量和跨进程消息的成本，解释强弱扩展曲线，并对照串行参考检查并行结果。",
+   "summary": "分析并加速那些需要多核、多进程或 GPU 才能跑得动的数值程序。学完能量化任务负载、内存流量和进程间消息的成本，解释强扩展和弱扩展曲线，并对照串行的参考结果检查并行结果是否正确。",
    "prerequisites": [
     "parallel-computing",
     "numerical-linear-algebra"
@@ -2744,7 +2744,7 @@
    "cluster": "c-architecture",
    "stage": 5,
    "type": "course",
-   "summary": "把计算和数据放到特性不同的处理器上，分析主机（host）、设备（device）与链路共同决定的性能。学完能为 CPU/GPU 工作负载标注依赖，计算卸载与流水的成本，并设计跨平台的正确性和性能验证。",
+   "summary": "把计算和数据分配到特性不同的处理器上，分析由主机、设备和它们之间的连接链路共同决定的性能。学完能为 CPU 和 GPU 上的工作负载标出依赖关系，计算卸载和流水化的成本，并设计跨平台的正确性验证和性能验证。",
    "prerequisites": [
     "gpu-architecture",
     "computer-architecture"
@@ -5795,7 +5795,7 @@
    "cluster": "a-systems",
    "stage": 5,
    "type": "course",
-   "summary": "在模型和设备给定时，组织在线推理的请求队列、批和显存。学完能模拟批处理调度，按实际缓存形状计算容量，并用首词元时延和尾延迟分析吞吐取舍。",
+   "summary": "在模型和硬件都已确定的情况下，组织在线推理的请求队列、批处理和显存。学完能模拟批处理的调度过程，按缓存的实际形状计算显存容量，并用首个词元的时延和尾部时延分析吞吐量上的取舍。",
    "prerequisites": [
     "ml-systems",
     "computer-networks",

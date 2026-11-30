@@ -49,3 +49,4 @@
 | 35 | 2026-12-01 | computational-physics, computational-science, differential-geometry, diffusion-models, distributed-databases |
 | 36 | 2026-12-01 | distributed-training, distribution-theory, edge-ai, energy-based-models, ergodic-theory |
 | 37 | 2026-12-01 | extremal-combinatorics, foundation-models, functional-analysis, geometric-deep-learning, geometric-processing |
+| 38 | 2026-12-01 | harmonic-analysis, heterogeneous-computing, high-performance-computing, homological-algebra, inference-systems |
