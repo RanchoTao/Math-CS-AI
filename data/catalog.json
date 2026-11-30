@@ -5629,7 +5629,7 @@
    "cluster": "a-agents",
    "stage": 7,
    "type": "frontier",
-   "summary": "开放式学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究如何在学习过程中产生新的任务和有区分度的行为，并让已获得的能力迁移。学完能实现小型课程生成循环，用留出任务和预算匹配对照检验它是否持续带来可观察的进展。",
    "prerequisites": [
     "artificial-life",
     "continual-learning",

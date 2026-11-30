@@ -158,6 +158,12 @@
       "title": "世界模型",
       "aliases": [],
       "path": "./content/pages/world-models.json"
+    },
+    {
+      "slug": "open-ended-learning",
+      "title": "开放式学习",
+      "aliases": [],
+      "path": "./content/pages/open-ended-learning.json"
     }
   ]
 }
