@@ -149,6 +149,12 @@
       "title": "遍历理论",
       "aliases": [],
       "path": "./content/pages/ergodic-theory.json"
+    },
+    {
+      "slug": "martingales",
+      "title": "鞅论",
+      "aliases": [],
+      "path": "./content/pages/martingales.json"
     }
   ]
 }

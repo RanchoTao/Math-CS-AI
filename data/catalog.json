@@ -1308,7 +1308,7 @@
    "cluster": "m-probability",
    "stage": 5,
    "type": "course",
-   "summary": "鞅论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用随时间增加的信息刻画条件平均意义下无漂移的过程。学完能构造离散鞅，检查停时与可选采样的条件，计算随机游走的击中概率和时长，并区分几乎处处收敛与 L¹ 收敛。",
    "prerequisites": [
     "rigorous-probability"
    ],
