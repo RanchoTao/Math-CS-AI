@@ -5527,7 +5527,7 @@
    "cluster": "a-agents",
    "stage": 6,
    "type": "course",
-   "summary": "持续学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究数据或任务依次到达时，怎样在记忆和算力受限的条件下学到新内容并保留旧技能。学完能构造任务结果矩阵、复现参数保持与样本回放，并检验测试时适应的评估边界。",
    "prerequisites": [
     "machine-learning",
     "representation-learning"

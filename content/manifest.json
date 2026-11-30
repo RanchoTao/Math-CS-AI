@@ -116,6 +116,12 @@
       "title": "人工生命",
       "aliases": [],
       "path": "./content/pages/artificial-life.json"
+    },
+    {
+      "slug": "continual-learning",
+      "title": "持续学习",
+      "aliases": [],
+      "path": "./content/pages/continual-learning.json"
     }
   ]
 }
