@@ -645,7 +645,7 @@
    "cluster": "m-analysis",
    "stage": 5,
    "type": "course",
-   "summary": "在满足边界或积分约束的函数中寻找使能量最小的候选。学完能推导 Euler–Lagrange 方程和自然边界条件，并用直接法验证极小值的存在。",
+   "summary": "在满足边界条件或积分约束的所有函数中，寻找使能量最小的那一个。学完能推导欧拉-拉格朗日方程和自然边界条件，并用直接方法证明极小值确实存在。",
    "prerequisites": [
     "real-analysis-2",
     "functional-analysis"
@@ -904,7 +904,7 @@
    "cluster": "m-algebra",
    "stage": 5,
    "type": "course",
-   "summary": "用对象、态射和复合描述数学结构之间的关系。学完能检验函子和自然性，应用 Yoneda 引理，写出伴随与积的泛性质。",
+   "summary": "用对象、态射和复合来描述数学结构之间的关系。学完能检验函子和自然变换，运用米田引理，并写出伴随和积的泛性质。",
    "prerequisites": [
     "abstract-algebra-1",
     "point-set-topology"
@@ -1327,7 +1327,7 @@
    "cluster": "m-probability",
    "stage": 5,
    "type": "course",
-   "summary": "研究具有独立高斯增量的连续时间过程及其路径性质。学完能计算联合分布与首次命中概率，验证二次变差，并推导转移半群的生成元。",
+   "summary": "研究一种增量相互独立且服从正态分布的连续时间过程，以及它的路径性质。学完能计算联合分布和首次到达的概率，验证二次变差，并推导转移半群的生成元。",
    "prerequisites": [
     "rigorous-probability",
     "stochastic-processes"
@@ -2222,7 +2222,7 @@
    "cluster": "c-theory",
    "stage": 5,
    "type": "course",
-   "summary": "给计算困难的离散优化问题找可行解，同时证明它离最优值至多差多少。学完能用匹配和线性规划界定最优值，验证覆盖问题的确定性或随机舍入，并用缩放动态规划建立背包近似保证。",
+   "summary": "为计算上困难的离散优化问题找出可行解，并证明它和最优值最多相差多少。学完能用匹配和线性规划给最优值定界，验证覆盖问题的确定性舍入和随机舍入，并用缩放后的动态规划建立背包问题的近似保证。",
    "prerequisites": [
     "advanced-algorithms",
     "optimization"
@@ -3716,7 +3716,7 @@
    "cluster": "c-scientific",
    "stage": 5,
    "type": "course",
-   "summary": "用算法和统计方法解释序列、表达计数和结构坐标。学完能实现基本比对、核对样本计数与批次设计，并解释结构相似分数的覆盖范围。",
+   "summary": "用算法和统计方法解读生物序列、基因表达计数和结构坐标。学完能实现基本的序列比对，核对样本计数和批次设计，并说明结构相似性分数的适用范围。",
    "prerequisites": [
     "algorithm-design",
     "probability",
