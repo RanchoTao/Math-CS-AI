@@ -1045,7 +1045,7 @@
    "cluster": "m-geometry",
    "stage": 6,
    "type": "course",
-   "summary": "Riemann 几何的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从 Riemann 度量研究测地线的全局延拓、相邻测地线如何分离，以及曲率怎样约束直径。学完能区分完备与极小、解常曲率 Jacobi 方程并检验比较定理的条件。",
    "prerequisites": [
     "differential-geometry",
     "real-analysis-2"

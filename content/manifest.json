@@ -161,6 +161,12 @@
       "title": "几何拓扑",
       "aliases": [],
       "path": "./content/pages/geometric-topology.json"
+    },
+    {
+      "slug": "riemannian-geometry",
+      "title": "Riemann 几何",
+      "aliases": [],
+      "path": "./content/pages/riemannian-geometry.json"
     }
   ]
 }

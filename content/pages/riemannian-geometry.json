@@ -1,0 +1,314 @@
+{
+  "schemaVersion": 2,
+  "slug": "riemannian-geometry",
+  "title": "Riemann 几何",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "从 Riemann 度量研究测地线的全局延拓、相邻测地线如何分离，以及曲率怎样约束直径。学完能区分完备与极小、解常曲率 Jacobi 方程并检验比较定理的条件。",
+  "why": "微分几何给出联络与曲率的局部计算，实分析 II 支撑度量完备性和极限处理。开始前应能写出一条曲线的弧长和测地线方程，并能给出开区间中无极限的 Cauchy 列。本页把这些对象用于完备性、变分和曲率比较。辛几何研究另一类非退化结构，几何分析另用分析方程研究度量与曲率。先读 [RI-L]、[RI-V] 做 RI-E01–E04，再读 [RI-K] 复算主例和 RI-E05–E12，逐项对照解析。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "沿着地球仪上南下的两条经线前进，开始分开，到南极又相遇。把这个过程中的很小角差线性化，就得到沿一条经线的 Jacobi 场。局部量可以比较相邻路径的分离速度，但一条测地线能否延到任意时间、何时还走最短路，需要分别考查。曲率下界配合完备性后，还能限制整个空间的大小。",
+    "definitions": [
+      {
+        "term": "指数映射",
+        "english": "exponential map",
+        "statement": "从 p 出发、初速度 v 的测地线在时间 1 的终点记为 expₚ(v)，仅在该时间有解时定义。在零向量附近为局部微分同胚。",
+        "cite": {
+          "source": "RI-V",
+          "at": "Lecture 1, May 4 · Geodesics and the exponential map"
+        }
+      },
+      {
+        "term": "测地完备",
+        "english": "geodesic completeness",
+        "statement": "任意初值的极大测地线可定义到全部实参数。对非空连通 Riemann 流形，等价于内蕴弧长距离的度量完备。",
+        "cite": {
+          "source": "RI-L",
+          "at": "§3.3.2 Theorem 3.3.4 与 Proposition 3.3.5"
+        }
+      },
+      {
+        "term": "Jacobi 场",
+        "english": "Jacobi field",
+        "statement": "测地线变分的一阶场满足 Dₜ²J+R(J,T)T=0。这里 T=γ′，曲率号使单位球上的正交方程为 j″+j=0。",
+        "cite": {
+          "source": "RI-K",
+          "at": "§6 Definition 6.2、Example 6.7 与 Lemma 6.8"
+        }
+      },
+      {
+        "term": "共轭点",
+        "english": "conjugate points",
+        "statement": "沿测地线若存在非零 Jacobi 场在两个端点都为零，则两端彼此共轭。沿固定起点的测地线，共轭时刻对应指数映射微分的退化。",
+        "cite": {
+          "source": "RI-K",
+          "at": "§6 Definition 6.9 与 Corollary 6.10"
+        }
+      },
+      {
+        "term": "指标型",
+        "english": "index form",
+        "statement": "在单位速测地线上，对两端为零的变分场，二次型 I(V,V)=∫(∥DₜV∥²−⟨R(V,T)T,V⟩)dt 与固定端点的二次变分相联系。",
+        "cite": {
+          "source": "RI-K",
+          "at": "§7 Remark 7.9 的指标型、极小性与共轭点"
+        }
+      },
+      {
+        "term": "Ricci 曲率",
+        "english": "Ricci curvature",
+        "statement": "在单位向量 T 上，取全套正交基中 n−1 个与 T 垂直的方向，累加包含 T 的各截面曲率。本文使用迹约定。",
+        "cite": {
+          "source": "RI-K",
+          "at": "§7 Definition 7.2 与 Theorem 7.4"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "常曲率使法向 Jacobi 方程化为标量振子",
+      "claim": "单位速测地线的平行单位法向 E 上，若截面曲率恒 κ 且 J(0)=0、DₜJ(0)=E(0)，则 J(t)=sκ(t)E(t)，其中 sκ 对正、零、负曲率分别为 sin(√κ t)/√κ、t、sinh(√(−κ)t)/√(−κ)。",
+      "assumptions": [
+        "使用 R(X,Y)Z=∇ₓ∇ᵧZ−∇ᵧ∇ₓZ−∇_[X,Y]Z 的约定，且维数至少 2。",
+        "考虑含指定测地线区间的常截面曲率模型，E 为沿线平行且与 T 垂直的单位场。"
+      ],
+      "steps": [
+        "固定测地线的变分给出 Jacobi 方程 Dₜ²J+R(J,T)T=0。",
+        "常曲率张量对正交单位 E,T 给出 R(E,T)T=κE。",
+        "由于 DₜE=0，令 J=jE 得 Dₜ²J=j″E，方程降为 j″+κj=0。",
+        "初值是 j(0)=0、j′(0)=1。正 κ 取正弦，负 κ 取双曲正弦，零 κ 为线性。",
+        "对三种函数直接求导并核对初值。线性常微分方程的唯一性保证这给出所需场。"
+      ],
+      "conclusion": "正曲率模型在 π/√κ 首次出现非零法向场再次作零。比较时保持参数为单位速，并注明时间区间。",
+      "cite": {
+        "source": "RI-K",
+        "at": "§6 Definition 6.2、Example 6.7 与 Lemma 6.8"
+      }
+    },
+    "example": {
+      "title": "半径 3 的球面上追踪相邻经线",
+      "problem": "半径为 3 的圆球面，取单位速大圆、J(0)=0、DₜJ(0)=E(0)。求法向场在 t=π/2 与 t=3π/2 的长度和首次正零点。",
+      "steps": [
+        "圆球截面曲率 κ=1/9，故 j(t)=3sin(t/3)。",
+        "代入 t=π/2 和 3π/2 分别得 3sin(π/6)=3/2、3sin(π/2)=3。",
+        "sin(t/3) 的第一个正零点满足 t/3=π，所以 t=3π。"
+      ],
+      "answer": "两处长度依次 3/2、3，首次共轭距离为 3π。",
+      "check": "参数是实际弧长。若直接套 sin t，会把半径 3 的球面误作单位球。",
+      "cite": {
+        "source": "RI-K",
+        "at": "§6 Example 6.7 的常曲率式，半径与样点为本站构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "坐标域有界就能认定流形在内蕴距离下不完备。",
+        "right": "先计算度量引起的距离。坐标边界可能在有限弧长处，也可能在无限远。",
+        "cite": {
+          "source": "RI-L",
+          "at": "§3.3.2 Theorem 3.3.4 与 Proposition 3.3.5"
+        }
+      },
+      {
+        "wrong": "完备性意味着两点间只有一条测地线。",
+        "right": "Hopf–Rinow 给出极小测地线存在性。球面两对跖点之间有多条极小大圆半弧。",
+        "cite": {
+          "source": "RI-L",
+          "at": "§3.3.2 Theorem 3.3.4 与 Proposition 3.3.5"
+        }
+      },
+      {
+        "wrong": "只要测地线有共轭点，那个端点以前的每段都不极小。",
+        "right": "用区间内部出现共轭点推出该整段失去极小性。共轭点处恰为端点时需另外判断。",
+        "cite": {
+          "source": "RI-K",
+          "at": "§7 Remark 7.9 的指标型、极小性与共轭点"
+        }
+      },
+      {
+        "wrong": "Rauch 比较中曲率较高的模型法向 Jacobi 场更长。",
+        "right": "在初始条件匹配且比较模型共轭区间合格时，较高截面曲率给出不更长的场。",
+        "cite": {
+          "source": "RI-K",
+          "at": "§8 Theorem 8.1 的曲率比较假设和 Jacobi 长度结论"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "在一维度量模型中计算到边界的内蕴距离并判断完备性。",
+    "根据指数映射和 Hopf–Rinow 定理核查极小测地线的存在条件。",
+    "沿常曲率测地线用平行标架解法向和切向 Jacobi 初值问题。",
+    "用 Jacobi 场与指数映射微分说明共轭点，并核对其位置。",
+    "将 Ricci 下界与固定端点试验场代入指标型推导直径限制。",
+    "写出常曲率比较和 Rauch 定理所需的曲率、单位速、初值及区间条件。"
+  ],
+  "coreTopics": [
+    "内蕴距离与指数映射",
+    "Hopf–Rinow 完备性",
+    "测地变分与 Jacobi 场",
+    "常曲率模型与共轭点",
+    "指标型与极小性",
+    "Bonnet–Myers 直径界",
+    "Rauch 局部比较"
+  ],
+  "syllabus": [
+    {
+      "title": "从局部联络到内蕴距离",
+      "topics": [
+        "用 ∇ₜγ′=0 追踪初速度与指数映射，再用路径弧长的下确界定义距离。用一维换元检查坐标边界的真实距离。",
+        "阅读 [RI-V] Lecture 1 及 [RI-L] §3.3.2 Theorem 3.3.4 前的定义，完成 RI-E01、E02。"
+      ]
+    },
+    {
+      "title": "完备性与极小测地线",
+      "topics": [
+        "对连通 Riemann 流形使用 Hopf–Rinow 的等价条件。测地线可以全局存在，但一段线的极小性须单独查。",
+        "阅读 [RI-L] Theorem 3.3.4、Proposition 3.3.5，完成 RI-E03、E04。"
+      ]
+    },
+    {
+      "title": "变分、线性化与共轭点",
+      "topics": [
+        "把测地线族对初值求导，得到 Jacobi 方程。将导数与指数映射降秩联系，手算常曲率模型。",
+        "阅读 [RI-K] §6 Definition 6.2、Example 6.7、Lemma 6.8，完成主例、RI-E05–E07。"
+      ]
+    },
+    {
+      "title": "固定端点的指标型",
+      "topics": [
+        "在垂直于 T 的平行标架上选两端为零的试验场。负二次变分可证一段测地线无法极小。",
+        "阅读 [RI-K] §7 Remark 7.9 和 [RI-V] Lecture 12 的正弦试验场，完成 RI-E08、E09。"
+      ]
+    },
+    {
+      "title": "Ricci 曲率与直径",
+      "topics": [
+        "把法向各方向的指标型求和，用 Ricci 下界控制直径。区分点态曲率为正与整个流形上存在统一正下界。",
+        "阅读 [RI-K] §7 Theorem 7.4 和证明，完成 RI-E10。"
+      ]
+    },
+    {
+      "title": "曲率比较与节点边界",
+      "topics": [
+        "在相同初值下比较法向 Jacobi 场，说明单位速、截面曲率和共轭区间的要求。几何分析中的流与曲率方程另讲。",
+        "阅读 [RI-K] §8 Theorem 8.1，完成 RI-E11、E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[RI-K] Riemannsche Geometrie",
+      "institution": "Christian Ketterer",
+      "url": "https://home.mathematik.uni-freiburg.de/ketterer/riem_geom.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[RI-V] Riemannian geometry",
+      "institution": "Thomas Vogel",
+      "url": "https://www.mathematik.uni-muenchen.de/~tvogel/Vorlesungen/Riemann/skript-Riemann.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[RI-L] Differential Geometry I",
+      "institution": "Clara Löh",
+      "url": "https://loeh.app.uni-regensburg.de/teaching/diffgeo_ws2021/lecture_notes.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "RI-K",
+      "sourceType": "教师讲义",
+      "title": "[RI-K] Riemannsche Geometrie",
+      "institution": "Christian Ketterer",
+      "url": "https://home.mathematik.uni-freiburg.de/ketterer/riem_geom.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "RI-V",
+      "sourceType": "教师讲义",
+      "title": "[RI-V] Riemannian geometry",
+      "institution": "Thomas Vogel",
+      "url": "https://www.mathematik.uni-muenchen.de/~tvogel/Vorlesungen/Riemann/skript-Riemann.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "RI-L",
+      "sourceType": "教师讲义",
+      "title": "[RI-L] Differential Geometry I",
+      "institution": "Clara Löh",
+      "url": "https://loeh.app.uni-regensburg.de/teaching/diffgeo_ws2021/lecture_notes.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "证明题",
+      "description": "RI-E01｜题目：在 (0,∞) 上取 g=dx²/x²，求从 1 到 e³ 的内蕴距离并判断完备性。\n解析：换元 u=ln x 使 g=du²，且 u 取遍实线。距离为 3，等距到完备的实线，故完备。向 x=0 的坐标极限具有无限距离。\n掌握检查：在一维，坐标单调线段达到长度下界。检查 u 的值域为整条实线。"
+    },
+    {
+      "type": "证明题",
+      "description": "RI-E02｜题目：把同一区间的度量改为 dx²。对 xₖ=1/k，分别核对列是否 Cauchy、极限是否在流形，以及向左的单位速延拓能到何时。\n解析：内蕴距离为通常绝对差，故该列 Cauchy，其实数极限 0 不属于流形。从 x=1 向左，γ(t)=1−t，在 t<1 有定义，正时间达到 1 时离开流形。\n掌握检查：度量改变会改变完备性。有限时间离开的曲线先核对它确实满足测地方程。"
+    },
+    {
+      "type": "证明题",
+      "description": "RI-E03｜题目：在 Euclidean 开区间 (0,2) 上判断任意两点间是否存在极小测地线，以及它是否测地完备。\n解析：从 x 到 y 的直段始终在区间内，距离是 |y−x|，任意两点都有极小曲线。由 γ(t)=1+t 的最大定义区间 (−1,1) 可知测地不完备。\n掌握检查：Hopf–Rinow 的一个存在性结论单独看不推出完备。"
+    },
+    {
+      "type": "综合题",
+      "description": "RI-E04｜题目：圆周半径为 2，两点角差为 π/3。列出两个绕向最短的不重复圆弧长度，找极小值。\n解析：正短角差 π/3，反向角差 2π−π/3=5π/3，乘半径得 2π/3 与 10π/3。最短路为前者，另一个绕向仍可由仿射参数描述为测地线段。\n掌握检查：极小值要比较所有路径类。再多转一圈只能加正长度。"
+    },
+    {
+      "type": "证明题",
+      "description": "RI-E05｜题目：在平坦空间沿单位速线，取 J(0)=2E(0)，DₜJ(0)=−3E(0)，其中 E 平行且法向。求系数及第一次正零时刻。\n解析：曲率为零，j″=0，故 j=2−3t，首次正零点 2/3。因为 J(0) 非零，这个单零点不提供沿线的一对共轭端点。\n掌握检查：长度是 |j|，系数可以为负。共轭场应在两端都为零。"
+    },
+    {
+      "type": "证明题",
+      "description": "RI-E06｜题目：κ=−4，J(0)=0，DₜJ(0)=3E(0)。求 t=(ln 3)/2 的长度，判断有没有第二个零点。\n解析：j=3sinh(2t)/2。代入得 sinh(ln 3)=(3−1/3)/2=4/3，长度为 2。对 t>0，sinh(2t)>0，所以该场没有第二个正向零点。\n掌握检查：导数初值是 3，注意链式法则产生 2。"
+    },
+    {
+      "type": "证明题",
+      "description": "RI-E07｜题目：为什么 J(t)=(a+bt)T(t) 总满足单位速测地线的 Jacobi 方程？若 J(0)=J(2)=0，求 a,b。\n解析：DₜT=0，切向系数二阶导为零。曲率项为 (a+bt)R(T,T)T=0，由曲率前两项反对称。端点条件给 a=0、2b=0，故 b=0。\n掌握检查：共轭点的非零变分场不能靠这种仿射切向分量产生。"
+    },
+    {
+      "type": "综合题",
+      "description": "RI-E08｜题目：取长度 L=2π 的单位球大圆段，V=sin(πt/L)E，E 为平行单位法向。计算 I(V,V) 并判定极小性。\n解析：两个积分中的 sin²、cos² 各为 L/2。曲率 κ=1，I=(π²/L²−1)L/2=−3π/4，存在负方向，故该段不极小。\n掌握检查：两端 V 都为零，导数项要乘 (π/L)²。"
+    },
+    {
+      "type": "证明题",
+      "description": "RI-E09｜题目：若单位速测地线段长 L，沿线每个含 T 的截面曲率都等于 1/4。用正弦试验场求指标型为零的正 L。\n解析：I=(π²/L²−1/4)L/2，令等于零得 L=2π。该值对应常曲率模型中法向场的第一正零点。零试验值只说明这一个二次方向为零。\n掌握检查：任何更长 L 会给负值。不可由单个非负方向证明全体变分极小。"
+    },
+    {
+      "type": "综合题",
+      "description": "RI-E10｜题目：连通完备 4 维流形上，用迹约定得 Ric(v,v)≥12∥v∥²。套用 Bonnet–Myers 求直径上界。\n解析：n−1=3，故可取 κ=12/3=4。直径至多 π/√κ=π/2，并由完备与有界推出紧致。\n掌握检查：若来源把 Ricci 除以 n−1，须先转成同一约定。"
+    },
+    {
+      "type": "综合题",
+      "description": "RI-E11｜题目：对相同单位初导的法向场，比较 κ=0 和 κ=4 的模型在 t=π/8 的长度，并指出第一共轭区间上限。\n解析：平坦模型 j=t=π/8，正曲率模型 j=sin(2t)/2=√2/4。后者小于前者。正曲率首个正零点在 π/2，此处样点位于它之前。\n掌握检查：比较哪一个模型较弯曲，并检查初导长度为 1。不能把比较直接延到共轭点之后。"
+    },
+    {
+      "type": "研究型问题",
+      "description": "RI-E12｜题目：给定 (M,g) 上一条单位速测地线与截面曲率 K。令新度量为 9g，计算距离和截面曲率的缩放，并解释为何不能用相同参数同时表示两种单位速。\n解析：速度范数和距离乘 3。常数缩放保留 Levi–Civita 联络及 (1,3) 曲率张量，截面曲率分子乘 9，分母乘 81，所以 K 变成 K/9。若旧曲线以 t 单位速，按新弧长 s 应改写 γ(s/3)。\n掌握检查：曲线像与单位速参数是两个对象。曲率因子应与长度单位的平方倒数一致。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "比较三个常曲率模型的测地线变分",
+      "description": "实现给定 κ 和单位初导的 sκ(t) 及二次变分试验值。用负、零、正三个模型画长度曲线，标注正曲率的首共轭点。给出一个有限距离坐标边界和一个无限距离坐标边界，用改变度量后的反例说明完备性。",
+      "deliverable": "可运行脚本、三条带单位的曲线、参数与零点表以及完备性说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 RI-E01–E12 至少九题，RI-E02、E05、E06、E08、E10 正确。",
+    "proficient": "独立完成 RI-E01–E12 与项目，替换球半径并复核尺度关系和正弦试验场的符号。",
+    "researchReady": "用 RI-E08–E12 审核一个比较定理的前提，具备阅读几何分析的曲率估计所需的局部工具。模型曲线的相对长度只说明所计算的参数和对应理论条件。"
+  }
+}
