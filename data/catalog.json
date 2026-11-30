@@ -5423,7 +5423,7 @@
    "cluster": "a-agents",
    "stage": 6,
    "type": "course",
-   "summary": "智能体系统的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把观察、动作和校验组成可停止的语言智能体（language agent）执行环。学完能实现一个可审计的合成工具环境，检验状态转移、重试、任务结束和多次运行的可靠性。",
    "prerequisites": [
     "large-language-models",
     "planning-ai",

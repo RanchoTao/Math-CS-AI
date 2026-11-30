@@ -104,6 +104,12 @@
       "title": "进化计算",
       "aliases": [],
       "path": "./content/pages/evolutionary-computation.json"
+    },
+    {
+      "slug": "agent-systems",
+      "title": "智能体系统",
+      "aliases": [],
+      "path": "./content/pages/agent-systems.json"
     }
   ]
 }
