@@ -1,0 +1,314 @@
+{
+  "schemaVersion": 2,
+  "slug": "sde",
+  "title": "随机微分方程",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "从漂移和 Brownian 噪声规定随机过程的演化。学完能区分强解和弱解，解线性扩散，推导概率密度方程，并用共享噪声检验离散模拟。",
+  "why": "随机积分和 Itô 公式给出积分方程与链式法则，常微分方程给出流和积分因子的基础。开始前，先写出 eᵗx(t) 的确定性乘积公式，再用 Itô 等距复算确定函数积分的方差。本页重点是解、生成元和数值近似，随机积分节点负责积分构造，随机分析深化变换和过程性质，Score-based 生成使用反向扩散。先读 [SD-E] §3.1 及第 4 章开头完成 SD-E01–E03，然后读 [SD-S] 复算主例与 SD-E04–E09，用 [SD-H] 做 SD-E10–E12 并对照解析。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "在一条直线上，让位置受回到原点的力和连续抖动共同影响。力决定很短一步的条件均值，抖动决定条件方差。如果给定抖动这条路径，可以问解能否由它构造。如果只问某个时刻可能落在哪，得到的是分布问题。前者决定怎样比较两条模拟路径，后者决定怎样检验密度方程。",
+    "definitions": [
+      {
+        "term": "Itô 随机微分方程",
+        "english": "Itô stochastic differential equation",
+        "statement": "dX=b(t,X)dt+σ(t,X)dW 指积分恒等式 Xₜ=X₀+∫₀ᵗb(s,Xₛ)ds+∫₀ᵗσ(s,Xₛ)dWₛ。",
+        "cite": {
+          "source": "SD-E",
+          "at": "Chapter 4 开头 Eq. (4.1) 后的 weak solution 定义和 strong solution 说明"
+        }
+      },
+      {
+        "term": "强解和弱解",
+        "english": "strong and weak solutions",
+        "statement": "强解在给定初值和 Brownian 运动的条件下由它们的滤过适应地构造。弱解允许把概率空间、Brownian 运动和过程作为一套对象一起选择。",
+        "cite": {
+          "source": "SD-E",
+          "at": "Chapter 4 开头 Eq. (4.1) 后的 weak solution 定义和 strong solution 说明"
+        }
+      },
+      {
+        "term": "路径唯一性",
+        "english": "pathwise uniqueness",
+        "statement": "同一概率空间上的两个解若用同一驱动和初值，则几乎必然整条路径一致。与给定初值分布下的解的分布唯一分别陈述。",
+        "cite": {
+          "source": "SD-S",
+          "at": "§4.5 Existence and Uniqueness of Solutions 开头"
+        }
+      },
+      {
+        "term": "扩散生成元",
+        "english": "diffusion generator",
+        "statement": "对一维状态试验函数 φ，Lₜφ=bφ′+(σ²/2)φ″。在多维用扩散矩阵 a=σσᵀ 与 Hessian 收缩。",
+        "cite": {
+          "source": "SD-S",
+          "at": "§5.3 的算子伴随表达式与 Example 5.8"
+        }
+      },
+      {
+        "term": "Fokker–Planck 方程",
+        "english": "Fokker–Planck equation",
+        "statement": "对具备密度且满足相应正则性的扩散边缘，∂ₜp=Lₜ* p。一维为 −∂ₓ(bp)+(1/2)∂ₓ²(σ²p)。",
+        "cite": {
+          "source": "SD-S",
+          "at": "§5.2 Theorem 5.4 与 §5.3 Eq. (5.35)"
+        }
+      },
+      {
+        "term": "Euler–Maruyama 方法",
+        "english": "Euler–Maruyama method",
+        "statement": "在网格左端冻结系数，取 Xₙ₊₁=Xₙ+b(tₙ,Xₙ)h+σ(tₙ,Xₙ)ΔWₙ，其中 ΔWₙ 方差为 h。",
+        "cite": {
+          "source": "SD-H",
+          "at": "§4 Eq. (4.3) 与 §5 的强误差、弱误差定义"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从均值回复方程得到精确转移",
+      "claim": "若 dX=−κ(X−m)dt+σdW，κ>0、m 与 σ 常数，给定 X₀=x，均值为 m+(x−m)exp(−κt)，方差为 σ²[1−exp(−2κt)]/(2κ)。",
+      "assumptions": [
+        "W 为标准一维 Brownian 运动且初值确定。OU（Ornstein–Uhlenbeck）模型系数满足全局 Lipschitz 与线性增长。",
+        "积分因子 e^(κt) 确定，与随机部分的二次协变差为零。"
+      ],
+      "steps": [
+        "令 Yₜ=Xₜ−m。用 Itô 乘积公式求 d(e^(κt)Yₜ)，来自 dY 的漂移与积分因子的导数抵消。",
+        "积分得到 Xₜ=m+(x−m)e^(−κt)+σ∫₀ᵗe^(−κ(t−s))dWₛ。",
+        "随机积分是零均值高斯。可先对确定性阶梯函数求独立高斯增量的线性组合，再取 L² 极限。",
+        "由 Itô 等距，方差为 σ²∫₀ᵗe^(−2κ(t−s))ds=σ²(1−e^(−2κt))/(2κ)。",
+        "从任意时刻 s 以当前 Xₛ 为初值重做推导。未来增量独立，故以上表达式把 t 换成 t−s 就给出精确条件转移。"
+      ],
+      "conclusion": "精确一步等价于线性均值加上方差已知的独立高斯项。长时间边缘趋向均值 m、方差 σ²/(2κ) 的高斯分布。",
+      "cite": {
+        "source": "SD-S",
+        "at": "Example 4.5 与 Example 5.14"
+      }
+    },
+    "example": {
+      "title": "求有偏移中心的 OU 一步矩",
+      "problem": "取 κ=2、m=1、σ=2、x=3 和 t=ln 2/2，求均值、方差与极限方差。",
+      "steps": [
+        "指数因子 e^(−2t)=1/2，均值 1+(3−1)/2=2。",
+        "方差系数 σ²/(2κ)=1，时间因子 1−(1/2)²=3/4。",
+        "随 t→∞ 指数项消失，极限方差为 1。"
+      ],
+      "answer": "均值 2，方差 3/4，极限方差 1。",
+      "check": "均值回复的是中心 1。方差含指数因子的平方。",
+      "cite": {
+        "source": "SD-S",
+        "at": "Examples 4.5、5.14 的零中心模型，平移和参数为本站构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "弱解是同一 Brownian 路径上的粗糙近似。",
+        "right": "弱解是完整的概率构造，允许驱动随机对象一同选择。强弱数值误差是另外一对概念。",
+        "cite": {
+          "source": "SD-E",
+          "at": "Chapter 4 开头 Eq. (4.1) 后的 weak solution 定义和 strong solution 说明"
+        }
+      },
+      {
+        "wrong": "全局 Lipschitz 失效就已经证明无解。",
+        "right": "全局条件是便于检查的充分条件。可用局部条件研究爆炸时刻或用其他结构另证。",
+        "cite": {
+          "source": "SD-E",
+          "at": "§3.1 Theorem 3.4 及此前的线性增长说明"
+        }
+      },
+      {
+        "wrong": "密度的演化直接由 Lₜ 作用在 p 上给出。",
+        "right": "生成元作用于试验函数，密度演化用形式伴随。变系数时导数还作用于乘上的系数。",
+        "cite": {
+          "source": "SD-S",
+          "at": "§5.2 Theorem 5.4 与 §5.3 Eq. (5.35)"
+        }
+      },
+      {
+        "wrong": "比较强误差可以为两个近似独立抽取各自的 Brownian 路径。",
+        "right": "强误差检查同一驱动下的路径，用细步增量合成粗步增量。弱误差比较指定函数期望。",
+        "cite": {
+          "source": "SD-H",
+          "at": "§4 Eq. (4.3) 与 §5 的强误差、弱误差定义"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "从一维微分记号写出积分恒等式，区分解与驱动需要固定的对象。",
+    "为给定系数核对全局 Lipschitz 和线性增长，说明结论适用范围。",
+    "推导线性扩散的精确转移与瞬时、平稳方差。",
+    "计算一维生成元并用分部积分给出 Fokker–Planck 方程。",
+    "对给定密度检查平稳零通量并写出边界条件。",
+    "实现共享噪声的 Euler–Maruyama 并区分强、弱验证。"
+  ],
+  "coreTopics": [
+    "积分解与滤过",
+    "强解、弱解和唯一性",
+    "Lipschitz 与线性增长",
+    "OU 转移和稳态",
+    "生成元与伴随",
+    "概率密度与边界通量",
+    "Euler–Maruyama 和误差"
+  ],
+  "syllabus": [
+    {
+      "title": "积分解与可用信息",
+      "topics": [
+        "将漂移积分和 Itô 积分分开，逐项说明适应性与可积性。设定强解与弱解允许选择的对象。",
+        "阅读 [SD-E] 第 4 章开头 Eq. (4.1) 后的定义，完成 SD-E01、E02。"
+      ]
+    },
+    {
+      "title": "存在、唯一与爆炸",
+      "topics": [
+        "核对全局 Lipschitz 与有限区间的增长条件，再说明局部控制可带来的结果。区分路径唯一与分布唯一。",
+        "阅读 [SD-E] §3.1 Theorem 3.4、[SD-S] §4.5，完成 SD-E03 与 E04。"
+      ]
+    },
+    {
+      "title": "线性方程和转移概率",
+      "topics": [
+        "用积分因子分离初值与噪声。由 Itô 等距算精确一步方差，核对长时间平稳状态。",
+        "阅读 [SD-S] Examples 4.5、5.14，复算主例与 SD-E05、E06。"
+      ]
+    },
+    {
+      "title": "生成元、试验函数和密度",
+      "topics": [
+        "先在紧支撑试验函数上用 Itô 公式求期望。用伴随转成密度方程后检查导数位置。",
+        "阅读 [SD-S] Theorem 5.4、§5.3 Example 5.8，完成 SD-E07、E08。"
+      ]
+    },
+    {
+      "title": "概率通量与平稳密度",
+      "topics": [
+        "在整条实线上检查零通量与归一化。平稳方差同时用条件转移与密度检验。",
+        "阅读 [SD-S] Example 5.7，完成 SD-E09。"
+      ]
+    },
+    {
+      "title": "模拟误差与节点边界",
+      "topics": [
+        "令粗细增量来自同一路径，再对终点路径误差和测试函数期望分别统计。随机分析与 Score-based 生成继续使用扩散作为对象。",
+        "阅读 [SD-H] §§4–5 Eq. (4.3) 及 Fig. 4，完成 SD-E10–E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[SD-E] Stochastic Analysis · Winter Semester 2012/2013",
+      "institution": "Andreas Eberle",
+      "url": "https://wt.iam.uni-bonn.de/fileadmin/WT/Inhalt/people/Andreas_Eberle/StoAn1213/StochasticAnalysisNotes1213.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[SD-S] Applied Stochastic Differential Equations",
+      "institution": "Simo Särkkä、Arno Solin",
+      "url": "https://users.aalto.fi/~asolin/sde-book/sde-book.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SD-H] An Algorithmic Introduction to Numerical Simulation of Stochastic Differential Equations",
+      "institution": "Desmond J. Higham",
+      "url": "https://webhomes.maths.ed.ac.uk/~dhigham/Publications/P42.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "SD-E",
+      "sourceType": "教师讲义",
+      "title": "[SD-E] Stochastic Analysis · Winter Semester 2012/2013",
+      "institution": "Andreas Eberle",
+      "url": "https://wt.iam.uni-bonn.de/fileadmin/WT/Inhalt/people/Andreas_Eberle/StoAn1213/StochasticAnalysisNotes1213.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "SD-S",
+      "sourceType": "教材",
+      "title": "[SD-S] Applied Stochastic Differential Equations",
+      "institution": "Simo Särkkä、Arno Solin",
+      "url": "https://users.aalto.fi/~asolin/sde-book/sde-book.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "SD-H",
+      "sourceType": "其他",
+      "title": "[SD-H] An Algorithmic Introduction to Numerical Simulation of Stochastic Differential Equations",
+      "institution": "Desmond J. Higham",
+      "url": "https://webhomes.maths.ed.ac.uk/~dhigham/Publications/P42.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "SD-E01｜题目：把 dX=(1−X)dt+2dW、X₀=4 写成积分恒等式，说明常数扩散项可如何简写。\n解析：恒等式为 Xₜ=4+∫₀ᵗ(1−Xₛ)ds+2(Wₜ−W₀)。标准 W₀=0，所以随机积分为 2Wₜ。漂移使用截至 s 的状态，不能用终点 Xₜ 取代整条路径。\n掌握检查：确认与 dt 相乘的项没有漏掉积分。"
+    },
+    {
+      "type": "证明题",
+      "description": "SD-E02｜题目：在同一空间分别用 W 与 −W 作驱动，令 X=W、Y=−W。二者都解决 dZ=dB、Z₀=0 吗？这能否推翻路径唯一性？\n解析：两者分别满足积分恒等式，各驱动都是标准 Brownian 运动。它们的路径分布相同，t>0 时 Xₜ=Yₜ 只在 Wₜ=0，概率为零。驱动不同，故该例不违反同驱动的路径唯一性。\n掌握检查：逐个列出过程、驱动和初值，不要把 X≠Y 误解为分布不同。"
+    },
+    {
+      "type": "证明题",
+      "description": "SD-E03｜题目：对 b(x)=−2x+3、σ(x)=1+(1/2)sin x 给出二者 Lipschitz 常数与 |b(x)|+|σ(x)| 的一个线性增长界。\n解析：漂移常数 2，扩散常数 1/2，后者由导数绝对值至多 1/2。和至多 2|x|+9/2≤(9/2)(1+|x|)。确定有限初值下可应用全局强解结果。\n掌握检查：逐个检查系数。常数存在已足够，可给比最优值更宽的上界。"
+    },
+    {
+      "type": "证明题",
+      "description": "SD-E04｜题目：取 σ=0、b(x)=x²、初值 2。给显式解和爆炸时间，说明为什么局部光滑还不足以提供全局解。\n解析：分离变量得 1/X(t)=1/2−t，即 X=2/(1−2t)。当 t↑1/2 时趋于 +∞。漂移局部 Lipschitz，但不满足全局线性增长。\n掌握检查：这里只构造一个失去全局存在性的反例，不推出所有非线性增长都爆炸。"
+    },
+    {
+      "type": "基础题",
+      "description": "SD-E05｜题目：对主例，若每个时段长度为 ln 2/2，求从 X₀=3 两步后的均值和方差。\n解析：两步的条件系数均 1/2，每步创新方差 3/4。均值为 1+(3−1)/4=3/2；方差为 (1/4)(3/4)+3/4=15/16。\n掌握检查：第二步方差既有前一步传播又有新增项。"
+    },
+    {
+      "type": "证明题",
+      "description": "SD-E06｜题目：OU 模型取 κ=3、m=−1、σ=√6，令初值独立且服从 N(−1,1)。证明任意后续时刻边缘仍为该分布。\n解析：精确转移是中心 −1 加收缩后的初始偏差和独立高斯。均值保持 −1，方差 e^(−6t)×1+6(1−e^(−6t))/6=1。独立高斯之和仍是高斯，故边缘保持。\n掌握检查：只复算两矩时还需要保证分布族闭合。"
+    },
+    {
+      "type": "综合题",
+      "description": "SD-E07｜题目：给 b(x)=2x、σ(x)=3，计算 φ(x)=x² 的生成元与 x=2 的值。\n解析：φ′=2x，φ″=2，所以 Lφ=4x²+9，在 x=2 得 25。多项式求值可直接做，若用期望演化还要保证相应矩有限。\n掌握检查：二阶项有 1/2，来自二次变差。"
+    },
+    {
+      "type": "证明题",
+      "description": "SD-E08｜题目：令 b(x)=−x、σ(x)=x，写密度方程。用紧支撑 φ 解释二阶导该落在哪里。\n解析：从 dEφ/dt=∫[−xφ′+x²φ″/2]p dx 出发。一次和两次分部积分分别给 ∂ₜp=∂ₓ(xp)+(1/2)∂ₓ²(x²p)。紧支撑消去边界项，等式先按分布意义成立。\n掌握检查：不能把扩散项写成 x²p″/2。密度解与所选的状态域、初值有关。"
+    },
+    {
+      "type": "证明题",
+      "description": "SD-E09｜题目：在整实线 dX=−3Xdt+2dW 上求零通量平稳高斯方差，并检查比例密度。\n解析：通量为 −3xp−2p′。令零得 p′/p=−3x/2，所以 p∝exp(−3x²/4)，方差 2/3。尾部衰减给归一化和边界通量条件。\n掌握检查：通量里的扩散系数先平方为 4 再除以 2。"
+    },
+    {
+      "type": "编程题",
+      "description": "SD-E10｜题目：在 dX=−Xdt+2dW、X₀=1 上，使用两步 h=1/4、ΔW 为 1/2、−1/4。计算两细步与共享增量的一粗步终点。\n解析：细步先得 1−1/4+1=7/4，再得 (3/4)(7/4)−1/2=13/16。粗步 h=1/2、ΔW=1/4，结果 (1/2)×1+2×(1/4)=1。终点差 3/16。\n掌握检查：粗步增量来自求和，不能重新抽独立样本。单条路径不足以估计收敛阶。"
+    },
+    {
+      "type": "编程题",
+      "description": "SD-E11｜题目：对 h=1/2 的 Euler–Maruyama 链 Xₙ₊₁=(1−h)Xₙ+2ΔWₙ，计算平稳方差，再与 SDE 的平稳方差比较。\n解析：系数 1/2 的绝对值小于 1。独立噪声方差 4h=2，解 V=V/4+2 得 V=8/3。SDE 的方差 4/2=2，相差 2/3。\n掌握检查：平稳偏差和固定终点的强误差不同。"
+    },
+    {
+      "type": "实验题",
+      "description": "SD-E12｜题目：在两个共享驱动的试验上，参考终点为 [0,2]，近似终点为 [1,1]。计算平均绝对路径误差以及 φ(x)=x² 的平均差绝对值，给出增加样本的实验规则。\n解析：路径误差为 (|1−0|+|1−2|)/2=1。二阶矩参考为 2，近似为 1，故弱误差估计为 1。再构造独立噪声路径组，每条粗细网格同驱动，并报告误差重复试验区间。\n掌握检查：均值测试 φ(x)=x 在这两组样本上会恰好给零。应预先选测试函数。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "用共享噪声对照 OU 精确矩与离散误差",
+      "description": "实现 OU 精确条件转移和 Euler–Maruyama。用已知矩校验弱误差，用很细的网格作同驱动参考观察强误差，并明确该参考仍有离散偏差。在三个步长下报告二阶矩、尾部区间、路径误差和试验不确定性。",
+      "deliverable": "可运行的模拟脚本、噪声耦合说明、误差表和分布图。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 SD-E01–E12 至少九题，SD-E02、E03、E05、E08、E10 正确。",
+    "proficient": "完成 SD-E01–E12 和项目，替换一组 OU 参数并复核长期方差偏移。",
+    "researchReady": "用 SD-E06–E12 进入随机分析或 Score-based 生成，验证所需密度和正则条件。数值试验结论限于选用的线性模型、步长和时间范围。"
+  }
+}

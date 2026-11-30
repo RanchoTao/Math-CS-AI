@@ -1367,7 +1367,7 @@
    "cluster": "m-probability",
    "stage": 6,
    "type": "course",
-   "summary": "随机微分方程的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从漂移和 Brownian 噪声规定随机过程的演化。学完能区分强解和弱解，解线性扩散，推导概率密度方程，并用共享噪声检验离散模拟。",
    "prerequisites": [
     "stochastic-calculus",
     "ode"

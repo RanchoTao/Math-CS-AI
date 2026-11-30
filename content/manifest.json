@@ -155,6 +155,12 @@
       "title": "鞅论",
       "aliases": [],
       "path": "./content/pages/martingales.json"
+    },
+    {
+      "slug": "sde",
+      "title": "随机微分方程",
+      "aliases": [],
+      "path": "./content/pages/sde.json"
     }
   ]
 }
