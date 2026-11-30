@@ -134,6 +134,12 @@
       "title": "计算物理",
       "aliases": [],
       "path": "./content/pages/computational-physics.json"
+    },
+    {
+      "slug": "computational-science",
+      "title": "计算科学",
+      "aliases": [],
+      "path": "./content/pages/computational-science.json"
     }
   ]
 }

@@ -3696,7 +3696,7 @@
    "cluster": "c-scientific",
    "stage": 5,
    "type": "course",
-   "summary": "计算科学的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把多个求解器、界面数据和分析步骤组成可复跑的计算实验。学完能检查耦合守恒与收敛，用制造解验证实现，并记录可追踪的工作流。",
    "prerequisites": [
     "scientific-computing",
     "high-performance-computing"

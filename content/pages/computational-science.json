@@ -1,0 +1,370 @@
+{
+  "schemaVersion": 2,
+  "slug": "computational-science",
+  "title": "计算科学",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把多个求解器、界面数据和分析步骤组成可复跑的计算实验。学完能检查耦合守恒与收敛，用制造解验证实现，并记录可追踪的工作流。",
+  "why": "科学计算给近似、误差和基准解，高性能计算把独立任务与并行求解带到大规模环境。本页用两个交换热量的子模型展示接口设计、制造解验证和结果溯源。计算物理侧重单项模拟算法，计算科学进一步检查子模型之间的交换和整个实验。真实材料参数、复杂几何和特定框架的部署由各自专题展开。入门应能用网格序列计算误差比，并能区分任务依赖和可并行任务。先读 [CC-P]、[CC-M] 做 CC-E01–E06，再读 [CC-H]、[CC-G] 做 CC-E07–E09，最后完成工作流与有效性题。习题和完成门槛为本项目编写的 draft，各资料有独立的考核。",
+  "lesson": {
+    "intuition": "想象两段材料各由一个程序算温度。它们可以各自跑得很准，但若交界面的热量在两份结果里算成了不同数值，拼起来的结果仍会漂移。给两边同一笔交换账，并约定在什么时刻同步，就能从逐步对账开始查错。另写一个答案已知的人工问题，把它交给程序从粗到细地求解，可以看出误差是否按预期下降。实验从准备输入到作图都有依赖，记录这些依赖和配置，别人才能重跑对应的一次计算并找到差异出现在哪一步。",
+    "definitions": [
+      {
+        "term": "分区耦合",
+        "english": "partitioned coupling",
+        "statement": "子问题分别交给各自的求解器，通过接口交换数据。每次交换必须标明变量、单位、方向、网格位置和有效时间。",
+        "cite": {
+          "source": "CC-P",
+          "at": "Black-box coupling 与 Explicit and implicit coupling"
+        }
+      },
+      {
+        "term": "耦合时间窗",
+        "english": "coupling time window",
+        "statement": "在一个约定区间内各参与方可分别推进内部步。显式耦合在每窗执行一轮交换，隐式耦合可重做该窗直到接口量收敛。",
+        "cite": {
+          "source": "CC-P",
+          "at": "Explicit and implicit coupling 定义"
+        }
+      },
+      {
+        "term": "保守映射与一致映射",
+        "english": "conservative and consistent mapping",
+        "statement": "当交换的是离散总量时，要求映射前后的和相等。温度等强度量常用插值，至少应让一个常值输入仍是同一常值。若交换的是密度或通量率，积分总量还取决于面积及时间权重。",
+        "cite": {
+          "source": "CC-M",
+          "at": "mapping constraint 段的 conservative、consistent、scaled-consistent 三项"
+        }
+      },
+      {
+        "term": "制造解法",
+        "english": "method of manufactured solutions",
+        "statement": "先选平滑试验函数 u*，再从算子 L 计算 f=L(u*)，使带此右端及相符边界、初值的问题有已知解。用离散解与 u* 的误差检验实现。",
+        "cite": {
+          "source": "CC-H",
+          "at": "MMS Overview 的三步与 Spatial Convergence 的 Eq. (2)"
+        }
+      },
+      {
+        "term": "观测收敛阶",
+        "english": "observed order of convergence",
+        "statement": "若对同一观测量和误差范数有 E(h)≈Chᵖ，两次网格尺度 h、h/r 的误差给 p≈ log(E(h)/E(h/r))/log(r)。应检查多级网格的斜率、误差来源与可分辨范围。",
+        "cite": {
+          "source": "CC-G",
+          "at": "Order of Grid Convergence 与 Asymptotic Range of Convergence"
+        }
+      },
+      {
+        "term": "工作流依赖",
+        "english": "workflow dependency",
+        "statement": "节点代表生成数据的任务，边表示下游输入要等待的上游输出。用参数、版本和输入标识记录每次运行，便于定位哪些结果要重算。",
+        "cite": {
+          "source": "CC-S",
+          "at": "Snakefiles and Rules 开头与 Wildcards 中由输出匹配推回输入的例子"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用共享的界面交换量推出一步守恒",
+      "claim": "对隔绝外界的两个热容模型，只要每个窗在两侧使用相同的界面热量 Q，并配对相反的符号，离散总能量 C_A T_A+C_B T_B 就保持不变。",
+      "assumptions": [
+        "热容 C_A、C_B 是正的常数，能量零点一致。界面热流 J 取从 A 指向 B 为正。",
+        "一个时间窗 h 内没有外部通量。积分总热量为 Q，两端更新使用同一个 Q。"
+      ],
+      "steps": [
+        "A 在该窗损失 Q，故 C_A(T_A新−T_A旧)=−Q；B 得到 Q，故 C_B(T_B新−T_B旧)=Q。",
+        "相加得到总能量变化为零。若两边通过不同时间插值独立算了 Q_A、Q_B，总能量变化为 Q_B−Q_A，这是逐窗可计算的诊断量。",
+        "在常数导热系数 k 下，令温差 D=T_A−T_B。显式窗用旧值估 Q=hkD旧，代入两条更新得 D新=(1−hλ)D旧，其中 λ=k(1/C_A+1/C_B)。",
+        "端点隐式窗用新温差估 Q=hkD新，移项得 D新=D旧/(1+hλ)。它需同时求两端状态，或把接口关系解到给定容差。",
+        "两者均可按共享账目守恒。取 hλ>2 时显式温差振幅可能增长。该线性例的隐式因子始终在 (0,1)，但较宽时间窗仍会改变时间离散误差。"
+      ],
+      "conclusion": "守恒针对界面记账，稳定性针对扰动随时间变化。实验应分别检查这两项，随后用已知解核对准确性。",
+      "cite": {
+        "source": "CC-P",
+        "at": "Explicit and implicit coupling 的两种交换方式；代数模型为本页自拟"
+      }
+    },
+    "example": {
+      "title": "同一时间窗比较显式和端点隐式交换",
+      "problem": "两个隔离的热容 C_A=2、C_B=1，初温 (9,3)，k=1，窗长 h=1/2。分别计算一次显式窗和端点隐式窗，检查能量。",
+      "steps": [
+        "旧温差为 6，能量为 2×9+3=21。显式窗的热量 Q=(1/2)×6=3。",
+        "减去 A 的温变 3/2，给 B 增温 3，得 (15/2,6)，新温差 3/2，总能量 21。",
+        "λ=1/2+1=3/2。端点隐式窗的温差为 6/(1+3/4)=24/7，所以 Q=(1/2)×24/7=12/7。",
+        "更新温度为 (9−6/7,3+12/7)=(57/7,33/7)。能量 (114+33)/7=21。两种离散交换的幅度不同。"
+      ],
+      "answer": "显式 (15/2,6)、隐式 (57/7,33/7)。界面热量分别为 3、12/7，两者总能量都是 21。",
+      "check": "两侧都要用同一个带符号的热量，各自再除以热容。",
+      "cite": {
+        "source": "CC-P",
+        "at": "Explicit and implicit coupling；窗长、热容和温度为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "只要两边的独立求解器都收敛，耦合系统自然收敛且守恒。",
+        "right": "两个求解器可能各自收敛到过时的边界值。还要监控交换量、接口迭代和时间窗。",
+        "cite": {
+          "source": "CC-P",
+          "at": "Explicit and implicit coupling 的循环窗口"
+        }
+      },
+      {
+        "wrong": "对单位面积通量插值之后，直接把节点数值加起来就是总交换量。",
+        "right": "先检查数据表示的量。积分通量要纳入面积权重，再乘时间才得到交换量。",
+        "cite": {
+          "source": "CC-M",
+          "at": "conservative 与 scaled-consistent constraints 的说明"
+        }
+      },
+      {
+        "wrong": "制造解收敛证明模型符合现实。",
+        "right": "制造解验证求解器能再现给定方程及其观测阶。模型的有效性还需要相关实验、量测不确定度和独立条件。",
+        "cite": {
+          "source": "CC-V",
+          "at": "Validation Assessment Process 的实验数据比较"
+        }
+      },
+      {
+        "wrong": "网格每次减半，任意两次误差比都能代表理论阶。",
+        "right": "选同一误差定义并观察多级网格。时间误差、迭代容差或舍入可让细网格进入平台。",
+        "cite": {
+          "source": "CC-G",
+          "at": "Order of Grid Convergence 与 Asymptotic Range of Convergence"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "为两个子求解器填写变量、单位、正方向、时刻与网格支持的交换表。",
+    "推导共享界面通量的守恒式，寻找每步独立交换产生的能量缺口。",
+    "在双热容模型中比较显式交换、端点隐式交换和内部子步。",
+    "从预定的平滑函数构造右端及边界，用三组网格估计观测收敛阶。",
+    "实现带参数依赖的计算实验，并识别应失效的缓存任务。",
+    "用观察误差、接口残差及量测不确定度分析一次验证和有效性评估。"
+  ],
+  "coreTopics": [
+    "分区求解与接口契约",
+    "耦合时间窗与内部子步",
+    "共享通量及映射守恒",
+    "制造解与离散误差",
+    "网格收敛与误差平台",
+    "计算实验验证和有效性",
+    "工作流依赖与配置溯源"
+  ],
+  "syllabus": [
+    {
+      "title": "计算实验和证据",
+      "topics": [
+        "先列方程、观测量及验收误差，记录验证的范围。对比模型计算与独立观测需要量测不确定度。",
+        "读 [CC-V] 的 Validation Assessment Process，做 CC-E01、E10。"
+      ]
+    },
+    {
+      "title": "分区耦合与时间窗",
+      "topics": [
+        "子程序交换界面数据，可以每窗交换一次或由双方反复重算。内部时间步和外部对齐时间是两个参数。",
+        "读 [CC-P] 的 Black-box coupling 和 Explicit and implicit coupling，做 CC-E02、E03、E06。"
+      ]
+    },
+    {
+      "title": "界面守恒和网格映射",
+      "topics": [
+        "相同积分交换量在两侧以相反符号入账。对温度检查常值再现，对总量检查守恒，对密度及流率验证积分权重。",
+        "读 [CC-M] 的 mapping constraint，做 CC-E04、E05。"
+      ]
+    },
+    {
+      "title": "制造解与独立基准",
+      "topics": [
+        "用试验函数产生右端和边界，以连续精确解量误差。太简单的试验函数可能无法测试离散误差阶。",
+        "读 [CC-H] 的 MMS Overview 与 Spatial Convergence，做 CC-E07、E08。"
+      ]
+    },
+    {
+      "title": "观测阶与误差平台",
+      "topics": [
+        "用相同的物理时间、范数和测量位置比较网格。误差平台需要通过进一步控制时间步或求解容差来定位。",
+        "读 [CC-G] 的 Order of Grid Convergence 与 Asymptotic Range of Convergence，做 CC-E09。"
+      ]
+    },
+    {
+      "title": "工作流与实验记录",
+      "topics": [
+        "参数扫描可以并行，聚合任务须等待需要的全部输入。把任务版本、配置和输入摘要关联到产物上。",
+        "读 [CC-S] 的 Snakefiles and Rules 和 Wildcards，做 CC-E11、E12。"
+      ]
+    },
+    {
+      "title": "节点边界和项目",
+      "topics": [
+        "本页研究接口与实验设计。更精细的数值格式、并行调度与各领域模型分别由专业节点展开。",
+        "按 [CC-H] 和 [CC-V] 的不同证据要求完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[CC-P] Explicit and implicit coupling",
+      "institution": "preCICE",
+      "url": "https://precice.org/docs/fundamentals/terminology/",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CC-M] Mapping configuration",
+      "institution": "preCICE",
+      "url": "https://precice.org/docs/configuration/basics/mapping/",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CC-H] Method of Manufactured Solution",
+      "institution": "Idaho National Laboratory，MOOSE",
+      "url": "https://mooseframework.inl.gov/moose/getting_started/examples_and_tutorials/tutorial03_verification/step04_mms.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[CC-G] Examining Spatial (Grid) Convergence",
+      "institution": "NASA Glenn Research Center",
+      "url": "https://www.grc.nasa.gov/www/wind/valid/tutorial/spatconv.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[CC-V] Validation Assessment",
+      "institution": "NASA Glenn Research Center",
+      "url": "https://www.grc.nasa.gov/www/wind/valid/tutorial/valassess.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[CC-S] Snakefiles and Rules",
+      "institution": "Snakemake",
+      "url": "https://snakemake.readthedocs.io/en/stable/snakefiles/rules.html",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "CC-P",
+      "sourceType": "其他",
+      "title": "[CC-P] Explicit and implicit coupling",
+      "institution": "preCICE",
+      "url": "https://precice.org/docs/fundamentals/terminology/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CC-M",
+      "sourceType": "其他",
+      "title": "[CC-M] Mapping configuration",
+      "institution": "preCICE",
+      "url": "https://precice.org/docs/configuration/basics/mapping/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CC-H",
+      "sourceType": "其他",
+      "title": "[CC-H] Method of Manufactured Solution",
+      "institution": "Idaho National Laboratory，MOOSE",
+      "url": "https://mooseframework.inl.gov/moose/getting_started/examples_and_tutorials/tutorial03_verification/step04_mms.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CC-G",
+      "sourceType": "教师讲义",
+      "title": "[CC-G] Examining Spatial (Grid) Convergence",
+      "institution": "NASA Glenn Research Center",
+      "url": "https://www.grc.nasa.gov/www/wind/valid/tutorial/spatconv.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CC-V",
+      "sourceType": "教师讲义",
+      "title": "[CC-V] Validation Assessment",
+      "institution": "NASA Glenn Research Center",
+      "url": "https://www.grc.nasa.gov/www/wind/valid/tutorial/valassess.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CC-S",
+      "sourceType": "其他",
+      "title": "[CC-S] Snakefiles and Rules",
+      "institution": "Snakemake",
+      "url": "https://snakemake.readthedocs.io/en/stable/snakefiles/rules.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "CC-E01｜题目：一个热流接口报告 12 W/m²，面积为 1/2 m²，向 B 为正，在 1/4 s 的窗内恒定。列出数据单位并求 A、B 的能量增量。\n解析：先用面积乘通量率得到 6 W，再乘 1/4 s 得 3/2 J。A 出账 −3/2 J，B 入账 +3/2 J。若交换的是 Q，则数据记录单位为 J，并注明有效时间窗及正方向。\n掌握检查：能说清 W/m²、W 和 J 的转换，并给出两个相反符号。"
+    },
+    {
+      "type": "基础题",
+      "description": "CC-E02｜题目：C_A=2、C_B=1，旧温 (8,4)。A 和 B 分别算得 Q_A=5/4、Q_B=6/5。求新温度与总能量缺口。\n解析：A 变为 8−5/8=59/8，B 变为 4+6/5=26/5。总能量从 20 变成 399/20，差为 −1/20，等于 Q_B−Q_A。统一两边的交换量可取消这个缺口。\n掌握检查：以 C_AT_A+C_BT_B 对账，温度和不是守恒诊断量。"
+    },
+    {
+      "type": "证明题",
+      "description": "CC-E03｜题目：令 C_A=C_B=k=1、旧温 (4,2)、h=3/2。求显式和端点隐式交换的新温差、新温度，解释两种计算各自的守恒和稳定行为。\n解析：hλ=3。显式新温差为 −4，能量守恒给温度和 6，所以 (1,5)。隐式温差为 1/2，温度为 (13/4,11/4)。两种方法总能量都是 6。显式幅度反复乘 2，隐式反复乘 1/4。\n掌握检查：守恒式只给和。判断扰动是否放大需要独立看温差更新。"
+    },
+    {
+      "type": "基础题",
+      "description": "CC-E04｜题目：两个细网格面面积为 1、3，单位面积通量率分别为 8、4。求统一粗面速率，窗长 1/2 时的交换量，并检查直接对两值等权平均的偏差。\n解析：两个面积积分速率为 8、12，和 20。粗面面积 4，故粗面单位面积值是 5，窗交换量为 10。等权平均得 6，面积回乘后变 24，对应窗交换量 12。\n掌握检查：单位面积通量率必须在积分前乘面积。"
+    },
+    {
+      "type": "编程题",
+      "description": "CC-E05｜题目：写一维守恒重映射。源段 [0,1]、[1,3] 内密度常值 6、4，目标段 [0,2]、[2,3]。输出每段总量和平均密度，并测试源密度全为 7。\n解析：计算每对源、目标的交叠长度 max(0,min(右端)−max(左端))。乘源密度累加到目标。第一目标为 6×1+4×1=10，第二是 4，总量 14，密度 (5,4)。常值输入得到目标总量 (14,7)，密度 (7,7)。\n掌握检查：逐个检查目标，再核对总和。共享端点零测度无需重复计量。"
+    },
+    {
+      "type": "综合题",
+      "description": "CC-E06｜题目：半秒时间窗内用两个等长子步，界面流率在先后子步分别为 2、6。A 用两段积分出账，B 错用窗末流率乘窗长入账。量化能量误差并提出修正。\n解析：两步积分为 (2+6)/4=2。末值保持得到 6/2=3，故总能量虚增 1。向双方传同一个积分量 2，或者共享两段的时间加权规则。\n掌握检查：传输记录区分端点值、窗平均值以及积分量。"
+    },
+    {
+      "type": "证明题",
+      "description": "CC-E07｜题目：对 uₜ=(1/2)uₓₓ+f 选择 u*(x,t)=(1+t²)x(1−x)，x∈[0,1]。写出 f、初值和两端边界，再算 f(1/4,1/2)。\n解析：u*ₜ=2t x(1−x)，u*ₓₓ=−2(1+t²)。所以 f=2t x(1−x)+(1+t²)，初值 x(1−x)，边界恒为零。指定点给 3/16+5/4=23/16。\n掌握检查：边界和初值也由同一个 u* 生成。"
+    },
+    {
+      "type": "编程题",
+      "description": "CC-E08｜题目：令 −u″=−12x²，u(0)=0、u(1)=1。制造解为 x⁴。实现等距三点差分求解，取 n=4、8、16 个等长小区间，报告最大网格点误差。\n解析：令 h=1/n。三点差分作用在 x⁴ 上得 12x²+2h²，所以离散误差 e=u_h−u* 满足 −δₓₓe=2h²，两端为零。e=h²x(1−x) 恰满足此差分方程。三次最大误差为 1/64、1/256、1/1024，两次观测阶都是 2。\n掌握检查：程序单独装配并求解方程，再用 x⁴ 比较。把解析误差直接写入输出无法验证求解。"
+    },
+    {
+      "type": "实验题",
+      "description": "CC-E09｜题目：同一观测量的四级网格每次减半，误差依次为 [17,5,2,1.25]×10⁻³。计算三个观测阶，设计区分时间误差平台和舍入平台的追加实验。\n解析：取 log₂(17/5)、log₂(5/2)、log₂(2/1.25)，约为 1.766、1.322、0.678。可固定细网格，将时间步再减半并记录变化。若仍相近，再固定离散设置，改变浮点精度和求解容差。同步检查相同量和同一终点。\n掌握检查：不同级的局部斜率正在下降，不能把某一组比值报告为算法的普遍阶数。"
+    },
+    {
+      "type": "综合题",
+      "description": "CC-E10｜题目：某观测实验读数 5.0，标准不确定度 0.20。模拟预测 5.30，独立数值标准不确定度 0.15。按独立误差合成给出差值与标准化差值，并说明还需要什么证据。\n解析：残差为 0.30，合成量 √(0.20²+0.15²)=0.25，标准化差值 1.2。本题只算这个读数与给定不确定度的距离。进一步应比较多个独立条件和与用途相关的允差，检查模型参数是否用同一数据调过。\n掌握检查：先检查单位和误差独立假设。一个标准化差值无法覆盖其它工况。"
+    },
+    {
+      "type": "基础题",
+      "description": "CC-E11｜题目：工作流生成 3 份网格数据。每份分别跑 2 个窗口参数，各有独立评分，最后汇总作图。每个网格生成、每次求解、每个评分及汇总各算一个任务。求总任务数与修改一档窗口参数后的最小重跑数。\n解析：原有 3+6+6+1=16。修改一档窗口参数涉及 3 次求解和相应 3 次评分。等这些评分更新后重跑汇总，最少 7。未受影响的网格及另一档窗口的分支可复用。\n掌握检查：确定重跑集合包括所有依赖变更产物的任务，同时共享网格只生成一次。"
+    },
+    {
+      "type": "编程题",
+      "description": "CC-E12｜题目：实现运行标识。用字典 {steps: 32, seed: 9} 和次序互换的版本，再给 seed=10。把求解器版本和输入内容摘要加入标识。测试换键顺序、改种子、改输入内容各有什么结果。\n解析：用键排序的规范序列化保存参数，并加入求解器标识及输入内容摘要，对整体字节计算 SHA-256。键顺序不同但值一致，标识相等。改种子或输入内容，标识变化。报告记录初始键格式和测试结果。\n掌握检查：输入摘要对应文件内容。还应说明相同标识依赖运行环境是否已纳入记录。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "搭建双求解器热交换实验",
+      "description": "分别实现热容 A 和 B 的状态更新，用记录了单位、方向、时间窗的接口连接。比较共享积分与独立估计，再构造制造解网格实验。将网格、求解、评分和报告定义成依赖任务。检查能量缺口、至少三级网格观测阶，以及更改一档窗口后实际重跑的任务集合。",
+      "deliverable": "可复跑程序、接口表、配置与输入快照、能量和误差表、依赖图以及一次参数变更日志。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 CC-E01–E07 中至少六题，CC-E02、E05、E07 必须正确。列出两个界面量的单位和符号。",
+    "proficient": "完成 CC-E01–E12 和项目，能独立复跑至少三级网格，并用日志验证 CC-E11 的重算规则。",
+    "researchReady": "能为同群计算物理或其它应用的计算实验制定接口守恒检验和制造解测试，解释 CC-E09、E10 的证据范围。模型在真实对象上的适用性需独立测量。"
+  }
+}
