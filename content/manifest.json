@@ -110,6 +110,12 @@
       "title": "智能体系统",
       "aliases": [],
       "path": "./content/pages/agent-systems.json"
+    },
+    {
+      "slug": "artificial-life",
+      "title": "人工生命",
+      "aliases": [],
+      "path": "./content/pages/artificial-life.json"
     }
   ]
 }
