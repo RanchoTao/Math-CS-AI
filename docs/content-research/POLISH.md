@@ -60,3 +60,4 @@
 | 46 | 2026-12-01 | variational-autoencoders, variational-inference, video-understanding, vr-ar（L5 全部完成） |
 | 47 | 2026-12-01 | advanced-algebraic-topology, agent-systems, ai-accelerators, ai-compilers, ai-for-mathematics |
 | 48 | 2026-12-01 | ai-for-science, algebraic-geometry, alignment, artificial-life, axiomatic-set-theory |
+| 49 | 2026-12-01 | communication-complexity, complex-geometry, continual-learning, embodied-ai, formal-verification |
