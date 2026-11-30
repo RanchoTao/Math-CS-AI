@@ -173,6 +173,12 @@
       "title": "辛几何",
       "aliases": [],
       "path": "./content/pages/symplectic-geometry.json"
+    },
+    {
+      "slug": "hodge-theory",
+      "title": "Hodge 理论",
+      "aliases": [],
+      "path": "./content/pages/hodge-theory.json"
     }
   ]
 }
