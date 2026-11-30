@@ -26,3 +26,4 @@
 | 12 | 2026-12-01 | computer-networks, constraint-satisfaction, convolutional-networks, cybersecurity-foundations, data-mining |
 | 13 | 2026-12-01 | data-visualization, database-systems, dimensionality-reduction, game-playing, graph-theory |
 | 14 | 2026-12-01 | hci, image-processing, information-theory, instruction-set-architecture, interaction-design |
+| 15 | 2026-12-01 | kernel-methods, knowledge-representation, mdp, numerical-analysis, operating-systems |

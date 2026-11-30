@@ -6,40 +6,55 @@
   "tier": "标准页",
   "status": "draft",
   "kind": "course",
-  "summary": "把对象、属性和关系写成可查询的知识图谱，用规则和本体推出可解释的新事实。学完能实现有限规则推理，比较原图与推理图的查询答案，并区分缺失、否定和矛盾。",
-  "why": "自动规划要检查当前状态是否满足动作条件，神经符号 AI 要让学习结果和可复查的规则相互配合。经典人工智能已引入状态与条件，本页进一步把它们写成事实、关系和推理规则。搜索专题负责怎样展开候选过程，自动规划再研究动作怎样改变状态。这里处理有限事实、正向规则、三元组查询及常见本体语义。完整一阶证明和描述逻辑判定算法另见数理逻辑等相关内容。开始前，能把一个展柜状态拆成两条独立事实，并说清具体条件满足时一条如果则规则能支持什么结论。先读 [KR1] §10.6 与 [KR2] §5.3.2，做规则题，再读 [KR3] 至 [KR5] 的图、查询和本体段核对对应题解。习题和完成门槛是本项目编写的草稿（draft），并非任何学校的作业或评分标准。",
+  "summary": "把对象、属性和关系写成可以查询的知识图谱，用规则和本体推出能够解释的新事实。学完能实现有限规则上的推理，比较推理前后查询答案的变化，并分清“缺失”“否定”和“矛盾”这三种情况。",
+  "why": "后面的自动规划要检查当前状态是否满足某个动作的条件，神经符号 AI 要让学到的结果和可以复查的规则互相配合。经典人工智能已经引入了状态和条件，本页进一步把它们写成事实、关系和推理规则；怎样展开候选由搜索节点负责，动作怎样改变状态由自动规划负责。这里处理有限的事实、正向规则、三元组查询，以及常见的本体语义；完整的一阶证明和描述逻辑的判定算法见数理逻辑等相关节点。开始前，你应该能把一个展柜的状态拆成两条独立的事实，并能说清在具体条件满足时，一条“如果……那么……”的规则能支持什么结论。建议先读 [KR1] §10.6 和 [KR2] §5.3.2，做规则的题；再读 [KR3]–[KR5] 讲图、查询和本体的部分，核对对应的题解。习题与完成门槛是本项目编写的草稿，不是任何学校的作业或评分标准。",
   "lesson": {
-    "intuition": "展馆清册可能分别写着一件钟属于哪一类、遇到哪类物品才登记为展品，以及钟摆在哪个房间。人可以把三条内容连起来，回答哪间展厅有展品。要让机器做同样的事，可以先把每一条明确登记的内容写成可匹配记录，再把什么条件允许推出什么结论写成规则。查询时既可只找原始登记，也可先按规则补出结论再查。若清册没注明另一件仪器在哪里，查询可能毫无结果。只有确认这份清册完整覆盖所问范围，才有理由把这一空缺用于某种否定判断。",
+    "intuition": "一份展馆清册可能分三处写着：某座钟属于哪一类物品；哪一类物品要登记为展品；这座钟放在哪个房间。人读到这三条，自然能连起来回答“哪间展厅里有展品”。要让机器也做到，可以先把每一条明确登记的内容写成能匹配的记录，也就是事实；再把“满足什么条件就能推出什么结论”写成规则。查询时，可以只查原始登记，也可以先按规则把能推出的结论都补上，再查，两种答案可能不同。还有一点要格外小心：如果清册没写另一件仪器放在哪里，查询就会什么也查不到。这只是“缺失”，不等于“它不在任何展厅”。只有确认这份清册完整覆盖了所问的范围，才有理由把这种空缺当成否定，这就是封闭世界假设和开放世界假设的区别。",
     "definitions": [
       {
         "term": "事实与正向规则",
         "english": "fact and positive definite rule",
         "statement": "事实是对已命名对象的一条明确断言。正向规则在左边列出一个或多个正的条件，右边只有一个肯定结论。变量用 ? 开头，写成同名的变量在同一条规则中必须代入同一值。条件全部已知时才能推出结论。本页规则只在已有名字的有限词表内代入。",
-        "cite": { "source": "KR2", "at": "Poole 与 Mackworth 3e §5.3 开头的 definite clauses 及 §5.3.2 Rule of derivation。关系变量的代入见 [KR7] §16.2.1。" }
+        "cite": {
+          "source": "KR2",
+          "at": "Poole 与 Mackworth 3e §5.3 开头的 definite clauses 及 §5.3.2 Rule of derivation。关系变量的代入见 [KR7] §16.2.1。"
+        }
       },
       {
         "term": "三元组与知识图谱",
         "english": "triple and knowledge graph",
         "statement": "本页把知识图谱表成一组三元组。资源描述框架（Resource Description Framework，RDF）的三元组依次是主语、谓语和宾语。主语用资源标识或空白节点，谓语用国际化资源标识符（IRI），宾语也可用字符串等字面值。在本页例题中省写统一前缀，并只使用命名资源和简单字符串。",
-        "cite": { "source": "KR3", "at": "W3C RDF 1.1 Primer §3.1 Triples、§3.2 IRIs、§3.3 Literals、§3.4 Blank nodes" }
+        "cite": {
+          "source": "KR3",
+          "at": "W3C RDF 1.1 Primer §3.1 Triples、§3.2 IRIs、§3.3 Literals、§3.4 Blank nodes"
+        }
       },
       {
         "term": "基本图模式",
         "english": "basic graph pattern (BGP)",
         "statement": "一个基本图模式是一组可含变量的三元组模板。一次匹配同时为变量赋值，使各模板都能变成所查图中的对应三元组。本页的普通匹配直接针对一份选定图。SPARQL 的 SELECT 指定输出列，DISTINCT 去掉相同输出行。",
-        "cite": { "source": "KR4", "at": "W3C SPARQL 1.1 Query Language §2.1、§5.1、§15.3.1 DISTINCT 及 §18.3.1" }
+        "cite": {
+          "source": "KR4",
+          "at": "W3C SPARQL 1.1 Query Language §2.1、§5.1、§15.3.1 DISTINCT 及 §18.3.1"
+        }
       },
       {
         "term": "本体中的类、对象属性和个体",
         "english": "classes, object properties, and individuals in an ontology",
         "statement": "本体显式描述共享词汇及其含义。类可看作对象集合，个体是该世界中的对象，对象属性是对象之间的关系。若 A 是 B 的子类，则每个属于 A 的个体也属于 B。个体属于 A 的断言和 A 作为类的层级关系各有用途。",
-        "cite": { "source": "KR5", "at": "W3C OWL 2 Primer §3 Modeling Knowledge: Basic Notions 与 §4.2 Class Hierarchies。课程讲解见 [KR7] §16.2.1。" }
+        "cite": {
+          "source": "KR5",
+          "at": "W3C OWL 2 Primer §3 Modeling Knowledge: Basic Notions 与 §4.2 Class Hierarchies。课程讲解见 [KR7] §16.2.1。"
+        }
       },
       {
         "term": "蕴含与开放世界假设",
         "english": "entailment and open-world assumption",
         "statement": "把满足已知断言和规则的一种可能解释称为模型（model）。每个模型都令某个陈述为真时，才说知识库蕴含这个陈述。开放世界下，一条记录缺失仍可能是真的。若有模型令它真、另有模型令它假，现有知识只能保留未知。",
-        "cite": { "source": "KR2", "at": "Poole 与 Mackworth 3e §5.3.1 Semantics。开放世界用 [KR5] §2 What is OWL 2? 末尾的数据库对照。" }
+        "cite": {
+          "source": "KR2",
+          "at": "Poole 与 Mackworth 3e §5.3.1 Semantics。开放世界用 [KR5] §2 What is OWL 2? 末尾的数据库对照。"
+        }
       }
     ],
     "derivation": {
@@ -57,7 +72,10 @@
         "所以 F* 中的事实在每个模型都真。任何不在 F* 中的事实，至少有模型 F* 未令它真，因此不是必然结论。"
       ],
       "conclusion": "F* 是包含于所有模型的最小模型（least model）。它能回答这个片段的正事实蕴含。把未推得的事实当成现实里的否定，还需要另外说明知识库是否完整或给出否定依据。",
-      "cite": { "source": "KR2", "at": "Poole 与 Mackworth 3e §5.3.2 Bottom-Up Proof Procedure，Figure 5.3 和 least fixed point 段。正文另按同步轮次推导。" }
+      "cite": {
+        "source": "KR2",
+        "at": "Poole 与 Mackworth 3e §5.3.2 Bottom-Up Proof Procedure，Figure 5.3 和 least fixed point 段。正文另按同步轮次推导。"
+      }
     },
     "example": {
       "title": "让原始登记补出展品所在的展厅",
@@ -70,28 +88,43 @@
       ],
       "answer": "三轮分别新增 2、1、1 条，最后有 9 条事实。查询在闭包里返回 (clock,north)，原图返回空结果。",
       "check": "逐轮只用上一轮的事实。检查 ?hall 的两处绑定必须相同，且第二轮同一个类型事实只存一份。",
-      "cite": { "source": "KR7", "at": "Poole 与 Mackworth 3e §16.2.1 Class and Property Hierarchies 的子类继承。同步轮次见 [KR2] Figure 5.3 对应的闭包过程。展馆事实和查询为本项目编写。" }
+      "cite": {
+        "source": "KR7",
+        "at": "Poole 与 Mackworth 3e §16.2.1 Class and Property Hierarchies 的子类继承。同步轮次见 [KR2] Figure 5.3 对应的闭包过程。展馆事实和查询为本项目编写。"
+      }
     },
     "misconceptions": [
       {
         "wrong": "查询没有返回某个展品的展厅，就证明展品没有展厅。",
         "right": "空行只表明当前图没有匹配。开放世界中还可能缺登记或缺可用的规则。要排除一项可能性需额外的否定或完整性条件。",
-        "cite": { "source": "KR5", "at": "W3C OWL 2 Primer §2 What is OWL 2? 末尾的开放世界与数据库对照" }
+        "cite": {
+          "source": "KR5",
+          "at": "W3C OWL 2 Primer §2 What is OWL 2? 末尾的开放世界与数据库对照"
+        }
       },
       {
         "wrong": "只要有 p→q，就能从 q 倒过来推出 p。",
         "right": "规则只保证前提满足时结论成立。后向推理会把 p 当成必须再证明的目标。它不会因为目标 q 已真便把 p 加到事实集。",
-        "cite": { "source": "KR2", "at": "Poole 与 Mackworth 3e §5.3.2 Rule of derivation 与 Top-Down Proof Procedure" }
+        "cite": {
+          "source": "KR2",
+          "at": "Poole 与 Mackworth 3e §5.3.2 Rule of derivation 与 Top-Down Proof Procedure"
+        }
       },
       {
         "wrong": "写了属性的定义域和值域后，RDF 会拒绝所有还没登记类型的记录。",
         "right": "在 RDFS 语义中，已知这条属性边时能推出主语、宾语的相应类型。是否拒收缺字段或类型不合的记录是另外指定的数据检查任务。",
-        "cite": { "source": "KR3", "at": "W3C RDF 1.1 Primer §4 RDF Vocabularies 对 rdfs:domain 与 rdfs:range 的语义" }
+        "cite": {
+          "source": "KR3",
+          "at": "W3C RDF 1.1 Primer §4 RDF Vocabularies 对 rdfs:domain 与 rdfs:range 的语义"
+        }
       },
       {
         "wrong": "两个 IRI 写得不同，OWL 就一定判定它们是两个对象。",
         "right": "两个标识可以指同一对象。OWL 不默认采用唯一名字假设。若属性要求一个对象取值，同时遇到两个名称，先判断是否可能同指。",
-        "cite": { "source": "KR5", "at": "W3C OWL 2 Primer §6.1 Property Characteristics 的 FunctionalObjectProperty 与 §4.7 Equality and Inequality of Individuals" }
+        "cite": {
+          "source": "KR5",
+          "at": "W3C OWL 2 Primer §6.1 Property Characteristics 的 FunctionalObjectProperty 与 §4.7 Equality and Inequality of Individuals"
+        }
       }
     ]
   },
@@ -164,26 +197,97 @@
     }
   ],
   "resources": [
-    { "type": "讲义", "title": "[KR1] Berkeley CS 188：§10.6 前向链", "institution": "UC Berkeley", "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/logic/forward.html", "verification": "已核验" },
-    { "type": "主教材", "title": "[KR2] Artificial Intelligence 3e：§5.3 定子句与推理", "url": "https://artint.info/3e/html/ArtInt3e.Ch5.S3.html", "verification": "已核验" },
-    { "type": "官方文档", "title": "[KR3] W3C RDF 1.1 Primer", "institution": "W3C", "url": "https://www.w3.org/TR/rdf11-primer/", "verification": "已核验" },
-    { "type": "官方文档", "title": "[KR4] W3C SPARQL 1.1 Query Language", "institution": "W3C", "url": "https://www.w3.org/TR/sparql11-query/", "verification": "已核验" },
-    { "type": "官方文档", "title": "[KR5] W3C OWL 2 Primer", "institution": "W3C", "url": "https://www.w3.org/TR/owl-primer/", "verification": "已核验" },
-    { "type": "参考资料", "title": "[KR6] Oxford Semantic Technologies 课程路线", "institution": "University of Oxford", "url": "https://www.cs.ox.ac.uk/professionalprogramme/subjects/STC.html", "verification": "已核验" }
+    {
+      "type": "讲义",
+      "title": "[KR1] Berkeley CS 188：§10.6 前向链",
+      "institution": "UC Berkeley",
+      "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/logic/forward.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[KR2] Artificial Intelligence 3e：§5.3 定子句与推理",
+      "url": "https://artint.info/3e/html/ArtInt3e.Ch5.S3.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[KR3] W3C RDF 1.1 Primer",
+      "institution": "W3C",
+      "url": "https://www.w3.org/TR/rdf11-primer/",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[KR4] W3C SPARQL 1.1 Query Language",
+      "institution": "W3C",
+      "url": "https://www.w3.org/TR/sparql11-query/",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[KR5] W3C OWL 2 Primer",
+      "institution": "W3C",
+      "url": "https://www.w3.org/TR/owl-primer/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[KR6] Oxford Semantic Technologies 课程路线",
+      "institution": "University of Oxford",
+      "url": "https://www.cs.ox.ac.uk/professionalprogramme/subjects/STC.html",
+      "verification": "已核验"
+    }
   ],
   "exercises": [
-    { "type": "基础题", "description": "KR-E01｜题目：塔钟 clock 位于北厅 north，标牌上写着字符串“塔钟”。北厅属于展厅 Hall。用 placedIn、label 和 type 写出三元组，并指明哪个宾语是字面值。\n解析：写 (clock,placedIn,north)、(clock,label,“塔钟”)、(north,type,Hall)。只有标签“塔钟”是字符串字面值；north 和 Hall 是资源标识，前者指房间，后者指类。把 north 写成显示文本会失去用同一标识连接北厅类型的便利。\n掌握检查：记录方向由谓语指定。把第一条反转会变成北厅摆在塔钟里。" },
-    { "type": "基础题", "description": "KR-E02｜题目：已知 (clock,placedIn,north)、(compass,placedIn,south)、(north,type,Hall)、(store,type,Hall)。规则 (?x,placedIn,?h)∧(?h,type,Hall)→(?x,displayAt,?h)。找全部启用的实例。\n解析：第一项先给出 (clock,north)、(compass,south) 两份绑定。第二项要求同一个 ?h 必须有 Hall 类型，因此只保留 ?x=clock、?h=north，新增 (clock,displayAt,north)。store 虽有 Hall 类型，却没有给定物件在其中。\n掌握检查：不能把 south 的摆放边和 store 的类型边混在同一次绑定里。" },
-    { "type": "证明题", "description": "KR-E03｜题目：有限具体事实集合是 {d,e,v}，d 表示钟已登记，e 表示资料已收录，v 表示钟有语音导览。初始只有 d，规则 d→e。列出所有模型，判断 e、v 与“没有语音导览”是否必然。\n解析：模型必须含 d。由规则还必须含 e。v 不受约束，所以只有 {d,e} 与 {d,e,v} 两个模型。e 在两者都真，必然；v 在前者假、后者真，未知。“没有语音导览”也只在前者成立，无法推出。\n掌握检查：最小模型里没有 v，仅证明 v 并非必然。另一个模型仍允许它为真。" },
-    { "type": "基础题", "description": "KR-E04｜题目：规则 a→b、b→c、c→a、c→d。分别用空事实集和 {b} 开始做同步前向链，写出每轮新增。\n解析：空集没有任何可用条件，第一轮即停留在空集。从 {b} 开始，第一轮加 c，第二轮加 a、d，第三轮无新增。闭包为 {a,b,c,d}，旧事实不会重复存入。\n掌握检查：互相支持的一圈规则不能从空事实自动变成真。在有种子时检查每轮只用上一轮的事实。" },
-    { "type": "编程题", "description": "KR-E05｜题目：实现只支持有限名字、正前提和一个结论的前向链。初始边为 link(a,b)、link(b,c)、link(c,a)、link(c,d)。规则为 link(?x,?y)→reach(?x,?y)，以及 reach(?x,?y)∧link(?y,?z)→reach(?x,?z)。输出每轮新增数及所有可达起终点。\n解析：对每条规则枚举已有名字代入变量，若前提集合包含于当前事实集，把结论放进本轮新增集合。去掉已知事实，非空就合并并继续。前三轮各新增 4 条 reach，第四轮停。a、b、c 都能到 a、b、c、d，共 12 对，d 无出边所以没有从 d 出发的对。a 到自身经 a-b-c-a，使用正长度边路。\n掌握检查：用集合去重。没有声明零长度路径，不能自动补 reach(d,d)。" },
-    { "type": "综合题", "description": "KR-E06｜题目：从正文的 visibleIn(clock,north) 往回找证明。给一条使用类型逐级继承的证明路径，列出使用的原始登记及规则次数。\n解析：先需证明 clock 是 Exhibit、clock 摆在 north、north 是 Hall。后两项来自登记。对 Exhibit 类型往回，先用 Mechanical→Exhibit，再需钟是 Mechanical。它由钟是 Timepiece 和 Timepiece→Mechanical 得到。这样用了五项原始事实，类型规则两次、展厅规则一次，共三次。\n掌握检查：后向展开只增加要检查的目标。删去 Mechanical→Exhibit 后，这条证明以及直接用子类传递的备选证明都会失去关键依据。" },
-    { "type": "编程题", "description": "KR-E07｜题目：给出 (clock,placedIn,north)、(compass,placedIn,north)、(compass,placedIn,south)、(north,type,Hall)、(east,type,Hall)、(south,type,Storage) 六条事实。用前缀 ex: <https://example.org/museum/> 写出查询每件物品与其展厅的 SPARQL。若第二个模式把 ?room 误写成独立的 ?spot，且同时输出两处位置，会有几行？\n解析：PREFIX ex: <https://example.org/museum/> SELECT DISTINCT ?item ?room WHERE { ?item ex:placedIn ?room . ?room a ex:Hall . }，其中 a 是 rdf:type 的简写。共享 ?room 只接受 north，结果 (clock,north)、(compass,north)。独立 ?spot 可取 north、east，与三条摆放关系分别组合，输出 ?item ?room ?spot 得 3×2=6 行。\n掌握检查：同时核对列名和变量是否复用。不能用后一列出现某个展厅来证明前一列就是展厅。" },
-    { "type": "基础题", "description": "KR-E08｜题目：沿用正文五条展馆事实。用模式 (?item,type,Exhibit) 分别查询原始图、做完第一轮的图与最终闭包。给出三个结果并说明何时出现 clock。\n解析：原图只断言 clock 属于 Timepiece，第一轮才推出 Mechanical，均无 Exhibit 匹配。第二轮推出 clock 属于 Exhibit，闭包查询得到 clock。三组结果依次为空、为空、{clock}。用 SPARQL 写对应模式为 ?item a ex:Exhibit。\n掌握检查：原图和闭包使用同一查询，变化来自图里的事实。再试 (?item,visibleIn,?hall)，会到第三轮才有结果。" },
-    { "type": "综合题", "description": "KR-E09｜题目：属性 placedIn 的定义域是 Exhibit、值域是 Hall。只记录 (clock,placedIn,north)，可推出哪些类型？再断言 north 属于 Storage。先讨论仅有这些声明，再增加 Hall 与 Storage 互斥的约束。\n解析：由定义域推出 (clock,type,Exhibit)，由值域推出 (north,type,Hall)。加入 Storage 后，若允许类相交，north 可同时属于 Hall、Storage，仍有模型。若声明两类互斥，则 north 同属两类违反该约束，这些断言无法同时成立。\n掌握检查：先区分推出类型和验证输入是否合规。冲突来自互斥约束和已有的双重归类。" },
-    { "type": "证明题", "description": "KR-E10｜题目：某份图里只有 tourAvailable(clock)，对 compass 没有该谓语记录。比较开放世界下的判断，与馆员声明“这张表列齐今天所有提供导览的物品”后可以给出的回答。\n解析：开放世界有两个可行情况，一种 compass 也提供但未登记，一种确实不提供。因此仅凭图无法判定。馆员的声明允许在这个具体的日期和谓语上对完整名单使用闭世界约定，此时 compass 没有今日导览。结论只适用声明覆盖的范围。\n掌握检查：完整性声明和谓语一起写清。不能用今日名单推断明天，也不能推断其他未记录属性。" },
-    { "type": "实验题", "description": "KR-E11｜题目：在正文 F₀ 另加 (press,type,Mechanical) 与 (press,placedIn,north)。用相同规则与 visibleIn 查询做两次实验，第二次从起始数据移除 (Mechanical,sub,Exhibit)。两次都重新推理，记录新增数、最终事实数和查询结果。\n解析：完整输入 7 条，第一轮加 Timepiece 的传递子类边、clock 的 Mechanical 类型、press 的 Exhibit 类型，共 3 条。第二轮加 clock 的 Exhibit 类型和 press 的 visibleIn，第三轮加 clock 的 visibleIn。总计 13 条，查到 (clock,north)、(press,north)。去掉子类边后输入 6 条，只加 clock 的 Mechanical 类型，闭包为 7 条，查询结果空。规则和查询保持原样，变化来自被移除的原始证据。\n掌握检查：第二次须从新原始图重算。若在旧闭包上只删一条原始边，依赖它的结论会残留。" },
-    { "type": "综合题", "description": "KR-E12｜题目：给定 (clock,placedIn,north) 和 (clock,placedIn,roomA)。在 OWL 中将 placedIn 声明为函数型对象属性。两个房间名字可以指不同对象吗？若再显式声明 north 与 roomA 不同，会发生什么？\n解析：函数型约束说同一个主语经此属性至多指一个对象。两条边的主语都是 clock，所以宾语须指同一对象，north 与 roomA 可以作为它的两个名字。如果另断言两者不同，则要求它们既相同又不同，知识库没有模型。没有函数型约束时，单凭两条边无法判断它们是否同指。\n掌握检查：区分两个图节点标签和它们指向的现实对象。函数型不会自动删去任意一个别名记录。" }
+    {
+      "type": "基础题",
+      "description": "KR-E01｜题目：塔钟 clock 位于北厅 north，标牌上写着字符串“塔钟”。北厅属于展厅 Hall。用 placedIn、label 和 type 写出三元组，并指明哪个宾语是字面值。\n解析：写 (clock,placedIn,north)、(clock,label,“塔钟”)、(north,type,Hall)。只有标签“塔钟”是字符串字面值；north 和 Hall 是资源标识，前者指房间，后者指类。把 north 写成显示文本会失去用同一标识连接北厅类型的便利。\n掌握检查：记录方向由谓语指定。把第一条反转会变成北厅摆在塔钟里。"
+    },
+    {
+      "type": "基础题",
+      "description": "KR-E02｜题目：已知 (clock,placedIn,north)、(compass,placedIn,south)、(north,type,Hall)、(store,type,Hall)。规则 (?x,placedIn,?h)∧(?h,type,Hall)→(?x,displayAt,?h)。找全部启用的实例。\n解析：第一项先给出 (clock,north)、(compass,south) 两份绑定。第二项要求同一个 ?h 必须有 Hall 类型，因此只保留 ?x=clock、?h=north，新增 (clock,displayAt,north)。store 虽有 Hall 类型，却没有给定物件在其中。\n掌握检查：不能把 south 的摆放边和 store 的类型边混在同一次绑定里。"
+    },
+    {
+      "type": "证明题",
+      "description": "KR-E03｜题目：有限具体事实集合是 {d,e,v}，d 表示钟已登记，e 表示资料已收录，v 表示钟有语音导览。初始只有 d，规则 d→e。列出所有模型，判断 e、v 与“没有语音导览”是否必然。\n解析：模型必须含 d。由规则还必须含 e。v 不受约束，所以只有 {d,e} 与 {d,e,v} 两个模型。e 在两者都真，必然；v 在前者假、后者真，未知。“没有语音导览”也只在前者成立，无法推出。\n掌握检查：最小模型里没有 v，仅证明 v 并非必然。另一个模型仍允许它为真。"
+    },
+    {
+      "type": "基础题",
+      "description": "KR-E04｜题目：规则 a→b、b→c、c→a、c→d。分别用空事实集和 {b} 开始做同步前向链，写出每轮新增。\n解析：空集没有任何可用条件，第一轮即停留在空集。从 {b} 开始，第一轮加 c，第二轮加 a、d，第三轮无新增。闭包为 {a,b,c,d}，旧事实不会重复存入。\n掌握检查：互相支持的一圈规则不能从空事实自动变成真。在有种子时检查每轮只用上一轮的事实。"
+    },
+    {
+      "type": "编程题",
+      "description": "KR-E05｜题目：实现只支持有限名字、正前提和一个结论的前向链。初始边为 link(a,b)、link(b,c)、link(c,a)、link(c,d)。规则为 link(?x,?y)→reach(?x,?y)，以及 reach(?x,?y)∧link(?y,?z)→reach(?x,?z)。输出每轮新增数及所有可达起终点。\n解析：对每条规则枚举已有名字代入变量，若前提集合包含于当前事实集，把结论放进本轮新增集合。去掉已知事实，非空就合并并继续。前三轮各新增 4 条 reach，第四轮停。a、b、c 都能到 a、b、c、d，共 12 对，d 无出边所以没有从 d 出发的对。a 到自身经 a-b-c-a，使用正长度边路。\n掌握检查：用集合去重。没有声明零长度路径，不能自动补 reach(d,d)。"
+    },
+    {
+      "type": "综合题",
+      "description": "KR-E06｜题目：从正文的 visibleIn(clock,north) 往回找证明。给一条使用类型逐级继承的证明路径，列出使用的原始登记及规则次数。\n解析：先需证明 clock 是 Exhibit、clock 摆在 north、north 是 Hall。后两项来自登记。对 Exhibit 类型往回，先用 Mechanical→Exhibit，再需钟是 Mechanical。它由钟是 Timepiece 和 Timepiece→Mechanical 得到。这样用了五项原始事实，类型规则两次、展厅规则一次，共三次。\n掌握检查：后向展开只增加要检查的目标。删去 Mechanical→Exhibit 后，这条证明以及直接用子类传递的备选证明都会失去关键依据。"
+    },
+    {
+      "type": "编程题",
+      "description": "KR-E07｜题目：给出 (clock,placedIn,north)、(compass,placedIn,north)、(compass,placedIn,south)、(north,type,Hall)、(east,type,Hall)、(south,type,Storage) 六条事实。用前缀 ex: <https://example.org/museum/> 写出查询每件物品与其展厅的 SPARQL。若第二个模式把 ?room 误写成独立的 ?spot，且同时输出两处位置，会有几行？\n解析：PREFIX ex: <https://example.org/museum/> SELECT DISTINCT ?item ?room WHERE { ?item ex:placedIn ?room . ?room a ex:Hall . }，其中 a 是 rdf:type 的简写。共享 ?room 只接受 north，结果 (clock,north)、(compass,north)。独立 ?spot 可取 north、east，与三条摆放关系分别组合，输出 ?item ?room ?spot 得 3×2=6 行。\n掌握检查：同时核对列名和变量是否复用。不能用后一列出现某个展厅来证明前一列就是展厅。"
+    },
+    {
+      "type": "基础题",
+      "description": "KR-E08｜题目：沿用正文五条展馆事实。用模式 (?item,type,Exhibit) 分别查询原始图、做完第一轮的图与最终闭包。给出三个结果并说明何时出现 clock。\n解析：原图只断言 clock 属于 Timepiece，第一轮才推出 Mechanical，均无 Exhibit 匹配。第二轮推出 clock 属于 Exhibit，闭包查询得到 clock。三组结果依次为空、为空、{clock}。用 SPARQL 写对应模式为 ?item a ex:Exhibit。\n掌握检查：原图和闭包使用同一查询，变化来自图里的事实。再试 (?item,visibleIn,?hall)，会到第三轮才有结果。"
+    },
+    {
+      "type": "综合题",
+      "description": "KR-E09｜题目：属性 placedIn 的定义域是 Exhibit、值域是 Hall。只记录 (clock,placedIn,north)，可推出哪些类型？再断言 north 属于 Storage。先讨论仅有这些声明，再增加 Hall 与 Storage 互斥的约束。\n解析：由定义域推出 (clock,type,Exhibit)，由值域推出 (north,type,Hall)。加入 Storage 后，若允许类相交，north 可同时属于 Hall、Storage，仍有模型。若声明两类互斥，则 north 同属两类违反该约束，这些断言无法同时成立。\n掌握检查：先区分推出类型和验证输入是否合规。冲突来自互斥约束和已有的双重归类。"
+    },
+    {
+      "type": "证明题",
+      "description": "KR-E10｜题目：某份图里只有 tourAvailable(clock)，对 compass 没有该谓语记录。比较开放世界下的判断，与馆员声明“这张表列齐今天所有提供导览的物品”后可以给出的回答。\n解析：开放世界有两个可行情况，一种 compass 也提供但未登记，一种确实不提供。因此仅凭图无法判定。馆员的声明允许在这个具体的日期和谓语上对完整名单使用闭世界约定，此时 compass 没有今日导览。结论只适用声明覆盖的范围。\n掌握检查：完整性声明和谓语一起写清。不能用今日名单推断明天，也不能推断其他未记录属性。"
+    },
+    {
+      "type": "实验题",
+      "description": "KR-E11｜题目：在正文 F₀ 另加 (press,type,Mechanical) 与 (press,placedIn,north)。用相同规则与 visibleIn 查询做两次实验，第二次从起始数据移除 (Mechanical,sub,Exhibit)。两次都重新推理，记录新增数、最终事实数和查询结果。\n解析：完整输入 7 条，第一轮加 Timepiece 的传递子类边、clock 的 Mechanical 类型、press 的 Exhibit 类型，共 3 条。第二轮加 clock 的 Exhibit 类型和 press 的 visibleIn，第三轮加 clock 的 visibleIn。总计 13 条，查到 (clock,north)、(press,north)。去掉子类边后输入 6 条，只加 clock 的 Mechanical 类型，闭包为 7 条，查询结果空。规则和查询保持原样，变化来自被移除的原始证据。\n掌握检查：第二次须从新原始图重算。若在旧闭包上只删一条原始边，依赖它的结论会残留。"
+    },
+    {
+      "type": "综合题",
+      "description": "KR-E12｜题目：给定 (clock,placedIn,north) 和 (clock,placedIn,roomA)。在 OWL 中将 placedIn 声明为函数型对象属性。两个房间名字可以指不同对象吗？若再显式声明 north 与 roomA 不同，会发生什么？\n解析：函数型约束说同一个主语经此属性至多指一个对象。两条边的主语都是 clock，所以宾语须指同一对象，north 与 roomA 可以作为它的两个名字。如果另断言两者不同，则要求它们既相同又不同，知识库没有模型。没有函数型约束时，单凭两条边无法判断它们是否同指。\n掌握检查：区分两个图节点标签和它们指向的现实对象。函数型不会自动删去任意一个别名记录。"
+    }
   ],
   "projects": [
     {
@@ -198,12 +302,66 @@
     "researchReady": "在新词汇上重做 KR-E03、KR-E09、KR-E11 与 KR-E12，分别给出模型、冲突和规则依赖的证据。由此可进入自动规划与神经符号 AI。完整 OWL 推理的可判定性和统计学习效果要在后续专题单独验证。"
   },
   "sources": [
-    { "id": "KR1", "sourceType": "大学课程", "title": "[KR1] Berkeley CS 188 §10.6 Forward Chaining", "institution": "UC Berkeley", "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/logic/forward.html", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "KR2", "sourceType": "教材", "title": "[KR2] Poole、Mackworth，Artificial Intelligence: Foundations of Computational Agents 3e §5.3 Propositional Definite Clauses", "url": "https://artint.info/3e/html/ArtInt3e.Ch5.S3.html", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "KR3", "sourceType": "官方文档", "title": "[KR3] W3C RDF 1.1 Primer", "institution": "W3C", "url": "https://www.w3.org/TR/rdf11-primer/", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "KR4", "sourceType": "官方文档", "title": "[KR4] W3C SPARQL 1.1 Query Language", "institution": "W3C", "url": "https://www.w3.org/TR/sparql11-query/", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "KR5", "sourceType": "官方文档", "title": "[KR5] W3C OWL 2 Web Ontology Language Primer (Second Edition)", "institution": "W3C", "url": "https://www.w3.org/TR/owl-primer/", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "KR6", "sourceType": "大学课程", "title": "[KR6] University of Oxford Semantic Technologies", "institution": "University of Oxford", "url": "https://www.cs.ox.ac.uk/professionalprogramme/subjects/STC.html", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "KR7", "sourceType": "教材", "title": "[KR7] Poole、Mackworth，Artificial Intelligence 3e §16.2 Classes and Properties", "url": "https://artint.info/3e/html/ArtInt3e.Ch16.S2.html", "verification": "已核验", "checkedAt": "2026-11-30" }
+    {
+      "id": "KR1",
+      "sourceType": "大学课程",
+      "title": "[KR1] Berkeley CS 188 §10.6 Forward Chaining",
+      "institution": "UC Berkeley",
+      "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/logic/forward.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "KR2",
+      "sourceType": "教材",
+      "title": "[KR2] Poole、Mackworth，Artificial Intelligence: Foundations of Computational Agents 3e §5.3 Propositional Definite Clauses",
+      "url": "https://artint.info/3e/html/ArtInt3e.Ch5.S3.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "KR3",
+      "sourceType": "官方文档",
+      "title": "[KR3] W3C RDF 1.1 Primer",
+      "institution": "W3C",
+      "url": "https://www.w3.org/TR/rdf11-primer/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "KR4",
+      "sourceType": "官方文档",
+      "title": "[KR4] W3C SPARQL 1.1 Query Language",
+      "institution": "W3C",
+      "url": "https://www.w3.org/TR/sparql11-query/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "KR5",
+      "sourceType": "官方文档",
+      "title": "[KR5] W3C OWL 2 Web Ontology Language Primer (Second Edition)",
+      "institution": "W3C",
+      "url": "https://www.w3.org/TR/owl-primer/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "KR6",
+      "sourceType": "大学课程",
+      "title": "[KR6] University of Oxford Semantic Technologies",
+      "institution": "University of Oxford",
+      "url": "https://www.cs.ox.ac.uk/professionalprogramme/subjects/STC.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "KR7",
+      "sourceType": "教材",
+      "title": "[KR7] Poole、Mackworth，Artificial Intelligence 3e §16.2 Classes and Properties",
+      "url": "https://artint.info/3e/html/ArtInt3e.Ch16.S2.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
   ]
 }

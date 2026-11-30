@@ -2405,7 +2405,7 @@
    "cluster": "c-systems",
    "stage": 3,
    "type": "course",
-   "summary": "用进程（process）、线程（thread）、虚拟内存（virtual memory）和文件系统（file system）解释操作系统怎样管理计算机资源。学完能追踪调度与地址翻译，分析同步和崩溃恢复，并用小程序复现关键状态。",
+   "summary": "用进程、线程、虚拟内存和文件系统解释操作系统怎样管理计算机的资源。学完能追踪调度和地址翻译，分析同步和崩溃恢复，并用小程序重现关键的状态变化。",
    "prerequisites": [
     "systems-programming",
     "computer-organization"
@@ -3635,7 +3635,7 @@
    "cluster": "m-analysis",
    "stage": 3,
    "type": "course",
-   "summary": "区分输入敏感性、算法稳定性（stability）与近似误差。实现二分和 Newton 迭代，计算插值、求积与有限差分，并用明确假设核对误差界。",
+   "summary": "分清三件事：输入数据有多敏感，算法是否稳定，近似本身带来多大误差。会实现二分法和牛顿迭代，计算插值、数值积分和有限差分，并在明确的假设下核对误差界。",
    "prerequisites": [
     "calculus",
     "linear-algebra",
@@ -4021,7 +4021,7 @@
    "cluster": "a-classic",
    "stage": 3,
    "type": "course",
-   "summary": "把对象、属性和关系写成可查询的知识图谱，用规则和本体推出可解释的新事实。学完能实现有限规则推理，比较原图与推理图的查询答案，并区分缺失、否定和矛盾。",
+   "summary": "把对象、属性和关系写成可以查询的知识图谱，用规则和本体推出能够解释的新事实。学完能实现有限规则上的推理，比较推理前后查询答案的变化，并分清“缺失”“否定”和“矛盾”这三种情况。",
    "prerequisites": [
     "classical-ai"
    ],
@@ -4143,7 +4143,7 @@
    "cluster": "a-classic",
    "stage": 3,
    "type": "course",
-   "summary": "用成对核值表示特征空间中的内积，把线性学习算法用于非线性问题。学完能判断核是否合法，推导并实现核岭回归，计算核支持向量机和核主成分分析中的小例子，并用留出样本比较核参数。",
+   "summary": "用两两样本之间的核函数值代替特征空间里的内积，把线性的学习算法用到非线性问题上。学完能判断一个核是否合法，推导并实现核岭回归，手算核支持向量机和核主成分分析的小例子，并用留出的样本比较不同的核参数。",
    "prerequisites": [
     "machine-learning",
     "linear-algebra",
@@ -4874,7 +4874,7 @@
    "cluster": "a-decision",
    "stage": 3,
    "type": "course",
-   "summary": "用状态、动作、转移概率和奖励建立马尔可夫决策过程（Markov decision process，MDP）。学完能按给定策略计算期望回报，推导贝尔曼（Bellman）方程，用有限步递推或折扣价值迭代比较行动，并检验策略对模型假设的敏感性。",
+   "summary": "用状态、动作、转移概率和奖励建立马尔可夫决策过程。学完能计算按某个策略行动的期望回报，推导贝尔曼方程，用有限步的倒推或带折扣的价值迭代比较各个动作，并检验策略对模型假设有多敏感。",
    "prerequisites": [
     "probability"
    ],

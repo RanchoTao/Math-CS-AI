@@ -2,38 +2,53 @@
   "schemaVersion": 2,
   "slug": "mdp",
   "title": "Markov 决策过程",
-  "aliases": ["马尔可夫决策过程", "MDP"],
+  "aliases": [
+    "马尔可夫决策过程",
+    "MDP"
+  ],
   "tier": "标准页",
   "status": "draft",
   "kind": "course",
-  "summary": "用状态、动作、转移概率和奖励建立马尔可夫决策过程（Markov decision process，MDP）。学完能按给定策略计算期望回报，推导贝尔曼（Bellman）方程，用有限步递推或折扣价值迭代比较行动，并检验策略对模型假设的敏感性。",
-  "why": "强化学习用 MDP 描述观测、行动、奖励和长期目标。本页假定给出了有限状态的转移和奖励表，学习如何检查状态是否保留了决策所需信息，以及如何解已知模型。根据交互轨迹更新策略、估计环境和学习奖励留给后续节点。开始前，试着给定一组互斥结果的概率和数值，算加权期望，再检查一条条件概率在改变条件后会怎样变化。先读 [MD1] 的模型组件和 [MD2] 的有限时域部分，手算课内例子，再完成 MD-E01–MD-E12 后核对解析。习题和完成门槛是本项目编写的草稿（draft），并非任何学校的作业或评分标准。",
+  "summary": "用状态、动作、转移概率和奖励建立马尔可夫决策过程。学完能计算按某个策略行动的期望回报，推导贝尔曼方程，用有限步的倒推或带折扣的价值迭代比较各个动作，并检验策略对模型假设有多敏感。",
+  "why": "后面的强化学习用马尔可夫决策过程描述观测、动作、奖励和长期目标。本页假定有限状态的转移表和奖励表已经给定，学习两件事：检查状态有没有保留做决策所需的全部信息，以及怎样求解一个已知的模型；根据交互轨迹更新策略、估计环境、学习奖励，留给后续节点。开始前，试着在给定一组互斥结果的概率和数值后算出加权期望，再检查一个条件概率在改变条件后会怎样变化。建议先读 [MD1] 讲模型组成的部分和 [MD2] 讲有限时域的部分，手算课内例子，再完成 MD-E01–MD-E12 并核对解析。习题与完成门槛是本项目编写的草稿，不是任何学校的作业或评分标准。",
   "lesson": {
-    "intuition": "手里的选择往往同时决定现在能得到什么，以及下一次还有什么机会。以接单为例，现在把一件现货卖掉就能拿到固定收益。也可以先尝试一笔需要准备的订单，今天可能没有收入，但明天确认后的收益更高。只有今天能工作时，应按今天的结果比较。若还有明天，则要把每种准备结果出现的概率和明天最好的选择一起算进去。可以先从最后一步倒着算，给每个可能状态写好明天的价值，今天就不必重新展开所有路。这个做法依赖状态描述足够完整。如果看起来相同的订单其实已有不同的准备进度，而进度会改变下一步成功率，就应该把这个区别记进状态。",
+    "intuition": "很多选择同时决定两件事：现在能得到什么，以及以后还剩下什么机会。以接单为例：把一件现货卖掉，今天就能拿到一笔固定的收入；也可以先接一笔需要准备的订单，今天可能一分钱都拿不到，但如果明天顺利完成，收入会更高。如果只剩今天一天，就按今天的结果比较；如果还有明天，就得把各种准备结果出现的概率，连同明天能做的最好选择一起算进来。更省事的办法是从最后一步倒着算：先给每个可能的状态写出“从明天起最多还能拿到多少”，今天做选择时直接查这个数，不必把以后所有的路都展开一遍，这就是贝尔曼方程的思路。这个办法有一个前提：状态的描述必须足够完整。如果两笔看起来一样的订单，其实准备进度不同，而进度又会影响下一步成功的概率，就必须把这个区别记进状态里，否则算出来的价值就是错的。",
     "definitions": [
       {
         "term": "有限 MDP 与马尔可夫性",
         "english": "finite MDP and Markov property",
         "statement": "用有限状态集 S、各状态的可用动作集 A(s)、转移概率 P(s′｜s,a) 及奖励描述过程。对每个可行动的 (s,a)，下一状态的概率总和为 1。给定当前状态和动作后，下一状态与奖励的联合分布不再依赖此前历史。本文用 r(s,a,s′) 表示这条转移上的条件期望奖励，练习中直接给定转移奖励。",
-        "cite": { "source": "MD1", "at": "§4.1 Markov Decision Processes 的组件列表与 §4.1.2" }
+        "cite": {
+          "source": "MD1",
+          "at": "§4.1 Markov Decision Processes 的组件列表与 §4.1.2"
+        }
       },
       {
         "term": "策略、时域和回报",
         "english": "policy, horizon, return",
         "statement": "策略 πₕ(a｜s) 在状态 s 尚有 h 步时，给可用动作分配概率；确定性策略将全部概率放在一个动作上。回报从下一笔即时奖励开始，h 步时为 Gₜ=Σᵢ₌₀ʰ⁻¹ γⁱ Rₜ₊ᵢ₊₁，提早终止则后续项为 0。折扣因子 γ 在有限时域可取 0 到 1；持续任务中若每步奖励绝对值有界，本页用 0≤γ<1 使无限和收敛。",
-        "cite": { "source": "MD2", "at": "§11.1 的策略说明、§11.1.1–11.1.2 及式 (11.5)（奖励下标在本页从 t+1 开始）" }
+        "cite": {
+          "source": "MD2",
+          "at": "§11.1 的策略说明、§11.1.1–11.1.2 及式 (11.5)（奖励下标在本页从 t+1 开始）"
+        }
       },
       {
         "term": "状态价值与动作价值",
         "english": "state value and action value",
         "statement": "Vₕ^π(s) 表示给定 s 且还剩 h 步时，从此按策略 π 行动的期望回报。Qₕ^π(s,a) 表示第一步固定为 a、以后遵循 π 的期望回报。固定策略下 Vₕ^π(s)=Σₐ πₕ(a｜s)Qₕ^π(s,a)；上标 * 表示在允许的后续决策中取最优。",
-        "cite": { "source": "MD6", "at": "Value Function 与 Bellman Expectation Equation for V（PDF 第 28、31 页）" }
+        "cite": {
+          "source": "MD6",
+          "at": "Value Function 与 Bellman Expectation Equation for V（PDF 第 28、31 页）"
+        }
       },
       {
         "term": "贝尔曼最优算子",
         "english": "Bellman optimality operator",
         "statement": "给定继续价值函数 v，对非终止状态定义 (Bv)(s)=maxₐ∈A(s) Σₛ′ P(s′｜s,a)[r(s,a,s′)+γv(s′)]。终止状态的继续价值设为 0。对每个可选动作先算转移上的期望，再比较各动作。",
-        "cite": { "source": "MD5", "at": "§4.3 Value Iteration 的 Bellman operator 定义" }
+        "cite": {
+          "source": "MD5",
+          "at": "§4.3 Value Iteration 的 Bellman operator 定义"
+        }
       }
     ],
     "derivation": {
@@ -52,7 +67,10 @@
         "对每个 s 用同样规则选取当前动作，并串接已经构造的后续策略，得到剩 h 步时在所有状态都最优的策略。"
       ],
       "conclusion": "有限时域可以从零步向前计算价值表。策略随剩余步数变化，且本步的最大化在下一状态期望之外，因为本步选择早于这次转移。",
-      "cite": { "source": "MD2", "at": "§11.2.1 Finding optimal finite-horizon policies 的 Qₕ* 递推（本页写成状态价值并补充可达性证明）" }
+      "cite": {
+        "source": "MD2",
+        "at": "§11.2.1 Finding optimal finite-horizon policies 的 Qₕ* 递推（本页写成状态价值并补充可达性证明）"
+      }
     },
     "example": {
       "title": "同一订单在不同剩余步数下的选择",
@@ -65,28 +83,43 @@
       ],
       "answer": "一步时选直接成交，价值 2；两步时选尝试准备，价值 5/2。",
       "check": "枚举尝试准备的两条完整路径。到 B 的总回报是 3，到 T 的总回报是 1，概率分别为 3/4 与 1/4，加权后为 5/2。",
-      "cite": { "source": "MD2", "at": "§11.2.1 的剩余步数改变动作选择及 Qₕ* 递推（订单与数值为本页原创）" }
+      "cite": {
+        "source": "MD2",
+        "at": "§11.2.1 的剩余步数改变动作选择及 Qₕ* 递推（订单与数值为本页原创）"
+      }
     },
     "misconceptions": [
       {
         "wrong": "如果有马尔可夫性，系统的历史就不包含任何有用信息。",
         "right": "当前状态应包含那些会改变未来条件分布的信息。如果用同一标签合并了两种不同的已知准备进度，历史可能有助区分它们，合并后的状态可能不满足马尔可夫性。",
-        "cite": { "source": "MD2", "at": "§11.1 的 Markov property 条件概率等式" }
+        "cite": {
+          "source": "MD2",
+          "at": "§11.1 的 Markov property 条件概率等式"
+        }
       },
       {
         "wrong": "在同一状态中总选即时奖励最高的动作，长期回报也最大。",
         "right": "动作还改变将去到的状态和后续奖励。本页课内例子中只剩一步时选直接成交，剩两步时等待机会的尝试动作更好。",
-        "cite": { "source": "MD2", "at": "§11.2.1 开头的时域对动作选择的影响" }
+        "cite": {
+          "source": "MD2",
+          "at": "§11.2.1 开头的时域对动作选择的影响"
+        }
       },
       {
         "wrong": "本步可以为每个可能的下一状态分别挑最合适的当前动作，然后再求平均。",
         "right": "这会使用尚未观察到的结果。按本页时序，应先对每个当前动作的可能结果求期望，再取动作最大值。观察到的下一状态可影响下一步的动作。",
-        "cite": { "source": "MD3", "at": "Inference 的动作期望与状态最大值两个层次" }
+        "cite": {
+          "source": "MD3",
+          "at": "Inference 的动作期望与状态最大值两个层次"
+        }
       },
       {
         "wrong": "进入终点得了 3 分，所以终点的继续价值也应该再设为 3。",
         "right": "进入终点的 3 分属于那条转移。终点已无决策或后续奖励，继续价值为 0，使进入终点的奖励只计一次。",
-        "cite": { "source": "MD5", "at": "§4.3 示例后关于 terminal state 的继续价值说明" }
+        "cite": {
+          "source": "MD5",
+          "at": "§4.3 示例后关于 terminal state 的继续价值说明"
+        }
       }
     ]
   },
@@ -166,26 +199,98 @@
     }
   ],
   "resources": [
-    { "type": "主教材", "title": "[MD1] UC Berkeley CS188：Markov Decision Processes §4.1", "institution": "UC Berkeley", "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/mdp/markov-decision-processes.html", "verification": "已核验" },
-    { "type": "讲义", "title": "[MD2] MIT 6.390：Markov Decision Processes 第 11 章", "institution": "MIT", "url": "https://introml.mit.edu/notes/mdp.html", "verification": "已核验" },
-    { "type": "讲义", "title": "[MD3] Stanford CS221：有限时域的决策手册", "institution": "Stanford University", "url": "https://web.stanford.edu/~cpiech/cs221/handouts/markovDecisions.html", "verification": "已核验" },
-    { "type": "主教材", "title": "[MD4] UC Berkeley CS188：Solving Markov Decision Processes §4.2", "institution": "UC Berkeley", "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/mdp/solve.html", "verification": "已核验" },
-    { "type": "主教材", "title": "[MD5] UC Berkeley CS188：Value Iteration §4.3", "institution": "UC Berkeley", "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/mdp/value-iteration.html", "verification": "已核验" },
-    { "type": "讲义", "title": "[MD6] David Silver：Lecture 2 Markov Decision Processes", "author": "David Silver", "url": "https://web.stanford.edu/class/cme241/lecture_slides/david_silver_slides/MDP.pdf", "verification": "已核验" }
+    {
+      "type": "主教材",
+      "title": "[MD1] UC Berkeley CS188：Markov Decision Processes §4.1",
+      "institution": "UC Berkeley",
+      "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/mdp/markov-decision-processes.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[MD2] MIT 6.390：Markov Decision Processes 第 11 章",
+      "institution": "MIT",
+      "url": "https://introml.mit.edu/notes/mdp.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[MD3] Stanford CS221：有限时域的决策手册",
+      "institution": "Stanford University",
+      "url": "https://web.stanford.edu/~cpiech/cs221/handouts/markovDecisions.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[MD4] UC Berkeley CS188：Solving Markov Decision Processes §4.2",
+      "institution": "UC Berkeley",
+      "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/mdp/solve.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[MD5] UC Berkeley CS188：Value Iteration §4.3",
+      "institution": "UC Berkeley",
+      "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/mdp/value-iteration.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[MD6] David Silver：Lecture 2 Markov Decision Processes",
+      "author": "David Silver",
+      "url": "https://web.stanford.edu/class/cme241/lecture_slides/david_silver_slides/MDP.pdf",
+      "verification": "已核验"
+    }
   ],
   "exercises": [
-    { "type": "基础题", "description": "MD-E01｜题目：在状态 S 执行检查，以 1/2 到 B 得 2，以 1/3 留在 S 得 −1，其余概率到终止 T 得 4。补上概率与即时奖励的期望。\n解析：缺项概率为 1−1/2−1/3=1/6。即时奖励加权得到 (1/2)·2+(1/3)·(−1)+(1/6)·4=4/3。到 T 后没有额外决策，这条边上的 4 分照常进入期望。\n掌握检查：这一行三个概率均非负且和为 1。奖励值需要乘各自的概率。" },
-    { "type": "综合题", "description": "MD-E02｜题目：设备记录只用「工作」表示运行中。一次请求后，若设备当前热则有 3/4 的概率停止，若当前冷则有 1/4 的概率停止。冷热可以在决策前读取，两段历史分别以热、冷结尾且都被标成「工作」。判断该标记是否足够，提出可检验的改法。\n解析：同一标记和动作下，两段历史的停止概率相差 3/4−1/4=1/2，当前编码遗漏了会改变下一步分布的已知信息。可将状态改成「工作且热」「工作且冷」和「已停止」。改后应在相同状态和动作下继续核对预测分布会不会随其他历史变化。\n掌握检查：明确给出同一旧状态下的两条不同条件概率，并说明加入的变量必须在选择动作前可用。" },
-    { "type": "基础题", "description": "MD-E03｜题目：从当前状态起，一条轨迹产生 −2、5、8 三笔奖励，随后终止。分别用 γ=1/2 和 γ=1 计算回报。\n解析：第一笔的折扣指数为 0。γ=1/2 时回报为 −2+5/2+8/4=5/2。γ=1 时直接相加得到 11。\n掌握检查：检查三笔奖励的指数依次为 0、1、2。终止后没有第四笔奖励。" },
-    { "type": "综合题", "description": "MD-E04｜题目：状态 U 可立刻换取 4 并终止，或以 2/3 到 W 得 0、以 1/3 终止得 1。W 只有提取动作，立即得 9 并终止。剩两步时，求选择第二种动作的折扣阈值，并计算 γ=1/2、3/4 时的最优价值。\n解析：V₁*(W)=9，两步时第二种动作给 1/3+6γ。它不劣于立刻换取的条件为 γ≥11/18，等号时两者并列。γ=1/2 时该动作给 10/3，故最优为立刻换取，价值 4。γ=3/4 时给 29/6，故最优为第二种动作，价值 29/6。\n掌握检查：分别把本步终止分支的奖励 1 和从 W 再得的 9 放在正确的时间位置。" },
-    { "type": "证明题", "description": "MD-E05｜题目：一次行动后独立抽出 x 或 y，概率分别为 1/4、3/4。动作 A 的奖励对 x、y 分别为 4、0，动作 B 为 0、4。先选动作时的最大奖励期望是多少？如果能先看到结果再选，是多少？说明二者为何不同。\n解析：先选时 A 期望为 1，B 为 3，取最大为 3。先看到结果时，x 就选 A，y 就选 B，各取 4，平均仍为 4。前一个模型的最大化在求期望之外，后一个模型允许按已知结果选动作，具备更多决策信息。\n掌握检查：先说明动作与随机结果的可观察顺序，再决定最大值与求和的次序。" },
-    { "type": "综合题", "description": "MD-E06｜题目：在 A，策略各以一半概率选择「退出」到 T 得 2 或「前进」到 B 得 1。B 唯一动作以一半概率回 A 得 0，以一半概率到 T 得 4。γ=1/2。求无限时域下 V^π(A)、V^π(B) 和 Q^π(A,前进)。\n解析：按策略概率及转移求平均，V^π(A)=3/2+V^π(B)/4，V^π(B)=2+V^π(A)/4。代入得 (15/16)V^π(A)=2，因此 V^π(A)=32/15，V^π(B)=38/15。固定第一步前进，Q^π(A,前进)=1+(1/2)(38/15)=34/15。\n掌握检查：用 (2+34/15)/2 复算 V^π(A)。随机策略的该项用平均，不能换成最大动作价值。" },
-    { "type": "综合题", "description": "MD-E07｜题目：S 可去 W 得 1 或退出得 3。W 可留在 W 得 2 或退出得 2。转移均确定，γ=3/4。以零表为起点同步更新 3 轮，给出各轮 (Vₖ(S),Vₖ(W))。\n解析：每轮 S 取 max(3,1+(3/4)V旧(W))，W 取 max(2,2+(3/4)V旧(W))。第一轮是 (3,2)，第二轮是 (3,7/2)，第三轮是 (29/8,37/8)。退出后的继续价值为 0。\n掌握检查：第三轮 S 要读第二轮的 7/2，即使本轮已在纸上算出了 W 的 37/8。" },
-    { "type": "编程题", "description": "MD-E08｜题目：以 (下一状态,概率,奖励) 的列表表示动作转移，用 Python 实现价值更新。唯一非终止状态 L 的 stay=[(L,1,1)]，quit=[(T,1,3/2)]，T 终止。γ=1/2，从零表开始输出前三次 L 的值。\n解析：用旧表遍历每个 (状态,动作) 行，对 p·(r+γV旧(s′)) 求和。新表在 L 取动作最大值，在 T 置 0。第一轮退出得 3/2，第二轮停留得 1+(1/2)(3/2)=7/4，第三轮停留得 15/8。用 `Fraction` 可得到这些分数。\n掌握检查：断言三个值依次为 3/2、7/4、15/8，状态 T 永远为 0；再用 MD-E07 的两状态输入检查新旧表分开。" },
-    { "type": "证明题", "description": "MD-E09｜题目：已知对任何值表 u、v 有 ‖Bu−Bv‖∞≤γ‖u−v‖∞，其中最大范数取所有状态绝对差的最大值。推导近似表 v 的误差上界，并对 MD-E08 的第三轮表计算该界。\n解析：由 V*=BV* 和三角不等式，‖v−V*‖∞≤‖v−Bv‖∞+γ‖v−V*‖∞。移项得上界 ‖Bv−v‖∞/(1−γ)。第三轮的 L 值为 15/8，继续更新为 31/16，残差为 1/16，误差界为 1/8。可用 V*(L)=max(3/2,1+(1/2)V*(L)) 的解 2 检查实际误差也是 1/8。\n掌握检查：残差小不等于误差同样小。换算依赖 γ<1 及相同模型的最优算子。" },
-    { "type": "综合题", "description": "MD-E10｜题目：一个状态只有自循环动作，每次奖励为 1。计算 γ=1 时五步回报、γ=3/4 时无限回报。解释 γ=1 且无限时域时为何不能求有限值。\n解析：五步等权相加得 5。γ=3/4 的无穷几何和为 1/(1−3/4)=4。无折扣时，前 n 步的回报是 n，随着 n 增长无界。\n掌握检查：标出是否存在截止步数。负奖励或正负交替的其他模型也要单独确认无限回报是否定义良好。" },
-    { "type": "实验题", "description": "MD-E11｜题目：剩两步、γ=1/2。安全动作到 T 得 2；探查动作立即付成本 1，以概率 p 到 W、否则到 T。W 下一步交付到 T 得 10。设计模型给 p=4/5，另一测试设定给 p=2/5。求两设定最优动作与价值，计算沿用设计策略在测试设定的损失。\n解析：探查给 −1+5p，安全始终给 2。设计时探查是 3，最优为探查；测试时探查是 1，最优改为安全，价值 2。沿用设计策略少 2−1=1。可用 Python 的 random.Random(38) 生成 1000 个均匀随机数，对两设定用同一批随机数。每条数小于 p 时探查回报为 4，其余为 −1。分别记录成功次数、平均回报和安全的确定值，对照探查在两设定的理论期望 3、1。\n掌握检查：先在设计模型选策略，再固定策略到测试模型评估。测试设定的最优值和经验平均单列，并说明有限次模拟允许随机波动。" },
-    { "type": "实验题", "description": "MD-E12｜题目：状态 S 只有结束动作，必然转到 T 且即时奖励为 3。取 γ=3/4，写出正确的一步与两步价值。若程序在每一轮错误地固定 V(T)=3，它会给 S 多少，怎样写一个测试捕获问题？\n解析：正确终点继续价值为 0，所以一步与两步在 S 都是 3。若每轮把 T 设为 3，包括初始化，计算得到 3+(3/4)·3=21/4，多了 9/4。用这一转移做单元测试，断言任何轮次 V(T)=0，且从第一轮起 V(S)=3。\n掌握检查：区分进入终点的边奖励和终点的继续价值。测试应能发现错误来自初值或更新时破坏了终止约定。" }
+    {
+      "type": "基础题",
+      "description": "MD-E01｜题目：在状态 S 执行检查，以 1/2 到 B 得 2，以 1/3 留在 S 得 −1，其余概率到终止 T 得 4。补上概率与即时奖励的期望。\n解析：缺项概率为 1−1/2−1/3=1/6。即时奖励加权得到 (1/2)·2+(1/3)·(−1)+(1/6)·4=4/3。到 T 后没有额外决策，这条边上的 4 分照常进入期望。\n掌握检查：这一行三个概率均非负且和为 1。奖励值需要乘各自的概率。"
+    },
+    {
+      "type": "综合题",
+      "description": "MD-E02｜题目：设备记录只用「工作」表示运行中。一次请求后，若设备当前热则有 3/4 的概率停止，若当前冷则有 1/4 的概率停止。冷热可以在决策前读取，两段历史分别以热、冷结尾且都被标成「工作」。判断该标记是否足够，提出可检验的改法。\n解析：同一标记和动作下，两段历史的停止概率相差 3/4−1/4=1/2，当前编码遗漏了会改变下一步分布的已知信息。可将状态改成「工作且热」「工作且冷」和「已停止」。改后应在相同状态和动作下继续核对预测分布会不会随其他历史变化。\n掌握检查：明确给出同一旧状态下的两条不同条件概率，并说明加入的变量必须在选择动作前可用。"
+    },
+    {
+      "type": "基础题",
+      "description": "MD-E03｜题目：从当前状态起，一条轨迹产生 −2、5、8 三笔奖励，随后终止。分别用 γ=1/2 和 γ=1 计算回报。\n解析：第一笔的折扣指数为 0。γ=1/2 时回报为 −2+5/2+8/4=5/2。γ=1 时直接相加得到 11。\n掌握检查：检查三笔奖励的指数依次为 0、1、2。终止后没有第四笔奖励。"
+    },
+    {
+      "type": "综合题",
+      "description": "MD-E04｜题目：状态 U 可立刻换取 4 并终止，或以 2/3 到 W 得 0、以 1/3 终止得 1。W 只有提取动作，立即得 9 并终止。剩两步时，求选择第二种动作的折扣阈值，并计算 γ=1/2、3/4 时的最优价值。\n解析：V₁*(W)=9，两步时第二种动作给 1/3+6γ。它不劣于立刻换取的条件为 γ≥11/18，等号时两者并列。γ=1/2 时该动作给 10/3，故最优为立刻换取，价值 4。γ=3/4 时给 29/6，故最优为第二种动作，价值 29/6。\n掌握检查：分别把本步终止分支的奖励 1 和从 W 再得的 9 放在正确的时间位置。"
+    },
+    {
+      "type": "证明题",
+      "description": "MD-E05｜题目：一次行动后独立抽出 x 或 y，概率分别为 1/4、3/4。动作 A 的奖励对 x、y 分别为 4、0，动作 B 为 0、4。先选动作时的最大奖励期望是多少？如果能先看到结果再选，是多少？说明二者为何不同。\n解析：先选时 A 期望为 1，B 为 3，取最大为 3。先看到结果时，x 就选 A，y 就选 B，各取 4，平均仍为 4。前一个模型的最大化在求期望之外，后一个模型允许按已知结果选动作，具备更多决策信息。\n掌握检查：先说明动作与随机结果的可观察顺序，再决定最大值与求和的次序。"
+    },
+    {
+      "type": "综合题",
+      "description": "MD-E06｜题目：在 A，策略各以一半概率选择「退出」到 T 得 2 或「前进」到 B 得 1。B 唯一动作以一半概率回 A 得 0，以一半概率到 T 得 4。γ=1/2。求无限时域下 V^π(A)、V^π(B) 和 Q^π(A,前进)。\n解析：按策略概率及转移求平均，V^π(A)=3/2+V^π(B)/4，V^π(B)=2+V^π(A)/4。代入得 (15/16)V^π(A)=2，因此 V^π(A)=32/15，V^π(B)=38/15。固定第一步前进，Q^π(A,前进)=1+(1/2)(38/15)=34/15。\n掌握检查：用 (2+34/15)/2 复算 V^π(A)。随机策略的该项用平均，不能换成最大动作价值。"
+    },
+    {
+      "type": "综合题",
+      "description": "MD-E07｜题目：S 可去 W 得 1 或退出得 3。W 可留在 W 得 2 或退出得 2。转移均确定，γ=3/4。以零表为起点同步更新 3 轮，给出各轮 (Vₖ(S),Vₖ(W))。\n解析：每轮 S 取 max(3,1+(3/4)V旧(W))，W 取 max(2,2+(3/4)V旧(W))。第一轮是 (3,2)，第二轮是 (3,7/2)，第三轮是 (29/8,37/8)。退出后的继续价值为 0。\n掌握检查：第三轮 S 要读第二轮的 7/2，即使本轮已在纸上算出了 W 的 37/8。"
+    },
+    {
+      "type": "编程题",
+      "description": "MD-E08｜题目：以 (下一状态,概率,奖励) 的列表表示动作转移，用 Python 实现价值更新。唯一非终止状态 L 的 stay=[(L,1,1)]，quit=[(T,1,3/2)]，T 终止。γ=1/2，从零表开始输出前三次 L 的值。\n解析：用旧表遍历每个 (状态,动作) 行，对 p·(r+γV旧(s′)) 求和。新表在 L 取动作最大值，在 T 置 0。第一轮退出得 3/2，第二轮停留得 1+(1/2)(3/2)=7/4，第三轮停留得 15/8。用 `Fraction` 可得到这些分数。\n掌握检查：断言三个值依次为 3/2、7/4、15/8，状态 T 永远为 0；再用 MD-E07 的两状态输入检查新旧表分开。"
+    },
+    {
+      "type": "证明题",
+      "description": "MD-E09｜题目：已知对任何值表 u、v 有 ‖Bu−Bv‖∞≤γ‖u−v‖∞，其中最大范数取所有状态绝对差的最大值。推导近似表 v 的误差上界，并对 MD-E08 的第三轮表计算该界。\n解析：由 V*=BV* 和三角不等式，‖v−V*‖∞≤‖v−Bv‖∞+γ‖v−V*‖∞。移项得上界 ‖Bv−v‖∞/(1−γ)。第三轮的 L 值为 15/8，继续更新为 31/16，残差为 1/16，误差界为 1/8。可用 V*(L)=max(3/2,1+(1/2)V*(L)) 的解 2 检查实际误差也是 1/8。\n掌握检查：残差小不等于误差同样小。换算依赖 γ<1 及相同模型的最优算子。"
+    },
+    {
+      "type": "综合题",
+      "description": "MD-E10｜题目：一个状态只有自循环动作，每次奖励为 1。计算 γ=1 时五步回报、γ=3/4 时无限回报。解释 γ=1 且无限时域时为何不能求有限值。\n解析：五步等权相加得 5。γ=3/4 的无穷几何和为 1/(1−3/4)=4。无折扣时，前 n 步的回报是 n，随着 n 增长无界。\n掌握检查：标出是否存在截止步数。负奖励或正负交替的其他模型也要单独确认无限回报是否定义良好。"
+    },
+    {
+      "type": "实验题",
+      "description": "MD-E11｜题目：剩两步、γ=1/2。安全动作到 T 得 2；探查动作立即付成本 1，以概率 p 到 W、否则到 T。W 下一步交付到 T 得 10。设计模型给 p=4/5，另一测试设定给 p=2/5。求两设定最优动作与价值，计算沿用设计策略在测试设定的损失。\n解析：探查给 −1+5p，安全始终给 2。设计时探查是 3，最优为探查；测试时探查是 1，最优改为安全，价值 2。沿用设计策略少 2−1=1。可用 Python 的 random.Random(38) 生成 1000 个均匀随机数，对两设定用同一批随机数。每条数小于 p 时探查回报为 4，其余为 −1。分别记录成功次数、平均回报和安全的确定值，对照探查在两设定的理论期望 3、1。\n掌握检查：先在设计模型选策略，再固定策略到测试模型评估。测试设定的最优值和经验平均单列，并说明有限次模拟允许随机波动。"
+    },
+    {
+      "type": "实验题",
+      "description": "MD-E12｜题目：状态 S 只有结束动作，必然转到 T 且即时奖励为 3。取 γ=3/4，写出正确的一步与两步价值。若程序在每一轮错误地固定 V(T)=3，它会给 S 多少，怎样写一个测试捕获问题？\n解析：正确终点继续价值为 0，所以一步与两步在 S 都是 3。若每轮把 T 设为 3，包括初始化，计算得到 3+(3/4)·3=21/4，多了 9/4。用这一转移做单元测试，断言任何轮次 V(T)=0，且从第一轮起 V(S)=3。\n掌握检查：区分进入终点的边奖励和终点的继续价值。测试应能发现错误来自初值或更新时破坏了终止约定。"
+    }
   ],
   "projects": [
     {
@@ -200,12 +305,67 @@
     "researchReady": "完成项目，根据 MD-E02、MD-E09、MD-E11 复核状态信息、数值精度和转移敏感性后，可以继续学习强化学习。已知模型中的策略价值应结合所给转移、奖励和时域解释，实际环境中的学习与泛化仍需独立验证。"
   },
   "sources": [
-    { "id": "MD1", "sourceType": "教材", "title": "[MD1] UC Berkeley CS188 §4.1 Markov Decision Processes", "institution": "UC Berkeley", "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/mdp/markov-decision-processes.html", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "MD2", "sourceType": "教师讲义", "title": "[MD2] MIT 6.390 第 11 章 Markov Decision Processes", "institution": "MIT", "url": "https://introml.mit.edu/notes/mdp.html", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "MD3", "sourceType": "教师讲义", "title": "[MD3] Stanford CS221：Markov Decision Problems", "institution": "Stanford University", "url": "https://web.stanford.edu/~cpiech/cs221/handouts/markovDecisions.html", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "MD4", "sourceType": "教材", "title": "[MD4] UC Berkeley CS188 §4.2 Solving Markov Decision Processes", "institution": "UC Berkeley", "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/mdp/solve.html", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "MD5", "sourceType": "教材", "title": "[MD5] UC Berkeley CS188 §4.3 Value Iteration", "institution": "UC Berkeley", "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/mdp/value-iteration.html", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "MD6", "sourceType": "教师讲义", "title": "[MD6] David Silver Lecture 2：Markov Decision Processes", "url": "https://web.stanford.edu/class/cme241/lecture_slides/david_silver_slides/MDP.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "MD7", "sourceType": "教材", "title": "[MD7] UC Berkeley CS188 §4.4 Policy Iteration", "institution": "UC Berkeley", "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/mdp/policies-iteration.html", "verification": "已核验", "checkedAt": "2026-11-30" }
+    {
+      "id": "MD1",
+      "sourceType": "教材",
+      "title": "[MD1] UC Berkeley CS188 §4.1 Markov Decision Processes",
+      "institution": "UC Berkeley",
+      "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/mdp/markov-decision-processes.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MD2",
+      "sourceType": "教师讲义",
+      "title": "[MD2] MIT 6.390 第 11 章 Markov Decision Processes",
+      "institution": "MIT",
+      "url": "https://introml.mit.edu/notes/mdp.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MD3",
+      "sourceType": "教师讲义",
+      "title": "[MD3] Stanford CS221：Markov Decision Problems",
+      "institution": "Stanford University",
+      "url": "https://web.stanford.edu/~cpiech/cs221/handouts/markovDecisions.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MD4",
+      "sourceType": "教材",
+      "title": "[MD4] UC Berkeley CS188 §4.2 Solving Markov Decision Processes",
+      "institution": "UC Berkeley",
+      "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/mdp/solve.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MD5",
+      "sourceType": "教材",
+      "title": "[MD5] UC Berkeley CS188 §4.3 Value Iteration",
+      "institution": "UC Berkeley",
+      "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/mdp/value-iteration.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MD6",
+      "sourceType": "教师讲义",
+      "title": "[MD6] David Silver Lecture 2：Markov Decision Processes",
+      "url": "https://web.stanford.edu/class/cme241/lecture_slides/david_silver_slides/MDP.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MD7",
+      "sourceType": "教材",
+      "title": "[MD7] UC Berkeley CS188 §4.4 Policy Iteration",
+      "institution": "UC Berkeley",
+      "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/mdp/policies-iteration.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
   ]
 }
