@@ -1025,7 +1025,7 @@
    "cluster": "m-geometry",
    "stage": 5,
    "type": "course",
-   "summary": "微分几何的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在光滑流形上用度量表示长度，用联络描述沿曲线的变化，并用曲率比较不同方向的微小移动。学完能在给定局部度量后计算联络、测地线和截面曲率。",
    "prerequisites": [
     "smooth-manifolds",
     "linear-algebra"

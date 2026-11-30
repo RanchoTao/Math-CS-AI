@@ -125,6 +125,12 @@
       "title": "光滑流形",
       "aliases": [],
       "path": "./content/pages/smooth-manifolds.json"
+    },
+    {
+      "slug": "differential-geometry",
+      "title": "微分几何",
+      "aliases": [],
+      "path": "./content/pages/differential-geometry.json"
     }
   ]
 }
