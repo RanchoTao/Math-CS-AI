@@ -606,7 +606,7 @@
    "cluster": "m-analysis",
    "stage": 5,
    "type": "course",
-   "summary": "用作用在光滑测试函数上的线性泛函表示局部可积函数和点源。学完能计算跳跃的分布导数，用卷积构造基本解，并检查何时可做 Fourier 变换。",
+   "summary": "用作用在光滑检验函数上的线性泛函，来表示局部可积函数和点源这类对象。学完能计算有跳跃的函数的分布导数，用卷积构造基本解，并判断什么时候可以做傅里叶变换。",
    "prerequisites": [
     "functional-analysis",
     "measure-theory"
@@ -1447,7 +1447,7 @@
    "cluster": "m-probability",
    "stage": 5,
    "type": "course",
-   "summary": "研究保测动力系统的长时间统计。学完能判别简单系统的遍历性，用 Birkhoff 定理识别时间平均的极限，并计算典型分割的熵率。",
+   "summary": "研究保测动力系统长时间运行下的统计规律。学完能判断简单系统是否遍历，用伯克霍夫遍历定理确定时间平均的极限，并计算典型划分下的熵率。",
    "prerequisites": [
     "measure-theory",
     "dynamical-systems",
@@ -5198,7 +5198,7 @@
    "cluster": "a-generative",
    "stage": 5,
    "type": "course",
-   "summary": "用标量能量为状态赋相对权重，通过配分函数得到概率。学完能估计正负相梯度，运行小型采样器，并用精确枚举识别短链误差。",
+   "summary": "给每个状态赋一个标量能量来表示它的相对权重，再通过配分函数归一化得到概率。学完能估计正相和负相的梯度，运行小型的采样器，并借助精确枚举识别短马尔可夫链带来的误差。",
    "prerequisites": [
     "probabilistic-modeling",
     "optimization"
@@ -5733,7 +5733,7 @@
    "cluster": "a-systems",
    "stage": 5,
    "type": "course",
-   "summary": "把一次学习更新分派到多张设备或多个进程，用集体通信同步梯度并控制显存。学完能核对分布式更新与单机更新，算通信量，比较数据、张量和流水线并行。",
+   "summary": "把一次学习更新分派到多张设备或多个进程上，用集合通信同步梯度，并控制显存的占用。学完能核对分布式更新和单机更新是否一致，计算通信量，并比较数据并行、张量并行和流水线并行。",
    "prerequisites": [
     "ml-systems",
     "distributed-systems",
@@ -5896,7 +5896,7 @@
    "cluster": "a-systems",
    "stage": 5,
    "type": "course",
-   "summary": "把训练好的模型放在靠近数据源的设备上运行，并按内存、时延和能量选择端侧或协同执行。学完能复算定点推理，设计端到端测量和离线方案。",
+   "summary": "把训练好的模型放到靠近数据来源的设备上运行，并根据内存、时延和能耗，决定是完全在设备上执行，还是和服务器协同执行。学完能重算定点量化后的推理结果，设计端到端的测量方案和离线部署方案。",
    "prerequisites": [
     "model-compression",
     "embedded-systems"
