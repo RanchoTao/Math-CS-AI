@@ -104,6 +104,12 @@
       "title": "数理逻辑",
       "aliases": [],
       "path": "./content/pages/mathematical-logic.json"
+    },
+    {
+      "slug": "computability-theory",
+      "title": "递归论与可计算性",
+      "aliases": [],
+      "path": "./content/pages/computability-theory.json"
     }
   ]
 }

@@ -1792,7 +1792,7 @@
    "cluster": "m-logic",
    "stage": 5,
    "type": "course",
-   "summary": "递归论与可计算性的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究自然数函数和集合的有效计算及其边界。学完能证明停机不可判定，利用归约比较图灵度，并按量词交替定位算术层级。",
    "prerequisites": [
     "mathematical-logic",
     "discrete-structures"
