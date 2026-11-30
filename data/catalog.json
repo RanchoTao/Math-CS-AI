@@ -1831,7 +1831,7 @@
    "cluster": "m-logic",
    "stage": 6,
    "type": "course",
-   "summary": "类型论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用语境、类型和项描述构造性的逻辑，并用依赖类型表达随输入变化的规范。学完能写出 Π、Σ 和恒等类型的基本规则，在小例子中区分计算相等与需要证据的相等。",
    "prerequisites": [
     "mathematical-logic",
     "category-theory"

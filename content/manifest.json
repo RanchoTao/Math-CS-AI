@@ -128,6 +128,12 @@
       "title": "证明论",
       "aliases": [],
       "path": "./content/pages/proof-theory.json"
+    },
+    {
+      "slug": "type-theory-math",
+      "title": "类型论",
+      "aliases": [],
+      "path": "./content/pages/type-theory-math.json"
     }
   ]
 }
