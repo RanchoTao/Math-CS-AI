@@ -1,0 +1,346 @@
+{
+  "schemaVersion": 2,
+  "slug": "geometric-deep-learning",
+  "title": "几何深度学习",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用输入和输出在对称变换下的规则设计网络。学完能验证图层的置换等变性，区分标量与向量输出，并比较曲面离散对模型的影响。",
+  "why": "图神经网络给出邻域聚合与读出，表示论给出群如何作用，微分几何给出曲面距离和内在量。本页用三者组织等变网络的小型构造，从图的重编号扩展到刚体变换，再比较网格重采样。同群图神经网络深入消息传递的架构，几何处理研究曲面算子的构造。本页不推高阶张量网络或连续曲面算子的收敛定理。入门应能用置换矩阵重编号一个图，并能区分旋转下保持的标量与随旋转变化的坐标。先读 [GD-B]、[GD-G] 完成纸笔证明，再读 [GD-D] 检验曲面小例和重采样。习题和完成门槛为本项目编写的 draft，各来源有自己的考核。",
+  "lesson": {
+    "intuition": "给图的三个点重新编号，图的形状没有变。若任务是给整张图一个类别，输出应该保持。若任务是为每个点画一个箭头，点的重编号要一起重排箭头，转动整张图时还要按相同规则转动它。设计网络时，先确定哪些输入变化代表同一个对象，以及输出如何随这些变化移动。把几何信息写成相对距离、邻居关系和局部方向后，还要检查换一种网格采样时，模型看见的是曲面还是网格本身。",
+    "definitions": [
+      {
+        "term": "对称群与作用",
+        "english": "symmetry group and action",
+        "statement": "对称变换按合成构成群 G。作用说明每个 g 如何改变输入。节点重编号改变行列，旋转改变坐标向量。输入与输出可以用不同表示。",
+        "cite": {
+          "source": "GD-B",
+          "at": "§1.3 The ‘Erlangen Programme’ of Deep Learning"
+        }
+      },
+      {
+        "term": "不变性与等变性",
+        "english": "invariance and equivariance",
+        "statement": "若 f(ρ_in(g)x)=f(x)，称输出不变。若 F(ρ_in(g)x)=ρ_out(g)F(x)，称等变。不变性可视作输出作用恒为恒等的情形。",
+        "cite": {
+          "source": "GD-B",
+          "at": "§1.3 对不变任务和中间等变表示的讨论"
+        }
+      },
+      {
+        "term": "图的置换等变",
+        "english": "permutation equivariance on graphs",
+        "statement": "若节点重编号矩阵为 P，则 H→PH、A→PAPᵀ。节点输出满足 F(PH,PAPᵀ)=PF(H,A)。全图标量通常要求不变。",
+        "cite": {
+          "source": "GD-G",
+          "at": "§5.1.2 式 (5.48)–(5.50)"
+        }
+      },
+      {
+        "term": "不变读出",
+        "english": "invariant readout",
+        "statement": "把节点行用相同函数变换，再用求和、平均等对顺序不敏感的操作聚合。对等变节点输出接不变读出，可得到置换不变的图级预测。",
+        "cite": {
+          "source": "GD-S",
+          "at": "Theorem 2 和 §3.1 的 Invariant model"
+        }
+      },
+      {
+        "term": "内在与外在几何",
+        "english": "intrinsic and extrinsic geometry",
+        "statement": "曲面内在量由其度量决定，例如沿曲面的最短路径长度。外在量依嵌入，如两点在空间中的直接距离。刚体不变与保持全部内在度量的变形不变，需要按任务分别判断。",
+        "cite": {
+          "source": "GD-D",
+          "at": "§2 的 intrinsic surface methods 与 §4 的 Invariance"
+        }
+      },
+      {
+        "term": "曲面扩散与离散",
+        "english": "surface diffusion and discretization",
+        "statement": "连续热算子把曲面信号沿几何邻域传播。离散时若 L 为半正定的弱 Laplace 矩阵、M 为质量矩阵，可写扩散作用 exp(−tM⁻¹L)。离散方案和输入特征影响对重新网格化的稳定表现。",
+        "cite": {
+          "source": "GD-D",
+          "at": "§3.2 Learned Diffusion、§3.3 Computing Diffusion、§5.4"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "证明共享聚合对图的重编号等变",
+      "claim": "对带节点属性和边属性的图，若各点共享消息与更新规则，邻域聚合对输入顺序不敏感，则单层节点更新等变。",
+      "assumptions": [
+        "π 是同一顶点集的置换。特征、边及任何边属性都按 π 一起重编号。",
+        "每个点 i 的输出为 ψ(hᵢ,Σⱼ∈N(i) φ(hᵢ,hⱼ,eᵢⱼ))。ψ 和 φ 在所有点共用。"
+      ],
+      "steps": [
+        "重编号后，π(i) 的邻居恰好是原来所有 j∈N(i) 的 π(j)。这给两个邻域集合一一对应。",
+        "根据重编号规则，新的 h′_{π(i)}=hᵢ，边属性 e′_{π(i),π(j)}=eᵢⱼ。对应项计算相同消息。",
+        "邻域相加与求和顺序无关，所以 π(i) 的聚合值等于原来 i 的聚合值。",
+        "共享 ψ 后，输出行也按同样的 π 移动。矩阵记号即 F(PH,PAPᵀ)=PF(H,A)。",
+        "多层等变映射的复合仍等变。在末尾对所有行求和，使重编号只改变加法顺序，得到图级不变输出。"
+      ],
+      "conclusion": "保证来自变换规则、共享权重和对称聚合。若遗漏同步变换的边，或按节点编号使用不同权重，证明会失效。",
+      "cite": {
+        "source": "GD-G",
+        "at": "§5.1.2 式 (5.49)–(5.53) 和局部函数的顺序要求"
+      }
+    },
+    "example": {
+      "title": "用三点路径对照等变层和图读出",
+      "problem": "无向路径 1—2—3 的标量特征 h=(1,4,−2)。层输出 yᵢ=2hᵢ+Σⱼ∈N(i)hⱼ。求 y 和求和读出。交换标签 1、3 后重算。",
+      "steps": [
+        "原编号第 1 点输出 2×1+4=6。第 2 点输出 2×4+1−2=7。第 3 点输出 2×(−2)+4=0。",
+        "交换两端的标签，图结构仍为一条路径，特征为 (−2,4,1)。同样算得 (0,7,6)。",
+        "新输出正是旧输出的两端对换。两组输出的和都是 13。"
+      ],
+      "answer": "节点输出 (6,7,0) 经重编号变为 (0,7,6)，读出保持 13。",
+      "check": "先重编号整张图和特征再算。此例边集表面相同是路径对称导致的。",
+      "cite": {
+        "source": "GD-G",
+        "at": "式 (5.50)、(5.53) 的规则，路径系数和特征为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "节点任务只需在输入重编号后输出完全不变。",
+        "right": "节点级答案要跟节点一起重排。图级标量标签才常用整体不变。",
+        "cite": {
+          "source": "GD-G",
+          "at": "§5.1.2 式 (5.49) 和 (5.50)"
+        }
+      },
+      {
+        "wrong": "原始坐标逐分量输入常见网络，旋转等变会由训练自然保证。",
+        "right": "一般坐标非线性不和任意旋转交换。可以使用不变的距离权重和按旋转规则变化的向量构造。",
+        "cite": {
+          "source": "GD-D",
+          "at": "§4 Invariance 后关于原始坐标和旋转增强的讨论"
+        }
+      },
+      {
+        "wrong": "相同近邻拓扑的网格就具有相同的内在度量。",
+        "right": "连接关系决定可传播的边，边长、面形状和面积也影响离散算子。仅保留邻接会丢失部分几何。",
+        "cite": {
+          "source": "GD-D",
+          "at": "§3.2 中的 L 和 M 及 §5.4 的采样比较"
+        }
+      },
+      {
+        "wrong": "有限次变换测试通过便证明模型对整个连续群等变。",
+        "right": "有限测试可发现错误。要证明精确等变，需对任意群元素推导每个操作的变换关系。",
+        "cite": {
+          "source": "GD-B",
+          "at": "§1.3 的 Geometric Deep Learning Blueprint"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给定任务和输出类型时写出群作用、不变或等变等式。",
+    "证明共享消息聚合的图置换等变性，并实现重编号测试。",
+    "用刚体运动检验距离标量及相对方向向量的变换规律。",
+    "比较图读出的统计表达能力，给出信息丢失反例。",
+    "计算一个小型离散扩散步并检查均值，说明局部几何如何影响输入。",
+    "设计重采样和变换对照指标，区分数学保证与有限实验。"
+  ],
+  "coreTopics": [
+    "群表示与输入输出作用",
+    "置换等变与图聚合",
+    "不变读出与限制",
+    "刚体不变距离和方向等变",
+    "曲面内在度量与离散",
+    "Laplace 扩散和质量矩阵",
+    "变换与重采样测试"
+  ],
+  "syllabus": [
+    {
+      "title": "任务、群作用和输出",
+      "topics": [
+        "先指定哪些变换保持任务，再写输入输出的规则。对标量、节点数组和向量分别测试。",
+        "读 [GD-B] §1.3 与 [GD-G] §5.1，做 GD-E01、E11。"
+      ]
+    },
+    {
+      "title": "图的共享层与读出",
+      "topics": [
+        "节点顺序变换时，边和特征必须一起重标。共享聚合给等变节点输出，求和或均值给不变读出。",
+        "读 [GD-G] 式 (5.48)–(5.53)、[GD-S] §3.1，做 GD-E02–E04、E07。"
+      ]
+    },
+    {
+      "title": "刚体运动和局部方向",
+      "topics": [
+        "在 Euclidean 空间，距离平方在刚体运动下保持，位移向量随旋转。用同一距离函数给相对向量加权。",
+        "读 [GD-B] §1.3 和 [GD-D] §4 的 Invariance，做 GD-E05、E06。"
+      ]
+    },
+    {
+      "title": "曲面、测地距离与扩散",
+      "topics": [
+        "区别沿曲面和空间直线的度量，选择连通和面积离散。扩散通过 Laplace 矩阵传播，作用随时间尺度改变。",
+        "读 [GD-D] §3.2–3.3，做 GD-E08、E09。"
+      ]
+    },
+    {
+      "title": "离散选择与对照实验",
+      "topics": [
+        "同一曲面上改变采样、网格或坐标。固定几何任务，在对应点比较误差，同时核对质量和标签是否相同。",
+        "读 [GD-D] §5.4，做 GD-E10、E12。"
+      ]
+    },
+    {
+      "title": "项目和节点边界",
+      "topics": [
+        "把先前图神经网络的归一化聚合和这里的几何不变量组合。在进一步研究时区分局部框架、方向表示和离散误差。",
+        "读 [GD-K] §2 式 (2) 的图卷积形式，再完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[GD-B] Geometric Deep Learning · Introduction",
+      "institution": "Michael Bronstein、Joan Bruna、Taco Cohen、Petar Veličković",
+      "url": "https://geometricdeeplearning.com/book/introduction.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[GD-G] Geometric Deep Learning · Graphs",
+      "institution": "Michael Bronstein、Joan Bruna、Taco Cohen、Petar Veličković",
+      "url": "https://geometricdeeplearning.com/book/graphs.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[GD-S] Deep Sets",
+      "institution": "Manzil Zaheer 等，NeurIPS 2017",
+      "url": "https://papers.nips.cc/paper_files/paper/2017/file/f22e4747da1aa27e363d86d40ff442fe-Paper.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[GD-K] Semi-Supervised Classification with Graph Convolutional Networks",
+      "institution": "Thomas N. Kipf、Max Welling",
+      "url": "https://arxiv.org/pdf/1609.02907",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[GD-D] DiffusionNet: Discretization Agnostic Learning on Surfaces",
+      "institution": "Nicholas Sharp、Souhaib Attaiki、Keenan Crane、Maks Ovsjanikov",
+      "url": "https://arxiv.org/html/2012.00888",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "GD-B",
+      "sourceType": "教材",
+      "title": "[GD-B] Geometric Deep Learning · Introduction",
+      "institution": "Michael Bronstein、Joan Bruna、Taco Cohen、Petar Veličković",
+      "url": "https://geometricdeeplearning.com/book/introduction.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "GD-G",
+      "sourceType": "教材",
+      "title": "[GD-G] Geometric Deep Learning · Graphs",
+      "institution": "Michael Bronstein、Joan Bruna、Taco Cohen、Petar Veličković",
+      "url": "https://geometricdeeplearning.com/book/graphs.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "GD-S",
+      "sourceType": "其他",
+      "title": "[GD-S] Deep Sets",
+      "institution": "Manzil Zaheer 等，NeurIPS 2017",
+      "url": "https://papers.nips.cc/paper_files/paper/2017/file/f22e4747da1aa27e363d86d40ff442fe-Paper.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "GD-K",
+      "sourceType": "其他",
+      "title": "[GD-K] Semi-Supervised Classification with Graph Convolutional Networks",
+      "institution": "Thomas N. Kipf、Max Welling",
+      "url": "https://arxiv.org/pdf/1609.02907",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "GD-D",
+      "sourceType": "其他",
+      "title": "[GD-D] DiffusionNet: Discretization Agnostic Learning on Surfaces",
+      "institution": "Nicholas Sharp、Souhaib Attaiki、Keenan Crane、Maks Ovsjanikov",
+      "url": "https://arxiv.org/html/2012.00888",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "GD-E01｜题目：二元变换交换输入坐标。令 F(x₁,x₂)=(x₁+x₂,x₁−x₂)。写出使 F 等变的输出作用，并在 (3,1) 上检查。\n解析：交换使和保持、差取负，输出作用是 diag(1,−1)。原结果为 (4,2)，交换后的输入得到 (4,−2)，等于把输出施加指定作用。\n掌握检查：一个输出可以同时含不变分量和会变号的分量。"
+    },
+    {
+      "type": "证明题",
+      "description": "GD-E02｜题目：主例路径的节点顺序改为旧节点 (2,1,3)。写出新邻接矩阵与新特征，验证层输出。\n解析：新标签 1 的邻居为 2、3，新邻接矩阵三行为 (0,1,1)、(1,0,0)、(1,0,0)。特征为 (4,1,−2)。逐行算 y=(7,6,0)，也等于将原来的 (6,7,0) 作同一行置换。\n掌握检查：重排邻接矩阵时对行列使用同一置换，特征按行移动。"
+    },
+    {
+      "type": "编程题",
+      "description": "GD-E03｜题目：实现四点路径的无自环邻居均值，初始信号为 (1,3,−1,2)。输出节点均值和均值读出，再交换第 1、3 个标签一并重算边与信号。\n解析：原节点结果 (3,0,5/2,−1)，全局读出 9/8。重编号后节点结果为 (5/2,0,3,−1)，读出仍为 9/8。零邻居节点要约定返回值，测试图没有这种点。\n掌握检查：分母用每个节点自己的邻居数，不能用整图顶点数。"
+    },
+    {
+      "type": "综合题",
+      "description": "GD-E04｜题目：输入的两个邻居多重集为 [2] 与 [2,2,2]。比较求和及均值聚合，并说明怎样让均值层能区分这两个输入。\n解析：和分别为 2、6，均值都是 2。可把邻居数 1、3 作为额外标量输入，或换用求和。邻居数本身不因改编号而改变。\n掌握检查：等变性规定变换行为，还需要检查聚合有没有保留任务所需信息。"
+    },
+    {
+      "type": "证明题",
+      "description": "GD-E05｜题目：p=(1,2)、q=(4,−2)。逆时针旋转 90° 再平移 (3,−1)，求新坐标和距离平方，证明任意正交矩阵加平移都保持该量。\n解析：变换后 p′=(1,0)、q′=(5,3)，平方距离 4²+3²=25。原差 q−p=(3,−4) 的平方距离也是 25。一般地平移相减消去，旋转后平方长度为 dᵀRᵀRd=dᵀd。\n掌握检查：旋转和反射均是正交变换。若任务需要区分镜像，纯距离无法提供手性信息。"
+    },
+    {
+      "type": "证明题",
+      "description": "GD-E06｜题目：两点 p₁=(0,0)、p₂=(2,0)，定义向量输出 u₁=(p₂−p₁)/(1+∥p₂−p₁∥²)。用逆时针 90° 旋转后任意共同平移，算前后输出。\n解析：原距离平方 4，u₁=(2/5,0)。旋转后相对向量为 (0,2)，距离平方仍 4，得 u′₁=(0,2/5)。共同平移不改变相对向量，输出只接收旋转作用。\n掌握检查：向量等变的右端是 R u₁。向量输出无需相同，也不加同一个位移。"
+    },
+    {
+      "type": "综合题",
+      "description": "GD-E07｜题目：两张图聚合后的节点标量多重集分别是 [1,3] 与 [2,2]。比较均值及二阶原点矩，提出最简单的不变读出改法。\n解析：均值都是 2，平方均值分别为 (1+9)/2=5 和 (4+4)/2=4。可以输出均值与平方均值的二元组，两个分量都对节点重排不变。\n掌握检查：测试读出时同时看排列一致性和不同输入能否分开。"
+    },
+    {
+      "type": "证明题",
+      "description": "GD-E08｜题目：单位圆柱上同一高度的两点角度为 0 与 π/2。计算空间直线距离和曲面测地距离。解释在邻接构造时混用两者的后果。\n解析：截面圆内的弦长为 √2。展开圆柱的无弯曲坐标后，两点同高，最短角差是 π/2，所以沿曲面长度是 π/2。空间近邻可能把弯折两侧的点误接成一跳，偏离实际曲面距离。\n掌握检查：曲面距离的路径必须留在曲面上。轴向位移为零时，可在展开图选最短圆周角差。"
+    },
+    {
+      "type": "证明题",
+      "description": "GD-E09｜题目：取两点 Laplace 矩阵 L 的两行为 (1,−1)、(−1,1)，M=I，初始信号 (4,0)。在 t=(log 2)/2 计算 exp(−tL) 的作用。\n解析：把信号分解成 (2,2)+(2,−2)。第一个是特征值 0 的向量，第二个特征值 2。衰减因子 exp(−2t)=1/2，所以结果是 (3,1)，均值保持 2。\n掌握检查：采用正半定 L 时指数中有负号，能量较高的振荡分量衰减。"
+    },
+    {
+      "type": "实验题",
+      "description": "GD-E10｜题目：两个曲面采样单元的标量为 (1,3)，面积权重 (2,1)。把第一个切成两个面积 1 的采样单元并保持标量，求前后面积加权平均和无权平均。\n解析：初始加权为 (2×1+1×3)/3=5/3，分裂后为 (1+1+3)/3=5/3。无权结果从 (1+3)/2=2 变成 5/3。模型可用面积权重减少此类重采样偏差。\n掌握检查：细分时检查每块面积与总面积，不能只把顶点计数当面积。"
+    },
+    {
+      "type": "证明题",
+      "description": "GD-E11｜题目：在平面向量上逐坐标施加 ReLU。用 x=(1,−2) 和逆时针 90° 旋转判断它是否等变。\n解析：Rx=(2,1)，取 ReLU 得 (2,1)。先 ReLU 得 (1,0)，再旋转得 (0,1)。两结果相差 (2,0)，所以一般不具有这种向量表示下的旋转等变性。\n掌握检查：比较两条运算顺序。反例只需一个允许的旋转和一个输入。"
+    },
+    {
+      "type": "实验题",
+      "description": "GD-E12｜题目：对点集 [(0,0),(1,0),(0,2)] 枚举四个 90° 倍数旋转、平移 (0,0) 或 (1,0)，以及保持或倒序编号。比较两两距离平方和与对原点距离平方和。输出相对原输入的最大绝对误差。\n解析：原两两距离平方和 1+4+5=10。共 16 种变换都保持，最大偏差 0。原点距离平方和基准 5，旋转 270° 后再平移 (1,0) 得 12，枚举最大偏差 7。后者不能当成刚体不变量。\n掌握检查：比较基准应使用同一原点和任务。给两种统计量用相同的变换序列，检查一个正例和一个反例。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "构建一个可变换的人工几何分类器",
+      "description": "在人工三角形和四边形上实现距离标量、相对向量、节点聚合及图级读出。用明确的旋转、平移与重编号测试各层。生成两组同一曲线的采样，比较不加权和按局部长度或面积加权的几何观测量。报告近似误差及测试覆盖范围。",
+      "deliverable": "Python 代码、作用等式的证明、可复跑的变换测试、两组重采样数据和误差表。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 GD-E01–E10 中至少八题，GD-E02、E05、E06、E09 必须正确。为每个输出选择正确的变换规则。",
+    "proficient": "完成 GD-E01–E12 和项目，对换成非对称的图重跑重编号，再给一个反例触发测试失败。",
+    "researchReady": "能进一步读同群图神经网络的几何变体和几何处理中的离散算子。用 GD-E10、E12 区分采样误差、实验检验和精确证明。"
+  }
+}

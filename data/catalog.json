@@ -4629,7 +4629,7 @@
    "cluster": "a-deep",
    "stage": 5,
    "type": "course",
-   "summary": "几何深度学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用输入和输出在对称变换下的规则设计网络。学完能验证图层的置换等变性，区分标量与向量输出，并比较曲面离散对模型的影响。",
    "prerequisites": [
     "graph-neural-networks",
     "representation-theory",

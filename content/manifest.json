@@ -132,6 +132,12 @@
       "title": "度量学习",
       "aliases": [],
       "path": "./content/pages/metric-learning.json"
+    },
+    {
+      "slug": "geometric-deep-learning",
+      "title": "几何深度学习",
+      "aliases": [],
+      "path": "./content/pages/geometric-deep-learning.json"
     }
   ]
 }
