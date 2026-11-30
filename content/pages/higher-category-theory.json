@@ -1,0 +1,330 @@
+{
+  "schemaVersion": 2,
+  "slug": "higher-category-theory",
+  "title": "高阶范畴",
+  "aliases": [],
+  "kind": "frontier",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "用高阶态射记录复合选择及其相干性，并通过映射空间表达极限。学完能检验低维角填充，计算一个群胚的同伦拉回，并说明普通拉回何时丢失数据。",
+  "why": "范畴论提供函子、自然变换和极限，高级代数拓扑提供单纯集、同伦和映射空间。开始前先写出两个可复合箭头的 nerve 二单形，再比较集合中的交集与带路径的交集。本页从严格 2-范畴进入 (∞,1)-范畴模型。一般 (∞,n) 理论和同伦类型论中的内部语言另行学习。先读 [HC-R]、[HC-K] 做 HC-E01–E06，再读 [HC-V]、[HC-P] 做 E07–E12，逐步检查 2-胞腔与拉回箭头。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "普通范畴中两条首尾相接的箭头有一个指定复合。进入同伦语境后，选择复合还要记下它如何与原箭头相容，并允许用更高维的数据比较不同选择。类似地，两个对象投影到同一个空间时，它们可以给出等价而非字面相等的像。拉回若要反映这种视角，就得把等价本身当成输入数据。",
+    "definitions": [
+      {
+        "term": "严格 2-范畴",
+        "english": "strict 2-category",
+        "statement": "每对对象间有一个 Hom 范畴，其对象为 1-箭头，态射为 2-箭头，复合由严格结合的函子给出。",
+        "cite": {
+          "source": "HC-V",
+          "at": "§1.1 Formal category theory in a 2-category"
+        }
+      },
+      {
+        "term": "范畴的 nerve",
+        "english": "nerve of a category",
+        "statement": "N(C)ₙ=Fun([n],C) 的对象集合。它可写成 n 条可复合箭头的串，面由删除端点或复合得到。",
+        "cite": {
+          "source": "HC-R",
+          "at": "§4.1、Proposition 4.4"
+        }
+      },
+      {
+        "term": "内角",
+        "english": "inner horn",
+        "statement": "Λᵢⁿ 从 Δⁿ 的边界略去第 i 个面，0<i<n 时为内角。它以其他面记录待填充的相容数据。",
+        "cite": {
+          "source": "HC-R",
+          "at": "§8、Definition 9.2"
+        }
+      },
+      {
+        "term": "拟范畴",
+        "english": "quasicategory",
+        "statement": "每个内角映射都能延拓至相应的单形。对于二角的固定复合输入，填充空间可收缩。",
+        "cite": {
+          "source": "HC-K",
+          "at": "§1.5.6 Theorem 1.5.6.1、Corollary 1.5.6.2"
+        }
+      },
+      {
+        "term": "同伦 2-范畴",
+        "english": "homotopy 2-category",
+        "statement": "在 ∞-cosmos 中，对函子拟范畴取同伦范畴得到 Hom 范畴。2-胞腔是 ∞-自然变换的同伦类。",
+        "cite": {
+          "source": "HC-V",
+          "at": "§1.3 The homotopy 2-category of an ∞-cosmos"
+        }
+      },
+      {
+        "term": "极限锥",
+        "english": "limit cone",
+        "statement": "图表的锥拟范畴中的终对象。映射空间的泛性质把锥的高阶相容信息一并纳入。",
+        "cite": {
+          "source": "HC-R",
+          "at": "§33.1–33.2"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "群胚拉回把相容同构作为数据",
+      "claim": "对群胚函子 F:A→C 和 G:B→C，一个同伦拉回模型取对象 (a,b,e:F(a)≅G(b))。箭头由满足交换方块的两个箭头给出。",
+      "assumptions": [
+        "A、B、C 为普通群胚，取其 nerve 视为 ∞-群胚。",
+        "采用 e 从 F(a) 指向 G(b) 的方向，复合从右到左。"
+      ],
+      "steps": [
+        "用 C 的同构箭头群胚替换对角映射。该群胚的对象是一条同构 e，箭头为交换方块。",
+        "N(C) 是 Kan 复形，N 的箭头模型对应路径对象。两个端点的评价映射给出路径对象到 N(C)×N(C)。",
+        "沿 (F,G) 拉回此路径对象，得到需指定 a、b 和连接箭头 e 的数据。",
+        "两组三元组之间的箭头 (u,v) 要满足 G(v)∘e=e′∘F(u)。逐点取逆仍满足相应等式，所以模型是群胚。",
+        "普通拉回只允许像严格相等，额外同构数据可以改变连通分支甚至自同构。"
+      ],
+      "conclusion": "这个模型在群胚中可直接计算。一般 ∞-范畴中的锥和拉回需要保持更高相干性。",
+      "cite": {
+        "source": "HC-P",
+        "at": "§4.5.3 的普通范畴 nerve 三元组模型，群胚路径对象为该构造的特例"
+      }
+    },
+    "example": {
+      "title": "有限循环群的自拉回点",
+      "problem": "令 G=ℤ/5ℤ，BG 表示一个对象、自同构群为 G 的群胚。两个点群胚分别映到 BG 的唯一对象，计算普通和同伦拉回。",
+      "steps": [
+        "普通拉回只有一对点，只有恒等箭头。",
+        "同伦拉回对象由一对点及 e∈G 决定，故有五个对象。",
+        "两侧箭头只能是恒等，交换方块强制 e=e′。所以五个对象各自是一个离散分支。"
+      ],
+      "answer": "普通拉回是一点，同伦拉回有 5 个离散分支。",
+      "check": "基空间有唯一对象，并不表示连接这两个像的同构只有一个。",
+      "cite": {
+        "source": "HC-P",
+        "at": "§4.5.3，循环群参数为本站构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "所有拟范畴的内角都只有一个填充。",
+        "right": "存在性是拟范畴条件。逐角唯一填充是普通范畴 nerve 的性质。",
+        "cite": {
+          "source": "HC-R",
+          "at": "Proposition 8.7、Definition 9.2"
+        }
+      },
+      {
+        "wrong": "二角填充的空间可收缩就表示只有一个顶点。",
+        "right": "可收缩断言含全部高阶连接，与顶点计数是不同的。",
+        "cite": {
+          "source": "HC-K",
+          "at": "Corollary 1.5.6.2"
+        }
+      },
+      {
+        "wrong": "只有 2-胞腔的结构可以记录任意高阶相干。",
+        "right": "同伦 2-范畴保留 2-胞腔的同伦类，细节来自原来映射拟范畴。",
+        "cite": {
+          "source": "HC-V",
+          "at": "§1.3"
+        }
+      },
+      {
+        "wrong": "严格拉回对所有等价替换都自动不变。",
+        "right": "在空间或群胚等场景使用同伦拉回，保留相容路径或同构的信息。",
+        "cite": {
+          "source": "HC-P",
+          "at": "§4.5.3 的 homotopy fiber product"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给普通范畴的 nerve 列出单形与面。",
+    "判断低维角是否为内角并填充可复合箭头。",
+    "说明严格 2-范畴的竖直及水平复合类型。",
+    "用同伦类与填充空间解释两种复合唯一性。",
+    "在有限群胚上计算拉回对象、箭头和分支。",
+    "在映射空间层面说明极限与普通 Hom 公式的关系。"
+  ],
+  "coreTopics": [
+    "2-范畴和自然变换",
+    "单纯 nerve",
+    "内角与外角",
+    "拟范畴与相干复合",
+    "同伦 2-范畴",
+    "极限锥与映射空间",
+    "群胚同伦拉回"
+  ],
+  "syllabus": [
+    {
+      "title": "二维态射与复合",
+      "topics": [
+        "检查 1-箭头和自然变换的源、靶。分别记录同一 Hom 范畴中的竖直复合与沿对象分界的水平复合。",
+        "阅读 [HC-V] §1.1，完成 HC-E01、E02。"
+      ]
+    },
+    {
+      "title": "从范畴到单纯集",
+      "topics": [
+        "标准 n-单形描述全序箭头，普通 nerve 由相邻边决定。遗漏面的位置决定角的种类。",
+        "阅读 [HC-R] §4.1–4.4 与 §8，完成 HC-E03、E04。"
+      ]
+    },
+    {
+      "title": "拟范畴的相干复合",
+      "topics": [
+        "内角保证存在，低维复合的选择构成可收缩空间。在普通 nerve 中填充严格唯一。",
+        "阅读 [HC-R] Definition 9.2、[HC-K] Corollary 1.5.6.2，完成 HC-E05、E06。"
+      ]
+    },
+    {
+      "title": "同伦 2-范畴与极限",
+      "topics": [
+        "取映射对象的同伦范畴可做 2-维论证。极限以终锥定义，同形状的全体极限和右伴随对应。",
+        "阅读 [HC-V] §1.3、Definition 2.2.3 与 [HC-R] §33.1，完成 HC-E07、E08。"
+      ]
+    },
+    {
+      "title": "同伦拉回的可计算模型",
+      "topics": [
+        "在群胚的跨度中为每对候选补相容同构，用交换方块定义箭头。模型保留连通分支和自同构。",
+        "阅读 [HC-P] §4.5.3，复算主例与 HC-E09、E10。"
+      ]
+    },
+    {
+      "title": "等价替换与节点边界",
+      "topics": [
+        "验证拉回应在讨论模型的等价意义下工作。对一般图表保留高阶相干，本页计算落在有限群胚。",
+        "阅读 [HC-P] §4.5.3、[HC-R] §33.1–33.3，完成 HC-E11、E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[HC-R] Introduction to Quasicategories",
+      "institution": "Charles Rezk，University of Illinois",
+      "url": "https://rezk.web.illinois.edu/quasicats.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[HC-V] Infinity category theory from scratch",
+      "institution": "Emily Riehl、Dominic Verity",
+      "url": "https://emilyriehl.github.io/files/scratch.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[HC-K] Kerodon：Uniqueness of Composition",
+      "institution": "Jacob Lurie",
+      "url": "https://kerodon.net/tag/0078",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[HC-P] Kerodon：Categorical Pullback Squares",
+      "institution": "Jacob Lurie",
+      "url": "https://kerodon.net/tag/032Y",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "HC-R",
+      "sourceType": "教师讲义",
+      "title": "[HC-R] Introduction to Quasicategories",
+      "institution": "Charles Rezk，University of Illinois",
+      "url": "https://rezk.web.illinois.edu/quasicats.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "HC-V",
+      "sourceType": "教师讲义",
+      "title": "[HC-V] Infinity category theory from scratch",
+      "institution": "Emily Riehl、Dominic Verity",
+      "url": "https://emilyriehl.github.io/files/scratch.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "HC-K",
+      "sourceType": "教材",
+      "title": "[HC-K] Kerodon：Uniqueness of Composition",
+      "institution": "Jacob Lurie",
+      "url": "https://kerodon.net/tag/0078",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "HC-P",
+      "sourceType": "教材",
+      "title": "[HC-P] Kerodon：Categorical Pullback Squares",
+      "institution": "Jacob Lurie",
+      "url": "https://kerodon.net/tag/032Y",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "HC-E01｜题目：对 F,G,H:A→B 的自然变换 α:F⇒G、β:G⇒H，写出竖直复合在 x∈A 的分量。\n解析：分量为 βₓ∘αₓ:F(x)→H(x)。由 α、β 的自然性方块相接，复合仍自然。\n掌握检查：必须沿相同对象对齐分量。"
+    },
+    {
+      "type": "证明题",
+      "description": "HC-E02｜题目：又给 η:U⇒V，其中 U,V:B→D。写出 η 和 α 的水平复合在 x 的两种表示。\n解析：分量可写 η_{Gx}∘U(αₓ)，也可写 V(αₓ)∘η_{Fx}。相等由 η 对箭头 αₓ 的自然性。\n掌握检查：先核对两种复合都从 U(Fx) 到 V(Gx)。"
+    },
+    {
+      "type": "综合题",
+      "description": "HC-E03｜题目：数 [3]={0<1<2<3} 的 nerve 中非退化的顶点、边、二单形与三单形。\n解析：非退化 k-单形选择 k+1 个严格递增顶点。对应数为 4、6、4、1。\n掌握检查：重复顶点对应退化单形，此题未计入。"
+    },
+    {
+      "type": "综合题",
+      "description": "HC-E04｜题目：在 Δ³ 去掉第 1 面得 Λ¹³。列出缺面与保留的三个二维面。\n解析：缺面是顶点 (0,2,3)，保留 (1,2,3)、(0,1,3)、(0,1,2)。因 0<1<3，它是内角。\n掌握检查：第 i 面指删去顶点 i 的面。"
+    },
+    {
+      "type": "证明题",
+      "description": "HC-E05｜题目：在一个普通范畴的 nerve 中给出 f:X→Y、g:Y→Z。说明 Λ¹² 的填充为什么唯一。\n解析：二单形是 [2]→C，必须把 0→2 送到 g∘f。范畴复合给这个函子，且所有对象和箭头已固定。\n掌握检查：区分被给定的两边和由函子性得到的第三边。"
+    },
+    {
+      "type": "综合题",
+      "description": "HC-E06｜题目：在 [1] 的 nerve 选 Λ⁰² 的边 0→1 为 0→1，边 0→2 为 0→0。求是否能填。\n解析：剩余边须从对象 1 到 0，而 [1] 无此箭头，所以不能填。这个外角失败和 [1] 是拟范畴相容。\n掌握检查：这里的 0、1 须区分单形顶点标号和 [1] 的对象值。"
+    },
+    {
+      "type": "证明题",
+      "description": "HC-E07｜题目：为何 hC 中的箭头集合通常不能恢复原映射空间？用离散一点与连通且有非零 π₁ 的空间作比较。\n解析：hC 的对应 Hom 只留映射空间的路径分支。所举两个空间均只有一个分支，但第二个仍有非平凡环路。故取 π₀ 会丢失这种高阶信息。\n掌握检查：给同一个 π₀、不同 π₁ 的具体例子，如点与圆。"
+    },
+    {
+      "type": "证明题",
+      "description": "HC-E08｜题目：从映射空间泛性质说明空图表的极限是终对象。\n解析：Map(X,lim ∅) 等价于空图表在空间中的极限，即可收缩的点。对任意 X 成立即为终对象的映射空间判据。\n掌握检查：只要求等价于点而非只有一个字面顶点。"
+    },
+    {
+      "type": "综合题",
+      "description": "HC-E09｜题目：取 G=ℤ/6ℤ，A=<2>、B=<3>。对于 BA→BG←BB，若 e′=e+b−a，求同伦拉回模型的分支数及每物的自同构阶。\n解析：A+B=G，所以所有 e 属于同一轨道。固定 e 时 b=a，因此自同构由 A∩B={0} 给出，阶 1。\n掌握检查：连通性由轨道判断，稳定子给自同构。"
+    },
+    {
+      "type": "综合题",
+      "description": "HC-E10｜题目：将 E09 两侧都改为 A=<2>。复算分支和每分支代表对象的自同构阶。\n解析：差值 b−a 都在 A，各轨道是 A 的陪集，共两个。固定点要求 a=b，有三个选择。\n掌握检查：有两个分支不意味着该群胚等价于离散两点。"
+    },
+    {
+      "type": "证明题",
+      "description": "HC-E11｜题目：在主例里将 BG 换成平凡群胚，重算拉回。为什么该例两个拉回一致？\n解析：只剩恒等同构，三元组只有一个对象及恒等箭头。其投影完全确定，因此严格和同伦拉回都为点。\n掌握检查：一致来自缺少额外相容同构。"
+    },
+    {
+      "type": "研究型问题",
+      "description": "HC-E12｜题目：某论证只把两个对象的像映到同一个连通分支，就忽略连接的路径。如何修复？\n解析：写出带路径的同伦拉回，并对各同构类、稳定子或映射空间做比较。若声称可忽略路径，须证明相关选择空间可收缩或已有适当纤维化替代。\n掌握检查：要求给一条可检查的模型条件，或用主例显示忽略的具体信息。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "有限群胚的同伦拉回枚举",
+      "description": "为有限循环群及两个子群实现三元组和相容箭头的枚举。输出普通拉回与同伦拉回的对象、分支和自同构，验证复合与逆的方块方程。",
+      "deliverable": "可运行的枚举脚本、等价类表、至少三组边界测试与泛性质解释。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 HC-E01–E12 至少九题，HC-E04–E06、E09、E10 正确。",
+    "proficient": "完成 HC-E01–E12 与项目，另选一个群和两个子群复算轨道与稳定子。",
+    "researchReady": "用 HC-E07–E12 的映射空间和拉回例子进入更高范畴与同伦代数的文献。低维有限模型只验证所述结构的具体实例。"
+  }
+}
