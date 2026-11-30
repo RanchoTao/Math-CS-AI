@@ -1,0 +1,372 @@
+{
+  "schemaVersion": 2,
+  "slug": "computational-geometry",
+  "title": "计算几何",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把平面点、线段和矩形上的问题写成可检查的算法。学完能求凸包（convex hull）、推导 Voronoi 单元的边界，并用预处理、包围盒和精确判定进行几何查询。",
+  "why": "坐标公式可以用来判断折线的转向、找离某个站最近的点或报告窗口内的目标。要让这些结果在大输入和边界输入上都成立，还需给出不变量、精确比较和复杂度。这里处理二维欧氏空间里的凸包、相交、Voronoi 图与几何搜索。与同群的算法设计分工在于，此处从具体坐标和退化输入推导判定器，算法设计提供排序和复杂度基础。开始前应能写出两点平方距离并用排序支撑一段扫描算法。先用讲义核对行列式与半平面，再按 CG-E01–E12 手算和实现，运行复核后检查解析。习题和完成门槛是本项目编写的 draft，与课程作业及评分标准各自独立。",
+  "lesson": {
+    "intuition": "在地图上标记一片城区的取件点，想先勾出整片区域的最外围。沿着左端走到右端，如果折线在局部往里面折，就回退一步再重新画线。另一张地图要标出每个住址应走向哪个取件点。两站的中间线把地图分成两边，一个站的服务范围要同时通过和每个对手的比较。你可能还想报告屏幕中的所有站点，这时可以先看一组站点的外框，若整个框在屏幕外就不用看里边的点。算法每一步都依赖可重复的坐标比较，遇到恰在线上或者两站一样远时也要事先定好输出。",
+    "definitions": [
+      {
+        "term": "转向判定",
+        "english": "orientation predicate",
+        "statement": "用 D=(bₓ−aₓ)(cᵧ−aᵧ)−(bᵧ−aᵧ)(cₓ−aₓ) 的符号判定有序点 a、b、c 的转向。正为逆时针、负为顺时针、零为共线或点重复。",
+        "cite": {
+          "source": "CG-H",
+          "at": "Lecture 2 的 Turning and orientations、Figure 5 与后续行列式"
+        }
+      },
+      {
+        "term": "凸包",
+        "english": "convex hull",
+        "statement": "包含输入点的最小凸集合。对有三个非共线点的有限平面点集，可沿边界用逆时针极点序列表示。",
+        "cite": {
+          "source": "CG-H",
+          "at": "Lecture 2 的 Basic Definitions、Convex Hulls 与 Figure 1"
+        }
+      },
+      {
+        "term": "闭 Voronoi 单元",
+        "english": "closed Voronoi cell",
+        "statement": "给定有限点集，站点 p 的单元收纳到 p 的距离小于或等于到任一站点的点。最近距离并列时，查询点可属于多个闭单元。",
+        "cite": {
+          "source": "CG-V",
+          "at": "Lecture 10 第 1 页开单元定义后的闭包说明与半空间讨论"
+        }
+      },
+      {
+        "term": "Delaunay 三角剖分",
+        "english": "Delaunay triangulation",
+        "statement": "将非全共线站点的凸包剖成以站点为顶点的三角形，各三角形的外接圆内部没有站点。一般位置下用 Voronoi 共边单元连接对应站点，无四点共圆排除了共圆退化。",
+        "cite": {
+          "source": "CG-D",
+          "at": "Lecture 11 第 1 页 Voronoi 对偶定义与 Circumcircle property；共圆条件见 [CG-U] §1.3.1 Degree"
+        }
+      },
+      {
+        "term": "正交范围查询",
+        "english": "orthogonal range query",
+        "statement": "给定轴对齐闭矩形，计数或报告所含点。k-d 树（k-d tree）按交替坐标分裂点集，用子树区域与查询的关系裁剪递归。",
+        "cite": {
+          "source": "CG-K",
+          "at": "Lecture 14 第 2 页 Orthogonal Range Queries 与第 6 页 range-count 伪代码"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用距离平方证明 Voronoi 单元是半平面交",
+      "claim": "在二维欧氏距离、站点互异的条件下，每个闭 Voronoi 单元是非空的凸集，且可写成闭半平面的交。",
+      "assumptions": [
+        "S 是有限互异平面点集，p∈S；向量内积按坐标相乘再相加。",
+        "采用闭单元定义。并列最近的点允许同时属于多个单元。"
+      ],
+      "steps": [
+        "对任意其他站 s，距离非负，因此 ‖x−p‖≤‖x−s‖ 等价于平方后的比较。",
+        "展开两边，消去共同的 ‖x‖²，得 2(s−p)·x≤‖s‖²−‖p‖²。",
+        "因 s≠p，此式定义闭半平面。等号直线法向量为 s−p，又经过 (s+p)/2，所以是垂直平分线。",
+        "一个点归入 p 的闭单元当且仅当同时满足每个 s 的不等式，即属于这些半平面的交。p 满足全部不等式，故交非空。",
+        "取交中任意两点，对各线性不等式取同一凸组合，不等式继续成立。这证明交保持凸性。若只有 p 一个站点，空族半平面交为全平面。"
+      ],
+      "conclusion": "最近站问题可先改写成线性不等式。两个站点等距的候选边还须通过到全部其他站点的比较。",
+      "cite": {
+        "source": "CG-U",
+        "at": "§1 Voronoi Diagrams 与 §1.1 Convex Polyhedra 的平分线和半平面交，正文改用闭单元"
+      }
+    },
+    "example": {
+      "title": "为三座取件站划出 A 的服务区",
+      "problem": "站 A=(0,0)、B=(6,0)、C=(0,4)。求 A 的闭单元、三站并列点、以及 (2,1) 和 (4,2) 的最近站。",
+      "steps": [
+        "A 对 B 写 12x≤36，即 x≤3。A 对 C 写 8y≤16，即 y≤2，两式取交得到 A 单元。",
+        "A 的两条边的交点为 (3,2)。到 A、B、C 的平方距离均为 13，故三站并列。",
+        "对 (2,1)，到三站的平方距离按 A、B、C 顺序为 5、17、13，最近为 A。",
+        "对 (4,2)，三平方距离为 20、8、20。此点到 A、C 一样远，却由 B 单独服务。"
+      ],
+      "answer": "A 的闭单元为 x≤3 且 y≤2。三站并列点 (3,2)，两个查询的最近站依次为 A、B。",
+      "check": "分别把两个查询代回平方距离。等距与共同最近是两个条件。",
+      "cite": {
+        "source": "CG-V",
+        "at": "Lecture 10 的 Voronoi diagram 双站平分线、半平面和三站顶点定义"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "两个支点交换顺序后，三点转向值保持不变。",
+        "right": "互换两点使行列式变号，零值保持。实现中先固定坐标方向和参数顺序。",
+        "cite": {
+          "source": "CG-H",
+          "at": "Lecture 2 的 Turning and orientations、Figure 5 与行列式"
+        }
+      },
+      {
+        "wrong": "任意二站间的整条垂直平分线都是 Voronoi 边。",
+        "right": "还要对所有其他站点都没有更近距离。真正的边可能只是平分线的一段或射线。",
+        "cite": {
+          "source": "CG-U",
+          "at": "§1.1 与 §1.3 Theorem 1 的第三站截断"
+        }
+      },
+      {
+        "wrong": "每个 Voronoi 单元都有界。",
+        "right": "半平面交保持凸性，仍可向某些方向无限延伸。",
+        "cite": {
+          "source": "CG-M",
+          "at": "Voronoi Diagram 定义列表中的无界情形"
+        }
+      },
+      {
+        "wrong": "范围查询中，子树的盒子只要与查询相交便可报告其全部点。",
+        "right": "不相交可以裁剪，完全包含可以接收，部分相交需要递归或查看实际点。",
+        "cite": {
+          "source": "CG-K",
+          "at": "Lecture 14 第 6 页 range-count 伪代码及逐分支说明"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "用整数行列式比较平面转向与共线，求一对横穿线段的交点。",
+    "实现两次单调链扫描并用全共线、重复点与内部点测试凸包表示。",
+    "按每点入栈、出栈的次数估算凸包扫描与排序的成本。",
+    "推导闭 Voronoi 单元的线性条件，计算最近站及边界并列。",
+    "用外接圆测试一个 Delaunay 剖分候选和共圆退化。",
+    "用 k-d 树区域和矩形距离下界决定范围或最近邻查询的裁剪。",
+    "构造大坐标反例，对比整数与浮点转向的输出并解释差异。"
+  ],
+  "coreTopics": [
+    "转向与精确谓词",
+    "线段相交",
+    "平面扫线",
+    "单调链凸包",
+    "Voronoi 单元",
+    "Delaunay 空圆",
+    "k-d 树与范围报告",
+    "最近邻及退化"
+  ],
+  "syllabus": [
+    {
+      "title": "从坐标到可靠的转向判定",
+      "topics": [
+        "用有序三点的行列式判断转向。坐标近似会改变零值与符号，整数输入可用任意精度整数验证。",
+        "读 [CG-H] Turning and orientations 和 [CG-S] 开头的线段相交讨论，做 CG-E01、E02、E12。"
+      ]
+    },
+    {
+      "title": "凸包的上下单调链",
+      "topics": [
+        "将点去重后按 (x,y) 排序，正向扫描所得下链删除每次非左转的中间点，反向扫描作上链。若输出只含极点，可删除共线边的中间点，拼接时只保留公共端点一次。",
+        "读 [CG-H] 的 plane-sweep 算法和 [CG-M] Convex Hull by Sweep Line，做 CG-E03–E05。"
+      ]
+    },
+    {
+      "title": "相交问题里的事件与状态",
+      "topics": [
+        "在一般位置下用端点和已发现的交点作事件，用扫线（sweep line）上的高度次序维护活动线段。横穿、端点相接与共线重叠需要分别规定。",
+        "读 [CG-S] Events and Detecting Intersections 与 [CG-M] Segment intersections，回看 CG-E02。"
+      ]
+    },
+    {
+      "title": "最近站的 Voronoi 单元",
+      "topics": [
+        "对每个 p 用 2(s−p)·x≤‖s‖²−‖p‖² 同其他站点比较。闭单元的边或顶点保留并列最近，等距但已被第三站抢先的点在两单元之外。",
+        "读 [CG-U] §1.1–1.3 和 [CG-V] 的 Voronoi 定义，做 CG-E06、E07、E11。"
+      ]
+    },
+    {
+      "title": "Delaunay 与空圆",
+      "topics": [
+        "在一般位置下，共边 Voronoi 单元的站点对应一条 Delaunay 边。若有四点共圆，圆周上的额外点会使可选剖分不唯一。",
+        "读 [CG-D] 的 Empty circle property、[CG-U] §1.3 的 Theorem 3，做 CG-E08。"
+      ]
+    },
+    {
+      "title": "用索引做几何查询",
+      "topics": [
+        "范围查询按矩形不交、包含、部分相交分类。最近邻可给包围盒求到查询点的平方距离下界，只有其严格大于当前最好距离才排除所有并列候选。",
+        "读 [CG-K] 的 range-count 和 [CG-M] Voronoi 的 planar point location，做 CG-E09–E11。"
+      ]
+    },
+    {
+      "title": "复核与专题边界",
+      "topics": [
+        "平面整数输入先用穷举或高精度实现作对照。查询、预处理及输出量用各自指标，显示视窗只裁切画图范围。曲面几何、三维重建与高维近似索引由相应专题展开。",
+        "完成项目，按 [CG-K] 提出的问题分列建立索引、查询和报告成本。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "公开课",
+      "title": "[CG-H] UMD CMSC 754 · Lecture 2: Convex Hulls in the Plane",
+      "institution": "University of Maryland",
+      "url": "https://www.cs.umd.edu/class/fall2021/cmsc754/Lects/lect02-hulls.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[CG-V] UMD CMSC 754 · Lecture 10: Voronoi Diagrams",
+      "institution": "University of Maryland",
+      "url": "https://www.cs.umd.edu/class/fall2021/cmsc754/Lects/lect10-vor.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[CG-D] UMD CMSC 754 · Lecture 11: Delaunay Triangulations (Properties)",
+      "institution": "University of Maryland",
+      "url": "https://www.cs.umd.edu/class/fall2021/cmsc754/Lects/lect11-delaun-prop.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[CG-K] UMD CMSC 754 · Lecture 14: Orthogonal Range Searching and kd-Trees",
+      "institution": "University of Maryland",
+      "url": "https://www.cs.umd.edu/class/fall2021/cmsc754/Lects/lect14-kd-tree.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[CG-M] MIT 6.854 · Computational Geometry",
+      "institution": "MIT CSAIL",
+      "url": "https://courses.csail.mit.edu/6.854/20/Notes/n27-geometry.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[CG-U] UNM CS 506 · Voronoi Diagrams, Delaunay Triangulations and Hulls",
+      "institution": "University of New Mexico",
+      "url": "https://cs.unm.edu/~saia/classes/506-s26/lec/lec-VoronoiDelaunayandHulls.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "CG-H",
+      "sourceType": "大学课程",
+      "title": "[CG-H] UMD CMSC 754 · Lecture 2: Convex Hulls in the Plane",
+      "institution": "University of Maryland",
+      "url": "https://www.cs.umd.edu/class/fall2021/cmsc754/Lects/lect02-hulls.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CG-S",
+      "sourceType": "大学课程",
+      "title": "[CG-S] UMD CMSC 754 · Lecture 4: Line Segment Intersection",
+      "institution": "University of Maryland",
+      "url": "https://www.cs.umd.edu/class/fall2021/cmsc754/Lects/lect04-intersection.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CG-V",
+      "sourceType": "大学课程",
+      "title": "[CG-V] UMD CMSC 754 · Lecture 10: Voronoi Diagrams",
+      "institution": "University of Maryland",
+      "url": "https://www.cs.umd.edu/class/fall2021/cmsc754/Lects/lect10-vor.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CG-D",
+      "sourceType": "大学课程",
+      "title": "[CG-D] UMD CMSC 754 · Lecture 11: Delaunay Triangulations (Properties)",
+      "institution": "University of Maryland",
+      "url": "https://www.cs.umd.edu/class/fall2021/cmsc754/Lects/lect11-delaun-prop.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CG-K",
+      "sourceType": "大学课程",
+      "title": "[CG-K] UMD CMSC 754 · Lecture 14: Orthogonal Range Searching and kd-Trees",
+      "institution": "University of Maryland",
+      "url": "https://www.cs.umd.edu/class/fall2021/cmsc754/Lects/lect14-kd-tree.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CG-M",
+      "sourceType": "大学课程",
+      "title": "[CG-M] MIT 6.854 · Computational Geometry",
+      "institution": "MIT CSAIL",
+      "url": "https://courses.csail.mit.edu/6.854/20/Notes/n27-geometry.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CG-U",
+      "sourceType": "大学课程",
+      "title": "[CG-U] UNM CS 506 · Voronoi Diagrams, Delaunay Triangulations and Hulls",
+      "institution": "University of New Mexico",
+      "url": "https://cs.unm.edu/~saia/classes/506-s26/lec/lec-VoronoiDelaunayandHulls.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "CG-E01｜题目：A=(1,2)、B=(5,3)。第三点分别为 C=(4,5)、D=(4,2)、E=(9,4)。按 A、B、第三点的顺序算三个转向值。\n解析：B−A=(4,1)。三个差向量是 (3,3)、(3,0)、(8,2)，代行列式为 9、−3、0，分别左转、右转、共线。\n掌握检查：互换 A 与 B 后，前两个转向换号，共线保持。"
+    },
+    {
+      "type": "综合题",
+      "description": "CG-E02｜题目：线段从 (0,1) 到 (6,4)，另一条从 (1,4) 到 (5,0)。给出相交类别与精确交点。\n解析：第一条对另一条两个端点的转向符号来自 15、−21，第二条对第一条的转向值为 −16、20，双方端点都分居两侧，是内部横穿。直线分别为 y=1+x/2 和 y=5−x，联立得 (8/3,7/3)。\n掌握检查：交点的 x 在 [0,6] 与 [1,5] 内，端点都不重合。"
+    },
+    {
+      "type": "编程题",
+      "description": "CG-E03｜题目：实现只保留极点的单调链凸包，输入 [(-2,0),(0,-1),(3,0),(2,2),(0,3),(0,0),(0,-1)]。从字典序最小点逆时针报告顶点。\n解析：去重正序为 (−2,0)、(0,−1)、(0,0)、(0,3)、(2,2)、(3,0)。按非左转出栈，正序下链保留 (−2,0)、(0,−1)、(3,0)；倒序上链保留 (3,0)、(2,2)、(0,3)、(−2,0)。拼接去重端点后即 (−2,0)、(0,−1)、(3,0)、(2,2)、(0,3)。\n掌握检查：对输出每条有向边检验所有输入在其左侧或线上，且内部点 (0,0) 未输出。"
+    },
+    {
+      "type": "编程题",
+      "description": "CG-E04｜题目：沿用 CG-E03 的极点约定，输入 (−3,−3)、(−1,−1)、(0,0)、(4,4)、(4,4)。给出结果并说明为什么不能把它当作有面积的多边形。\n解析：去重后全部满足 y=x，所以每次试加入下一个时中间点的转向为零，会出栈。两趟都只留最小与最大端点，输出 [(−3,−3),(4,4)]，相应凸包是线段，面积为 0。\n掌握检查：结果不能重复记录首尾端点，也不要把两段回走当作凸多边形。"
+    },
+    {
+      "type": "证明题",
+      "description": "CG-E05｜题目：两趟单调链扫描各访问 n 个互异点，每趟每点均进栈一次。证明两趟总栈操作不超过 4n，给出 n=1024 的这个上界以及包含排序的渐近时间。\n解析：每次出栈对应先前一次尚未配对的入栈，同一趟里出栈数不超过 n，故每趟最多 2n，两趟最多 4n。n=1024 时上界 4096。坐标比较和转向按常数成本时，排序 O(n log n)，扫描和拼接 O(n)，总为 O(n log n)。\n掌握检查：区分单次插入的最坏弹栈数与所有插入合计的弹栈数。"
+    },
+    {
+      "type": "基础题",
+      "description": "CG-E06｜题目：站点为 A=(−1,0)、B=(3,0)、C=(−1,6)。给 A 的闭单元、三者共同最近的点、以及该点到三站的共同平方距离。\n解析：A/B 的平分线是 x=1，A/C 平分线是 y=3，取各自含 A 的一侧，得 x≤1 且 y≤3。两边交于 (1,3)，三个距离平方都为 2²+3²=13。\n掌握检查：半平面朝向 A。用第三个站点的距离再核对一次等号。"
+    },
+    {
+      "type": "证明题",
+      "description": "CG-E07｜题目：A=(−2,0)、B=(2,0)、C=(0,1)。证明 A、B 的真正共享边只包含 x=0 的部分，给出沿该线的 y 范围。\n解析：A、B 等距必有 x=0。在线上它们距查询点的平方同为 4+y²，C 的是 (y−1)²。对 C 也不劣时 4+y²≤(y−1)²，等价于 y≤−3/2。所以共享边是从 (0,−3/2) 向下的射线，端点三站并列。\n掌握检查：可用 y=0 与 y=−2 分别测试线上的非边界点和共享边点。"
+    },
+    {
+      "type": "综合题",
+      "description": "CG-E08｜题目：四个站为正方形 (0,0)、(2,0)、(2,2)、(0,2) 的顶点。以空圆定义检查两条对角线分别生成的三角剖分。是否有唯一答案？\n解析：四站到 (1,1) 的平方距离都是 2。任选三站都构成非共线三角形，外接圆均为这个圆。第四站在圆周上，圆内部没有其他站。两条对角线可各自生成一个满足条件的剖分，因而此输入下结果可以不唯一。\n掌握检查：同一剖分只选一条对角线。圆周允许另一站，圆内不允许。"
+    },
+    {
+      "type": "综合题",
+      "description": "CG-E09｜题目：范围 Q=[0,4]×[−1,2]。三个子树盒分别是 [−6,−1]×[−3,0]、[1,3]×[0,2]、[3,7]×[1,4]，按顺序选择裁剪、整棵报告或继续查。部分相交的盒中点为 (3,1)、(5,1)、(4,2)、(7,4)，应报告哪些？\n解析：第一盒的 x 最大值小于 0，故裁剪。第二盒的两个坐标区间均包含在 Q 中，整棵报告。第三盒仅部分重合，检查点得 (3,1)、(4,2)。\n掌握检查：范围为闭集，落在上边界的 (4,2) 仍需报告。"
+    },
+    {
+      "type": "基础题",
+      "description": "CG-E10｜题目：查询点 (1,3)，当前最近平方距离 10，要求保留并列。三个包围盒分别为 [−3,−2]×[−2,1]、[3,5]×[1,2]、[4,5]×[4,7]。算到每个盒的平方距离下界，判断能否剪枝。\n解析：把每个坐标夹到所在区间最近点。三盒最近点依次 (−2,1)、(3,2)、(4,4)，距离平方为 13、5、10。只裁掉第一盒，第二可能更近，第三可能并列。\n掌握检查：下界达到 10 时不能假定盒中无并列点。"
+    },
+    {
+      "type": "编程题",
+      "description": "CG-E11｜题目：编写直接扫描最近站的程序，保留全部并列。A=(0,0)、B=(4,0)、C=(1,3)，查询 (2,0)、(1,2)、(1,0)。各输出最近站列表。\n解析：用平方距离比较，三个查询到 A、B、C 的向量分别是 (4,4,10)、(5,13,1)、(1,9,9)。保留每个向量的全部最小值索引，输出 [A,B]、[C]、[A]。\n掌握检查：既要覆盖并列最近，也要覆盖只有非最小距离并列的情形。"
+    },
+    {
+      "type": "实验题",
+      "description": "CG-E12｜题目：令 T=2⁵³，A=(T,T)、B=(T+1,T)、C=(T,T+1)。比较 Python 整数、先转换至二进制 64 位浮点数、先在整数中平移再转浮点所得的转向值。\n解析：整数差为 (1,0)、(0,1)，D=1。T 一带的向上浮点间距为 2，最近偶数舍入使 T+1 比作 T，三个点转浮点后重合，D=0。先用整数减 A 后再转换，三点成 (0,0)、(1,0)、(0,1)，D=1。\n掌握检查：先转浮点再平移无法恢复已丢失的单位差。独立记录输入转换和判定步骤。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "平面取件站查询与边界复核器",
+      "description": "实现整数单调链、直接最近站与轴对齐盒索引查询。固定输出退化和并列规则，重现主例与 CG-E03、E08、E09、E12。以整数小格点的全部非空子集，用穷举支撑直线的极点与单调链比较；对额外随机点集，把盒索引的范围输出与最近站输出同直接扫描逐项核对。分开记录构建时间、实际查询数和被裁剪的区域。",
+      "deliverable": "可运行的 Python 代码、输入生成器、边界用例、两种算法结果的断言及一张查询实验表。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 CG-E01–E12 中至少 9 道，CG-E02、E03、E06、E07、E09、E10 必须正确，并验算主例的三站等距。",
+    "proficient": "完成 CG-E01–E12 及项目，在未见的共圆输入、重复点与矩形边界输入上验证输出，并说明何时会出现并列最近。",
+    "researchReady": "换一组点集重做 CG-E03、E05、E07、E10、E12，保持精确谓词，报出构建与查询的不同成本。本节点没有直接后续；前置和所列验证只给二维欧氏算法基础。"
+  }
+}

@@ -2101,7 +2101,7 @@
    "cluster": "c-theory",
    "stage": 3,
    "type": "course",
-   "summary": "算法设计与分析的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从输入规格和目标出发，选用分治、贪心、动态规划或经典图算法，证明过程会结束且结果正确，再用小规模穷举和复杂度分析检验方案。",
    "prerequisites": [
     "data-structures",
     "complexity-analysis",
@@ -2122,7 +2122,7 @@
    "cluster": "c-theory",
    "stage": 4,
    "type": "course",
-   "summary": "高级算法的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用残量网络求最大流并构造最小割证书，再练习三类常见的进阶分析：用随机选择控制代价或错误概率，用下界证明近似比，以及用离线最优评价在线决策。",
    "prerequisites": [
     "algorithm-design",
     "probability"
@@ -2142,7 +2142,7 @@
    "cluster": "c-theory",
    "stage": 3,
    "type": "course",
-   "summary": "自动机与形式语言的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用有限自动机、上下文无关文法和图灵机描述字符串集合的生成与识别。学完能验证状态机的行为，证明文法生成的语言，并区分接受、拒绝和不停机。",
    "prerequisites": [
     "discrete-structures",
     "proof-methods"
@@ -2162,7 +2162,7 @@
    "cluster": "c-theory",
    "stage": 4,
    "type": "course",
-   "summary": "可计算性理论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把机器及输入当成数据，用对角线和可计算归约判断哪些问题有判定算法。学完能区分停机、接受与可识别，写出归约两向证明，并说明有限模拟能验证什么。",
    "prerequisites": [
     "automata-formal-languages",
     "mathematical-logic"
@@ -2182,7 +2182,7 @@
    "cluster": "c-theory",
    "stage": 4,
    "type": "course",
-   "summary": "计算复杂性的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "对已经能判定的问题按输入长度衡量时间和空间，学习 P、NP、coNP 和 PSPACE。学完能写出证书验证器，完整证明一个多项式归约，并解释多项式空间怎样反复复用以完成搜索。",
    "prerequisites": [
     "algorithm-design",
     "computability-cs"
@@ -2202,7 +2202,7 @@
    "cluster": "c-theory",
    "stage": 4,
    "type": "course",
-   "summary": "随机算法的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "对固定输入分析算法自身的随机选择。学完能用指示变量求期望，用重复和尾界控制失败概率，并实现随机枢轴、单项抽样与随机搜索树的小实验。",
    "prerequisites": [
     "algorithm-design",
     "probability"
@@ -2222,7 +2222,7 @@
    "cluster": "c-theory",
    "stage": 5,
    "type": "course",
-   "summary": "近似算法的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "给计算困难的离散优化问题找可行解，同时证明它离最优值至多差多少。学完能用匹配和线性规划界定最优值，验证覆盖问题的确定性或随机舍入，并用缩放动态规划建立背包近似保证。",
    "prerequisites": [
     "advanced-algorithms",
     "optimization"
@@ -2242,7 +2242,7 @@
    "cluster": "c-theory",
    "stage": 5,
    "type": "course",
-   "summary": "在线算法的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究请求逐个揭示时怎样做出当场决定。学完能定义公平的离线对照，证明竞争上界或构造反例，实现分页模拟，并区分竞争比与相对固定决策的遗憾。",
    "prerequisites": [
     "algorithm-design",
     "probability"
@@ -2262,7 +2262,7 @@
    "cluster": "c-theory",
    "stage": 5,
    "type": "course",
-   "summary": "流式算法的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在只能顺序读取长输入、工作内存远小于频率向量时，构造可更新的近似统计量。学完能实现重频候选与线性草图，证明误差和失败概率，并检查去重计数、频率矩和可合并性。",
    "prerequisites": [
     "randomized-algorithms",
     "complexity-theory"
@@ -2282,7 +2282,7 @@
    "cluster": "c-theory",
    "stage": 6,
    "type": "course",
-   "summary": "通信复杂性的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究两方分别知道输入一部分时，计算函数需要交换多少位。学完能构造单向、交互和公共随机协议，以矩形、欺骗集和秩证明下界，并将单向下界用于流式空间。",
    "prerequisites": [
     "complexity-theory",
     "information-theory"
@@ -2302,7 +2302,7 @@
    "cluster": "c-theory",
    "stage": 5,
    "type": "course",
-   "summary": "量子计算的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用复向量与幺正门描述量子电路，计算测量概率与干涉，并在查询模型中推导 Grover 搜索。学完能手算小电路，解释周期怎样进入 Shor 分解，并把实验成功率放回量子复杂性模型中比较。",
    "prerequisites": [
     "linear-algebra",
     "probability",
@@ -2323,7 +2323,7 @@
    "cluster": "c-theory",
    "stage": 4,
    "type": "course",
-   "summary": "编码理论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用冗余设计纠错码（error-correcting code），让传输或存储中受损的符号仍可恢复。学完能用最小距离判断纠错能力，构造线性编码和译码程序，并区分最坏情形保证与随机信道上的实测表现。",
    "prerequisites": [
     "linear-algebra",
     "probability",
@@ -2344,7 +2344,7 @@
    "cluster": "c-theory",
    "stage": 4,
    "type": "course",
-   "summary": "计算几何的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把平面点、线段和矩形上的问题写成可检查的算法。学完能求凸包（convex hull）、推导 Voronoi 单元的边界，并用预处理、包围盒和精确判定进行几何查询。",
    "prerequisites": [
     "algorithm-design",
     "analytic-geometry"
@@ -2364,7 +2364,7 @@
    "cluster": "c-theory",
    "stage": 5,
    "type": "course",
-   "summary": "组合优化的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "利用图和离散可行集的结构寻找最优解。学完能构造流与割证书，检验整数规划的松弛，并区分拟阵贪心和次模近似的保证。",
    "prerequisites": [
     "algorithm-design",
     "optimization",
