@@ -1,0 +1,330 @@
+{
+  "schemaVersion": 2,
+  "slug": "multi-agent-systems",
+  "title": "多智能体系统",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "组织有局部观察、独立状态和不完全共享目标的多个智能体。学完能设计消息语义与任务分配，用小规模事件回放检查冲突、重试和邻居协商。",
+  "why": "智能体系统提供单体循环和状态，博弈智能提供收益与最优回应，分布式系统提供异步消息与故障语义。开始前先用二乘二表列出一方的收益变化，并解释重试可能重复交付。本页覆盖组织、通信、合同网、依赖和数值协调，多智能体强化学习另研究训练信用与策略更新。人工生命可复用这里的局部规则和集体现象区分。先读 [MAS-M]、[MAS-S] 并做 MAS-E01–E06，再用 [MAS-O] 复算主例和 MAS-E07–E12，逐题对照解析。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "设一个虚构档案馆的整理员各自知道自己的空闲和熟悉的资料，有人负责发布任务，有人负责验证结果。消息「能接」只代表报价，不能承诺所有等待中的工作已安排。若两个任务都想要同一个整理员，逐任务选最低成本可能导致第二件无人可接。把局部选择、共享约束、明确的消息状态和最终效果放在同一运行记录里，就能重放这类冲突。",
+    "definitions": [
+      {
+        "term": "角色与组织结构",
+        "english": "role and organizational structure",
+        "statement": "角色规定某种责任、可访问的信息和可执行的动作，组织把角色关系、任务依赖和交互规则连起来。实例可集中分配角色，亦可按任务临时产生协调者。",
+        "cite": {
+          "source": "MAS-W",
+          "at": "目录 §8.2 Task Sharing and Result Sharing、§8.6 Coordination 与 §8.7 与 §9.2 的组织分析方法目录"
+        }
+      },
+      {
+        "term": "消息行为与内容",
+        "english": "performative and content",
+        "statement": "消息行为表明在告知、请求、报价、授予还是报告。消息内容提供对象与参数，关联标识用于把回复同原会话相配。",
+        "cite": {
+          "source": "MAS-M",
+          "at": "Chapter 7 的 Speech Acts、FIPA 和 “Inform” and “Request” 幻灯片 与 Example KQML/KIF dialogue (B)"
+        }
+      },
+      {
+        "term": "合同网",
+        "english": "contract net",
+        "statement": "任务管理者发公告，接收符合资格的报价，再按规则授予执行方；执行有报告或终止阶段。管理者可以按任务变化。",
+        "cite": {
+          "source": "MAS-S",
+          "at": "§IV-A The Basic Messages、Figures 1–3 及第 3–5 小节"
+        }
+      },
+      {
+        "term": "局部激励和联合目标",
+        "english": "individual incentive and collective objective",
+        "statement": "各方有本地收益，组织也可定义总收益或约束。个体稳定的行动组合与团队最优需要分别验证。",
+        "cite": {
+          "source": "MAS-W",
+          "at": "目录 §11.3、§11.5 和 §11.8 的均衡、社会福利与依赖"
+        }
+      },
+      {
+        "term": "邻居数值协商",
+        "english": "neighbor agreement",
+        "statement": "每个节点从邻居状态更新本地数值。平均协商要求收敛到初始算术平均，包含和值不变和分歧消失两个条件。",
+        "cite": {
+          "source": "MAS-O",
+          "at": "§3 Consensus Protocols 的式 (7)、(9)–(10) 与步长条件 与 §6.1 Balanced Graphs and Average-Consensus on Digraphs"
+        }
+      },
+      {
+        "term": "重试和执行权限",
+        "english": "retry and execution authority",
+        "statement": "在本页的协议模型中，同一任务可有重试与新授予轮次，唯一提交由授权和幂等写入来验收。协调者重发消息时接收方按任务、轮次与事件类型解释。",
+        "cite": {
+          "source": "MAS-S",
+          "at": "§IV-B.1 Immediate Response Bids 与 §IV-B.2 Directed Contracts；轮次与幂等规则为本页设计"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "证明固定无向图上的平均协商",
+      "claim": "在固定、连通无向图上同步更新 xᵢ⁺=xᵢ+αΣⱼ∈N(i)(xⱼ−xᵢ)，若节点数 n≥2 且 0<α<1/Δ（Δ 为最大度数），每个 xᵢ 都趋于初始均值。",
+      "assumptions": [
+        "每条边权重为 1，每轮使用同一时刻的邻居状态。没有延迟、丢包或新增节点。",
+        "状态为实数，初始有限。"
+      ],
+      "steps": [
+        "令 L 为度数矩阵减邻接矩阵，更新可写 x⁺=Wx，W=I−αL。W 对称，每行和 1，节点自身权重 1−αdᵢ>0。",
+        "每条无向边给和值贡献 α(xⱼ−xᵢ)+α(xᵢ−xⱼ)=0，所以平均值不变。",
+        "固定连通意味着任意两点可用长度至多 n−1 的路径连接。每个自权重为正，可把较短路径补到 n−1 步，因此 Wⁿ⁻¹ 的所有元素都正。",
+        "取该幂最小元素 η>0。从每行各元素减 η，剩余非负且和为 1−nη。每行共同的 ηΣᵢxᵢ 相消，所以每经过 n−1 轮最大值减最小值至多乘 1−nη。",
+        "每一轮的输出都处于上轮的值域；分块收缩使值域长度趋于零。均值不变且每轮都在值域内，故所有节点趋于均值。"
+      ],
+      "conclusion": "局部更新可以恢复全局算术平均，证明依赖连通、对称和适当步长。超时和故障下的离散提交由另外的协议状态判断。",
+      "cite": {
+        "source": "MAS-O",
+        "at": "§3 Consensus Protocols 的式 (7)、(9)–(10) 与步长条件；矩阵幂收缩为本页推导"
+      }
+    },
+    "example": {
+      "title": "三节点路径的两轮协商",
+      "problem": "无向边 A—B、B—C，步长 1/4，初值 (0,0,12)。求两轮状态、和值和最终一致值。",
+      "steps": [
+        "第一轮的三个增量是 0、3、−3，得到 (0,3,9)。",
+        "第二轮从同一旧向量读取。A 增 3/4，B 增 (−3+6)/4=3/4，C 减 6/4。",
+        "新向量为 (3/4,15/4,15/2)，和值仍为 12。图连通、步长 1/4<1/2，按上面的结果趋于 4。"
+      ],
+      "answer": "两轮依次为 (0,3,9)、(3/4,15/4,15/2)，所有节点趋于 4。",
+      "check": "不能在同一轮用已更新的 A 或 B，否则实现的是另一种调度。",
+      "cite": {
+        "source": "MAS-O",
+        "at": "§3 Consensus Protocols 的式 (7)、(9)–(10) 与步长条件；路径和输入为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "报价、授予和结果确认可以用同一种消息隐式推断。",
+        "right": "声明行为、发送方、任务、过期条件和期望回复。各状态之间用可核对事件切换。",
+        "cite": {
+          "source": "MAS-S",
+          "at": "§IV-A The Basic Messages、Figures 1–3 及第 3–5 小节"
+        }
+      },
+      {
+        "wrong": "独立地选每件任务的最小出价一定最省。",
+        "right": "共享执行容量或依赖会改变可行组合。计算全部成本时明确分配约束。",
+        "cite": {
+          "source": "MAS-W",
+          "at": "目录 §8.2 与 §14.3.2 Winner Determination；反例为本页自编"
+        }
+      },
+      {
+        "wrong": "每行权重和为 1 就一定保持算术平均。",
+        "right": "保持均值还要检查列和。非对称权重在收敛时可能偏向某些节点。",
+        "cite": {
+          "source": "MAS-O",
+          "at": "§3 Consensus Protocols 的式 (7)、(9)–(10) 与步长条件 与 §6.1 Balanced Graphs and Average-Consensus on Digraphs"
+        }
+      },
+      {
+        "wrong": "日志没有反馈，就可以把旧执行断定为已取消。",
+        "right": "超时表示未在时限内观察到结果。撤销与重授要求处理在途消息及结果提交的授权版本。",
+        "cite": {
+          "source": "MAS-S",
+          "at": "§IV-B.1 Immediate Response Bids 与 §IV-B.2 Directed Contracts；提交检验为本页设计"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "为三类角色的合成任务写出权限、消息行为和状态迁移表。",
+    "复算带资格、期限和容量约束的合同分配，比较贪心与联合解。",
+    "对既定收益表区分个体偏好、纳什均衡和联合福利。",
+    "用合成重复消息与过期提交，验证只接受当前授权的结果。",
+    "对固定无向图证明平均保持与收敛并实现同步更新。",
+    "比较通信图和故障策略，在相同回放中报告吞吐及重复提交。"
+  ],
+  "coreTopics": [
+    "自治状态与组织角色",
+    "消息行为和会话关联",
+    "合同网与任务分派",
+    "任务依赖和局部激励",
+    "超时、重复和授权轮次",
+    "邻居协商与图连通",
+    "可追溯运行评测"
+  ],
+  "syllabus": [
+    {
+      "title": "组织与接口",
+      "topics": [
+        "给本地状态和角色权限，区分集中协调、临时管理者与仅交换邻居状态。先写任务和结果流。",
+        "读 [MAS-W] §8.2、§8.6 和 §9.2 目录，做 MAS-E01、E05。"
+      ]
+    },
+    {
+      "title": "消息语义与合同网",
+      "topics": [
+        "把交流行为与业务数据分开，核对报价、授予和报告等明确的迁移。计时以声明的期限规则为准。",
+        "读 [MAS-M] Speech Acts、FIPA 和 [MAS-S] §IV-A，做 MAS-E02、E03。"
+      ]
+    },
+    {
+      "title": "协作、竞争与容量",
+      "topics": [
+        "检查有限资源分配及任务依赖，单独算局部激励与总效用。使用冲突说明协调所需的信息。",
+        "读 [MAS-W] §11.3、§11.5、§11.8 与 [MAS-S] §IV-A.4，完成 MAS-E04。"
+      ]
+    },
+    {
+      "title": "迟到、重复与重新授予",
+      "topics": [
+        "为公告、授予与最终提交规定幂等键，通信超时后仍允许重放观察。先核对能否重复写入有效结果。",
+        "读 [MAS-S] §IV-A.5、§IV-B.1–2，做 MAS-E06、E12。"
+      ]
+    },
+    {
+      "title": "固定图上的数值协商",
+      "topics": [
+        "证明对称权重的平均保持与连通图上的值域收缩。断开图和不平衡权重用反例理解。",
+        "读 [MAS-O] §3 式 (9)–(10)、§6.1，复算主例与 MAS-E07–E10。"
+      ]
+    },
+    {
+      "title": "评测与节点边界",
+      "topics": [
+        "同条件回放记录图的消息量、任务完成率及重复提交。群体行为和局部规则为人工生命提供分析入口；学习算法的更新见多智能体强化学习。",
+        "读 [MAS-O] §9 的 Simulation Results、[MAS-W] §8.7 目录，完成 MAS-E11 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[MAS-W] An Introduction to MultiAgent Systems, Second Edition · Contents",
+      "institution": "Michael Wooldridge，University of Oxford",
+      "url": "https://www.cs.ox.ac.uk/people/michael.wooldridge/pubs/imas/Contents.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[MAS-M] An Introduction to Multiagent Systems 2e · Chapter 7: Communicating",
+      "institution": "Michael Wooldridge，University of Oxford",
+      "url": "https://www.cs.ox.ac.uk/people/michael.wooldridge/pubs/imas/distrib/pdf-slides/lect07.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MAS-S] The Contract Net Protocol: High-Level Communication and Control in a Distributed Problem Solver",
+      "institution": "Reid G. Smith",
+      "url": "https://reidgsmith.com/The_Contract_Net_Protocol_Dec-1980.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MAS-O] Consensus Problems in Networks of Agents with Switching Topology and Time-Delays · preprint",
+      "institution": "Reza Olfati-Saber、Richard M. Murray，Caltech",
+      "url": "https://www.cds.caltech.edu/~murray/preprints/om03-tac.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "MAS-W",
+      "sourceType": "教材",
+      "title": "[MAS-W] An Introduction to MultiAgent Systems, Second Edition · Contents",
+      "institution": "Michael Wooldridge，University of Oxford",
+      "url": "https://www.cs.ox.ac.uk/people/michael.wooldridge/pubs/imas/Contents.html",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "MAS-M",
+      "sourceType": "教师讲义",
+      "title": "[MAS-M] An Introduction to Multiagent Systems 2e · Chapter 7: Communicating",
+      "institution": "Michael Wooldridge，University of Oxford",
+      "url": "https://www.cs.ox.ac.uk/people/michael.wooldridge/pubs/imas/distrib/pdf-slides/lect07.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "MAS-S",
+      "sourceType": "其他",
+      "title": "[MAS-S] The Contract Net Protocol: High-Level Communication and Control in a Distributed Problem Solver",
+      "institution": "Reid G. Smith",
+      "url": "https://reidgsmith.com/The_Contract_Net_Protocol_Dec-1980.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "MAS-O",
+      "sourceType": "其他",
+      "title": "[MAS-O] Consensus Problems in Networks of Agents with Switching Topology and Time-Delays · preprint",
+      "institution": "Reza Olfati-Saber、Richard M. Murray，Caltech",
+      "url": "https://www.cds.caltech.edu/~murray/preprints/om03-tac.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "MAS-E01｜题目：一个任务截至时刻 10，截止时到达仍有效。已具资格的 A、B、C 分别在 8、11、10 提交代价 8、1、6。给有效报价和选择，说明消息类型。\n解析：A、C 在期限内，C 代价较低，选 C；B 晚到应按题设拒绝。执行前对 C 发授予，随后另收带任务 id 的执行结果。\n掌握检查：时间判断先于成本排序。报价属于可选输入，授予之后才有本题定义的执行权。"
+    },
+    {
+      "type": "编程题",
+      "description": "MAS-E02｜题目：向四个候选人逐个发送任务公告，三人报价，协调者只发一条授予，收到一条结果。统计点对点消息；若另给两个未中选报价者发拒绝，统计新值。\n解析：四公告、三报价、一授予、一结果共 9。加两条明拒变 11。均无需计同节点日志或没有发送的广播摘要。\n掌握检查：明确把一次逐人发送计四条。系统可能另有底层确认和重试，本题未包含。"
+    },
+    {
+      "type": "编程题",
+      "description": "MAS-E03｜题目：两个任务每个都要一个执行者，每名执行者只能接一个。任务 T₁ 给甲乙的成本是 (1,2)，T₂ 是 (2,9)。比较按任务顺序贪心和全局最小总成本。\n解析：先处理 T₁ 贪心给甲，T₂ 只能给乙，总 1+9=10。另一可行分配 T₁ 给乙、T₂ 给甲，总 2+2=4，因此是最优。\n掌握检查：联合比较只枚举可行分配。两个单项最低价分别为 1、2，不能同时授给甲。"
+    },
+    {
+      "type": "证明题",
+      "description": "MAS-E04｜题目：两位协调者选共享 0 或保留 1。收益矩阵依次为 (3,3),(1,4) 与 (4,1),(2,2)。求严格占优项、纯均衡和最佳总收益。\n解析：任意对方选择，选 1 使自己提高 1，所以两方严格偏好 1。纯均衡 (1,1) 总收益 4。枚举总和 6、5、5、4，最好是 (0,0) 的 6。\n掌握检查：是否愿意单改和总和大小是不同条件。说明需要什么共同承诺或激励才能选 (0,0)。"
+    },
+    {
+      "type": "编程题",
+      "description": "MAS-E05｜题目：任务 A 耗时 2，先于 B、C；B、C 耗时 3、4，都先于 D（耗时 1）。若离散调度可并行且资源无限，求最早完成时刻。\n解析：A 在 2 完，B、C 可同时开始，分别在 5、6 完。D 等两者，于 6 开始、7 完。最长依赖链是 A→C→D。\n掌握检查：两个并行分支取最大值。协调者需要知道 D 的两个依赖都完成。"
+    },
+    {
+      "type": "编程题",
+      "description": "MAS-E06｜题目：一个任务遗留第 1 轮授予的回复，当前已经改授第 2 轮。结果按轮次 1、2、2 到达。题设存储原子查当前轮次及任务是否已提交。列出三条结果处理。\n解析：轮次 1 已过期，拒绝。第一次轮次 2 符合当前授权且未提交，成功。第二次轮次 2 返回已提交或被去重，实际确认次数为 1。\n掌握检查：核对外部提交端也执行轮次约束；只验协调者内存不能保证已有外部副作用唯一。"
+    },
+    {
+      "type": "证明题",
+      "description": "MAS-E07｜题目：两节点无向边，步长 1/4，初值 (2,10)。推导差每轮如何变化并计算第三轮和极限。\n解析：两端各向对方移动 1/4 差距，差每轮乘 1−2(1/4)=1/2。初始差 8，三轮后差 1，均值 6 得状态 (11/2,13/2)，极限 (6,6)。\n掌握检查：用差和均值两个独立条件重构状态。"
+    },
+    {
+      "type": "编程题",
+      "description": "MAS-E08｜题目：图只有 A—B、C—D 两条边，步长 1/2，初值 (0,4,8,12)。更新一轮并判断最终是否全网一致。\n解析：两条边各取平均，得 (2,2,10,10)，此后向量不变。全网初始平均 6，但两组之间没有信息流。\n掌握检查：就算全局和值保持，多个连通分量还可以保留不同平均。"
+    },
+    {
+      "type": "证明题",
+      "description": "MAS-E09｜题目：W 的两行为 (3/4,1/4),(1/2,1/2)，初值 (0,9)。给出一步结果，证明收敛值并比较全局算术均值。\n解析：首轮 (9/4,9/2)，均值 27/8，原均值 9/2。设权重 (2/3,1/3)，左乘 W 不变，加权和恒为 3；两数差每轮乘 1/4，故极限 (3,3)。\n掌握检查：先核对比值取左不动方向。行和为 1 说明每个新值是凸组合。"
+    },
+    {
+      "type": "证明题",
+      "description": "MAS-E10｜题目：两个相连节点的初值 (0,4)，同步规则分别用 α=1 和 α=1/2。比较前两轮及收敛。\n解析：α=1 时两节点每轮对换，得到 (4,0) 后回 (0,4)，不收敛。α=1/2 时首轮与第二轮均 (2,2)，达到平均。\n掌握检查：图连通和均值保持仍会周期震荡，必须检查步长或自权重。"
+    },
+    {
+      "type": "实验题",
+      "description": "MAS-E11｜题目：5 个节点每轮向各邻居各发一条消息。比较无向完全图和无向环的一轮消息数，说明怎样比较效率。\n解析：完全图每节点发 4，合 20；环各发 2，合 10。保持输入与误差阈值一样，记录达到阈值的轮数、总消息量与最慢交付时间。\n掌握检查：每条无向边两方都发，计两条。环一轮消息省，整个算法的成本还依赖轮数。"
+    },
+    {
+      "type": "实验题",
+      "description": "MAS-E12｜题目：20 次相同任务回放，无故障基线完成 18，有故障完成 12。加入轮次检查和重试后同一故障表完成 16。给三种率与改进，设计提交检查。\n解析：完成率依次 9/10、3/5、4/5。有故障同条件改进 1/5。每次记录任务 id、授予轮次、迟到和实际写入，断言每任务只交一份且被接受的轮次仍有效。\n掌握检查：用同一故障计划并列出未完成任务；提高完成率不能证明没有重复需要由日志断言。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "复现合成整理员的任务分配和协商",
+      "description": "实现本地事件队列，让三个角色处理有限任务及一次新轮次授予。对相同提交规则分别注入延迟、重发与断开链路，另用同步邻居模拟检查是否达到平均，保留两类测试的不同验收。",
+      "deliverable": "有限离散模拟脚本、合成事件和种子、角色及状态迁移表、运行记录、分配与协议验收报告。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 MAS-E01–E12 至少九题，MAS-E03、E05–E10 正确。",
+    "proficient": "完成 MAS-E01–E12 和项目，用不同异常安排复验结果提交，并换一张图重算收敛。",
+    "researchReady": "以 MAS-E07–E12 的证据进入人工生命的局部规则实验。模拟里的任务与收敛指标只适用于指定角色、边和消息模型。"
+  }
+}

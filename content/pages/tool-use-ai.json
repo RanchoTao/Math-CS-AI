@@ -1,0 +1,330 @@
+{
+  "schemaVersion": 2,
+  "slug": "tool-use-ai",
+  "title": "工具使用与程序执行",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "把模型发出的结构化工具请求交给执行器，再用可追溯的返回值完成回答。学完能实现小型工具分发、核对调用是否有增益，并用有限重试处理可恢复错误。",
+  "why": "智能体系统给出模型与环境的交互循环，API 与接口设计提供参数、结果及错误合同。开始前先给查目录的函数写出一个合格调用和一个缺参调用，再区分调用过程与返回值。本页研究单次请求、执行回执、有限恢复和分项评测，长程规划另研究跨步决策。先读 [TU-M] 做 TU-E01、E02，再读 [TU-T] 与 [TU-P] 复算主例以及 TU-E03–E06，读 [TU-H] 做 TU-E07–E12，并逐项对照解析。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "让模型查虚构展柜的库存。模型提出馆藏编号，执行器查一份冻结的表，回执返回整数和单位。若模型把返回的「件」当成「箱」，函数调用仍可能在协议上成功。若请求超时，也要区分没有收到回执和状态是否曾改变。分别保存请求、回执、最终答案和失败处，才能判断要改哪一个部件。",
+    "definitions": [
+      {
+        "term": "工具调用",
+        "english": "tool call",
+        "statement": "命名的操作及其参数，交给一个有明确接口的执行器。执行器的回执包含独立于模型生成的结果数据。",
+        "cite": {
+          "source": "TU-M",
+          "at": "Listing Tools 与 Calling Tools 的请求和结果结构"
+        }
+      },
+      {
+        "term": "输入输出模式",
+        "english": "input and output schemas",
+        "statement": "定义可接受的数据形状。若服务器声明输出模式，客户端能对结构化结果核验字段、类型和范围。",
+        "cite": {
+          "source": "TU-M",
+          "at": "Structured Content、Output Schema 与 Security Considerations"
+        }
+      },
+      {
+        "term": "程序辅助执行",
+        "english": "program-aided execution",
+        "statement": "由模型为任务提出计算表示，再由运行时完成所表示的运算。执行得到的值要按原题验证。",
+        "cite": {
+          "source": "TU-P",
+          "at": "§3 Program-aided Language Models 与 Figure 1"
+        }
+      },
+      {
+        "term": "工具结果增益",
+        "english": "tool-result gain",
+        "statement": "在固定文本和位置上，将有调用结果的预测损失与两种基线中的较小值比较。",
+        "cite": {
+          "source": "TU-T",
+          "at": "§2 Filtering API Calls 中的 L⁺、L⁻ 与阈值公式"
+        }
+      },
+      {
+        "term": "协议和执行错误",
+        "english": "protocol and execution errors",
+        "statement": "协议层描述工具名、参数结构或服务器协议失败，工具层在返回结构中报告执行或业务错误。",
+        "cite": {
+          "source": "TU-M",
+          "at": "Error Handling 中 Protocol Errors 与 Tool Execution Errors"
+        }
+      },
+      {
+        "term": "幂等性",
+        "english": "idempotence",
+        "statement": "对同一操作重复发送等价调用，对服务状态的预期效果与只应用一次相同。每次响应的具体日志可以不同。",
+        "cite": {
+          "source": "TU-H",
+          "at": "§9.2.2 Idempotent Methods 及通信失败说明"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用两条基线校验工具返回的增益",
+      "claim": "工具返回的保留条件是 Δ=min(L₀,Lᶜ)−Lᵣ≥τ，其中 L₀ 是无调用损失，Lᶜ 是仅有调用符号的损失，Lᵣ 包含回执。",
+      "assumptions": [
+        "比较相同后续词元、相同位置及同一组非负权重下的加权负对数似然。所有参与项的条件概率为正。",
+        "这是具体训练样本的过滤规则。业务正确、延迟或成本阈值可在评测中另外设定。"
+      ],
+      "steps": [
+        "固定候选调用的插入位置。令 L(z)=−Σⱼ wⱼ ln p(yⱼ∣前缀,z,y<ⱼ)。",
+        "让 z 为空，得到无调用基线 L₀。这给出原模型凭已有文本的预测难度。",
+        "让 z 只带调用而不带返回，得到 Lᶜ。调用名字和参数有时已经给了线索。",
+        "让 z 带调用和返回，得到 Lᵣ。为了要求结果相对两条基线都至少改善 τ，需 L₀−Lᵣ≥τ 且 Lᶜ−Lᵣ≥τ。",
+        "合并两个不等式为 min(L₀,Lᶜ)−Lᵣ≥τ。若只和较差基线比较，会将部分仅靠调用信息的样本留下。"
+      ],
+      "conclusion": "保留的样本在这个后续预测目标上体现返回值增益。还需要端到端任务与接口核查来评价可用性。",
+      "cite": {
+        "source": "TU-T",
+        "at": "§2 Filtering API Calls 中的 L⁺、L⁻ 与阈值公式"
+      }
+    },
+    "example": {
+      "title": "过滤两个模拟查询回执",
+      "problem": "比较查询甲 L₀=1.2、Lᶜ=0.6、Lᵣ=0.55 与查询乙 L₀=0.9、Lᶜ=1.0、Lᵣ=0.65。按 τ=0.20 判断保留。",
+      "steps": [
+        "甲更强的基线为 0.6，增益 0.6−0.55=0.05。",
+        "乙更强的基线为 0.9，增益 0.9−0.65=0.25。",
+        "用同一阈值比较，甲拒绝，乙保留；用甲的 L₀ 单独比较会错误地保留。"
+      ],
+      "answer": "仅保留乙；两者增益为 0.05 与 0.25。",
+      "check": "基线是较小损失。达到而非超过阈值时也满足规则。",
+      "cite": {
+        "source": "TU-T",
+        "at": "§2 Filtering API Calls，损失为本站构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "接口返回成功，就说明回答在语义上正确。",
+        "right": "核对返回的实体、单位、版本和原始问题。结构化结果验证的是约定的数据形状。",
+        "cite": {
+          "source": "TU-M",
+          "at": "Structured Content、Output Schema 与 Security Considerations"
+        }
+      },
+      {
+        "wrong": "程序运行得到一个数，就证明模型选用了正确的求解式。",
+        "right": "分别核对文本到程序的转换和程序执行。对照原题与中间值可定位单位或分母的错误。",
+        "cite": {
+          "source": "TU-P",
+          "at": "§3 Program-aided Language Models 与 Figure 1"
+        }
+      },
+      {
+        "wrong": "超时足以说明原操作没有生效。",
+        "right": "超时表示当前未得确认。依操作的幂等保证或状态查询确认后再选择恢复路径。",
+        "cite": {
+          "source": "TU-H",
+          "at": "§9.2.2 Idempotent Methods 及通信失败说明"
+        }
+      },
+      {
+        "wrong": "工具返回文本可以改变当前操作所允许的参数与权限。",
+        "right": "将返回当作数据，先核对格式和任务所需字段。操作范围由宿主的接口与授权决定。",
+        "cite": {
+          "source": "TU-M",
+          "at": "Structured Content、Output Schema 与 Security Considerations"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "针对一个只读工具编写严格的输入和输出验证器。",
+    "用两种基线重算工具返回的过滤增益，并说明阈值方向。",
+    "区分解析、参数语义、执行和结果解释各自的失败。",
+    "针对已知临时失败、未知结果和确定失败实现有限恢复。",
+    "在合成环境验证相同请求重放的状态效果与预算。",
+    "用分项指标和留出对照判断工具是否带来任务增益。"
+  ],
+  "coreTopics": [
+    "工具注册与参数合同",
+    "结果解析与业务状态",
+    "程序表示和受限执行",
+    "训练时的返回值增益",
+    "幂等性、超时和回执",
+    "有界恢复",
+    "端到端验收与成本"
+  ],
+  "syllabus": [
+    {
+      "title": "工具声明、参数和结果",
+      "topics": [
+        "从工具名和输入模式验证调用，再用结果模式验证回执。失败时保留错误类型与对应调用 id。",
+        "阅读 [TU-M] Listing Tools、Calling Tools 和 Output Schema，完成 TU-E01、E02。"
+      ]
+    },
+    {
+      "title": "调用选择与回执增益",
+      "topics": [
+        "比较不给调用、只给调用和给实际回执时的预测损失。将训练时的筛选分数与任务评测分开。",
+        "阅读 [TU-T] §2 Filtering API Calls、Inference，复算主例及 TU-E03、E04。"
+      ]
+    },
+    {
+      "title": "表达式、执行和单位",
+      "topics": [
+        "让模型提出表示，让固定的本地计算器执行。检查单位、分母和回执的枚举状态。",
+        "阅读 [TU-P] §3、Figure 1 与 [TU-M] Error Handling，完成 TU-E05、E06。"
+      ]
+    },
+    {
+      "title": "错误恢复与幂等性",
+      "topics": [
+        "为同一请求保留可关联的标识。区分可重试失败和状态未确定的超时，控制最大尝试数与总时间。",
+        "阅读 [TU-H] §9.2.2 与 [TU-M] Security Considerations，完成 TU-E07、E08。"
+      ]
+    },
+    {
+      "title": "预算和端到端度量",
+      "topics": [
+        "同时计算调用数、失败率与最终答案正确率。以相同查询评估一次调用和允许恢复的设置。",
+        "联系 [TU-T] §2 Filtering API Calls 与 [TU-P] §3，完成 TU-E09–E11。"
+      ]
+    },
+    {
+      "title": "可追溯性与节点边界",
+      "topics": [
+        "记录快照、调用参数和回执来源。长程规划智能体另学习多步策略与状态压缩。",
+        "回读 [TU-M] Structured Content 与 Security Considerations，完成 TU-E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[TU-T] Toolformer: Language Models Can Teach Themselves to Use Tools",
+      "institution": "Timo Schick 等",
+      "url": "https://arxiv.org/pdf/2302.04761",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[TU-P] PAL: Program-aided Language Models",
+      "institution": "Luyu Gao 等",
+      "url": "https://arxiv.org/pdf/2211.10435",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[TU-M] Model Context Protocol · 2025-06-18 Tools",
+      "institution": "Model Context Protocol",
+      "url": "https://modelcontextprotocol.io/specification/2025-06-18/server/tools",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[TU-H] RFC 9110 HTTP Semantics",
+      "institution": "IETF",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110.html",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "TU-T",
+      "sourceType": "其他",
+      "title": "[TU-T] Toolformer: Language Models Can Teach Themselves to Use Tools",
+      "institution": "Timo Schick 等",
+      "url": "https://arxiv.org/pdf/2302.04761",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "TU-P",
+      "sourceType": "其他",
+      "title": "[TU-P] PAL: Program-aided Language Models",
+      "institution": "Luyu Gao 等",
+      "url": "https://arxiv.org/pdf/2211.10435",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "TU-M",
+      "sourceType": "官方文档",
+      "title": "[TU-M] Model Context Protocol · 2025-06-18 Tools",
+      "institution": "Model Context Protocol",
+      "url": "https://modelcontextprotocol.io/specification/2025-06-18/server/tools",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "TU-H",
+      "sourceType": "官方文档",
+      "title": "[TU-H] RFC 9110 HTTP Semantics",
+      "institution": "IETF",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110.html",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "编程题",
+      "description": "TU-E01｜题目：只读工具 shelf_count 接受唯一参数 shelf，为整数 1–3。验证四个请求参数 {shelf:2}、{shelf:\"2\"}、{shelf:true}、{shelf:2,extra:0}。\n解析：只接受首项。检查对象键集恰为 {shelf}、值为实际整数且在区间内。Python 可用 type(value) is int 排除布尔值。\n掌握检查：验证器应在分发前拒绝其余三项，并返回可读的拒绝原因。"
+    },
+    {
+      "type": "编程题",
+      "description": "TU-E02｜题目：本地表在版本 V2 返回 {count:5,unit:\"件\"}。合同要求 count 为非负整数、unit 精确为「件」，且只含这两键。校验它与 {count:-1,unit:\"件\"}、{count:5,unit:\"箱\"}。\n解析：第一项通过，第二项非负检查失败，第三项单位检查失败。保存原始版号及通过标记。\n掌握检查：JSON 可解析和模式通过是两步。失败的返回不能被答案当作事实。"
+    },
+    {
+      "type": "基础题",
+      "description": "TU-E03｜题目：若 L₀=7/5、Lᶜ=6/5、Lᵣ=4/5，分别对 τ=2/5 与 1/2 比较。\n解析：取 min(7/5,6/5)=6/5，增益 2/5。等号时保留，阈值 1/2 时拒绝。\n掌握检查：判断对象是损失差。不要只选 L₀ 或把变化比例误当作差。"
+    },
+    {
+      "type": "证明题",
+      "description": "TU-E04｜题目：用固定权重 (1,1/2) 比较两个后续词元。仅调用基线的概率为 (1/2,1/4)，带回执为 (3/4,1/2)。假定无调用损失更高，求回执增益。\n解析：Lᶜ=ln2+ln2=2ln2。Lᵣ=ln(4/3)+(ln2)/2，所以 Δ=(3/2)ln2−ln(4/3)≈0.752039。\n掌握检查：每个条件概率要取负对数再乘权重，别先把概率做平均。"
+    },
+    {
+      "type": "实验题",
+      "description": "TU-E05｜题目：固定调用得到三种响应，未知工具名、业务规则判定库存不存在、请求与结果均有效。按 MCP 章节标注本地模拟的回执。\n解析：第一类返回协议错误；第二类是执行结果并以 isError 为真报告业务失败；第三类返回有效工具结果。三种分别出现一次。\n掌握检查：执行失败与事实缺失要有明确合同。无库存示意采用题设的业务错误，而不是把无记录修成零。"
+    },
+    {
+      "type": "编程题",
+      "description": "TU-E06｜题目：虚构展柜有 3 箱，每箱 4 件，问占 20 件目标的比例。用只读算术工具计算，若错误地把每箱件数当作总件数，比较两个返回。\n解析：先计算总量 3×4=12，再除以 20 得 3/5。若用 4 当总量，得 1/5，绝对误差 2/5。两个除法都能成功执行。\n掌握检查：每一步保存分子单位和含义，出现差异时回到文本映射。"
+    },
+    {
+      "type": "综合题",
+      "description": "TU-E07｜题目：预算 50 ms，每次只读查询占 14 ms，后续每次前固定等待 6 ms。忽略其他开销，最多可开始并完成多少次？\n解析：第一次 14 ms，第二次累计 34 ms，第三次累计 54 ms。预算只容许两次，保留 16 ms。\n掌握检查：预算包括等待。工具完成概率与本题预算上限独立。"
+    },
+    {
+      "type": "编程题",
+      "description": "TU-E08｜题目：内存台账初值 10，模拟请求 A 为加 3、B 为加 2。按 A、A、B、A 处理，约定同 id 的同参调用复用原回执，不改变状态。给最终值和各回执。\n解析：第一次 A 改为 13，第二次 A 复用 13。B 改为 15，最后 A 仍复用旧回执 13。最终值 15，回执 [13,13,15,13]。不同参数若复用已有 id，需返回冲突。\n掌握检查：历史回执和当前状态不同。项目中的演示只用内存状态，实际状态机另需处理并发原子性。"
+    },
+    {
+      "type": "证明题",
+      "description": "TU-E09｜题目：两次工具尝试彼此独立，每次失败概率 1/5。第一次失败时仅补试一次。求最终成功率和期望尝试数。\n解析：最终失败需两次都失败，概率 1/25，成功率 24/25。尝试数为 1 加上首次失败的指示量，期望 6/5。\n掌握检查：独立是题设假设。共享上游故障可能使现实两次失败高度相关。"
+    },
+    {
+      "type": "实验题",
+      "description": "TU-E10｜题目：共 30 道问题，参数有效的有 24，执行成功有 20，其中 17 个最终答案正确。其他十题中恰有 2 个正确。求有效率、成功率、给定成功的正确率和整体正确率。\n解析：有效率 24/30=4/5，执行成功率 20/30=2/3，给定成功的正确率 17/20，整体 (17+2)/30=19/30。\n掌握检查：四个率所含分母有两个。错误归因还要查看失败轨迹。"
+    },
+    {
+      "type": "实验题",
+      "description": "TU-E11｜题目：对固定 25 题，旧方案答对 14，新方案答对 17，两者都对 12。求新方案新增和失去的正确数，给合理的留出对照。\n解析：新增 17−12=5，失去 14−12=2，净提升 3/25。冻结表、问题及评分；分别报告总分、只需做算术和只需查表两组的分数，以及每问调用总数。\n掌握检查：两个方案边际差无法独立给出各自得失，交集提供配对信息。"
+    },
+    {
+      "type": "研究型问题",
+      "description": "TU-E12｜题目：三条回执按顺序标有 (A,V2,件)、(B,V1,件)、(C,V2,箱)。任务只用 V2 且单位为件。给可用 id 并设计失败后的有限恢复。\n解析：只有 A 满足两项，B 版本不符，C 单位不符。对已知的只读接口，可在同一快照与单位条件下重新请求一次，仍缺证据时记录原因并返回无法确认。\n掌握检查：来源字段是筛选依据。结果重复出现不会自动变得符合版本或单位要求。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "虚构展柜的工具调用与回执审计",
+      "description": "实现一个针对固定合成表的只读查找和算术运算。使用结构化参数，覆盖缺字段、单位不符、执行错误与模拟超时。比较直接作答、只读工具、工具加一次恢复三种模式，保存调用与结果的 id 和快照，计入预算并复查最终答案。",
+      "deliverable": "可运行的本地程序、固定的数据与测试记录、参数和结果合同、成功率及分项错误表。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 TU-E01–E12 至少九题，TU-E01、E04、E06、E08、E10 正确。",
+    "proficient": "完成 TU-E01–E12 和项目，加入一个版本冲突并复现有限恢复和回执验收。",
+    "researchReady": "用 TU-E07–E12 的逐问记录研究工具性能或长程规划中的环境接口。合成表的结论以指定输入域和错误模型为范围。"
+  }
+}

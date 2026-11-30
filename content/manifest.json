@@ -1605,6 +1605,60 @@
       "title": "计算科学",
       "aliases": [],
       "path": "./content/pages/computational-science.json"
+    },
+    {
+      "slug": "evolutionary-computation",
+      "title": "进化计算",
+      "aliases": [],
+      "path": "./content/pages/evolutionary-computation.json"
+    },
+    {
+      "slug": "agent-systems",
+      "title": "智能体系统",
+      "aliases": [],
+      "path": "./content/pages/agent-systems.json"
+    },
+    {
+      "slug": "artificial-life",
+      "title": "人工生命",
+      "aliases": [],
+      "path": "./content/pages/artificial-life.json"
+    },
+    {
+      "slug": "continual-learning",
+      "title": "持续学习",
+      "aliases": [],
+      "path": "./content/pages/continual-learning.json"
+    },
+    {
+      "slug": "memory-systems-ai",
+      "title": "智能体记忆系统",
+      "aliases": [],
+      "path": "./content/pages/memory-systems-ai.json"
+    },
+    {
+      "slug": "meta-learning",
+      "title": "元学习",
+      "aliases": [],
+      "path": "./content/pages/meta-learning.json"
+    },
+    {
+      "slug": "multi-agent-systems",
+      "title": "多智能体系统",
+      "aliases": [],
+      "path": "./content/pages/multi-agent-systems.json"
+    },
+    {
+      "slug": "neuro-symbolic-ai",
+      "title": "神经符号 AI",
+      "aliases": [],
+      "path": "./content/pages/neuro-symbolic-ai.json"
+    },
+    {
+      "slug": "tool-use-ai",
+      "title": "工具使用与程序执行",
+      "aliases": [],
+      "path": "./content/pages/tool-use-ai.json"
     }
   ]
 }
