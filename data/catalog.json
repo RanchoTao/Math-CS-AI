@@ -3311,7 +3311,7 @@
    "cluster": "c-graphics",
    "stage": 5,
    "type": "course",
-   "summary": "物理仿真的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把刚体、流体和布料的运动方程转成可逐步推进的动画模型。学完能计算基本接触冲量、实现一维平流与压力投影的检验算例，并用误差、散度及穿透量评估仿真。",
    "prerequisites": [
     "numerical-analysis",
     "pde",

@@ -137,6 +137,12 @@
       "title": "几何处理",
       "aliases": [],
       "path": "./content/pages/geometric-processing.json"
+    },
+    {
+      "slug": "physical-simulation",
+      "title": "物理仿真",
+      "aliases": [],
+      "path": "./content/pages/physical-simulation.json"
     }
   ]
 }
