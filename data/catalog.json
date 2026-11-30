@@ -984,7 +984,7 @@
    "cluster": "m-geometry",
    "stage": 3,
    "type": "course",
-   "summary": "用开集定义空间和连续映射，再通过开覆盖与开集分离研究紧致和连通。学完能构造子空间、有限积和商空间，证明连续映射保持哪些性质，并判断何时一个连续双射是同胚。",
+   "summary": "用开集定义空间和连续映射，再通过开覆盖和开集的分离来研究紧致性和连通性。学完能构造子空间、有限乘积和商空间，证明连续映射保持哪些性质，并判断一个连续的双射什么时候是同胚。",
    "prerequisites": [
     "set-maps",
     "real-analysis-1"
@@ -2664,7 +2664,7 @@
    "cluster": "c-architecture",
    "stage": 3,
    "type": "course",
-   "summary": "追踪指令在流水线（pipeline）中的重叠执行，以及缓存（cache）怎样按块复用内存数据。学完能画停顿时序、逐次判定缓存命中，并在给定访存模型下估算平均耗时。",
+   "summary": "追踪多条指令在流水线中怎样重叠执行，以及缓存怎样按块重复利用内存数据。学完能画出带停顿的时序图，逐次判断每次访问是否命中缓存，并在给定的访存模型下估算平均耗时。",
    "prerequisites": [
     "computer-organization"
    ],
@@ -3879,7 +3879,7 @@
    "cluster": "a-foundations",
    "stage": 3,
    "type": "course",
-   "summary": "对可分解的训练损失，用小批量估计梯度，推导批量大小怎样改变噪声，手算并实现动量和 Adam 更新，再用受控实验判断学习率、采样和非凸地形各自造成的训练现象。",
+   "summary": "当训练损失可以拆成许多样本损失之和时，用小批量估计梯度，推导批量大小怎样改变梯度噪声，手算并实现动量和 Adam 更新，再用受控实验判断某个训练现象到底来自学习率、采样方式还是非凸的损失地形。",
    "prerequisites": [
     "optimization",
     "machine-learning"
@@ -3919,7 +3919,7 @@
    "cluster": "a-foundations",
    "stage": 3,
    "type": "course",
-   "summary": "把数据生成过程写成概率模型（probabilistic model），给观测值、潜变量与模型参数各自明确的角色。学完能构造似然、边缘化未观察状态，用简单模型计算预测不确定性，并在留出数据上检验建模假设。",
+   "summary": "把数据的生成过程写成概率模型，分清观测值、潜变量和模型参数各自的角色。学完能写出似然、对没观察到的状态做边缘化，用简单的模型计算预测的不确定性，并在留出的数据上检验建模假设。",
    "prerequisites": [
     "probability",
     "mathematical-statistics"
@@ -4042,7 +4042,7 @@
    "cluster": "a-classic",
    "stage": 3,
    "type": "course",
-   "summary": "自动规划（automated planning）从初始状态、动作条件和目标求出可执行的动作安排。学完能建模并验证经典计划，比较前向搜索、目标回归和删除松弛，并在小实例中用任务分解或条件策略处理更复杂的要求。",
+   "summary": "自动规划从初始状态、各个动作的前提条件和目标出发，求出一串可以执行的动作。学完能为经典规划问题建模并验证计划，比较前向搜索、目标回归和删除松弛，并在小实例里用任务分解或条件策略处理更复杂的要求。",
    "prerequisites": [
     "search-ai",
     "knowledge-representation"

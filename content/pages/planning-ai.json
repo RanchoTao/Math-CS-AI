@@ -6,34 +6,46 @@
   "tier": "标准页",
   "status": "draft",
   "kind": "course",
-  "summary": "自动规划（automated planning）从初始状态、动作条件和目标求出可执行的动作安排。学完能建模并验证经典计划，比较前向搜索、目标回归和删除松弛，并在小实例中用任务分解或条件策略处理更复杂的要求。",
-  "why": "当一个目标需要多个相互依赖的动作时，规划把每一步何时允许执行、效果怎样影响后来步骤写成可以检查的规则。这套表示可用于推理模型、智能体系统和长程规划智能体中的多步任务验证。本页用搜索与启发式已有的图搜索方法求解动作模型，用知识表示与推理已有的命题和谓词描述状态，重点讲动作适用、目标回归、规划启发式，以及分层、随机规划入门。入门前应能从一张小图找最短路径，并判断一组已知为真的事实是否满足合取条件。先读 [PLA] 第 6.1–6.3 节，再做 PL-E01–PL-E06 并手动回放动作，随后读 [PLH]、[PLU]、[PLP] 完成其余题，最后用解析核对每次状态变化。习题和完成门槛由本项目编写，均为草稿（draft），不对应任何学校的作业或评分标准。",
+  "summary": "自动规划从初始状态、各个动作的前提条件和目标出发，求出一串可以执行的动作。学完能为经典规划问题建模并验证计划，比较前向搜索、目标回归和删除松弛，并在小实例里用任务分解或条件策略处理更复杂的要求。",
+  "why": "当一个目标需要好几个相互依赖的动作才能完成时，规划把“每一步什么时候允许做、做了之后对后面有什么影响”写成可以检查的规则。这套表示可以用在推理模型、智能体系统和长程规划智能体里，验证多步任务的每一步。本页用搜索与启发式里的图搜索方法求解动作模型，用知识表示与推理里的命题和谓词描述状态，重点讲动作的适用条件、目标回归、规划用的启发式，以及分层规划和随机规划的入门。开始前，你应该能在一张小图上找出最短路径，并能判断一组已知为真的事实是否满足一个合取条件。建议先读 [PLA] 第 6.1–6.3 节，做 PL-E01–PL-E06 并手动把动作回放一遍；再读 [PLH]、[PLU]、[PLP] 完成其余习题，最后用解析核对每一次状态变化。习题与完成门槛是本项目编写的草稿，不对应任何学校的作业或评分标准。",
   "lesson": {
-    "intuition": "档案室的记录写着文件在桌上、柜里还有文件夹。任务是把文件放进柜子并完成登记。值班员知道哪几步可以做，但贴号之前须先封装，登记之前须先确认入柜。从当前桌面出发，可以逐步试合法动作。也可以从登记往前问，每个动作要成功，之前必须满足什么。规划员能够检查草稿中的每一步，发现缺哪个条件，再决定换动作还是改顺序。仿真中的抽屉卡住时，成功与失败会导向不同后续动作，因而还需要事先写清应该怎样选择。",
+    "intuition": "档案室的记录写着：文件在桌上，柜子里还有一个文件夹。任务是把文件放进柜子并完成登记。值班员知道哪些动作可以做，也知道动作之间有先后要求：贴编号之前必须先封装，登记之前必须先确认已经入柜。找计划有两个方向。一是从现在桌面的状态出发，一步步尝试当前允许的动作，看能不能走到目标，这是前向搜索。二是从“已登记”这个目标往回问：要让这个动作成功，之前必须满足什么？再往前推，这是目标回归。不管用哪种方法，都能逐步检查草稿计划里的每一步，找出缺了哪个条件，再决定是换一个动作还是调整顺序。如果在模拟中抽屉有时会卡住，成功和失败就会通向不同的后续动作，这时就不能只写一串固定的动作，而要事先写清楚每种结果出现后该怎么选，这就是条件策略。",
     "definitions": [
       {
         "term": "经典规划任务",
         "english": "classical planning task",
         "statement": "本页用有限事实集合、确定且已知的初始状态、确定性动作和正事实目标表示任务。状态 s 是当下为真的事实集合，未列事实在本有限模型中视为假，目标 G 满足当且仅当 G⊆s。",
-        "cite": { "source": "PLA", "at": "第 6 章章首；§6.1.1 Explicit State-Space Representation" }
+        "cite": {
+          "source": "PLA",
+          "at": "第 6 章章首；§6.1.1 Explicit State-Space Representation"
+        }
       },
       {
         "term": "前置条件、增加与删除效果",
         "english": "preconditions, add effects, and delete effects",
         "statement": "对一个命题化 STRIPS 动作，记前置事实集 P、增加集 A、删除集 D，规定 A∩D=∅。当 P⊆s 才允许执行，后继状态为 (s∖D)∪A，动作未提及的事实保留原值。",
-        "cite": { "source": "PLA", "at": "§6.1.2 The STRIPS Representation，precondition、effect、STRIPS assumption" }
+        "cite": {
+          "source": "PLA",
+          "at": "§6.1.2 The STRIPS Representation，precondition、effect、STRIPS assumption"
+        }
       },
       {
         "term": "计划与目标回归",
         "english": "plan and goal regression",
         "statement": "计划是从给定初态逐步可执行且最终满足目标的动作序列。目标回归把一个动作后的目标转换成动作前须满足的子目标，在回归搜索（regression search）的节点中记录这些条件。",
-        "cite": { "source": "PLA", "at": "§6.2 Forward Planning 的路径定义；§6.3 Regression Planning 的节点与弧定义" }
+        "cite": {
+          "source": "PLA",
+          "at": "§6.2 Forward Planning 的路径定义；§6.3 Regression Planning 的节点与弧定义"
+        }
       },
       {
         "term": "删除松弛",
         "english": "delete relaxation",
         "statement": "保留初始状态、目标和动作的前置条件、增加效果及代价，把各动作的删除集置空。于是松弛任务中的事实只增不减，松弛可达性和代价可帮助估计原任务。",
-        "cite": { "source": "PLR", "at": "F3.2 第 10 张幻灯片 Relaxed Planning Tasks，两条松弛定义" }
+        "cite": {
+          "source": "PLR",
+          "at": "F3.2 第 10 张幻灯片 Relaxed Planning Tasks，两条松弛定义"
+        }
       }
     ],
     "derivation": {
@@ -51,7 +63,10 @@
         "任意包含这个并集的 s 都能执行 a 并达到 G，任何缺少其中事实的 s 会缺动作前置或缺必须保留的目标事实。这个并集就是要求包含的最小事实集合。"
       ],
       "conclusion": "回归得到一个动作之前的要求。连续回归到被初态包含的子目标后，将选过的动作反序，再逐步执行以验证。每次回归给出的等价条件适用于本页有限正事实片段。",
-      "cite": { "source": "PLA", "at": "§6.3 Regression Planning，possible/useful 条件和 precondition(act)∪(g∖effects(act))；集合等价证明为本页编写" }
+      "cite": {
+        "source": "PLA",
+        "at": "§6.3 Regression Planning，possible/useful 条件和 precondition(act)∪(g∖effects(act))；集合等价证明为本页编写"
+      }
     },
     "example": {
       "title": "逆推并回放一份档案的归档",
@@ -64,28 +79,43 @@
       ],
       "answer": "一条最少动作且代价最小的计划为「封装→贴号→入柜→登记」，长 4 且代价 4。末状态为 {C,L,R}。",
       "check": "逐行检查 P⊆s，再做删除和增加。入柜会删除待入柜的 P，但保留 L。最后检查目标被包含，允许 L 这个额外事实。",
-      "cite": { "source": "PLA", "at": "§6.2 Forward Planning、§6.3 Regression Planning 的路径与终止条件；归档实例为本页原创" }
+      "cite": {
+        "source": "PLA",
+        "at": "§6.2 Forward Planning、§6.3 Regression Planning 的路径与终止条件；归档实例为本页原创"
+      }
     },
     "misconceptions": [
       {
         "wrong": "末状态只有目标列出的事实才算成功。",
         "right": "正合取目标只要求列出的事实为真。例如 {C,L,R} 满足 {C,R}。若任务还要求某个事实为假，要在更广的表示或动作模型里写出这一要求。",
-        "cite": { "source": "PLA", "at": "§6.1.1 Explicit State-Space Representation；§6.2 Forward Planning 的 goal 节点定义" }
+        "cite": {
+          "source": "PLA",
+          "at": "§6.1.1 Explicit State-Space Representation；§6.2 Forward Planning 的 goal 节点定义"
+        }
       },
       {
         "wrong": "目标回归就是把动作的增加集和删除集互换。",
         "right": "回归的节点是对未知前态的要求，未提及的事实可以有不同取值。每一步须检查目标会否被删除，将前置条件加到其余目标中。",
-        "cite": { "source": "PLA", "at": "§6.3 Regression Planning，possible 条件及 g′ 的构造" }
+        "cite": {
+          "source": "PLA",
+          "at": "§6.3 Regression Planning，possible 条件及 g′ 的构造"
+        }
       },
       {
         "wrong": "删除松弛里算出一条计划，就能在真实动作模型里按它执行。",
         "right": "松弛仍允许使用本该被消耗的事实。用原动作重新回放并检查前置，可发现同一柜位被松弛计划重复使用的问题。",
-        "cite": { "source": "PLH", "at": "F4.1 Relaxed Planning Graphs，放宽删除效果后的事实扩张" }
+        "cite": {
+          "source": "PLH",
+          "at": "F4.1 Relaxed Planning Graphs，放宽删除效果后的事实扩张"
+        }
       },
       {
         "wrong": "动作有随机结果时，把最可能的结果一直当真就足够验证计划。",
         "right": "当结果可观察，策略可以写出已成功时停止、失败且还有次数时重试。应按各可能结果及其概率计算成功率和代价。",
-        "cite": { "source": "PLP", "at": "§12.5 Decision Processes 的 MDP 转移定义；§12.5.1 Policies" }
+        "cite": {
+          "source": "PLP",
+          "at": "§12.5 Decision Processes 的 MDP 转移定义；§12.5.1 Policies"
+        }
       }
     ]
   },
@@ -173,26 +203,92 @@
     }
   ],
   "resources": [
-    { "type": "主教材", "title": "[PLA] Poole 与 Mackworth：Artificial Intelligence 3E，第 6 章", "verification": "已核验", "url": "https://artint.info/3e/html/ArtInt3e.Ch6.html" },
-    { "type": "讲义", "title": "[PLM] MIT AIRR：L04 Constraint Satisfaction and Factored Planning", "verification": "已核验", "url": "https://airr.mit.edu/_static/fall23/lectures/lec04/L04-CSP-Planning.pdf" },
-    { "type": "讲义", "title": "[PLR] University of Basel：F3 Automated Planning: Delete Relaxation", "verification": "已核验", "url": "https://ai.dmi.unibas.ch/_files/teaching/fs25/ai/slides/ai-f03-handout4.pdf" },
-    { "type": "讲义", "title": "[PLH] University of Basel：F4 Automated Planning: Delete Relaxation Heuristics", "verification": "已核验", "url": "https://ai.dmi.unibas.ch/_files/teaching/fs25/ai/slides/ai-f04-handout4.pdf" },
-    { "type": "讲义", "title": "[PLU] Dana Nau：Hierarchical Task Network Planning", "verification": "已核验", "url": "https://www.cs.umd.edu/~nau/planning/slides/chapter11.pdf" },
-    { "type": "进阶教材", "title": "[PLP] Poole 与 Mackworth：Artificial Intelligence 3E，§12.5 Decision Processes", "verification": "已核验", "url": "https://artint.info/3e/html/ArtInt3e.Ch12.S5.html" }
+    {
+      "type": "主教材",
+      "title": "[PLA] Poole 与 Mackworth：Artificial Intelligence 3E，第 6 章",
+      "verification": "已核验",
+      "url": "https://artint.info/3e/html/ArtInt3e.Ch6.html"
+    },
+    {
+      "type": "讲义",
+      "title": "[PLM] MIT AIRR：L04 Constraint Satisfaction and Factored Planning",
+      "verification": "已核验",
+      "url": "https://airr.mit.edu/_static/fall23/lectures/lec04/L04-CSP-Planning.pdf"
+    },
+    {
+      "type": "讲义",
+      "title": "[PLR] University of Basel：F3 Automated Planning: Delete Relaxation",
+      "verification": "已核验",
+      "url": "https://ai.dmi.unibas.ch/_files/teaching/fs25/ai/slides/ai-f03-handout4.pdf"
+    },
+    {
+      "type": "讲义",
+      "title": "[PLH] University of Basel：F4 Automated Planning: Delete Relaxation Heuristics",
+      "verification": "已核验",
+      "url": "https://ai.dmi.unibas.ch/_files/teaching/fs25/ai/slides/ai-f04-handout4.pdf"
+    },
+    {
+      "type": "讲义",
+      "title": "[PLU] Dana Nau：Hierarchical Task Network Planning",
+      "verification": "已核验",
+      "url": "https://www.cs.umd.edu/~nau/planning/slides/chapter11.pdf"
+    },
+    {
+      "type": "进阶教材",
+      "title": "[PLP] Poole 与 Mackworth：Artificial Intelligence 3E，§12.5 Decision Processes",
+      "verification": "已核验",
+      "url": "https://artint.info/3e/html/ArtInt3e.Ch12.S5.html"
+    }
   ],
   "exercises": [
-    { "type": "基础题", "description": "PL-E01｜题目：主例中的封装动作收到状态 {D,F,R}。判断能否执行，写出后继，并说明 {C,L,R} 是否满足目标 {C,R}。\n解析：封装的前置 D、F 都有，可以执行。先删除 D、F，再加入 P，登记事实 R 不受影响，得到 {P,R}。{C,L,R} 包含 C、R，因此满足目标，L 的存在没有改变判断。\n掌握检查：前置事实只有列在删除集里才会消失。目标测试用包含关系。" },
-    { "type": "基础题", "description": "PL-E02｜题目：对主例提出候选序列「封装→入柜→贴号」。按原动作表回放，标出首个非法动作及当时缺的条件。\n解析：从 {D,F} 封装后得到 {P}。第二步入柜要求 {P,L}，当时只有 P，缺 L。回放停在入柜前，调换贴号和入柜次序后才合法。\n掌握检查：报告的是第二步需要的 L。非法动作没有后继，不能继续拿预想后继执行贴号。" },
-    { "type": "综合题", "description": "PL-E03｜题目：向主例加入动作「代送」，前置 {D,F}，增加 {C}，删除 {D,F}，代价 6。原动作仍各代价 1。分别找最少动作和最小总代价的计划。\n解析：要新增 R，必须在 C 达成后登记。代送先一步产生 C，故「代送→登记」两步即达目标，代价 7。任何含代送的成功计划至少代价 7。不用代送时需先封装、贴号、入柜，再登记，四步代价 4。最少动作选前者，最低代价选后者。\n掌握检查：分别写出两条计划及对应的步数和总代价。代送只算一步，代价按 6 计。" },
-    { "type": "基础题", "description": "PL-E04｜题目：用主例入柜动作分别回归 {C,P} 和 {C,L}，并对能回归的一项用一个最小前态确认答案。\n解析：入柜删除 P，未增加 P，故 {C,P} 与删除集冲突。它增加 C，L 需要保留，第二项回归为 {P,L}∪{L}={P,L}。从该最小前态执行，删 P 加 C，后继为 {C,L}。\n掌握检查：P 是动作前置，同时会被删除。它出现在动作前并不能防止第一个目标冲突。" },
-    { "type": "证明题", "description": "PL-E05｜题目：设增加、删除集不相交且删除集不碰目标。证明若状态 u⊆v，任何在 u 中可执行并一步达到指定正合取目标的动作在 v 中也能达到。再设计穷举校验，核对主例所有事实子集、四个动作和所有目标子集的回归等价式，给出比较次数。\n解析：u 包含回归式 P∪(G∖A)，v 也包含它，因此能执行并达到 G。若有删除冲突，回归式应返回不可用。主例六个布尔事实给 2⁶=64 个状态、64 个候选目标，逐个用转移和回归两种方式比较布尔结果，计 64×4×64=16384 组。\n掌握检查：包含关系同时覆盖动作前置和需要保留的目标。程序验证的是这四个动作的有限实例，证明才说明一般式。" },
-    { "type": "编程题", "description": "PL-E06｜题目：用 Python 的 deque 与 frozenset 实现主例广度优先规划器。给出正常初态和缺文件夹初态 {D} 的计划与见过的状态数，入队即标记，弹出才测目标。\n解析：队列存状态与到达它的动作序列，初始化时将初态加入已见集合。每次弹出状态先查目标，再枚举动作，对适用且首次发现的后继登记并入队。主例见过 {D,F}、{P}、{P,L}、{C,L}、{C,L,R} 五个状态，返回四步正常计划。只给 {D} 时四个动作都缺前置，只见初态一个，队列耗尽后返回无计划。\n掌握检查：在 {P,L} 再贴一次号会回到同一状态，已见集合应挡住这个自环。初态已满足目标时应返回空计划。" },
-    { "type": "综合题", "description": "PL-E07｜题目：主例中把所有删除效果放宽，分别用最大聚合与加和聚合计算 P、L、C、R 的最小标签及 {C,R} 的两种启发值。比较真实最优代价。\n解析：初态 D、F 标签为 0。封装得 P=1，贴号得 L=2。入柜同时需 P、L，最大给 C=1+max(1,2)=3，加和给 C=1+1+2=4。登记使 R 分别等于 4 和 5。目标聚合分别得 hₘₐₓ=4 和 hₐdd=9。真实最优代价是 4，加和重复计算了共享步骤，在此例超过了最优成本。\n掌握检查：用同一规则聚合动作前置和最终目标。把最大与加和各列一行，别把单独的 R 标签当成加和目标值。" },
-    { "type": "证明题", "description": "PL-E08｜题目：一个柜位 S 初始可用，只能存甲或存乙。两动作都要求 S，分别增加 X 或 Y，执行后都删除 S，没有恢复动作。目标 {X,Y} 在原任务和删除松弛任务各是否可能？\n解析：原任务从 {S} 只能到 {X} 或 {Y}，两者均因缺 S 无法继续，三个可达状态都不满足目标。松弛保留 S，执行「存甲→存乙」两步到 {S,X,Y}，因此松弛任务可达。\n掌握检查：列出原任务中全部可达状态。能指出松弛计划回放到原模型的第二步时缺 S。" },
-    { "type": "综合题", "description": "PL-E09｜题目：复合任务「归档」有两种有序分解，甲为「封装→贴号→入柜→登记」，乙为「封装→入柜→登记→贴号」。两种都允许选，按主例初态与基本动作说明哪些分解可以实际完成目标。\n解析：甲经过 {P}、{P,L}、{C,L}、{C,L,R}，合法且达到目标。乙封装后只有 {P}，在第 2 步入柜时缺 L，后续动作无法继续。选择甲。两方法给的是基本任务顺序，方法允许被选并未满足各步骤前置条件。\n掌握检查：写出合法选择与非法分解的第一个失败点，不因两者含同一批动作而同时通过。" },
-    { "type": "综合题", "description": "PL-E10｜题目：每次提交登记的成功概率为 3/4，尝试间独立，结果可观察，失败时状态和该概率不变，成功即停止。对比「只试一次」与「第一次失败后再试一次」的成功率，求后者的期望尝试数。\n解析：只试一次的成功率为 3/4。允许重试时三种路径为首次成功 3/4、先败后成 (1/4)×(3/4)=3/16、两次都败 (1/4)²=1/16，故成功率 15/16。后两条路径尝试两次，第一次成功只试一次，期望次数 1×3/4+2×1/4=5/4。\n掌握检查：分支概率合计 1。计算期望时，两次都失败的路径也已经做过两次动作。" },
-    { "type": "实验题", "description": "PL-E11｜题目：向主例追加 n=0、2、3 个无前置、无删除、代价为 1 的检查动作，各增加一个不同且与归档无关的标记。比较 h=0 与 hₘₐₓ 的 A*，动作顺序为主例四个后接检查，同优先级按入队顺序。两版均以最小已见累计代价处理重复，计有效弹出次数含目标。\n解析：同一模型、动作顺序和计数规则只换启发式。两版返回原四步计划及代价 4。h=0 先弹所有代价小于 4 的状态，检查标记集合大小为 k 时，可取的归档阶段有 4−k 个（k≤3），然后弹第一个深度 4 的目标，三组计数为 5、13、21。hₘₐₓ 在正常前缀上分别估计 4、3、2、1、0，含有检查标记的路径成本下界至少 5，三组都只弹 5 次。\n掌握检查：使用相同代价与终止条件，旧优先项不计入。记录计数与方案代价，并指出这组刻意构造的任务不能据此预测真实域的运行时间。" },
-    { "type": "综合题", "description": "PL-E12｜题目：候选计划「封装→贴号→入柜」分别从 {D,F,R} 和 {D,F} 出发。两种初态都完整给定。判断是否可执行、是否达到 {C,R}，并解释差异。\n解析：两初态都满足封装前置，之后依次得到封装 P 和贴号 L，能合法入柜。带 R 的初态有末态 {C,L,R}，满足目标，不必登记。另一初态末态为 {C,L}，三步执行完仍没达目标，缺 R，可再执行登记。\n掌握检查：逐项报告可执行性与成功。目标中初态为真且一直未改动的事实，可以一直保留到终点。" }
+    {
+      "type": "基础题",
+      "description": "PL-E01｜题目：主例中的封装动作收到状态 {D,F,R}。判断能否执行，写出后继，并说明 {C,L,R} 是否满足目标 {C,R}。\n解析：封装的前置 D、F 都有，可以执行。先删除 D、F，再加入 P，登记事实 R 不受影响，得到 {P,R}。{C,L,R} 包含 C、R，因此满足目标，L 的存在没有改变判断。\n掌握检查：前置事实只有列在删除集里才会消失。目标测试用包含关系。"
+    },
+    {
+      "type": "基础题",
+      "description": "PL-E02｜题目：对主例提出候选序列「封装→入柜→贴号」。按原动作表回放，标出首个非法动作及当时缺的条件。\n解析：从 {D,F} 封装后得到 {P}。第二步入柜要求 {P,L}，当时只有 P，缺 L。回放停在入柜前，调换贴号和入柜次序后才合法。\n掌握检查：报告的是第二步需要的 L。非法动作没有后继，不能继续拿预想后继执行贴号。"
+    },
+    {
+      "type": "综合题",
+      "description": "PL-E03｜题目：向主例加入动作「代送」，前置 {D,F}，增加 {C}，删除 {D,F}，代价 6。原动作仍各代价 1。分别找最少动作和最小总代价的计划。\n解析：要新增 R，必须在 C 达成后登记。代送先一步产生 C，故「代送→登记」两步即达目标，代价 7。任何含代送的成功计划至少代价 7。不用代送时需先封装、贴号、入柜，再登记，四步代价 4。最少动作选前者，最低代价选后者。\n掌握检查：分别写出两条计划及对应的步数和总代价。代送只算一步，代价按 6 计。"
+    },
+    {
+      "type": "基础题",
+      "description": "PL-E04｜题目：用主例入柜动作分别回归 {C,P} 和 {C,L}，并对能回归的一项用一个最小前态确认答案。\n解析：入柜删除 P，未增加 P，故 {C,P} 与删除集冲突。它增加 C，L 需要保留，第二项回归为 {P,L}∪{L}={P,L}。从该最小前态执行，删 P 加 C，后继为 {C,L}。\n掌握检查：P 是动作前置，同时会被删除。它出现在动作前并不能防止第一个目标冲突。"
+    },
+    {
+      "type": "证明题",
+      "description": "PL-E05｜题目：设增加、删除集不相交且删除集不碰目标。证明若状态 u⊆v，任何在 u 中可执行并一步达到指定正合取目标的动作在 v 中也能达到。再设计穷举校验，核对主例所有事实子集、四个动作和所有目标子集的回归等价式，给出比较次数。\n解析：u 包含回归式 P∪(G∖A)，v 也包含它，因此能执行并达到 G。若有删除冲突，回归式应返回不可用。主例六个布尔事实给 2⁶=64 个状态、64 个候选目标，逐个用转移和回归两种方式比较布尔结果，计 64×4×64=16384 组。\n掌握检查：包含关系同时覆盖动作前置和需要保留的目标。程序验证的是这四个动作的有限实例，证明才说明一般式。"
+    },
+    {
+      "type": "编程题",
+      "description": "PL-E06｜题目：用 Python 的 deque 与 frozenset 实现主例广度优先规划器。给出正常初态和缺文件夹初态 {D} 的计划与见过的状态数，入队即标记，弹出才测目标。\n解析：队列存状态与到达它的动作序列，初始化时将初态加入已见集合。每次弹出状态先查目标，再枚举动作，对适用且首次发现的后继登记并入队。主例见过 {D,F}、{P}、{P,L}、{C,L}、{C,L,R} 五个状态，返回四步正常计划。只给 {D} 时四个动作都缺前置，只见初态一个，队列耗尽后返回无计划。\n掌握检查：在 {P,L} 再贴一次号会回到同一状态，已见集合应挡住这个自环。初态已满足目标时应返回空计划。"
+    },
+    {
+      "type": "综合题",
+      "description": "PL-E07｜题目：主例中把所有删除效果放宽，分别用最大聚合与加和聚合计算 P、L、C、R 的最小标签及 {C,R} 的两种启发值。比较真实最优代价。\n解析：初态 D、F 标签为 0。封装得 P=1，贴号得 L=2。入柜同时需 P、L，最大给 C=1+max(1,2)=3，加和给 C=1+1+2=4。登记使 R 分别等于 4 和 5。目标聚合分别得 hₘₐₓ=4 和 hₐdd=9。真实最优代价是 4，加和重复计算了共享步骤，在此例超过了最优成本。\n掌握检查：用同一规则聚合动作前置和最终目标。把最大与加和各列一行，别把单独的 R 标签当成加和目标值。"
+    },
+    {
+      "type": "证明题",
+      "description": "PL-E08｜题目：一个柜位 S 初始可用，只能存甲或存乙。两动作都要求 S，分别增加 X 或 Y，执行后都删除 S，没有恢复动作。目标 {X,Y} 在原任务和删除松弛任务各是否可能？\n解析：原任务从 {S} 只能到 {X} 或 {Y}，两者均因缺 S 无法继续，三个可达状态都不满足目标。松弛保留 S，执行「存甲→存乙」两步到 {S,X,Y}，因此松弛任务可达。\n掌握检查：列出原任务中全部可达状态。能指出松弛计划回放到原模型的第二步时缺 S。"
+    },
+    {
+      "type": "综合题",
+      "description": "PL-E09｜题目：复合任务「归档」有两种有序分解，甲为「封装→贴号→入柜→登记」，乙为「封装→入柜→登记→贴号」。两种都允许选，按主例初态与基本动作说明哪些分解可以实际完成目标。\n解析：甲经过 {P}、{P,L}、{C,L}、{C,L,R}，合法且达到目标。乙封装后只有 {P}，在第 2 步入柜时缺 L，后续动作无法继续。选择甲。两方法给的是基本任务顺序，方法允许被选并未满足各步骤前置条件。\n掌握检查：写出合法选择与非法分解的第一个失败点，不因两者含同一批动作而同时通过。"
+    },
+    {
+      "type": "综合题",
+      "description": "PL-E10｜题目：每次提交登记的成功概率为 3/4，尝试间独立，结果可观察，失败时状态和该概率不变，成功即停止。对比「只试一次」与「第一次失败后再试一次」的成功率，求后者的期望尝试数。\n解析：只试一次的成功率为 3/4。允许重试时三种路径为首次成功 3/4、先败后成 (1/4)×(3/4)=3/16、两次都败 (1/4)²=1/16，故成功率 15/16。后两条路径尝试两次，第一次成功只试一次，期望次数 1×3/4+2×1/4=5/4。\n掌握检查：分支概率合计 1。计算期望时，两次都失败的路径也已经做过两次动作。"
+    },
+    {
+      "type": "实验题",
+      "description": "PL-E11｜题目：向主例追加 n=0、2、3 个无前置、无删除、代价为 1 的检查动作，各增加一个不同且与归档无关的标记。比较 h=0 与 hₘₐₓ 的 A*，动作顺序为主例四个后接检查，同优先级按入队顺序。两版均以最小已见累计代价处理重复，计有效弹出次数含目标。\n解析：同一模型、动作顺序和计数规则只换启发式。两版返回原四步计划及代价 4。h=0 先弹所有代价小于 4 的状态，检查标记集合大小为 k 时，可取的归档阶段有 4−k 个（k≤3），然后弹第一个深度 4 的目标，三组计数为 5、13、21。hₘₐₓ 在正常前缀上分别估计 4、3、2、1、0，含有检查标记的路径成本下界至少 5，三组都只弹 5 次。\n掌握检查：使用相同代价与终止条件，旧优先项不计入。记录计数与方案代价，并指出这组刻意构造的任务不能据此预测真实域的运行时间。"
+    },
+    {
+      "type": "综合题",
+      "description": "PL-E12｜题目：候选计划「封装→贴号→入柜」分别从 {D,F,R} 和 {D,F} 出发。两种初态都完整给定。判断是否可执行、是否达到 {C,R}，并解释差异。\n解析：两初态都满足封装前置，之后依次得到封装 P 和贴号 L，能合法入柜。带 R 的初态有末态 {C,L,R}，满足目标，不必登记。另一初态末态为 {C,L}，三步执行完仍没达目标，缺 R，可再执行登记。\n掌握检查：逐项报告可执行性与成功。目标中初态为真且一直未改动的事实，可以一直保留到终点。"
+    }
   ],
   "projects": [
     {
@@ -207,11 +303,53 @@
     "researchReady": "用 PL-E05、PL-E08、PL-E10、PL-E11 复查动作模型假设、放宽条件和求解比较，可继续进入推理模型、智能体系统与长程规划智能体。开放环境中的稳定执行与泛化还需要独立验证。"
   },
   "sources": [
-    { "id": "PLA", "sourceType": "教材", "title": "Poole 与 Mackworth：Artificial Intelligence 3E，第 6 章 Deterministic Planning", "url": "https://artint.info/3e/html/ArtInt3e.Ch6.html", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "PLM", "sourceType": "教师讲义", "title": "MIT AIRR：L04 Constraint Satisfaction and Factored Planning", "url": "https://airr.mit.edu/_static/fall23/lectures/lec04/L04-CSP-Planning.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "PLR", "sourceType": "教师讲义", "title": "University of Basel：F3 Automated Planning: Delete Relaxation", "url": "https://ai.dmi.unibas.ch/_files/teaching/fs25/ai/slides/ai-f03-handout4.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "PLH", "sourceType": "教师讲义", "title": "University of Basel：F4 Automated Planning: Delete Relaxation Heuristics", "url": "https://ai.dmi.unibas.ch/_files/teaching/fs25/ai/slides/ai-f04-handout4.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "PLU", "sourceType": "教师讲义", "title": "Dana Nau：Automated Planning，第 11 章 Hierarchical Task Network Planning", "url": "https://www.cs.umd.edu/~nau/planning/slides/chapter11.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "PLP", "sourceType": "教材", "title": "Poole 与 Mackworth：Artificial Intelligence 3E，§12.5 Decision Processes", "url": "https://artint.info/3e/html/ArtInt3e.Ch12.S5.html", "verification": "已核验", "checkedAt": "2026-11-30" }
+    {
+      "id": "PLA",
+      "sourceType": "教材",
+      "title": "Poole 与 Mackworth：Artificial Intelligence 3E，第 6 章 Deterministic Planning",
+      "url": "https://artint.info/3e/html/ArtInt3e.Ch6.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PLM",
+      "sourceType": "教师讲义",
+      "title": "MIT AIRR：L04 Constraint Satisfaction and Factored Planning",
+      "url": "https://airr.mit.edu/_static/fall23/lectures/lec04/L04-CSP-Planning.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PLR",
+      "sourceType": "教师讲义",
+      "title": "University of Basel：F3 Automated Planning: Delete Relaxation",
+      "url": "https://ai.dmi.unibas.ch/_files/teaching/fs25/ai/slides/ai-f03-handout4.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PLH",
+      "sourceType": "教师讲义",
+      "title": "University of Basel：F4 Automated Planning: Delete Relaxation Heuristics",
+      "url": "https://ai.dmi.unibas.ch/_files/teaching/fs25/ai/slides/ai-f04-handout4.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PLU",
+      "sourceType": "教师讲义",
+      "title": "Dana Nau：Automated Planning，第 11 章 Hierarchical Task Network Planning",
+      "url": "https://www.cs.umd.edu/~nau/planning/slides/chapter11.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PLP",
+      "sourceType": "教材",
+      "title": "Poole 与 Mackworth：Artificial Intelligence 3E，§12.5 Decision Processes",
+      "url": "https://artint.info/3e/html/ArtInt3e.Ch12.S5.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
   ]
 }
