@@ -143,6 +143,12 @@
       "title": "基于模型的强化学习",
       "aliases": [],
       "path": "./content/pages/model-based-rl.json"
+    },
+    {
+      "slug": "model-predictive-control",
+      "title": "模型预测控制",
+      "aliases": [],
+      "path": "./content/pages/model-predictive-control.json"
     }
   ]
 }

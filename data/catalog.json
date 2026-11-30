@@ -5035,7 +5035,7 @@
    "cluster": "a-decision",
    "stage": 5,
    "type": "course",
-   "summary": "模型预测控制的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "每次观测状态后重新求带约束的有限时域控制问题。学完能构造线性二次规划、核对下一步可行性和代价下降条件，并设计明确求解时限的闭环数值实验。",
    "prerequisites": [
     "optimal-control",
     "numerical-analysis"
