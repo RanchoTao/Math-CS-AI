@@ -1,0 +1,363 @@
+{
+  "schemaVersion": 2,
+  "slug": "energy-based-models",
+  "title": "能量模型",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用标量能量为状态赋相对权重，通过配分函数得到概率。学完能估计正负相梯度，运行小型采样器，并用精确枚举识别短链误差。",
+  "why": "概率建模给概率密度、似然与条件分布，最优化给梯度更新。本页先用有限状态学习能量、归一化和采样，再介绍连续状态的分数与 Langevin 步。同群 Score-based 生成进一步研究噪声尺度和分数场，扩散模型研究特定的前向加噪链。入门应能从有限权重算期望，并能求一个对数和的梯度。先读 [EB-B] §18.1 算正负相，再用 [EB-M] 设计转移，最后结合 [EB-H] 和 [EB-S] 分析近似。习题和完成门槛为本项目编写的 draft，各课程有自己的考核。",
+  "lesson": {
+    "intuition": "想象一个程序给每个候选状态打一个分，能量越低越容易选到。在少数候选中，可以把每个权重列出来再除以总和。候选多时，从哪个地方采样、能否抵达所有主要区域，就会影响学到的能量。若只把观测到的状态能量压低，也可能把其它状态一同压低，概率比例没有变化。似然梯度含两个平均，一项在数据上取，另一项在模型自己生成的状态上取。可以先在小模型精确算两项，再看有偏的短链带来多少差异。",
+    "definitions": [
+      {
+        "term": "能量与配分函数",
+        "english": "energy and partition function",
+        "statement": "给有限状态 x 的能量 Eθ(x)，令 Zθ=Σₓexp(−Eθ(x))，则 pθ(x)=exp(−Eθ(x))/Zθ。连续状态以积分代替总和并需 0<Zθ<∞。",
+        "cite": {
+          "source": "EB-B",
+          "at": "第 18 章开头式 (18.1)–(18.3) 与 §18.1"
+        }
+      },
+      {
+        "term": "正相和负相",
+        "english": "positive and negative phases",
+        "statement": "最大似然学习的梯度包含数据平均与模型平均。若写损失为负对数似然，其梯度是 E_data[∇θEθ]−E_model[∇θEθ]。",
+        "cite": {
+          "source": "EB-B",
+          "at": "§18.1 式 (18.15) 与 Figure 18.1"
+        }
+      },
+      {
+        "term": "详细平衡与转移",
+        "english": "detailed balance and transition",
+        "statement": "对 Markov 转移矩阵 K，若 p(x)K(x,y)=p(y)K(y,x)，则 p 是平稳分布。Metropolis–Hastings 接受规则使用目标权重比及提议比，因此共同的 Z 可约掉。",
+        "cite": {
+          "source": "EB-M",
+          "at": "§2.2 的 reversibility condition、转移式 (5) 与 test ratio"
+        }
+      },
+      {
+        "term": "Gibbs 条件更新",
+        "english": "Gibbs conditional update",
+        "statement": "固定其它坐标，从某个坐标或子块的条件分布重抽一次。有限子块的条件概率只需在该子块的候选上归一化。",
+        "cite": {
+          "source": "EB-G",
+          "at": "§17.4 Gibbs Sampling 与 block Gibbs sampling"
+        }
+      },
+      {
+        "term": "短链对比散度",
+        "english": "short-run contrastive divergence",
+        "statement": "CD-k 从数据分布初始化，跑 k 步保持模型分布的链，再用链终点近似模型项，常见更新忽略链终点分布对参数的导数。有限步终点可能与平稳分布不同。",
+        "cite": {
+          "source": "EB-H",
+          "at": "Eq. (4)–(6) 周围的单步链和近似更新"
+        }
+      },
+      {
+        "term": "输入分数",
+        "english": "input score",
+        "statement": "连续可微、归一化有限时，sθ(x)=∇ₓlog pθ(x)=−∇ₓEθ(x)，因为 Zθ 与 x 无关。分数匹配在相应正则条件下使用输入导数训练模型。",
+        "cite": {
+          "source": "EB-S",
+          "at": "§2 式 (1)、(2) 与 Theorem 1"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从归一化推导负对数似然梯度的两项",
+      "claim": "固定有限状态空间下，数据平均负对数似然 L 的梯度等于数据上的能量梯度平均减模型上的能量梯度平均。",
+      "assumptions": [
+        "状态数有限，能量关于 θ 可微且有限。经验数据分布固定。",
+        "权重写作 exp(−Eθ)，温度吸收进 Eθ。本节对 θ 求导。"
+      ],
+      "steps": [
+        "单样本负对数似然为 −log pθ(x)=Eθ(x)+log Zθ。按样本平均得 L。",
+        "有限和可逐项求导，∇θZθ=Σₓexp(−Eθ(x))(−∇θEθ(x))。",
+        "除以 Zθ 得 ∇θlog Zθ=−Σₓpθ(x)∇θEθ(x)，即负的模型平均。",
+        "再加上经验数据项得 ∇θL=E_data[∇θEθ]−E_model[∇θEθ]。",
+        "若把所有状态能量加上同一 θ 相关项 c(θ)，两项都增加 ∇θc(θ)，在差中消掉。对可枚举例可用此性质核对程序。"
+      ],
+      "conclusion": "配分项把其它状态的能量纳入学习。在大空间计算模型平均时，可先用小模型对照采样误差。",
+      "cite": {
+        "source": "EB-B",
+        "at": "§18.1 式 (18.4)–(18.15) 与 Figure 18.1"
+      }
+    },
+    "example": {
+      "title": "精确计算二状态模型的一次似然更新",
+      "problem": "x∈{0,1}，Eθ(x)=−θx，θ=log 3，经验数据是 [0,1,1]。求 Z、平均负对数似然及其梯度。用学习率 3/5 更新一次。",
+      "steps": [
+        "两个权重为 1 和 exp(θ)=3，Z=4。模型的状态 1 概率为 3/4，经验频率为 2/3。",
+        "平均损失为 log 4−(2/3)log 3。能量对 θ 的导数是 −x。",
+        "数据项为 −2/3，模型项为 −3/4。差为 1/12，故 θ新=log 3−(3/5)(1/12)=log 3−1/20。",
+        "更新降低状态 1 的模型概率，与 3/4 高于 2/3 的差异方向一致。"
+      ],
+      "answer": "Z=4，L=log 4−(2/3)log 3，梯度 1/12，θ新=log 3−1/20。",
+      "check": "明确正在最小化负对数似然。符号相反会进一步增大状态 1 的预测概率。",
+      "cite": {
+        "source": "EB-B",
+        "at": "§18.1 的等式，二状态参数和样本为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "能量的每个绝对数值有独立的概率含义。",
+        "right": "同一个模型中给所有状态加同一能量，概率分子和分母乘同一倍，分布保持不变。",
+        "cite": {
+          "source": "EB-B",
+          "at": "第 18 章式 (18.1)–(18.3)"
+        }
+      },
+      {
+        "wrong": "采样用不到 Z，所以似然梯度也能忽略 Z。",
+        "right": "接受率只取状态比值，似然对模型参数求导仍包含配分函数的导数。",
+        "cite": {
+          "source": "EB-B",
+          "at": "§18.1 式 (18.4) 与 (18.15)"
+        }
+      },
+      {
+        "wrong": "链的一步满足详细平衡，就能从任意起点得到平稳样本。",
+        "right": "详细平衡保证平稳分布存在。初始分布向平稳分布靠近的速度还依转移与可达性。",
+        "cite": {
+          "source": "EB-M",
+          "at": "§2.2 的平稳性及不可约性讨论"
+        }
+      },
+      {
+        "wrong": "从数据开始跑几步足以把 CD-k 当成无偏似然梯度。",
+        "right": "有限链可能没探到模型的大概率区。可在小模型用枚举直接量化模型项的差别。",
+        "cite": {
+          "source": "EB-B",
+          "at": "§18.2 Algorithm 18.2 与 Figure 18.2"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "枚举有限权重，使用平移后的对数和稳定计算概率与损失。",
+    "对能量参数推导数据项及模型项，用有限差分核对梯度。",
+    "由输入能量和提议规则生成转移矩阵，并验证详细平衡。",
+    "从二元能量表计算 Gibbs 条件概率并推演链。",
+    "比较真模型平均和 CD-k 的短链平均，量化初始化偏差。",
+    "计算连续能量的输入分数和一步 Langevin 近似，并设计采样诊断。"
+  ],
+  "coreTopics": [
+    "能量、权重和配分函数",
+    "数值归一化与能量平移",
+    "最大似然的正负相",
+    "Metropolis–Hastings 和详细平衡",
+    "Gibbs 条件更新",
+    "对比散度及短链偏差",
+    "输入分数和 Langevin 更新"
+  ],
+  "syllabus": [
+    {
+      "title": "相对能量与绝对概率",
+      "topics": [
+        "用负能量指数给相对权重。先确认分母有限，数值上可减去共同极值以避免下溢。",
+        "读 [EB-B] 第 18 章开头，做 EB-E01–E03。"
+      ]
+    },
+    {
+      "title": "似然梯度与模型期望",
+      "topics": [
+        "对能量和配分项分别求导。先枚举小状态，再检查模型项的近似。",
+        "读 [EB-B] §18.1 和 Figure 18.1，做 EB-E04、E10、E12。"
+      ]
+    },
+    {
+      "title": "条件更新和接受规则",
+      "topics": [
+        "Gibbs 更新从条件分布抽，Metropolis–Hastings 先提议再接受。通过两边概率流核对接受式。",
+        "读 [EB-G] §17.4、[EB-M] §2.2，做 EB-E05–E07。"
+      ]
+    },
+    {
+      "title": "从数据出发的短链",
+      "topics": [
+        "CD-k 用有限步近似负相。比较多个链长和起点，再用目标平稳分布诊断误差。",
+        "读 [EB-H] Eq. (4)–(6) 与 [EB-B] §18.2，做 EB-E08、E11。"
+      ]
+    },
+    {
+      "title": "连续分数和 Langevin 步",
+      "topics": [
+        "对 x 求导可消去配分项，得到局部移动方向。给定步长的离散采样仍需验证分布与步长误差。",
+        "读 [EB-S] §2 和 [EB-L] 的 Langevin Dynamics 幻灯片，做 EB-E09。"
+      ]
+    },
+    {
+      "title": "项目与节点边界",
+      "topics": [
+        "比较枚举、长期链和短链后，再讨论扩散与分数建模的专题问题。高维神经能量模型的容量与混合另需研究。",
+        "按 [EB-B] Figure 18.2 的诊断思路完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[EB-B] Deep Learning · Chapter 18: Confronting the Partition Function",
+      "institution": "Ian Goodfellow、Yoshua Bengio、Aaron Courville",
+      "url": "https://www.deeplearningbook.org/contents/partition.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "进阶教材",
+      "title": "[EB-G] Deep Learning · Chapter 17: Monte Carlo Methods",
+      "institution": "Ian Goodfellow、Yoshua Bengio、Aaron Courville",
+      "url": "https://www.deeplearningbook.org/contents/monte_carlo.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[EB-H] Training Products of Experts by Minimizing Contrastive Divergence",
+      "institution": "Geoffrey E. Hinton，University of Toronto",
+      "url": "https://www.cs.toronto.edu/~hinton/absps/tr00-004.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[EB-M] Monte Carlo sampling methods using Markov chains and their applications",
+      "institution": "W. K. Hastings，Biometrika",
+      "url": "https://probability.ca/hastings/hastings.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[EB-S] Estimation of Non-Normalized Statistical Models by Score Matching",
+      "institution": "Aapo Hyvärinen，JMLR",
+      "url": "https://www.jmlr.org/papers/volume6/hyvarinen05a/hyvarinen05a.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[EB-L] Bayesian Learning via Stochastic Gradient Langevin Dynamics",
+      "institution": "Max Welling、Yee Whye Teh",
+      "url": "https://www.stats.ox.ac.uk/~teh/research/compstats/sgld.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "EB-B",
+      "sourceType": "教材",
+      "title": "[EB-B] Deep Learning · Chapter 18: Confronting the Partition Function",
+      "institution": "Ian Goodfellow、Yoshua Bengio、Aaron Courville",
+      "url": "https://www.deeplearningbook.org/contents/partition.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EB-G",
+      "sourceType": "教材",
+      "title": "[EB-G] Deep Learning · Chapter 17: Monte Carlo Methods",
+      "institution": "Ian Goodfellow、Yoshua Bengio、Aaron Courville",
+      "url": "https://www.deeplearningbook.org/contents/monte_carlo.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EB-H",
+      "sourceType": "其他",
+      "title": "[EB-H] Training Products of Experts by Minimizing Contrastive Divergence",
+      "institution": "Geoffrey E. Hinton，University of Toronto",
+      "url": "https://www.cs.toronto.edu/~hinton/absps/tr00-004.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EB-M",
+      "sourceType": "其他",
+      "title": "[EB-M] Monte Carlo sampling methods using Markov chains and their applications",
+      "institution": "W. K. Hastings，Biometrika",
+      "url": "https://probability.ca/hastings/hastings.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EB-S",
+      "sourceType": "其他",
+      "title": "[EB-S] Estimation of Non-Normalized Statistical Models by Score Matching",
+      "institution": "Aapo Hyvärinen，JMLR",
+      "url": "https://www.jmlr.org/papers/volume6/hyvarinen05a/hyvarinen05a.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EB-L",
+      "sourceType": "教师讲义",
+      "title": "[EB-L] Bayesian Learning via Stochastic Gradient Langevin Dynamics",
+      "institution": "Max Welling、Yee Whye Teh",
+      "url": "https://www.stats.ox.ac.uk/~teh/research/compstats/sgld.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "EB-E01｜题目：三个状态 A、B、C 的能量为 0、log 2、log 4。计算配分函数、概率和最大概率状态。\n解析：权重为 1、1/2、1/4，所以 Z=7/4。概率为 4/7、2/7、1/7，最大概率是 A。\n掌握检查：低能量对应高权重。三项概率加起来应为 1。"
+    },
+    {
+      "type": "证明题",
+      "description": "EB-E02｜题目：在 E01 的三种能量上都加 log 5。计算新的 Z 并证明概率保持。\n解析：每项权重乘 exp(−log 5)=1/5，Z 从 7/4 变为 7/20。分子分母同时除以 5，概率和各状态比值保持。\n掌握检查：移动的是所有能量的共同常数，只移动一个状态会改变分布。"
+    },
+    {
+      "type": "编程题",
+      "description": "EB-E03｜题目：实现稳定归一化，对能量 (1000,1002) 输出两个概率与 log Z 的表达。解释直接取指数可能出现什么。\n解析：先减最小能量 1000，稳定权重为 (1,exp(−2))。概率约为 (0.880797,0.119203)，log Z=−1000+log(1+exp(−2))。直接使用浮点 exp(−1000) 可能下溢到 0，导致分母为 0。\n掌握检查：移动常数不改概率，但输出 log Z 时必须把它加回正确符号。"
+    },
+    {
+      "type": "证明题",
+      "description": "EB-E04｜题目：二元模型 Eθ(x)=−θx，经验状态 1 的频率为 1/4。计算 θ=log 2 处的梯度、二阶导数及最优参数。\n解析：模型 p₁=eᶿ/(1+eᶿ)，当前为 2/3。负对数似然梯度 p₁−1/4=5/12，二阶导数 p₁(1−p₁)=2/9。梯度为零时 p₁=1/4，解 eᶿ=1/3，最优 θ=−log 3。\n掌握检查：二阶导数在有限 θ 为正。最优参数按数据频率求，不能把当前梯度当成最优参数。"
+    },
+    {
+      "type": "基础题",
+      "description": "EB-E05｜题目：二元 v,h∈{0,1} 的能量是 −log 2·(v+2h+vh)。列出四个权重，计算 p(h=1|v=1)、p(v=1|h=0) 和全局 Z。\n解析：(0,0)、(0,1)、(1,0)、(1,1) 的权重为 1、4、2、16，总和 23。条件归一化只选相应两项，得到 16/(2+16)=8/9、2/(1+2)=2/3。\n掌握检查：条件计算在给定坐标的截面内归一化。"
+    },
+    {
+      "type": "综合题",
+      "description": "EB-E06｜题目：状态 0 的能量为 0，状态 1 为 log 3。每次一定提议交换状态，写接受率、转移矩阵和平稳分布。\n解析：两权重 1 与 1/3。接受 0→1 的概率 1/3，反向为 1。K 两行是 (2/3,1/3)、(1,0)。目标概率 (3/4,1/4) 跨两状态的流均为 1/4，满足详细平衡。\n掌握检查：拒绝的质量留在原状态。至少检查每行和为 1。"
+    },
+    {
+      "type": "编程题",
+      "description": "EB-E07｜题目：使用 E06 的目标分布，改提议为 q(1|0)=1/2、q(0|1)=1/4，剩余概率提议留在原状态。实现接受和转移计算。报告两个实际跨状态转移及详细平衡流。\n解析：前向比为 (1/3)(1/4)/(1/2)=1/6，反向比为 6。接受概率为 1/6 与 1，因此 K(0,1)=1/12、K(1,0)=1/4。两向平衡流均为 1/16。\n掌握检查：提议概率、接受概率和实际转移概率是三个量。"
+    },
+    {
+      "type": "综合题",
+      "description": "EB-E08｜题目：Eθ(x)=−θx、θ=−log 3，数据全为 0。链每步以 1/2 概率提议交换两个状态，其余留下。求精确似然梯度，及从数据出发的一步和两步 CD 梯度近似。\n解析：模型状态 1 概率是 1/4，精确梯度为 1/4。跨状态转移是 K(0,1)=1/6、K(1,0)=1/2。第一步 p₁=1/6，第二步 p₁=(5/6)(1/6)+(1/6)(1/2)=2/9。数据梯度项为零，短链近似分别为 1/6、2/9。\n掌握检查：CD 近似使用链终点的分布。平稳概率与某一步的概率可以直接对照。"
+    },
+    {
+      "type": "综合题",
+      "description": "EB-E09｜题目：连续能量 E(x)=(x−2)²/8。取 x=6、步长 η=1/8，按 x新=x+ηs(x)+√(2η)ξ 走一步。给 ξ=−1 的结果及独立标准 Gaussian 噪声下的条件均值和方差。\n解析：分数 s(x)=−(x−2)/4，当前为 −1。新值为 6−1/8−1/2=43/8。随机抽 ξ 时条件均值为 47/8，方差为 1/4。该步是给定步长的离散近似。\n掌握检查：输入分数对 x 求导，参数似然梯度对 θ 求导。"
+    },
+    {
+      "type": "证明题",
+      "description": "EB-E10｜题目：给主例所有状态的能量增加 2θ。分别计算 θ=log 3 时新的数据梯度项、模型梯度项和损失梯度。\n解析：新能量导数为 2−x。经验和模型的 x 均值仍是 2/3、3/4，两项变为 4/3、5/4，差仍为 1/12。对所有状态共同的能量变化不会改变归一化概率。\n掌握检查：参数相关常数的导数确实进入两项，最后在差里消去。"
+    },
+    {
+      "type": "实验题",
+      "description": "EB-E11｜题目：两个状态的目标是均匀分布。两条对称链每步跨状态的概率分别为 1/100、1/4，都从状态 0 开始。实现分布递推并比较第四步的状态 1 概率，说明如何检查混合。\n解析：若 pₜ=P(Xₜ=1)，则 pₜ₊₁=r+(1−2r)pₜ。于是 p₄=(1−(1−2r)⁴)/2，得到约 0.03881592、0.46875。两者具有相同平稳分布，短链相差很大。可从两个状态各启动多链，对比轨迹平均和转移频数。\n掌握检查：平稳等式给最终分布。把初值代入递推才能算有限步结果。"
+    },
+    {
+      "type": "编程题",
+      "description": "EB-E12｜题目：实现三状态 x∈{0,1,2} 的负对数似然。Eθ(x)=−θx，经验样本 [0,0,2]，θ=log 2。枚举 Z 和梯度，再比较中心差分。\n解析：权重 1、2、4 给 Z=7。模型均值 10/7，数据均值 2/3，梯度 16/21。用 h=10⁻⁵ 计算 [L(θ+h)−L(θ−h)]/(2h)，与枚举应相差少于 10⁻⁷。\n掌握检查：计算差分时应对两个参数值各自重新归一化。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "比较枚举似然与短链学习",
+      "description": "实现一个至少三状态的能量模型。用枚举梯度训练并做有限差分。另实现 Metropolis–Hastings 从多个起点采样，对比采样平均、短链 CD 与精确梯度，报告随步数增加的误差和样本访问频数。",
+      "deliverable": "可复跑的 Python 程序、能量和提议定义、精确解或梯度表、链长诊断图及限制说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 EB-E01–E10 中至少八题，EB-E04、E07、E08、E10 必须正确。能够区分两个梯度平均。",
+    "proficient": "完成 EB-E01–E12 与项目，并在另一提议矩阵上验证详细平衡和短链误差。",
+    "researchReady": "可以继续读同群 Score-based 生成或扩散模型，用 EB-E09、E11 说明局部移动与目标分布的差别。高维模型的混合与样本质量需要独立度量。"
+  }
+}

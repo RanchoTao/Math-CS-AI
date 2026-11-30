@@ -1,0 +1,331 @@
+{
+  "schemaVersion": 2,
+  "slug": "score-based-models",
+  "title": "Score-based 生成",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "估计含噪数据分布的对数密度梯度，再把梯度用于退火采样、反向随机微分方程或确定流。学完能推导高斯去噪回归，在同一例子上核对两类采样器的符号和边缘分布。",
+  "why": "扩散模型给出按噪声尺度组织的正反向生成，随机微分方程给出漂移、扩散和离散化。开始前先从一维高斯对数密度求关于样本的导数，并写出含噪一步的均值和方差。本页研究分数估计和采样方程，扩散模型页另讲离散预测目标，随机分析另研究一般过程的定理。先读 [SB-H]、[SB-V] 做 SB-E01–E04，再读 [SB-N] 做 SB-E05、E06，读 [SB-S] 复算主例及 SB-E07–E12，逐项对照解析。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "想象一维坐标上有两堆样本。分数给的是当前位置的对数密度斜率。直接在干净分布上估计这条斜率，两堆之间可用观测很少。加较大的已知噪声以后可以学到更平滑的场，再用不同噪声等级逐步回到原数据。知道每个时间的分数后，既能设计仍含随机增量的反向过程，也能设计由初值决定的确定流。",
+    "definitions": [
+      {
+        "term": "分数函数",
+        "english": "score function",
+        "statement": "对正密度 p(x) 的样本坐标求梯度 ∇ₓln p(x)，沿不同 x 形成向量场。与 x 无关的归一化常数在求导时消失。",
+        "cite": {
+          "source": "SB-N",
+          "at": "§2 Score-based generative modeling 与 §2.1"
+        }
+      },
+      {
+        "term": "分数匹配",
+        "english": "score matching",
+        "statement": "最小化模型向量场与真分数的均方差。在边界项消失等条件下，可用模型分数的散度和平方范数改写目标。",
+        "cite": {
+          "source": "SB-H",
+          "at": "§2 Theorem 1 的分部积分目标"
+        }
+      },
+      {
+        "term": "去噪分数匹配",
+        "english": "denoising score matching",
+        "statement": "以已知加噪核对含噪坐标的条件分数为回归目标。条件期望给出该噪声等级的边缘分数。",
+        "cite": {
+          "source": "SB-V",
+          "at": "§4.2 Denoising Score Matching，Eqs. (4.3)–(4.5)"
+        }
+      },
+      {
+        "term": "退火 Langevin 采样",
+        "english": "annealed Langevin sampling",
+        "statement": "在由大到小的噪声尺度上，交替进行朝向分数的漂移与高斯扰动。在不同尺度使用相应的分数。",
+        "cite": {
+          "source": "SB-N",
+          "at": "§2.2 的 Langevin 更新与 §4.3 Algorithm 1"
+        }
+      },
+      {
+        "term": "反向 SDE",
+        "english": "reverse-time stochastic differential equation",
+        "statement": "正向扩散系数为仅依赖时间的标量 g(t) 时，下降时间的漂移系数为 f−g²∇ₓln pₜ，保留随机扩散项。",
+        "cite": {
+          "source": "SB-S",
+          "at": "§3.2 Eq. (6) 与 §3.3 Eq. (7)"
+        }
+      },
+      {
+        "term": "概率流 ODE",
+        "english": "probability flow ordinary differential equation",
+        "statement": "在同一标量扩散设定下，以确定速度 f−(g²/2)∇ₓln pₜ 搬运密度。边缘一致性使用真分数和匹配初始分布。",
+        "cite": {
+          "source": "SB-S",
+          "at": "§4.3 Eq. (13) 及 Appendix D.1 Eq. (37)"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用条件分数回归得到边缘分数",
+      "claim": "对加噪坐标 Y=X+σε，ε 为独立标准高斯，E[−(Y−X)/σ²∣Y=y]=∇ᵧln pσ(y)。",
+      "assumptions": [
+        "σ>0，二阶误差可积，Gaussian 核的导数可与对 X 的积分交换，边缘密度在求值处为正。",
+        "均方回归考虑固定噪声等级下的可测模型函数，误差分解用条件期望。"
+      ],
+      "steps": [
+        "写 pσ(y)=∫qσ(y∣x)dP(x)，其中 qσ 为以 x 为均值、协方差 σ²I 的高斯核。",
+        "对 y 求导。核导数等于 qσ(y∣x)∇ᵧln qσ(y∣x)，且 ∇ᵧln qσ=−(y−x)/σ²。",
+        "将导数除以 pσ(y)，核权重 qσ(y∣x)dP(x)/pσ(y) 正是给定 Y=y 的条件分布。",
+        "令 U=∇ᵧln qσ(Y∣X)、m(Y)=E[U∣Y]。展开 E∥s(Y)−U∥² 为 E∥s(Y)−m(Y)∥²+E∥m(Y)−U∥²，交叉项条件均值为零。",
+        "第二项与模型无关。用每对干净和含噪样本形成训练目标，在总体最优且模型可表达时恢复边缘分数。"
+      ],
+      "conclusion": "条件目标是单对样本上的可计算量。采样需要的是固定噪声下由所有可能干净样本边缘化得到的场。",
+      "cite": {
+        "source": "SB-V",
+        "at": "§4.2 Denoising Score Matching，Eqs. (4.3)–(4.5)"
+      }
+    },
+    "example": {
+      "title": "计算方差递增高斯的反向概率流",
+      "problem": "令 X₀∼N(0,1)，正向 dX=√3 dW，0≤t≤1。用真分数写概率流并把终点 x(1)=6 积回 x(0)。",
+      "steps": [
+        "Xₜ∼N(0,1+3t)，分数 sₜ(x)=−x/(1+3t)。",
+        "概率流 ODE 为 dx/dt=3x/[2(1+3t)]。积分得 x(t)/√(1+3t) 为常数。",
+        "从 x(1)=6 得常数 3，故 x(0)=3。若终点随机服从 N(0,4)，缩小一半后回到 N(0,1)。"
+      ],
+      "answer": "x(0)=3；对终点分布的变换因子为 1/2。",
+      "check": "方程是对正向坐标 t 的导数，求值时从 1 向 0 积分。g²/2 的因子 1/2 必须保留。",
+      "cite": {
+        "source": "SB-S",
+        "at": "§4.3 Eq. (13) 的概率流，参数为本站构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "这里的分数是对模型参数求梯度。",
+        "right": "明确分数向量的坐标与样本同维，训练对参数的梯度是另一次求导。",
+        "cite": {
+          "source": "SB-N",
+          "at": "§2 Score-based generative modeling 与 §2.1"
+        }
+      },
+      {
+        "wrong": "对单次加噪样本算出条件分数，就得到了边缘分数。",
+        "right": "对给定含噪位置的干净样本后验取均值。训练回归用样本平均估计该关系。",
+        "cite": {
+          "source": "SB-V",
+          "at": "§4.2 Denoising Score Matching，Eqs. (4.3)–(4.5)"
+        }
+      },
+      {
+        "wrong": "沿下降时间求反向 SDE 时，漂移和高斯增量都乘负的时间步长。",
+        "right": "漂移乘 Δt<0，噪声的标准差按 √|Δt| 缩放。反向布朗增量仍有非负方差。",
+        "cite": {
+          "source": "SB-S",
+          "at": "§3.2 Eq. (6) 与 §3.3 Eq. (7)"
+        }
+      },
+      {
+        "wrong": "边缘相同要求确定轨迹和随机轨迹逐条重合。",
+        "right": "比较的是每个固定时刻上的分布。给同一初值，ODE 轨迹固定，SDE 仍含随机增量。",
+        "cite": {
+          "source": "SB-S",
+          "at": "§4.3 Eq. (13) 及 Appendix D.1 Eq. (37)"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "对未归一化密度求样本分数，并检验高斯族的参数和符号。",
+    "从加噪核和平方误差证明条件回归的总体最优场。",
+    "实现一维 Langevin 的稳定步进并计算有限步长偏差。",
+    "用正时间步和下降时钟两种约定推导反向更新。",
+    "用密度方程说明概率流的 1/2 因子并核查高斯边缘。",
+    "用匹配初始分布和评价预算设计采样误差的对照实验。"
+  ],
+  "coreTopics": [
+    "样本坐标的对数密度梯度",
+    "隐式分数匹配与散度",
+    "去噪核和条件期望",
+    "多尺度加噪与权重",
+    "退火 Langevin",
+    "反向 SDE 的时间方向",
+    "概率流 ODE 与边缘",
+    "离散化及误差对照"
+  ],
+  "syllabus": [
+    {
+      "title": "密度、样本梯度与边界条件",
+      "topics": [
+        "分数可以由未归一化密度直接求导。改写平方匹配为散度目标时，核对可微性、积分可积和消失的边界项。",
+        "阅读 [SB-H] §2 Theorem 1、[SB-N] §2.1，完成 SB-E01、E02。"
+      ]
+    },
+    {
+      "title": "去噪回归和多尺度",
+      "topics": [
+        "在同一噪声等级推导高斯核条件分数。对不同等级的目标大小做权重归一，以免尺度影响训练解释。",
+        "阅读 [SB-V] §4.2 Eqs. (4.3)–(4.5)、[SB-N] §4.2 的训练损失，完成 SB-E03、E04。"
+      ]
+    },
+    {
+      "title": "Langevin 采样及离散偏差",
+      "topics": [
+        "在固定噪声等级运行带高斯增量的分数更新，再按退火调高向低噪声切换。用可解的高斯链核对有限步长偏差。",
+        "阅读 [SB-N] §2.2、§4.3 Algorithm 1，完成 SB-E05、E06。"
+      ]
+    },
+    {
+      "title": "反向 SDE 与预测校正",
+      "topics": [
+        "用随 t 变化的边缘分数构造生成方向的漂移，分别跟踪时间符号与增量方差。严格区分下降时间一步和固定时间的校正。",
+        "阅读 [SB-S] §3.2 Eq. (6)、§3.3 Eq. (7) 与 Appendix G Algorithm 1，完成 SB-E07、E08。"
+      ]
+    },
+    {
+      "title": "概率流和密度演化",
+      "topics": [
+        "用 Δp=∇·(p∇ln p) 把标量扩散方程写成连续性方程。数值比较确定流与带噪过程的边缘时，用相同的终点分布。",
+        "阅读 [SB-S] §4.3 Eq. (13)、Appendix D.1 Eq. (37)，复算主例并完成 SB-E09、E10。"
+      ]
+    },
+    {
+      "title": "采样偏差与节点边界",
+      "topics": [
+        "在相同终点样本、分数模型和计算预算下报告边缘误差。随机微分方程及随机分析节点另研究它们的通用定理和收敛条件。",
+        "阅读 [SB-S] §4.1 的数值方法和 Appendix D.3 的确定更新，完成 SB-E11、E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[SB-H] Estimation of Non-Normalized Statistical Models by Score Matching",
+      "institution": "Aapo Hyvärinen",
+      "url": "https://www.jmlr.org/papers/volume6/hyvarinen05a/hyvarinen05a.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SB-V] A Connection Between Score Matching and Denoising Autoencoders",
+      "institution": "Pascal Vincent",
+      "url": "https://www-labs.iro.umontreal.ca/~vincentp/Publications/DenoisingScoreMatching_NeuralComp2011.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SB-N] Generative Modeling by Estimating Gradients of the Data Distribution",
+      "institution": "Yang Song、Stefano Ermon",
+      "url": "https://arxiv.org/pdf/1907.05600",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SB-S] Score-Based Generative Modeling through Stochastic Differential Equations",
+      "institution": "Yang Song 等",
+      "url": "https://arxiv.org/html/2011.13456",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "SB-H",
+      "sourceType": "其他",
+      "title": "[SB-H] Estimation of Non-Normalized Statistical Models by Score Matching",
+      "institution": "Aapo Hyvärinen",
+      "url": "https://www.jmlr.org/papers/volume6/hyvarinen05a/hyvarinen05a.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "SB-V",
+      "sourceType": "其他",
+      "title": "[SB-V] A Connection Between Score Matching and Denoising Autoencoders",
+      "institution": "Pascal Vincent",
+      "url": "https://www-labs.iro.umontreal.ca/~vincentp/Publications/DenoisingScoreMatching_NeuralComp2011.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "SB-N",
+      "sourceType": "其他",
+      "title": "[SB-N] Generative Modeling by Estimating Gradients of the Data Distribution",
+      "institution": "Yang Song、Stefano Ermon",
+      "url": "https://arxiv.org/pdf/1907.05600",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "SB-S",
+      "sourceType": "其他",
+      "title": "[SB-S] Score-Based Generative Modeling through Stochastic Differential Equations",
+      "institution": "Yang Song 等",
+      "url": "https://arxiv.org/html/2011.13456",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "SB-E01｜题目：未归一化密度为 C exp(−(x−2)²/8)。求 x=−2 和 x=6 处的分数。\n解析：ln 密度对 x 的导数为 −(x−2)/4，因为 C 与 x 无关。两处依次为 1 和 −1。该高斯方差为 4。\n掌握检查：均值两侧斜率指向高密度区域。方差出现在分母。"
+    },
+    {
+      "type": "证明题",
+      "description": "SB-E02｜题目：设 X∼N(0,3)，模型分数取 sₐ(x)=−ax。用 E[sₐ′+sₐ²/2] 求最优 a 和最小目标值。\n解析：导数项为 −a，平方项期望为 (3/2)a²。求导得 −1+3a，严格凸故 a=1/3，最小值 −1/6。该目标省掉了与 a 无关的常数，最小值可为负。\n掌握检查：分部积分目标和原平方损失差常数。检查最优 a 与解析分数相符。"
+    },
+    {
+      "type": "综合题",
+      "description": "SB-E03｜题目：X∼N(0,2)，独立噪声方差 σ²=3，Y=X+σε。给定 Y=5，计算 E[X∣Y] 和边缘分数。\n解析：联合高斯下后验均值为 Cov(X,Y)Y/Var(Y)=2×5/5=2。条件分数的均值为 −(5−2)/3=−1，与 N(0,5) 在 5 处的分数一致。\n掌握检查：后验回归系数是 2/5，不能用观测噪声方差替代总方差。"
+    },
+    {
+      "type": "证明题",
+      "description": "SB-E04｜题目：一维高斯噪声的条件分数 U=−ε/σ。比较 σ=1/2、2 两档的 E[U²]，给出一种使两档条件目标能量相同的权重。\n解析：标准高斯 E[ε²]=1，所以能量为 4 与 1/4。取权重 λ=σ²，即 1/4、4，两档加权期望都为 1。\n掌握检查：这只平衡了目标的平均平方，不保证两个档位的实际梯度贡献相同。"
+    },
+    {
+      "type": "编程题",
+      "description": "SB-E05｜题目：采用 x′=x+h s(x)+√(2h)z，z∼N(0,1)。目标标准高斯、h=1/4，从 x=2 走一步，给出条件均值和方差。\n解析：分数为 −2，漂移贡献 −1/2，均值 3/2。标准高斯项乘 √(1/2)，方差 1/2。用程序注入 z=0、1 验证均值和标准差。\n掌握检查：同一题使用的是 h s 与 √(2h) 的参数化。不要混入 α/2 记法。"
+    },
+    {
+      "type": "证明题",
+      "description": "SB-E06｜题目：继续 SB-E05 的固定 h 链。求其平稳方差，并和目标方差比较。\n解析：更新系数 1−h=3/4，绝对值小于 1。独立增量方差 2h=1/2，平稳时 V=(9/16)V+1/2，解得 V=8/7，大于目标的 1。\n掌握检查：分数虽然准确，离散链的平稳分布仍有步长误差。"
+    },
+    {
+      "type": "编程题",
+      "description": "SB-E07｜题目：用主例的正向 SDE。反向显式 Euler 一步从 t=1、x=4 到 t=3/4，求条件均值和方差。\n解析：当前分数 −4/4=−1，下降时间式的漂移 f−g²s=3。乘 Δt=−1/4，均值为 4−3/4=13/4。独立噪声方差 g²|Δt|=3/4。\n掌握检查：若用递增反向时钟 u=1−t，漂移系数应改为 −3。结果必须相同。"
+    },
+    {
+      "type": "证明题",
+      "description": "SB-E08｜题目：把反向 SDE 的下降时间式改成 u=T−t 递增的式子。取某点 f=2、g²=4、s=−1/2，比较两种符号。\n解析：下降时间漂移系数 f−g²s=4，递增 u 漂移为 −f+g²s=−4。令 h=Δu>0，两种均值增量都是 −4h，噪声方差均为 4h。\n掌握检查：漂移换号而方差保持。只在扩散系数依赖时间的设定使用这条表达式。"
+    },
+    {
+      "type": "证明题",
+      "description": "SB-E09｜题目：在光滑正密度 pₜ 下，将 ∂ₜp=−∇·(fp)+(g²/2)Δp 改写成连续性方程，给出速度。\n解析：用 p∇ln p=∇p 得 Δp=∇·(p∇ln p)。g(t) 与位置无关，可移进散度，合并为 ∂ₜp=−∇·([f−(g²/2)∇ln p]p)。所以速度是方括号内的量。\n掌握检查：等边缘由相同初值和合适正则性下的演化得到，式子不比较路径接头。"
+    },
+    {
+      "type": "编程题",
+      "description": "SB-E10｜题目：对主例从终点 x(1)=6 走一个 Δt=−1/2 的 ODE Euler 步。和同一时刻的精确解比较。\n解析：当前速度 3×6/(2×4)=9/4。Euler 得 6−9/8=39/8。精确在 t=1/2 为 3√(5/2)，绝对误差 39/8−3√(5/2)≈0.131584。\n掌握检查：精确解应在半时间点比较。负时间步令状态向较小绝对值移动。"
+    },
+    {
+      "type": "实验题",
+      "description": "SB-E11｜题目：同一精确概率流从 t=1 反推。若误用 N(0,9) 作为终点分布，精确反推后均值和方差是什么？设计区分求解器误差的试验。\n解析：变换为乘 1/2，均值 0，方差 9/4，与目标 1 差 5/4。固定每个终点样本，比较解析变换与逐步缩小步长的数值解。再独立更换终点方差，能把终点失配与积分误差区分开。\n掌握检查：增加步数不能修正终点错配。测试中记录每次使用的终点分布。"
+    },
+    {
+      "type": "实验题",
+      "description": "SB-E12｜题目：对共同终点样本，两个解法每条路径各用 20 次分数求值。表中 A 的均值与方差为 0.02、1.10，B 为 −0.01、0.98，目标为 N(0,1)。用两项绝对矩误差和比较，并设计下一次消融。\n解析：A 为 0.02+0.10=0.12；B 为 0.01+0.02=0.03。这套已给指标下 B 误差较小。固定分数和终点，重复多个批次并改变求值预算，分别记录采样方差和积分误差，再加一个分位数对照。\n掌握检查：用相同分数评估次数作配额，不能用这两项矩误差宣称分布整体相同。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "高斯分数下的三种生成流程",
+      "description": "实现固定噪声的 Langevin、下降时间 Euler–Maruyama 和概率流 ODE。在一维已知分数的模型上比较终点选择、步长和分数缩放的影响。记录每次分数调用数，画均值、方差误差以及至少一个分位数误差。",
+      "deliverable": "可运行的采样脚本、解析基准值、随机种子与预算表、图和误差归因。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 SB-E01–E12 至少九题，其中 SB-E03、E06、E07、E09、E10 正确。",
+    "proficient": "完成 SB-E01–E12 与项目，能在新的高斯方差调度下对齐解析边缘和反向时间步。",
+    "researchReady": "能用 SB-E08–E12 检查概率流的时间、系数和分布前提，并用相同预算复查数值采样结论。本页实验覆盖给定的一维可解分数模型。"
+  }
+}

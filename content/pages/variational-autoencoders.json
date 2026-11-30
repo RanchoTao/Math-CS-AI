@@ -1,0 +1,332 @@
+{
+  "schemaVersion": 2,
+  "slug": "variational-autoencoders",
+  "title": "变分自编码器",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "变分自编码器（variational autoencoder，VAE）通过潜变量生成模型和共享编码器联合学习分布。学完能推导 ELBO、复算对角高斯的损失和重参数化梯度，并用重建、先验样本和潜变量诊断评价模型。",
+  "why": "变分推断提供近似后验与证据下界，生成模型提供先验、似然和采样语义。入门前应能从给定先验和条件分布写出联合分布，并能区分 KL 散度的两个参数。这里关注 VAE 的连续潜变量、编码器与解码器、似然和训练诊断。更一般的变分近似、可逆流及扩散采样各有独立节点。先读 [VA-K] 与 [VA-I] 写出模型和目标，再用 [VA-R] 核对梯度，最后按 [VA-H] 检查潜变量是否承载信息。习题和完成门槛由本项目编写，处于 draft 状态，各来源另有考核。",
+  "lesson": {
+    "intuition": "把输入 x 编成一个均值和尺度，就可以针对同一个输入生成多种合理潜在描述。解码器读这些描述，对观察值给出概率。训练既要让 x 在预测下合理，也要约束近似后验与先验的关系，才能在没有输入时从先验抽样。边际似然通常难以直接计算，证据下界把识别、重建和先验联系起来。重参数化让随机噪声先独立生成，再以可微变换得到潜变量，编码器因此可以沿着样本路径收取预测误差的梯度。",
+    "definitions": [
+      {
+        "term": "潜变量生成模型",
+        "english": "latent-variable generative model",
+        "statement": "模型分解为 pθ(x,z)=p(z)pθ(x∣z)。生成先取 z∼p，再用条件似然抽取 x。对于指定 x，Bayes 后验 pθ(z∣x) 与两者的用途不同。",
+        "cite": {
+          "source": "VA-I",
+          "at": "§2.1 Encoder or Approximate Posterior 及图 2.1"
+        }
+      },
+      {
+        "term": "摊销推断",
+        "english": "amortized inference",
+        "statement": "共享编码器 qφ(z∣x) 给每个输入输出近似后验参数。训练估计共享的 φ，同一网络可以处理未见输入。",
+        "cite": {
+          "source": "VA-I",
+          "at": "§2.1 Encoder or Approximate Posterior 及图 2.1"
+        }
+      },
+      {
+        "term": "证据下界",
+        "english": "evidence lower bound",
+        "statement": "ℒ(x)=E_q[ln pθ(x∣z)]−KL(qφ(z∣x)∥p(z))。同一 ℒ 加上到真实后验的 KL 得到 ln pθ(x)。两处 KL 的第二个参数不同。",
+        "cite": {
+          "source": "VA-K",
+          "at": "§2.2 The variational bound，式 (1)–(3)"
+        }
+      },
+      {
+        "term": "重参数化和路径梯度",
+        "english": "reparameterization and pathwise gradient",
+        "statement": "高斯编码器令 z=μ+exp(ℓ/2)⊙ε，ℓ=ln σ²，ε∼N(0,I)。固定 ε 时可沿 z 对 μ、ℓ 求导，再对噪声样本平均。",
+        "cite": {
+          "source": "VA-I",
+          "at": "§2.4 Reparameterization Trick，§2.4.1–2.4.2 的换元及梯度"
+        }
+      },
+      {
+        "term": "有明确似然的重建项",
+        "english": "likelihood-based reconstruction term",
+        "statement": "重建项使用 ln pθ(x∣z)。二值观察可用 Bernoulli，对连续标量的固定方差高斯是带权平方残差加常数，任务确定观测模型。",
+        "cite": {
+          "source": "VA-K",
+          "at": "§3 Example: Variational Auto-Encoder 的 Gaussian or Bernoulli 与 Appendix C"
+        }
+      },
+      {
+        "term": "后验坍塌",
+        "english": "posterior collapse",
+        "statement": "在一种完全坍塌状态下，近似后验和模型后验均等于先验，潜变量不承载观测信息。接近零的 KL 是诊断信号，仍需结合同一个输入的后验、解码敏感度和生成样本。",
+        "cite": {
+          "source": "VA-H",
+          "at": "§2.2 的坍塌定义与两种部分坍塌，§4.2 的互信息诊断"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从 Bayes 关系推到可优化的 VAE 目标",
+      "claim": "令 q(z)=qφ(z∣x)。在密度与期望定义良好时，ℒ=E_q ln pθ(x∣z)−KL(q∥p)，且 ln pθ(x)−ℒ=KL(q∥pθ(z∣x))≥0。",
+      "assumptions": [
+        "观察 x 固定，边际似然 pθ(x)>0，q 绝对连续于相关后验且各项有限。训练时每个 x 用同一编码器参数 φ。",
+        "生成先验 p 可固定，解码器由 θ 参数化。以自然对数计，下面写最大化目标。"
+      ],
+      "steps": [
+        "对每个 q 有质量的 z，用 Bayes 公式得 ln pθ(x)=ln pθ(x,z)−ln pθ(z∣x)。",
+        "把右边加减 ln q(z) 并在 q 下求期望。左边为常数；一组得到 E_q[ln pθ(x,z)−ln q(z)]，另一组得到 KL(q∥pθ(z∣x))。",
+        "KL 非负，因此第一组是边际对数似然的下界。q 等于准确后验时差为零。",
+        "将 ln pθ(x,z)=ln p(z)+ln pθ(x∣z) 代入第一组，把 E_q[ln p(z)−ln q(z)] 合并为 −KL(q∥p)。",
+        "实现最小化时用负 ELBO，损失是平均负对数似然加到先验的非负 KL。对角高斯时 KL 可解析计算，重建期望可用重参数化抽样。"
+      ],
+      "conclusion": "下界差衡量到真实后验的近似误差。训练中显式计算的是到先验的 KL，加上按似然定义的重建损失。",
+      "cite": {
+        "source": "VA-K",
+        "at": "§2.2 The variational bound，式 (1)–(3)"
+      }
+    },
+    "example": {
+      "title": "在线性高斯模型中使下界取等号",
+      "problem": "先验 z∼N(0,1)，解码器 x∣z∼N(z,1)，观察 x=2。令编码器使用真后验，求 q、期望重建对数似然、KL 和 ELBO。这里 N 的第二参数表示方差。",
+      "steps": [
+        "联合关于 z 的指数为 −(z²+(2−z)²)/2。配方得到 q=N(1,1/2)。",
+        "平方残差期望为 (2−1)²+1/2=3/2，故重建对数似然为 −3/4−ln(2π)/2。",
+        "到先验 KL=(1+1/2−1−ln(1/2))/2=1/4+ln2/2。",
+        "相减得到 −1−ln(4π)/2。边际 x∼N(0,2)，代 2 的对数密度得到同一值。"
+      ],
+      "answer": "q=N(1,1/2)。ℒ=−1−ln(4π)/2≈−2.265512，差值为零。",
+      "check": "真后验到自身 KL 为零，但到先验 KL 为 1/4+ln2/2。二者不能交换。",
+      "cite": {
+        "source": "VA-K",
+        "at": "§2.2 The variational bound，式 (1)–(3) 与 Appendix B；线性模型和输入为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "一个训练好的编码器输出就是观测的确定潜变量。",
+        "right": "均值和尺度是条件分布的参数。一次重建可取样；无输入的生成从先验取样。",
+        "cite": {
+          "source": "VA-I",
+          "at": "§2.1 Encoder or Approximate Posterior 及图 2.1"
+        }
+      },
+      {
+        "wrong": "编码器越贴近先验，ELBO 就必然越紧。",
+        "right": "紧度依赖 q 与真实后验。q 等于先验时显式正则为零，但若数据改变了后验，下界仍有间隙。",
+        "cite": {
+          "source": "VA-K",
+          "at": "§2.2 The variational bound，式 (1)–(3)"
+        }
+      },
+      {
+        "wrong": "可以把高斯方差乘噪声进行重参数化。",
+        "right": "乘的是标准差。若编码器输出对数方差 ℓ，系数为 exp(ℓ/2)，KL 中的方差是 exp(ℓ)。",
+        "cite": {
+          "source": "VA-I",
+          "at": "§2.4.1 的位置尺度换元与 §2.5 因子高斯"
+        }
+      },
+      {
+        "wrong": "重建误差下降就说明无条件生成和潜变量都好。",
+        "right": "应分别测保留集重建、先验生成、潜变量的输入差异和解码敏感度。误差只衡量其指定条件。",
+        "cite": {
+          "source": "VA-H",
+          "at": "§6.1 的 KL、互信息及有效单元口径；重建与采样角色另见 [VA-I] 图 2.1"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "从 Bayes 关系推导 ELBO 和到真实后验的 KL 间隙。",
+    "按观测类型写 Bernoulli 或高斯条件似然，并用给定参数计算重建项。",
+    "计算对角高斯到标准正态的 KL，区分标准差和对数方差。",
+    "固定噪声实现路径梯度并用中心差分验证其数值。",
+    "分别实现后验重建、先验生成和按样本规约的负 ELBO。",
+    "设计受控诊断，比较潜变量的使用、重建和独立生成质量。"
+  ],
+  "coreTopics": [
+    "潜变量和条件生成",
+    "摊销编码器和解码器",
+    "ELBO 与两种 KL",
+    "条件似然及损失规约",
+    "对角高斯 KL",
+    "重参数化路径梯度",
+    "重建、生成和潜空间",
+    "后验坍塌和对照试验"
+  ],
+  "syllabus": [
+    {
+      "title": "从生成分解到近似后验",
+      "topics": [
+        "先分开条件生成 pθ(x∣z) 和推断 qφ(z∣x)，用共享网络预测近似参数。先验样本与后验样本的用途不同。",
+        "读 [VA-I] §2.1 和 [VA-K] 引言，做 VA-E01、E07。"
+      ]
+    },
+    {
+      "title": "证据下界与观察似然",
+      "topics": [
+        "从联合密度得到对数似然下界。按观测类型选 Bernoulli 或 Gaussian，固定批次与特征的求和口径。",
+        "读 [VA-K] §2.2、§3 和 Appendix C，做主例及 VA-E02、E06。"
+      ]
+    },
+    {
+      "title": "对角高斯和可微采样",
+      "topics": [
+        "用解析 KL 对潜变量维求和，并把独立噪声和可微尺度变换分开。检查对数方差、标准差和正值假设。",
+        "读 [VA-K] Appendix B 和 [VA-I] §2.4–2.5，做 VA-E03–E05。"
+      ]
+    },
+    {
+      "title": "随机梯度和小批量训练",
+      "topics": [
+        "把观测采样和潜变量采样分别标清。导数必须依赖实际规约，有限差分固定同一噪声。",
+        "读 [VA-R] §3.1–3.2 和 [VA-K] Algorithm 1，复做 VA-E04–E06。"
+      ]
+    },
+    {
+      "title": "潜空间、后验坍塌与诊断",
+      "topics": [
+        "比较先验生成、条件重建和潜变量干预。区分单样本 KL、聚合后验和信息量。插值本身不确保语义轴可解释。",
+        "读 [VA-I] §2.7–2.8 和 [VA-H] §4.2，做 VA-E08–E11。"
+      ]
+    },
+    {
+      "title": "留出评估与节点边界",
+      "topics": [
+        "固定相同观测模型才能比较对数似然或下界。对模型和估计误差作对照，单一训练或单一损失难以支持广泛结论。",
+        "读 [VA-I] §2.6 与 [VA-H] 留出指标段，做 VA-E12 与项目。复杂后验、流和扩散可在独立节点延伸。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[VA-K] Auto-Encoding Variational Bayes",
+      "institution": "Diederik P. Kingma、Max Welling",
+      "url": "https://arxiv.org/pdf/1312.6114",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[VA-R] Stochastic Backpropagation and Approximate Inference in Deep Generative Models",
+      "institution": "Danilo Jimenez Rezende、Shakir Mohamed、Daan Wierstra，PMLR",
+      "url": "https://proceedings.mlr.press/v32/rezende14.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[VA-I] An Introduction to Variational Autoencoders",
+      "institution": "Diederik P. Kingma、Max Welling",
+      "url": "https://arxiv.org/pdf/1906.02691",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[VA-H] Lagging Inference Networks and Posterior Collapse in Variational Autoencoders",
+      "institution": "Junxian He 等",
+      "url": "https://arxiv.org/pdf/1901.05534",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "VA-K",
+      "sourceType": "其他",
+      "title": "[VA-K] Auto-Encoding Variational Bayes",
+      "institution": "Diederik P. Kingma、Max Welling",
+      "url": "https://arxiv.org/pdf/1312.6114",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "VA-R",
+      "sourceType": "其他",
+      "title": "[VA-R] Stochastic Backpropagation and Approximate Inference in Deep Generative Models",
+      "institution": "Danilo Jimenez Rezende、Shakir Mohamed、Daan Wierstra，PMLR",
+      "url": "https://proceedings.mlr.press/v32/rezende14.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "VA-I",
+      "sourceType": "教师讲义",
+      "title": "[VA-I] An Introduction to Variational Autoencoders",
+      "institution": "Diederik P. Kingma、Max Welling",
+      "url": "https://arxiv.org/pdf/1906.02691",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "VA-H",
+      "sourceType": "其他",
+      "title": "[VA-H] Lagging Inference Networks and Posterior Collapse in Variational Autoencoders",
+      "institution": "Junxian He 等",
+      "url": "https://arxiv.org/pdf/1901.05534",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "证明题",
+      "description": "VA-E01｜题目：用离散模型检验下界。z 的先验为 (3/4,1/4)，事件 x 的条件概率为 (1/5,4/5)，q=(1/2,1/2)。算证据、真后验和 ELBO，写出间隙。\n解析：联合值为 (3/20,1/5)，证据 7/20，后验 (3/7,4/7)。ELBO=ln(3/10)/2+ln(2/5)/2=ln(3/25)/2。间隙 ln(7/20)−ln(3/25)/2 等于 KL((1/2,1/2)∥(3/7,4/7))，约 0.010310。\n掌握检查：对 z 求和得到证据。取期望时用 q 的概率，不能用先验权重。"
+    },
+    {
+      "type": "综合题",
+      "description": "VA-E02｜题目：独立 Bernoulli 两维的解码正类概率 (0.8,0.3)，观测 (1,0)。另有单维高斯解码 N(1,4)，观测 3。按各自观测模型算负对数似然。\n解析：Bernoulli 概率 0.8×(1−0.3)=0.56，损失 −ln(0.56)。高斯损失为 (3−1)²/(2×4)+ln(2π×4)/2=1/2+ln(8π)/2。比较不同观测模型的数值时要说明测度。\n掌握检查：负例对数要用 1−p。高斯方差为 4，完整似然包含归一化项。"
+    },
+    {
+      "type": "证明题",
+      "description": "VA-E03｜题目：q 的两维均值 (1,−2)，方差 (4,1/4)，先验 N(0,I)。从两高斯密度对数之差展开 KL 并计算。\n解析：每维 E_q[(z−μ)²/v]=1，而 E_q[z²]=v+μ²。保留 ln v 得 1/2·Σ(v+μ²−1−ln v)。本题两维 ln v 抵消，括号相加为 29/4，结果 29/8=3.625。\n掌握检查：把标准差和方差分别写清。矩阵对角项 v 使用方差。"
+    },
+    {
+      "type": "编程题",
+      "description": "VA-E04｜题目：设 μ=1、ℓ=ln4、ε=−1/2，损失 J=(z−3)²/2+KL(q∥N(0,1))。按 z=μ+e^(ℓ/2)ε 求 z、两个梯度并用中心差分检验。\n解析：z=0，∂z/∂μ=1，∂z/∂ℓ=e^(ℓ/2)ε/2=−1/2。平方项梯度为 (−3,3/2)，KL 梯度为 (μ,(e^ℓ−1)/2)=(1,3/2)。合计 (−2,3)。\n掌握检查：差分扰动参数时固定 ε。若将噪声在两次重新抽样，差分目标已经变化。"
+    },
+    {
+      "type": "证明题",
+      "description": "VA-E05｜题目：x=1，解码均值 z，平方重建损失 (1−z)²/2。编码均值 1、尺度 2。对 ε=(−1,0,1) 手算离散平均，再按标准正态求总体期望。\n解析：重参数化得到 z=(−1,1,3)，损失 (2,0,2)，平均 4/3。对标准正态，残差平方期望为 4E[ε²]=4，损失期望为 2。这组固定点只用于复算，并非在宣称独立随机样本。\n掌握检查：期望平方一般大于均值的平方。只在 z=μ 重建会遗漏尺度带来的误差。"
+    },
+    {
+      "type": "编程题",
+      "description": "VA-E06｜题目：每条数据的负重建项已对特征求和，为 (2,6)，每条 KL 已对潜维求和，为 (0.5,1.5)。实现按样本平均负 ELBO，并给出复制整批后的结果。\n解析：逐样本总损失 (2.5,7.5)，平均 5，对应平均 ELBO −5。复制整批后，分子与样本量一起加倍，仍为 5。若一项按批求和而另一项平均，比例随批次大小改变。\n掌握检查：批平均和特征维求和作用在不同轴。检查复制一批数据时平均值是否保持。"
+    },
+    {
+      "type": "编程题",
+      "description": "VA-E07｜题目：解码器 x∣z=N(2z+1,1)。用合成固定噪声 1/2 比较 q=N(−1,4) 取样与标准正态先验取样，分别给 z 和解码均值。\n解析：后验路线 z=−1+2×1/2=0，均值 1；先验路线 z=0+1×1/2=1/2，均值 2。如需实际观测样本，还要对每一条条件分布按指定方差再抽噪声。\n掌握检查：同一噪声只方便调试。先验采样流程不需要输入 x 或 `q`。"
+    },
+    {
+      "type": "综合题",
+      "description": "VA-E08｜题目：合成二元数据为 x=0 和 x=1。解码器忽略 z，两者概率各半，编码器 q(z∣x)=p(z)。算平均负 ELBO，并解释潜变量诊断。\n解析：解码器对两次观测的负对数似然均为 ln2，KL 均为零，平均负 ELBO=ln2，求和为 2ln2。此模型的真实后验也是 p(z)，所以 ELBO 精确等于边际对数似然，但 z 与 x 独立。\n掌握检查：下界紧与潜变量包含观测信息是不同目标。检查解码器改变 z 时输出是否变化。"
+    },
+    {
+      "type": "证明题",
+      "description": "VA-E09｜题目：离散反例中 X 两类等概率，编码器为 q(z∣x)=δ_x，先验为二元均匀分布。算平均条件 KL、聚合 KL 和互信息。\n解析：每个 δ_x 与均匀先验的 KL 均为 ln2，平均是 ln2。q(z)=Σ_x p_data(x)q(z∣x) 仍均匀，聚合 KL 为零。Z 唯一确定 X，I_q(X;Z)=H(X)=ln2，也可由平均条件 KL 减聚合 KL 得到。\n掌握检查：逐输入后验可以很尖锐而其总体混合均匀。不要先混合再代入逐样本 KL。"
+    },
+    {
+      "type": "编程题",
+      "description": "VA-E10｜题目：两个潜向量 a=(−2,1)、b=(2,3)，沿 z_t=(1−t)a+tb 插值。解码输出均值为 2z₁−z₂。求 t=0、1/4、1/2、1 的潜向量和输出。\n解析：潜向量分别为 (−2,1)、(−1,3/2)、(0,2)、(2,3)。代解码器得到 −5、−7/2、−2、1。此例输出沿 t 线性，因为解码器也是线性的。\n掌握检查：真实解码器可非线性。等距潜空间插值不能证明观测空间里含义等距。"
+    },
+    {
+      "type": "实验题",
+      "description": "VA-E11｜题目：同一保留集上的两个模型，按维平均 KL 分别为 A=(0.02,0.04,0.40) 和 B=(0.15,0.12,0.30)。按自定阈值 0.1 严格大于定义一项速率诊断，计算活跃计数和总值。\n解析：A 有 1 维超过阈值，和 0.46；B 有 3 维，和 0.57。固定维数、似然、种子预算和评估集，再同时看重建、潜变量敏感度和样本质量。这是本题的 KL 阈值统计，其他论文的 active units 可能用不同定义。\n掌握检查：KL 包括观测信息和聚合偏差，维数变多不能单独判定生成更好。"
+    },
+    {
+      "type": "实验题",
+      "description": "VA-E12｜题目：主例比较编码器 q₁=N(1,1/2) 和 q₂=N(0,1)，解码器与先验固定。求 q₂ 的下界与精确边际的差，解释该对照可验证什么。\n解析：q₂ 等于先验，显式 KL 为零。平方重建残差期望为 (2−0)²+1=5，所以下界 −5/2−ln(2π)/2。精确对数边际减去它得 3/2−ln2/2≈1.153426。这是固定生成模型下的推断差，不能归因于解码器似然质量。\n掌握检查：保持生成模型一致。若同时更换解码器，边际似然本身也会变。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "可精确比较推断差的微型 VAE",
+      "description": "先用线性高斯构造可解的参考，再实现二维数据上的小型 VAE。报告精确模型上的下界差、用固定噪声做梯度差分，并分别检查留出重建、先验采样与潜变量统计。用相同评估集比较至少两个编码或解码设置。",
+      "deliverable": "训练及复核脚本、数据种子、采样图、每样本损失口径、对照与失效分析。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 VA-E01–E12 中至少九题，VA-E01、E03–E05、E08 和 E12 必须正确。",
+    "proficient": "完成 VA-E01–E12 与项目，能独立区分两种 KL、按样本规约和先验生成，并解释固定噪声差分。",
+    "researchReady": "能按 VA-E08–E12 为潜变量估计、生成模型对照和后验诊断提出指标与留出协议。低重建误差和高下界各自无法证明可解释因素或样本覆盖。"
+  }
+}

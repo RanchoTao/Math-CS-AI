@@ -5118,7 +5118,7 @@
    "cluster": "a-generative",
    "stage": 4,
    "type": "course",
-   "summary": "生成模型的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把生成写成学习并采样一个数据分布。学完能区分可评分的显式模型和只能操作样本的隐式模型，计算自回归或潜变量的概率，并按条件检验生成样本。",
    "prerequisites": [
     "deep-learning",
     "probabilistic-modeling"
@@ -5138,7 +5138,7 @@
    "cluster": "a-generative",
    "stage": 5,
    "type": "course",
-   "summary": "变分自编码器的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "变分自编码器（variational autoencoder，VAE）通过潜变量生成模型和共享编码器联合学习分布。学完能推导 ELBO、复算对角高斯的损失和重参数化梯度，并用重建、先验样本和潜变量诊断评价模型。",
    "prerequisites": [
     "variational-inference",
     "generative-models"
@@ -5158,7 +5158,7 @@
    "cluster": "a-generative",
    "stage": 4,
    "type": "course",
-   "summary": "生成对抗网络的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "生成对抗网络（generative adversarial network, GAN）用判别反馈训练一个可采样的生成器。能推导固定生成分布时的最优判别器，计算两类生成损失的梯度，并在合成分布上诊断模式坍塌与评估误差。",
    "prerequisites": [
     "generative-models",
     "game-playing"
@@ -5178,7 +5178,7 @@
    "cluster": "a-generative",
    "stage": 5,
    "type": "course",
-   "summary": "Normalizing Flow的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用可逆变换把易采样的基分布变成复杂分布。学完能从雅可比推导精确连续密度，构造并测试耦合层，比较自回归流的生成与密度代价。",
    "prerequisites": [
     "generative-models",
     "multivariable-calculus"
@@ -5198,7 +5198,7 @@
    "cluster": "a-generative",
    "stage": 5,
    "type": "course",
-   "summary": "能量模型的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用标量能量为状态赋相对权重，通过配分函数得到概率。学完能估计正负相梯度，运行小型采样器，并用精确枚举识别短链误差。",
    "prerequisites": [
     "probabilistic-modeling",
     "optimization"
@@ -5218,7 +5218,7 @@
    "cluster": "a-generative",
    "stage": 5,
    "type": "course",
-   "summary": "扩散模型的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把数据逐步加噪，再训练时间条件去噪器，从噪声采样得到新样本。学完能推导离散扩散的高斯后验，编写训练和采样步骤，并检查条件引导的影响。",
    "prerequisites": [
     "generative-models",
     "stochastic-processes",
@@ -5239,7 +5239,7 @@
    "cluster": "a-generative",
    "stage": 6,
    "type": "course",
-   "summary": "Score-based 生成的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "估计含噪数据分布的对数密度梯度，再把梯度用于退火采样、反向随机微分方程或确定流。学完能推导高斯去噪回归，在同一例子上核对两类采样器的符号和边缘分布。",
    "prerequisites": [
     "diffusion-models",
     "sde"
@@ -5259,7 +5259,7 @@
    "cluster": "a-generative",
    "stage": 5,
    "type": "course",
-   "summary": "基础模型的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "基础模型（foundation model）先在广泛数据上做大规模预训练（pretraining），再复用于多项任务。本页练习按预算配置参数和训练数据，用冻结、低秩或全量适配（adaptation）建立基线，并用独立评测判断迁移收益。",
    "prerequisites": [
     "self-supervised-learning",
     "transformer",
@@ -5280,7 +5280,7 @@
    "cluster": "a-generative",
    "stage": 6,
    "type": "course",
-   "summary": "大语言模型的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从文本到词元再到条件概率，计算自回归预训练和续写的似然，比较逐步解码与上下文学习，并用可复算的实验区分语言建模得分、任务表现和对齐指标。",
    "prerequisites": [
     "transformer",
     "nlp",
@@ -5301,7 +5301,7 @@
    "cluster": "a-generative",
    "stage": 6,
    "type": "course",
-   "summary": "指令微调的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用指令、输入和示范输出训练已有语言模型。学完能审计序列化与损失掩码、计算任务的有效训练份额，并用留出任务检验未见指令的遵循情况。",
    "prerequisites": [
     "large-language-models",
     "ml-experiment-design"
@@ -5321,7 +5321,7 @@
    "cluster": "a-generative",
    "stage": 6,
    "type": "course",
-   "summary": "偏好优化的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把同一提示下的回答比较转成可训练的信号。学完能推导带参考策略的直接偏好损失，实现稳定的单批计算，并用留出提示识别长度偏好和奖励失配。",
    "prerequisites": [
     "instruction-tuning",
     "reinforcement-learning"
@@ -5362,7 +5362,7 @@
    "cluster": "a-generative",
    "stage": 6,
    "type": "course",
-   "summary": "检索增强生成的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从外部语料取得片段，再生成可回溯到证据的答案。学完能实现小型检索与上下文构造，推导两类潜文档模型，并定位检索、生成和引证的失误。",
    "prerequisites": [
     "large-language-models",
     "information-retrieval"
@@ -5382,7 +5382,7 @@
    "cluster": "a-generative",
    "stage": 6,
    "type": "course",
-   "summary": "多模态基础模型的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把图像、文本、视频等输入接入可迁移的预训练模型，并将生成目标扩展到受约束的动作表示。学完能推导视觉条件损失、计算长度及训练权重，并检验视觉依据和闭环误差。",
    "prerequisites": [
     "foundation-models",
     "multimodal-learning"

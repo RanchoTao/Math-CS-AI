@@ -459,6 +459,87 @@
       "title": "神经微分方程",
       "aliases": [],
       "path": "./content/pages/neural-ode.json"
+    },
+    {
+      "slug": "foundation-models",
+      "title": "基础模型",
+      "aliases": [],
+      "path": "./content/pages/foundation-models.json"
+    },
+    {
+      "slug": "large-language-models",
+      "title": "大语言模型",
+      "aliases": [],
+      "path": "./content/pages/large-language-models.json"
+    },
+    {
+      "slug": "gans",
+      "title": "生成对抗网络",
+      "aliases": [
+        "GAN",
+        "Generative Adversarial Networks"
+      ],
+      "path": "./content/pages/gans.json"
+    },
+    {
+      "slug": "generative-models",
+      "title": "生成模型",
+      "aliases": [],
+      "path": "./content/pages/generative-models.json"
+    },
+    {
+      "slug": "diffusion-models",
+      "title": "扩散模型",
+      "aliases": [],
+      "path": "./content/pages/diffusion-models.json"
+    },
+    {
+      "slug": "energy-based-models",
+      "title": "能量模型",
+      "aliases": [],
+      "path": "./content/pages/energy-based-models.json"
+    },
+    {
+      "slug": "normalizing-flows",
+      "title": "Normalizing Flow",
+      "aliases": [],
+      "path": "./content/pages/normalizing-flows.json"
+    },
+    {
+      "slug": "variational-autoencoders",
+      "title": "变分自编码器",
+      "aliases": [],
+      "path": "./content/pages/variational-autoencoders.json"
+    },
+    {
+      "slug": "instruction-tuning",
+      "title": "指令微调",
+      "aliases": [],
+      "path": "./content/pages/instruction-tuning.json"
+    },
+    {
+      "slug": "multimodal-foundation-models",
+      "title": "多模态基础模型",
+      "aliases": [],
+      "path": "./content/pages/multimodal-foundation-models.json"
+    },
+    {
+      "slug": "preference-optimization",
+      "title": "偏好优化",
+      "aliases": [],
+      "path": "./content/pages/preference-optimization.json"
+    },
+    {
+      "slug": "retrieval-augmented-generation",
+      "title": "检索增强生成",
+      "aliases": [],
+      "path": "./content/pages/retrieval-augmented-generation.json"
+    },
+    {
+      "slug": "score-based-models",
+      "title": "Score-based 生成",
+      "aliases": [],
+      "path": "./content/pages/score-based-models.json"
     }
   ]
 }
