@@ -1,0 +1,329 @@
+{
+  "schemaVersion": 2,
+  "slug": "langlands",
+  "title": "Langlands 纲领",
+  "aliases": [],
+  "kind": "frontier",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "从类域论与椭圆曲线出发，比较自守表示与 Galois 表示在非分歧处的局部数据。学完能在固定归一化下写出标准及对称平方 Euler 因子，并区分局部对应、整体对应和函子性所要求的结论。",
+  "why": "表示论和调和分析提供共轭类、卷积与特征标，代数数论和代数几何提供分歧及约化。入门前应能由二阶矩阵的迹和行列式写出特征多项式，并说明 Galois 扩张中分解群与惯性群的区别。本页以 GL₁、GL₂ 和非分歧参数为主；模形式页提供经典函数背景，算术几何页提供曲线点数。一般分歧参数、迹公式和几何 Langlands 留给专题。先读 [LG-F] 与 [LG-C] 做 LG-E01–E04，再读 [LG-E]、[LG-S] 做 E05–E12，逐项核对 Frobenius 方向和多项式归一化。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "对一条有理椭圆曲线，在好素数处数有限域点，可得到一个整数 aₚ。与它对应的权二模形式也为这个素数给出 aₚ，来源是 Hecke 算子的特征值。Langlands 纲领把这种匹配组织成局部参数的比较。每次比较都要记录地点、惯性、Frobenius 方向及变量归一化，因为同一参数在不同约定下会写成不同多项式。",
+    "definitions": [
+      {
+        "term": "算术 Frobenius",
+        "english": "arithmetic Frobenius",
+        "statement": "在剩余域大小 q 的非分歧处，取提升剩余域 x↦x^q 的元素。更换提升对惯性平凡表示无影响，换素位上方的选择只改变共轭代表。",
+        "cite": {
+          "source": "LG-C",
+          "at": "第 V 章 §3 Example 3.2 与 Theorem 3.23 前的共轭类约定"
+        }
+      },
+      {
+        "term": "非分歧 Galois 表示",
+        "english": "unramified Galois representation",
+        "statement": "在给定地点若惯性群作用平凡，表示在分解群上的限制经由非分歧商，可取 Frobenius 像的共轭类。",
+        "cite": {
+          "source": "LG-F",
+          "at": "§1.4 惯性商与式 (1.7)、§5.3 的 Frobenius 类"
+        }
+      },
+      {
+        "term": "尖点自守表示",
+        "english": "cuspidal automorphic representation",
+        "statement": "对本页的 GL₂ 情形，在满足尖点条件的自守空间中出现。其局部成分写成受限张量积，几乎处处有极大紧子群的不变向量。",
+        "cite": {
+          "source": "LG-F",
+          "at": "§1.6，尖点条件及式 (1.9)"
+        }
+      },
+      {
+        "term": "Satake 参数",
+        "english": "Satake parameter",
+        "statement": "在非分歧处，球形 Hecke 代数在不变直线上按特征标作用。固定 Satake 归一化后，对应对偶群中的半单共轭类。",
+        "cite": {
+          "source": "LG-F",
+          "at": "§5.2 Theorem 5、§5.3 的局部不变直线"
+        }
+      },
+      {
+        "term": "局部对应",
+        "english": "local Langlands correspondence",
+        "statement": "把同一局部域上的表示与合适的局部参数配对。GLₙ 的非分歧项可读出 Weil 群的 Frobenius 像，分歧处完整参数还可能含单值算子。",
+        "cite": {
+          "source": "LG-S",
+          "at": "§1 Theorem 1.2 与脚注 1"
+        }
+      },
+      {
+        "term": "局部标准 Euler 因子",
+        "english": "local standard Euler factor",
+        "statement": "在非分歧处，给定按同一约定归一化的矩阵 A，记 P(T)=det(I−TA)，局部因子是 P(q⁻ˢ) 的倒数。",
+        "cite": {
+          "source": "LG-E",
+          "at": "第 IV 章 §9 Theorem 9.4 的特征多项式及第 V 章 §7 的 L-函数关系"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "由标准参数计算对称平方因子",
+      "claim": "若非分歧二阶半单参数 A 的迹为 a、行列式为 d，则 det(I−T Sym²A)=1−(a²−d)T+d(a²−d)T²−d³T³。",
+      "assumptions": [
+        "标量在特征零域中，必要时扩张系数域对角化。",
+        "在两边使用相同参数归一化。这里比较一个地点的局部多项式。"
+      ],
+      "steps": [
+        "令 A 的特征值为 α、β。于是 α+β=a、αβ=d。",
+        "在对称平方上，用三个二次单项式得到特征值 α²、αβ、β²。",
+        "三个特征值之和为 α²+αβ+β²=a²−d。两两乘积之和为 d(α²+αβ+β²)，三项乘积为 d³。",
+        "把三个初等对称式带入 det(I−T Sym²A)，交替符号即给出结论。"
+      ],
+      "conclusion": "此公式体现对偶群表示怎样变换局部参数。若要从各地局部数据证明某个整体自守提升存在，还需整体函子性定理。",
+      "cite": {
+        "source": "LG-F",
+        "at": "§5.2 Theorem 5、§5.3 脚注 44；行列式为本页推导"
+      }
+    },
+    "example": {
+      "title": "用椭圆曲线点数计算两个 Euler 多项式",
+      "problem": "取 E:y²=x³−x，模 5 的约化光滑。用有限域点数求算术 Frobenius 在协变 Tate 模上的标准多项式及对称平方多项式。",
+      "steps": [
+        "在 x=0,1,2,3,4 上，右侧为 0,0,1,4,0，因此各有 1,1,2,2,1 个 y。加无穷远点共 8 个。",
+        "由点数得 a=5+1−8=−2，行列式为 5。标准多项式为 1−aT+5T²。",
+        "代入 a²−d=−1、d(a²−d)=−5、d³=125，得对称平方多项式。"
+      ],
+      "answer": "标准分母 1+2T+5T²，对称平方分母 1+T−5T²−125T³。",
+      "check": "A 的两个根为 −1±2i。对称平方的三个根为 −3±4i 与 5，乘积为 125。",
+      "cite": {
+        "source": "LG-E",
+        "at": "第 IV 章 §9 Theorem 9.4 的点数与特征多项式；曲线与 Sym² 运算为本站例题"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "Frobenius 的算术和几何约定可以混用。",
+        "right": "几何 Frobenius 是算术 Frobenius 的逆。应记录作用对象；换到对偶表示也会反转对应的矩阵特征值。",
+        "cite": {
+          "source": "LG-F",
+          "at": "§1.4 式 (1.7) 前后的定义"
+        }
+      },
+      {
+        "wrong": "只对齐一个 Hecke 特征值就确定所有局部参数。",
+        "right": "参数是半单共轭类。对于 GL₂，只有迹一般还缺行列式这一独立数据。",
+        "cite": {
+          "source": "LG-F",
+          "at": "§1.6 的两个球形 Hecke 算子、§5.3 的无序元组"
+        }
+      },
+      {
+        "wrong": "把非分歧多项式代入所有坏素数即可。",
+        "right": "局部对应的完整参数可含惯性和单值性数据。坏地点必须另取该点适用的局部因子。",
+        "cite": {
+          "source": "LG-S",
+          "at": "§1 脚注 1、Theorem 1.2(d)"
+        }
+      },
+      {
+        "wrong": "有限地点的 Euler 因子相合便得到整体对应。",
+        "right": "有限样本提供交叉核对。整体存在性与唯一性要用符合假设的定理，Chebotarev 的覆盖是按共轭类在几乎全部素数中论述的。",
+        "cite": {
+          "source": "LG-C",
+          "at": "第 V 章 §3 Theorem 3.23"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "由给定剩余域与作用约定确定 Frobenius 方向。",
+    "区分整体自守表示、局部成分与 Satake 参数。",
+    "从曲线好约化的点数计算二阶局部 Euler 分母。",
+    "对给定矩阵计算行列式、扭曲和对称平方因子。",
+    "讲明局部与整体匹配分别要验证的对象。",
+    "按域和群区分已证对应与一般函子性陈述。"
+  ],
+  "coreTopics": [
+    "GL₁ 与类域论",
+    "惯性与 Frobenius",
+    "自守表示与球形 Hecke 代数",
+    "Satake 参数",
+    "椭圆曲线与模性",
+    "局部与整体相容",
+    "Euler 因子与函子性"
+  ],
+  "syllabus": [
+    {
+      "title": "GL₁ 与互反律",
+      "topics": [
+        "先固定互反映射把均匀化元送到哪种 Frobenius。分圆扩张提供可手算的一维出发点。",
+        "读 [LG-C] 第 V 章 §3 Example 3.2、Theorem 3.5 和 [LG-F] 式 (1.7)，做 LG-E01、E02。"
+      ]
+    },
+    {
+      "title": "Frobenius 与局部因子",
+      "topics": [
+        "在惯性平凡时从 Frobenius 取特征多项式，再写 Euler 分母。换算术与几何约定时对特征值取倒数。",
+        "读 [LG-F] §1.4、§1.7，[LG-E] 第 IV 章 §9 Theorem 9.4，做 LG-E03、E04。"
+      ]
+    },
+    {
+      "title": "GL₂ 与模形式的匹配",
+      "topics": [
+        "整体尖点表示有一族局部成分，非分歧处的 Hecke 数据可与曲线的 aₚ 比较。约化点数给出标准因子的一侧。",
+        "读 [LG-F] 式 (1.9)、(1.13) 与 [LG-E] 第 V 章 §7，做 LG-E05、E06。"
+      ]
+    },
+    {
+      "title": "局部参数与局部整体相容",
+      "topics": [
+        "区分固定地点上的参数配对与整体对象在各处的限制。比较不同来源时列出统一约定。",
+        "读 [LG-S] Theorem 1.2 和 [LG-F] §5.2–5.3，做 LG-E07、E08。"
+      ]
+    },
+    {
+      "title": "函子性在非分歧处的计算",
+      "topics": [
+        "对偶群表示把参数矩阵变为新矩阵。行列式和对称平方可以逐点计算，整体提升需要另作论证。",
+        "读 [LG-F] §5.3 脚注 44，做 LG-E09、E10 并复算主例。"
+      ]
+    },
+    {
+      "title": "定理的适用域",
+      "topics": [
+        "区分 p 进局部 GLₙ、有限域上曲线的函数域 GLₙ 与数域情形。局部多项式表只覆盖其中明确列出的好地点。",
+        "读 [LG-F] §2 开篇、[LG-C] Theorem 3.23，做 LG-E11、E12。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[LG-F] Lectures on the Langlands Program and Conformal Field Theory",
+      "institution": "Edward Frenkel",
+      "url": "https://arxiv.org/pdf/hep-th/0512172",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[LG-C] Class Field Theory",
+      "institution": "J. S. Milne",
+      "url": "https://www.jmilne.org/math/CourseNotes/CFT.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[LG-E] Elliptic Curves，第二版",
+      "institution": "J. S. Milne",
+      "url": "https://jmilne.org/math/Books/EC2.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[LG-S] The Local Langlands Correspondence for GLₙ over p-adic Fields",
+      "institution": "Peter Scholze",
+      "url": "https://arxiv.org/pdf/1010.1540",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "LG-F",
+      "sourceType": "教师讲义",
+      "title": "[LG-F] Lectures on the Langlands Program and Conformal Field Theory",
+      "institution": "Edward Frenkel",
+      "url": "https://arxiv.org/pdf/hep-th/0512172",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "LG-C",
+      "sourceType": "教师讲义",
+      "title": "[LG-C] Class Field Theory",
+      "institution": "J. S. Milne",
+      "url": "https://www.jmilne.org/math/CourseNotes/CFT.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "LG-E",
+      "sourceType": "教材",
+      "title": "[LG-E] Elliptic Curves，第二版",
+      "institution": "J. S. Milne",
+      "url": "https://jmilne.org/math/Books/EC2.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "LG-S",
+      "sourceType": "其他",
+      "title": "[LG-S] The Local Langlands Correspondence for GLₙ over p-adic Fields",
+      "institution": "Peter Scholze",
+      "url": "https://arxiv.org/pdf/1010.1540",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "LG-E01｜题目：对模 5 的二次特征 χ，求好素数 2、11 处的一维局部因子。\n解析：模 5 非零平方是 1、4。χ(2)=−1、χ(11)=χ(1)=1，因子依次是 1/(1+T) 与 1/(1−T)，其中 T 在各处为 p⁻ˢ。\n掌握检查：不能把 11 当成模数本身。"
+    },
+    {
+      "type": "证明题",
+      "description": "LG-E02｜题目：模 5 的特征另取 χ(2)=i。算术与几何 Frobenius 在素数 2 上分别对应什么值？\n解析：在分圆群中 2 是阶 4 的类，算术方向得到 i。几何方向取逆类 3，得到 i⁻¹=−i。\n掌握检查：二次特征对取逆不敏感，这里特地用四阶特征。"
+    },
+    {
+      "type": "综合题",
+      "description": "LG-E03｜题目：给主例的 Tate 模参数 A，换成 A⁻¹，求新的 Euler 分母。\n解析：二阶逆矩阵的迹为 a/d=−2/5，行列式为 1/5。故分母是 1+(2/5)T+(1/5)T²。\n掌握检查：只更换参数方向，变量 T 定义保持不动。"
+    },
+    {
+      "type": "综合题",
+      "description": "LG-E04｜题目：若 p=7 处规范分母为 1−3T+7T²，求其倒数到三次。\n解析：令 c₀=1、c₁=3，之后 cₙ=3cₙ₋₁−7cₙ₋₂。依次得 c₂=2、c₃=−15，故展开到三次为 1+3T+2T²−15T³。\n掌握检查：相乘检验 T、T²、T³ 的系数都是 0。"
+    },
+    {
+      "type": "综合题",
+      "description": "LG-E05｜题目：在主例中从 α+β=−2、αβ=5 推出 F₂₅ 上的点数。\n解析：在二次域扩张后 Frobenius 平方，迹为 (−2)²−2·5=−6。于是点数是 25+1−(−6)=32。\n掌握检查：域扩张后行列式是 25，迹不是原值的平方。"
+    },
+    {
+      "type": "编程题",
+      "description": "LG-E06｜题目：枚举 y²=x³−x 在 F₃、F₅、F₇ 的点数和 aₚ。\n解析：对各 p 枚举一切 (x,y)，检验 (y²−x³+x) mod p 是否为 0。加无穷远点得到 (4,8,8)，由 p+1−#E(Fₚ) 得 (0,−2,0)。\n掌握检查：若恰少 1 点，核对无穷远点。三处均为好约化。"
+    },
+    {
+      "type": "证明题",
+      "description": "LG-E07｜题目：已知一组非分歧 Galois 表示和自守表示相配。为什么局部整体相容还要求写明采用的归一化？\n解析：比较的是限制后的局部参数或相应共轭类。不同互反映射方向和绝对值扭曲可能改变特征值。先把两份参数改到同一 Frobenius、Tate 扭曲和变量约定，再比较。\n掌握检查：在比较记号旁明确地点及两边的表示。"
+    },
+    {
+      "type": "综合题",
+      "description": "LG-E08｜题目：给 A=diag(1,2)、B=diag(−1,4)。比较迹及标准 Euler 分母。\n解析：两迹都是 3，行列式分别为 2、−4，故分母分别为 1−3T+2T²、1−3T−4T²。\n掌握检查：相同迹可对应两个不同的半单类。"
+    },
+    {
+      "type": "综合题",
+      "description": "LG-E09｜题目：把主例参数乘非分歧二次特征在该点的值 −1。重算标准、行列式、对称平方因子分母。\n解析：迹变为 2，行列式仍是 5，标准分母 1−2T+5T²。行列式的一维因子分母是 1−5T。张量次数为二，Sym² 中的两个符号抵消，分母仍是 1+T−5T²−125T³。\n掌握检查：区分原二维行列式与其对称平方的行列式。"
+    },
+    {
+      "type": "证明题",
+      "description": "LG-E10｜题目：若二阶半单参数是 diag(α,β)，描述三次对称幂的迹并在主例求其值。\n解析：四个三次基单项式给出特征值 α³、α²β、αβ²、β³。其和是 (α+β)³−2αβ(α+β)=a³−2da。代入主例得 12。\n掌握检查：用 α²β+αβ²=da 逐项对照，三次扭曲保留一个符号。"
+    },
+    {
+      "type": "综合题",
+      "description": "LG-E11｜题目：怎样区分 Scholze 论文中的局部结果、椭圆曲线模性以及 Drinfeld–Lafforgue 的结果？\n解析：前者在有限扩张的 p 进局部域上讨论 GLₙ 和 Weil 参数。模性从有理椭圆曲线给出权二整体自守数据。后者的整体结果以有限域上曲线的函数域为底，GL₂ 与一般 GLₙ 分别由 Drinfeld 和 Lafforgue 证明。\n掌握检查：分别写出群、底域与局部或整体三列。"
+    },
+    {
+      "type": "研究型问题",
+      "description": "LG-E12｜题目：给两份只在 20 个好素数上相同的因子表，怎样写文献审阅结论？\n解析：先列明这些地点及约定，结论限于已比较的样本。若进一步声称等价，应找适用的整体唯一性定理并验其假设；例如使用有限 Galois 商的特征标时，须说明有效覆盖了各共轭类或给出普遍的 Frobenius 相合条件。\n掌握检查：清楚列出已检验的素数集合、假设和超出证据的命题。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "好素数处的 Frobenius 与 Hecke 因子表",
+      "description": "以主例 E 为对象，选至少五个好素数，枚举约化点数并计算标准、行列式及对称平方分母。再从公开的权二新形式数据选至少两个共同素数，核对 aₚ，注明数据出处及归一化。",
+      "deliverable": "点数脚本、两边局部因子表、至少一个反转 Frobenius 方向的对照及适用范围说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 LG-E01–E12 至少九题，E02、E03、E06、E09、E11 必须正确。",
+    "proficient": "完成 LG-E01–E12 与项目，另用一个给定的好素数验证标准因子倒数前三个系数。",
+    "researchReady": "用 LG-E07–E12 的归一化表和存在性区分进入局部对应、函数域对应或函子性专著。有限地点运算足以审阅局部公式，整体存在性、坏点与解析延拓须另证。"
+  }
+}

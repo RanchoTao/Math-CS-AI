@@ -1591,7 +1591,7 @@
    "cluster": "m-number-comb",
    "stage": 8,
    "type": "frontier",
-   "summary": "Langlands 纲领的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从类域论与椭圆曲线出发，比较自守表示与 Galois 表示在非分歧处的局部数据。学完能在固定归一化下写出标准及对称平方 Euler 因子，并区分局部对应、整体对应和函子性所要求的结论。",
    "prerequisites": [
     "representation-theory",
     "algebraic-number-theory",

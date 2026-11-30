@@ -1859,6 +1859,12 @@
       "title": "同伦类型论",
       "aliases": [],
       "path": "./content/pages/homotopy-type-theory.json"
+    },
+    {
+      "slug": "langlands",
+      "title": "Langlands 纲领",
+      "aliases": [],
+      "path": "./content/pages/langlands.json"
     }
   ]
 }
