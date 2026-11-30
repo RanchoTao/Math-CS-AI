@@ -32,3 +32,4 @@
 | 18 | 2026-12-01 | advanced-algorithms, algebraic-topology, bayesian-inference, cloud-computing, coding-theory |
 | 19 | 2026-12-01 | complexity-theory, computability-cs, computational-geometry, computational-social-science, computer-animation |
 | 20 | 2026-12-01 | computer-architecture, computer-vision, control-theory, cryptography, data-pipelines-ai |
+| 21 | 2026-12-01 | data-warehouses, distributed-systems, dynamic-analysis, dynamical-systems, embedded-systems |

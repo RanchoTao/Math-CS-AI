@@ -6,40 +6,55 @@
   "tier": "标准页",
   "status": "draft",
   "kind": "course",
-  "summary": "把历史业务事实建成可追溯粒度的分析模型，并用联机分析处理（OLAP）按不同维度汇总。学完能验证星型连接、从明细和预汇总得到同一指标，并解释列存（column store）的扫描收益取决于哪些条件。",
-  "why": "业务报表通常持续追踪跨日期、地区或产品的总量和比例。数据库系统提供表、键、SQL 和事务，本页用它们建立事实粒度、维度历史、分析汇总和列存扫描模型。关系数据库集中讨论关系结构与完整性，AI 数据工程讲采集清洗、数据版本与质量，大规模数据流水线讨论分片、缓存及质量监控。本页的装载例用来说明事实更新后报表如何保持一致。开始前应能写出一对多和多对一连接，并用 GROUP BY 得到两组行数。先读 [DWK] 的粒度和 [DWB] 的分析分组，再在 SQLite 复现 DW-E01–DW-E10，读 [DWC] 后做 DW-E11，最后对照 DW-E12 检查汇总保留的信息。习题和完成门槛由本项目编写，均为草稿（draft），不对应任何学校的作业或评分标准。",
+  "summary": "把历史业务事实建成粒度清楚、能够追溯的分析模型，再用联机分析处理按不同维度汇总。学完能验证星型模型的连接，确认从明细和从预汇总表算出的是同一个指标，并说明列式存储的扫描优势取决于哪些条件。",
+  "why": "业务报表通常要持续追踪跨日期、地区或产品的总量和比例。数据库系统提供了表、键、SQL 和事务，本页用它们建立事实表的粒度、维度的历史、分析汇总和列式存储的扫描模型。关系结构和完整性约束在关系数据库节点集中讨论，数据的采集清洗、版本和质量由 AI 数据工程讲，分片、缓存和质量监控由大规模数据流水线讨论；本页的装载示例用来说明事实更新以后，报表怎样保持一致。开始前，你应该能写出一对多和多对一的连接，并能用 GROUP BY 得到两组的行数。建议先读 [DWK] 讲粒度和 [DWB] 讲分析分组的部分，再在 SQLite 里重现 DW-E01–DW-E10；读完 [DWC] 后做 DW-E11，最后对照 DW-E12 检查汇总保留了哪些信息。习题与完成门槛是本项目编写的草稿，不对应任何学校的作业或评分标准。",
   "lesson": {
-    "intuition": "一家虚构小店想按月份比较销售额。原始收银系统知道每笔订单有几条商品行，分析表则把日期、门店、商品分别接在这些行上。一条订单有两件不同的商品，统计商品行时须让它贡献两次，统计订单时则只算一次。每月平均值也有类似的分母问题。先从两个地区各算一个平均，如果一个地区卖四条、另一个卖两条，就不能给两个平均数同样的权重。可以一起保存每组金额合计与参与计算的行数，这样汇总层变了，数字仍能从原始记录复算。物理层再问这次查询用到了哪些列，决定要扫描哪些数据。",
+    "intuition": "一家虚构的小店想按月比较销售额。原始的收银系统记录着每笔订单有几条商品行，分析表则把日期、门店和商品分别连接到这些行上。如果一笔订单里有两种不同的商品，按商品行统计时它要算两次，按订单统计时却只能算一次，所以一张事实表的每一行究竟代表什么，也就是粒度，必须事先说清楚。每月的平均值也有类似的分母问题：先给两个地区各算出一个平均数，如果一个地区卖了四单、另一个只卖了两单，就不能把这两个平均数直接相加除以二。更稳妥的做法是同时保存每组的金额合计和参与计算的行数，这样无论汇总到哪一层，数字都能从原始记录重新算出来。到了物理存储这一层，问题就变成：这次查询用到了哪些列？只读这几列，就能少扫很多数据，这正是列式存储的优势所在。",
     "definitions": [
       {
         "term": "事实粒度与事实表",
         "english": "fact grain and fact table",
         "statement": "事实粒度声明一条记录确切代表哪个业务事件或快照，并规定能度量什么。事实表（fact table）保存事实与相应的维度键。本例的一行是已入账销售订单的一条商品行，识别键为订单号与行号。",
-        "cite": { "source": "DWK", "at": "第 2 页 Grain；第 4 页 Fact Table Structure" }
+        "cite": {
+          "source": "DWK",
+          "at": "第 2 页 Grain；第 4 页 Fact Table Structure"
+        }
       },
       {
         "term": "维度表与星型模式",
         "english": "dimension table and star schema",
         "statement": "维度表提供日期、产品或门店等可分组的描述属性。星型模式以事实表为中心，将事实键连接到各维度。对一次普通多对一维度连接，事实行应该恰好匹配一个目标成员。",
-        "cite": { "source": "DWK", "at": "第 2 页 Dimensions for Descriptive Context、Star Schemas and OLAP cubes" }
+        "cite": {
+          "source": "DWK",
+          "at": "第 2 页 Dimensions for Descriptive Context、Star Schemas and OLAP cubes"
+        }
       },
       {
         "term": "上卷与分组集",
         "english": "roll-up and grouping sets",
         "statement": "上卷把较细的分组汇总到较粗分组，例如从月份与地区去掉地区得到每月一项。分组集明确查询要计算哪些分组键，同一组输入可同时生成明细分组、小计和总计。",
-        "cite": { "source": "DWB", "at": "第 11.30–11.31 张，Extended Aggregation (Cont.) 的 ROLLUP 与 GROUPING SETS" }
+        "cite": {
+          "source": "DWB",
+          "at": "第 11.30–11.31 张，Extended Aggregation (Cont.) 的 ROLLUP 与 GROUPING SETS"
+        }
       },
       {
         "term": "可合并聚合状态",
         "english": "mergeable aggregate state",
         "statement": "把分块指标需要的中间信息保留为状态，用同一合并规则得到并集的状态，再算输出值。平均值可以使用总和与有效计数，精确去重计数不能只保留每块的去重结果。",
-        "cite": { "source": "DWG", "at": "PDF 第 13–14 页，Distributive、Algebraic、Holistic 与 Average 示例" }
+        "cite": {
+          "source": "DWG",
+          "at": "PDF 第 13–14 页，Distributive、Algebraic、Holistic 与 Average 示例"
+        }
       },
       {
         "term": "行存与列存",
         "english": "row store and column store",
         "statement": "行存把同一条记录的字段相邻布局，列存把同一字段跨多条记录的值相邻布局。读大量行的少数列时，列存可避免扫描不需要的字段。两者都能容纳同一个逻辑关系模式。",
-        "cite": { "source": "DWC", "at": "Lecture #5 §2 Storage Models 下的 N-Ary Storage Model (NSM) 与 Decomposition Storage Model (DSM)" }
+        "cite": {
+          "source": "DWC",
+          "at": "Lecture #5 §2 Storage Models 下的 N-Ary Storage Model (NSM) 与 Decomposition Storage Model (DSM)"
+        }
       }
     ],
     "derivation": {
@@ -58,7 +73,10 @@
         "若 n=0，无任何有效值可作平均，返回 NULL。细组重叠、事实在连接中被复制或筛选无法从细组判断时，须先恢复正确粒度与口径。"
       ],
       "conclusion": "平均值的可合并状态是总和与有效个数。只有在分区、口径和数据版本一致时，从这两个状态上卷才会与从明细直接计算等价。",
-      "cite": { "source": "DWG", "at": "PDF 第 13–14 页的三类聚合段，Algebraic 与 Average 示例；空组约定和分割证明在本页展开" }
+      "cite": {
+        "source": "DWG",
+        "at": "PDF 第 13–14 页的三类聚合段，Algebraic 与 Average 示例；空组约定和分割证明在本页展开"
+      }
     },
     "example": {
       "title": "从两个地区的销售行汇总恢复月平均",
@@ -71,28 +89,43 @@
       ],
       "answer": "01 月 N、S 的状态为 (110,4)、(120,2)，月均商品行金额为 115/3，等权地区均值为 175/4。02 月状态 (130,2)，全样本状态 (360,8)。",
       "check": "用 AVG(amount) 与 SUM(amount)、COUNT(amount) 在明细核对。注意 O1 有两条商品行，目标是每商品行的平均，分母依该粒度定义。",
-      "cite": { "source": "DWK", "at": "Fact Table Structure 与 Aggregate Fact Tables or Cubes；本例业务、明细及数值为本页编写" }
+      "cite": {
+        "source": "DWK",
+        "at": "Fact Table Structure 与 Aggregate Fact Tables or Cubes；本例业务、明细及数值为本页编写"
+      }
     },
     "misconceptions": [
       {
         "wrong": "事实表按订单号约束唯一就能准确统计订单商品明细。",
         "right": "订单可以有多条商品行，原子键须包含行号。若以订单为粒度建另一张表，度量及分母也要一同改变。",
-        "cite": { "source": "DWK", "at": "第 2 页 Grain 与第 4 页 Fact Table Structure" }
+        "cite": {
+          "source": "DWK",
+          "at": "第 2 页 Grain 与第 4 页 Fact Table Structure"
+        }
       },
       {
         "wrong": "地区只存了两个平均值，也能原样恢复整月平均。",
         "right": "每组占多少条有效行决定合并权重。等量组可用等权，否则应使用总和与有效个数，或保存能恢复等价状态的信息。",
-        "cite": { "source": "DWG", "at": "PDF 第 14 页 Algebraic 与 Average 示例" }
+        "cite": {
+          "source": "DWG",
+          "at": "PDF 第 14 页 Algebraic 与 Average 示例"
+        }
       },
       {
         "wrong": "把事实连接带多个标签的桥接表，之后 SUM 仍会把原金额每行只加一次。",
         "right": "一条事实命中几行就会被复制几次。只按标签筛选时可用 EXISTS，确需多标签分摊时须另定分摊权重和核对合计。",
-        "cite": { "source": "DWK", "at": "Multivalued Dimensions and Bridge Tables" }
+        "cite": {
+          "source": "DWK",
+          "at": "Multivalued Dimensions and Bridge Tables"
+        }
       },
       {
         "wrong": "查询架在列存上就总比行存快。",
         "right": "读取少量字段的大扫描往往获益；整行访问、解压、回拼和缓存会改变实际成本。先明确读了多少字段及哪种成本，再比较。",
-        "cite": { "source": "DWC", "at": "Lecture #5 §2 Storage Models 的 NSM 与 DSM 优缺点" }
+        "cite": {
+          "source": "DWC",
+          "at": "Lecture #5 §2 Storage Models 的 NSM 与 DSM 优缺点"
+        }
       }
     ]
   },
@@ -173,26 +206,92 @@
     }
   ],
   "resources": [
-    { "type": "主教材", "title": "[DWK] Kimball Group：Dimensional Modeling Techniques", "verification": "已核验", "url": "https://www.kimballgroup.com/wp-content/uploads/2013/08/2013.09-Kimball-Dimensional-Modeling-Techniques1.pdf" },
-    { "type": "讲义", "title": "[DWB] Database System Concepts 第七版：第 11 章 Data Analytics", "verification": "已核验", "url": "https://www.db-book.com/slides-dir/PDF-dir/ch11.pdf" },
-    { "type": "讲义", "title": "[DWC] CMU 15-445/645：Storage Models & Compression", "verification": "已核验", "url": "https://15445.courses.cs.cmu.edu/fall2024/notes/05-storage3.pdf" },
-    { "type": "参考资料", "title": "[DWI] IIT Kharagpur：Data Warehousing and Data Mining 课程讲次", "verification": "已核验", "url": "https://facweb.iitkgp.ac.in/~shamik/dwdm_lectures.pdf" },
-    { "type": "参考资料", "title": "[DWG] Jim Gray 等：Data Cube，聚合分类与上卷", "verification": "已核验", "url": "https://arxiv.org/pdf/cs/0701155" },
-    { "type": "官方文档", "title": "[DWS] SQLite：Built-in Aggregate Functions", "verification": "已核验", "url": "https://www.sqlite.org/lang_aggfunc.html" }
+    {
+      "type": "主教材",
+      "title": "[DWK] Kimball Group：Dimensional Modeling Techniques",
+      "verification": "已核验",
+      "url": "https://www.kimballgroup.com/wp-content/uploads/2013/08/2013.09-Kimball-Dimensional-Modeling-Techniques1.pdf"
+    },
+    {
+      "type": "讲义",
+      "title": "[DWB] Database System Concepts 第七版：第 11 章 Data Analytics",
+      "verification": "已核验",
+      "url": "https://www.db-book.com/slides-dir/PDF-dir/ch11.pdf"
+    },
+    {
+      "type": "讲义",
+      "title": "[DWC] CMU 15-445/645：Storage Models & Compression",
+      "verification": "已核验",
+      "url": "https://15445.courses.cs.cmu.edu/fall2024/notes/05-storage3.pdf"
+    },
+    {
+      "type": "参考资料",
+      "title": "[DWI] IIT Kharagpur：Data Warehousing and Data Mining 课程讲次",
+      "verification": "已核验",
+      "url": "https://facweb.iitkgp.ac.in/~shamik/dwdm_lectures.pdf"
+    },
+    {
+      "type": "参考资料",
+      "title": "[DWG] Jim Gray 等：Data Cube，聚合分类与上卷",
+      "verification": "已核验",
+      "url": "https://arxiv.org/pdf/cs/0701155"
+    },
+    {
+      "type": "官方文档",
+      "title": "[DWS] SQLite：Built-in Aggregate Functions",
+      "verification": "已核验",
+      "url": "https://www.sqlite.org/lang_aggfunc.html"
+    }
   ],
   "exercises": [
-    { "type": "基础题", "description": "DW-E01｜题目：给主例事实表选主键，算总商品行数和去重后的订单数。为什么不能只用 order_id 约束唯一？在 SQLite 插入重复第一行应得到什么？\n解析：原子粒度是一条订单商品行，主键为 (order_id,line_no)。8 行包括 7 个订单，O1 包含行号 1、2，所以 order_id 并非商品行唯一键。对两列加主键约束后，第二次插入完全相同的第一行会触发完整性错误。\n掌握检查：COUNT(*) 与 COUNT(DISTINCT order_id) 使用不同单位。O1 的两行都是合法事实。" },
-    { "type": "编程题", "description": "DW-E02｜题目：建主例维表和事实表，建视图 sale，把事实逐一连接到 day、store、product 后暴露 month、region、category、amount。用 SQLite 找 01 月「地区×分类」金额与行数。\n解析：执行 SELECT region,category,SUM(amount),COUNT(*) FROM sale WHERE month='01' GROUP BY region,category ORDER BY region,category。得到 N Food (30,1)，N Tea (80,3)，S Food (80,1)，S Tea (40,1)。N 两组加回 110 与 4，S 加回 120 与 2。\n掌握检查：过滤后连接仍有 6 条事实，各地区分类结果可加回主例，没有重复匹配。" },
-    { "type": "综合题", "description": "DW-E03｜题目：把 01、02 月合在一起，只保留 N、S 两个地区汇总。比较整体平均行金额和对两个地区的平均值再次平分。\n解析：两个地区状态为 N=(170,5)、S=(190,3)，整体 AVG 是 (170+190)/(5+3)=45。对地区均值平分则是 (170/5+190/3)/2=146/3。差别来自一边 5 条、一边 3 条，各地区的状态应先相加。\n掌握检查：必须先给除法写分母。平均各地区的结果不能把地区行数当作相等。" },
-    { "type": "基础题", "description": "DW-E04｜题目：主例的 coupon 是每行券值，NULL 表示未知，0 表示已知无券。求 01 月的 COUNT(*)、COUNT(coupon)、SUM(coupon)、AVG(coupon)。\n解析：六个券值依次为 0、NULL、2、NULL、0、NULL。全部行 6，有效值 3，和值 2，有效值平均为 2/3。若把缺值改成 0，会把分母从 3 改为 6，问题变成另一个口径。\n掌握检查：NULL 与 0 都可能对求和没有增量，但只有 0 进入 AVG 的计数。" },
-    { "type": "综合题", "description": "DW-E05｜题目：01 月分别按 Tea 与 Food 做 COUNT(DISTINCT order_id)，再算不分分类时的去重订单数。能否把分类结果相加？\n解析：Tea 中有 O1、O2、O3、O4，共 4 个。Food 中有 O1、O5，共 2 个。二者唯一交集为 O1，合并去重得 4+2−1=5，直接相加会得到 6。若只有各自的计数而无交集信息，无法恢复正确的总体去重计数。\n掌握检查：这里的组按商品行划分，一个订单可以跨组。用于去重的单位与分组事实单位不同。" },
-    { "type": "综合题", "description": "DW-E06｜题目：用 01 月 N、S 的 SUM(amount) 除以 SUM(qty) 求每件金额，比较全月比率和对两个地区比率直接平分的值。\n解析：N 额 110、件数 9，得 110/9。S 额 120、件数 12，得 10。全月用合计金额 230 除合计件数 21，得 230/21。两个地区比率等权为 (110/9+10)/2=100/9。正确合并权重是两个地区的件数而非商品行数。\n掌握检查：比率用两个可加状态，上卷时各自相加再除。不要以地区个数或商品行数作此比率的分母。" },
-    { "type": "编程题", "description": "DW-E07｜题目：用 SQLite 把每月 (SUM(amount),COUNT(amount)) 缓存到主键为 month 的表。另入账订单 O8 的一条 2025-01-02、店 1、Food、数量 2、金额 25 的事实。对比刷新前后，并写出可重试的更新步骤。\n解析：初始 01、02 状态为 (230,6)、(130,2)。新事实到达后旧缓存仍显示 (230,6)，查询明细得到 01 月 (255,7)。在同一事务内只删 month='01' 的缓存行，再用当月明细 GROUP BY month 重插。相同输入重做仍是 (255,7)，02 月不变。装载和刷新需要按报告所用的版本对齐。\n掌握检查：核对受影响月份和值没有重叠累计。删除和重算若要整体生效，须放在一个事务。" },
-    { "type": "编程题", "description": "DW-E08｜题目：仅用 SQLite，模拟 ROLLUP(month,region)，把地区明细、月份小计与全局总计都输出。每行要有层级、分组键、金额和个数。\n解析：分别用 GROUP BY month,region、GROUP BY month、无 GROUP BY 执行相同 SUM 和 COUNT。三个 SELECT 各加 detail、month、total 层级，后两段用 NULL 补不参与分组的键，用 UNION ALL 串联。得到 4、2、1 行，共 7 行。月份小计分别为 (230,6)、(130,2)，总计 (360,8)。\n掌握检查：层级必须区分汇总键占位和真实 NULL，三个分组集都从同样的输入读。" },
-    { "type": "综合题", "description": "DW-E09｜题目：店 1 原在 N，从 2025-02-01 起变为 E，店 2 始终在 S。给店 1 保留两条历史维表行。计算只按 store_key 连接的行数和金额，再写出按交易日正确连接的条件与地区金额。\n解析：店 1 有 5 条事实，金额共 170，每条命中两个版本，错误总行数 8+5=13，总金额 360+170=530。连接还应要求 d.day>=h.begins_at 且 (d.day<h.ends_at OR h.ends_at IS NULL)。区间前闭后开避免边界日双匹配，得到 N=110、E=60、S=190，合计 360。\n掌握检查：既要有门店键，还要有日期条件，或预先写入唯一版本键。用 02 月第一天的记录测试边界。" },
-    { "type": "综合题", "description": "DW-E10｜题目：Tea 产品在标签表有 hot、cafe 两行，Food 有 meal 一行。不加筛选直接连接两表，求行数和金额。再写只为过滤 hot 或 cafe 时的保粒度条件。\n解析：Tea 五条事实、总额 190，各命中两个标签，Food 三条事实、总额 170，各命中一个。错误连接得到 2×5+3=13 行、2×190+170=550。过滤用 WHERE EXISTS (SELECT 1 FROM product_tag t WHERE t.product_key=f.product_key AND t.tag IN ('hot','cafe'))，保留五条 Tea 事实，金额 190。\n掌握检查：EXISTS 检测是否有匹配，不复制满足的事实行。不能用 SUM(DISTINCT amount) 代替保粒度。" },
-    { "type": "实验题", "description": "DW-E11｜题目：用 Python struct 构造 10000 行、每行 8 个 8 字节有符号整数。行 i 从 0 开始，字段依序为 i、1+i%2、i%3、2i、i+4、1、0、0。完整行缓冲与抽取第二、三、四列的列缓冲各过滤第二列为 1、第三列为 0，比较结果和所读的逻辑字节数。\n解析：两种布局解码同一数据。满足条件的是 6 的倍数 i=0,6,…,9996，有 1667 行。第四列求和是 6×1666×1667=16663332。行缓冲读 10000×8×8=640000 字节，列缓冲读 10000×3×8=240000 字节，占 3/8，少读 400000 字节。这里测的是指定缓冲区的逻辑大小。\n掌握检查：先确认过滤行数和金额两种布局一致。这个实验未测真实磁盘 I/O，也不包含压缩、索引或缓存成本。" },
-    { "type": "证明题", "description": "DW-E12｜题目：只有按 (month,region) 存储的金额和行数，能否确定 01 月 Tea 销售金额？用交换主例 O1 两条商品行的分类构造一个反例。\n解析：原明细 01 月 Tea 金额 120。把 O1 的金额 10 的 Tea 改成 Food、金额 30 的 Food 改成 Tea，保持其他字段不变，两行原本同月同地区，所以所有地区月汇总都不变。但 Tea 总额增 30−10=20，变为 140。因此所存汇总无法区别两个可能的明细世界，查询至少需要带分类的对应粒度或明细。\n掌握检查：反例要同时证明输入汇总相同、目标输出不同。增加处理器或更快索引无法恢复丢失的维度。" }
+    {
+      "type": "基础题",
+      "description": "DW-E01｜题目：给主例事实表选主键，算总商品行数和去重后的订单数。为什么不能只用 order_id 约束唯一？在 SQLite 插入重复第一行应得到什么？\n解析：原子粒度是一条订单商品行，主键为 (order_id,line_no)。8 行包括 7 个订单，O1 包含行号 1、2，所以 order_id 并非商品行唯一键。对两列加主键约束后，第二次插入完全相同的第一行会触发完整性错误。\n掌握检查：COUNT(*) 与 COUNT(DISTINCT order_id) 使用不同单位。O1 的两行都是合法事实。"
+    },
+    {
+      "type": "编程题",
+      "description": "DW-E02｜题目：建主例维表和事实表，建视图 sale，把事实逐一连接到 day、store、product 后暴露 month、region、category、amount。用 SQLite 找 01 月「地区×分类」金额与行数。\n解析：执行 SELECT region,category,SUM(amount),COUNT(*) FROM sale WHERE month='01' GROUP BY region,category ORDER BY region,category。得到 N Food (30,1)，N Tea (80,3)，S Food (80,1)，S Tea (40,1)。N 两组加回 110 与 4，S 加回 120 与 2。\n掌握检查：过滤后连接仍有 6 条事实，各地区分类结果可加回主例，没有重复匹配。"
+    },
+    {
+      "type": "综合题",
+      "description": "DW-E03｜题目：把 01、02 月合在一起，只保留 N、S 两个地区汇总。比较整体平均行金额和对两个地区的平均值再次平分。\n解析：两个地区状态为 N=(170,5)、S=(190,3)，整体 AVG 是 (170+190)/(5+3)=45。对地区均值平分则是 (170/5+190/3)/2=146/3。差别来自一边 5 条、一边 3 条，各地区的状态应先相加。\n掌握检查：必须先给除法写分母。平均各地区的结果不能把地区行数当作相等。"
+    },
+    {
+      "type": "基础题",
+      "description": "DW-E04｜题目：主例的 coupon 是每行券值，NULL 表示未知，0 表示已知无券。求 01 月的 COUNT(*)、COUNT(coupon)、SUM(coupon)、AVG(coupon)。\n解析：六个券值依次为 0、NULL、2、NULL、0、NULL。全部行 6，有效值 3，和值 2，有效值平均为 2/3。若把缺值改成 0，会把分母从 3 改为 6，问题变成另一个口径。\n掌握检查：NULL 与 0 都可能对求和没有增量，但只有 0 进入 AVG 的计数。"
+    },
+    {
+      "type": "综合题",
+      "description": "DW-E05｜题目：01 月分别按 Tea 与 Food 做 COUNT(DISTINCT order_id)，再算不分分类时的去重订单数。能否把分类结果相加？\n解析：Tea 中有 O1、O2、O3、O4，共 4 个。Food 中有 O1、O5，共 2 个。二者唯一交集为 O1，合并去重得 4+2−1=5，直接相加会得到 6。若只有各自的计数而无交集信息，无法恢复正确的总体去重计数。\n掌握检查：这里的组按商品行划分，一个订单可以跨组。用于去重的单位与分组事实单位不同。"
+    },
+    {
+      "type": "综合题",
+      "description": "DW-E06｜题目：用 01 月 N、S 的 SUM(amount) 除以 SUM(qty) 求每件金额，比较全月比率和对两个地区比率直接平分的值。\n解析：N 额 110、件数 9，得 110/9。S 额 120、件数 12，得 10。全月用合计金额 230 除合计件数 21，得 230/21。两个地区比率等权为 (110/9+10)/2=100/9。正确合并权重是两个地区的件数而非商品行数。\n掌握检查：比率用两个可加状态，上卷时各自相加再除。不要以地区个数或商品行数作此比率的分母。"
+    },
+    {
+      "type": "编程题",
+      "description": "DW-E07｜题目：用 SQLite 把每月 (SUM(amount),COUNT(amount)) 缓存到主键为 month 的表。另入账订单 O8 的一条 2025-01-02、店 1、Food、数量 2、金额 25 的事实。对比刷新前后，并写出可重试的更新步骤。\n解析：初始 01、02 状态为 (230,6)、(130,2)。新事实到达后旧缓存仍显示 (230,6)，查询明细得到 01 月 (255,7)。在同一事务内只删 month='01' 的缓存行，再用当月明细 GROUP BY month 重插。相同输入重做仍是 (255,7)，02 月不变。装载和刷新需要按报告所用的版本对齐。\n掌握检查：核对受影响月份和值没有重叠累计。删除和重算若要整体生效，须放在一个事务。"
+    },
+    {
+      "type": "编程题",
+      "description": "DW-E08｜题目：仅用 SQLite，模拟 ROLLUP(month,region)，把地区明细、月份小计与全局总计都输出。每行要有层级、分组键、金额和个数。\n解析：分别用 GROUP BY month,region、GROUP BY month、无 GROUP BY 执行相同 SUM 和 COUNT。三个 SELECT 各加 detail、month、total 层级，后两段用 NULL 补不参与分组的键，用 UNION ALL 串联。得到 4、2、1 行，共 7 行。月份小计分别为 (230,6)、(130,2)，总计 (360,8)。\n掌握检查：层级必须区分汇总键占位和真实 NULL，三个分组集都从同样的输入读。"
+    },
+    {
+      "type": "综合题",
+      "description": "DW-E09｜题目：店 1 原在 N，从 2025-02-01 起变为 E，店 2 始终在 S。给店 1 保留两条历史维表行。计算只按 store_key 连接的行数和金额，再写出按交易日正确连接的条件与地区金额。\n解析：店 1 有 5 条事实，金额共 170，每条命中两个版本，错误总行数 8+5=13，总金额 360+170=530。连接还应要求 d.day>=h.begins_at 且 (d.day<h.ends_at OR h.ends_at IS NULL)。区间前闭后开避免边界日双匹配，得到 N=110、E=60、S=190，合计 360。\n掌握检查：既要有门店键，还要有日期条件，或预先写入唯一版本键。用 02 月第一天的记录测试边界。"
+    },
+    {
+      "type": "综合题",
+      "description": "DW-E10｜题目：Tea 产品在标签表有 hot、cafe 两行，Food 有 meal 一行。不加筛选直接连接两表，求行数和金额。再写只为过滤 hot 或 cafe 时的保粒度条件。\n解析：Tea 五条事实、总额 190，各命中两个标签，Food 三条事实、总额 170，各命中一个。错误连接得到 2×5+3=13 行、2×190+170=550。过滤用 WHERE EXISTS (SELECT 1 FROM product_tag t WHERE t.product_key=f.product_key AND t.tag IN ('hot','cafe'))，保留五条 Tea 事实，金额 190。\n掌握检查：EXISTS 检测是否有匹配，不复制满足的事实行。不能用 SUM(DISTINCT amount) 代替保粒度。"
+    },
+    {
+      "type": "实验题",
+      "description": "DW-E11｜题目：用 Python struct 构造 10000 行、每行 8 个 8 字节有符号整数。行 i 从 0 开始，字段依序为 i、1+i%2、i%3、2i、i+4、1、0、0。完整行缓冲与抽取第二、三、四列的列缓冲各过滤第二列为 1、第三列为 0，比较结果和所读的逻辑字节数。\n解析：两种布局解码同一数据。满足条件的是 6 的倍数 i=0,6,…,9996，有 1667 行。第四列求和是 6×1666×1667=16663332。行缓冲读 10000×8×8=640000 字节，列缓冲读 10000×3×8=240000 字节，占 3/8，少读 400000 字节。这里测的是指定缓冲区的逻辑大小。\n掌握检查：先确认过滤行数和金额两种布局一致。这个实验未测真实磁盘 I/O，也不包含压缩、索引或缓存成本。"
+    },
+    {
+      "type": "证明题",
+      "description": "DW-E12｜题目：只有按 (month,region) 存储的金额和行数，能否确定 01 月 Tea 销售金额？用交换主例 O1 两条商品行的分类构造一个反例。\n解析：原明细 01 月 Tea 金额 120。把 O1 的金额 10 的 Tea 改成 Food、金额 30 的 Food 改成 Tea，保持其他字段不变，两行原本同月同地区，所以所有地区月汇总都不变。但 Tea 总额增 30−10=20，变为 140。因此所存汇总无法区别两个可能的明细世界，查询至少需要带分类的对应粒度或明细。\n掌握检查：反例要同时证明输入汇总相同、目标输出不同。增加处理器或更快索引无法恢复丢失的维度。"
+    }
   ],
   "projects": [
     {
@@ -207,11 +306,53 @@
     "researchReady": "用 DW-E05、DW-E07、DW-E09–DW-E12 判断结果正确、可从摘要求得及可能降低逻辑扫描的条件，可深入分析引擎和分布式查询。实际引擎性能、生产数据延迟和容错需要另行测量验证。"
   },
   "sources": [
-    { "id": "DWK", "sourceType": "教材", "title": "Kimball Group：Dimensional Modeling Techniques", "url": "https://www.kimballgroup.com/wp-content/uploads/2013/08/2013.09-Kimball-Dimensional-Modeling-Techniques1.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "DWB", "sourceType": "教师讲义", "title": "Silberschatz、Korth、Sudarshan：Database System Concepts 第 11 章 Data Analytics", "url": "https://www.db-book.com/slides-dir/PDF-dir/ch11.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "DWC", "sourceType": "教师讲义", "title": "CMU 15-445/645 Fall 2024：Lecture #5 Storage Models & Compression", "url": "https://15445.courses.cs.cmu.edu/fall2024/notes/05-storage3.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "DWI", "sourceType": "大学课程", "title": "IIT Kharagpur：Lectures for Data Warehousing and Data Mining (406035)", "url": "https://facweb.iitkgp.ac.in/~shamik/dwdm_lectures.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "DWG", "sourceType": "其他", "title": "Jim Gray 等：Data Cube: A Relational Aggregation Operator Generalizing Group-By, Cross-Tab, and Sub-Totals", "url": "https://arxiv.org/pdf/cs/0701155", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "DWS", "sourceType": "官方文档", "title": "SQLite：Built-in Aggregate Functions", "url": "https://www.sqlite.org/lang_aggfunc.html", "verification": "已核验", "checkedAt": "2026-11-30" }
+    {
+      "id": "DWK",
+      "sourceType": "教材",
+      "title": "Kimball Group：Dimensional Modeling Techniques",
+      "url": "https://www.kimballgroup.com/wp-content/uploads/2013/08/2013.09-Kimball-Dimensional-Modeling-Techniques1.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DWB",
+      "sourceType": "教师讲义",
+      "title": "Silberschatz、Korth、Sudarshan：Database System Concepts 第 11 章 Data Analytics",
+      "url": "https://www.db-book.com/slides-dir/PDF-dir/ch11.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DWC",
+      "sourceType": "教师讲义",
+      "title": "CMU 15-445/645 Fall 2024：Lecture #5 Storage Models & Compression",
+      "url": "https://15445.courses.cs.cmu.edu/fall2024/notes/05-storage3.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DWI",
+      "sourceType": "大学课程",
+      "title": "IIT Kharagpur：Lectures for Data Warehousing and Data Mining (406035)",
+      "url": "https://facweb.iitkgp.ac.in/~shamik/dwdm_lectures.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DWG",
+      "sourceType": "其他",
+      "title": "Jim Gray 等：Data Cube: A Relational Aggregation Operator Generalizing Group-By, Cross-Tab, and Sub-Totals",
+      "url": "https://arxiv.org/pdf/cs/0701155",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DWS",
+      "sourceType": "官方文档",
+      "title": "SQLite：Built-in Aggregate Functions",
+      "url": "https://www.sqlite.org/lang_aggfunc.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
   ]
 }
