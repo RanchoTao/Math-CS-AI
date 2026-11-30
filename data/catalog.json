@@ -462,7 +462,7 @@
    "cluster": "m-analysis",
    "stage": 3,
    "type": "course",
-   "summary": "从实数完备性出发，严格证明数列极限、连续性、Riemann 积分与函数列一致收敛的性质。学完能构造误差界，也能用反例检验何时可以交换极限与积分。",
+   "summary": "从实数的完备性出发，严格证明数列极限、连续性、黎曼积分和函数列一致收敛的性质。学完能构造误差界，也能用反例检验什么时候可以交换极限和积分的次序。",
    "prerequisites": [
     "calculus",
     "proof-methods",
@@ -483,7 +483,7 @@
    "cluster": "m-analysis",
    "stage": 3,
    "type": "course",
-   "summary": "把实数上的极限和连续性推广到度量空间（metric space），用完备、紧致和连通证明整体结论，再用收缩映射（contraction mapping）及隐函数定理分析局部解。学完能检验定理条件、构造反例并给出隐式分支的导数和迭代误差界。",
+   "summary": "把实数上的极限和连续性推广到度量空间，用完备性、紧致性和连通性证明整体性的结论，再用压缩映射原理和隐函数定理分析局部解。学完能检验定理的条件、构造反例，并给出隐函数分支的导数和迭代的误差界。",
    "prerequisites": [
     "real-analysis-1",
     "multivariable-calculus"
@@ -2805,7 +2805,7 @@
    "cluster": "c-pl",
    "stage": 3,
    "type": "course",
-   "summary": "用小语言的求值规则解释词法作用域（lexical scope）、闭包（closure）、严格求值与延迟求值（lazy evaluation），再用环境与存储区分名字和对象。学完能手推函数调用，在 Python 中实现一个最小求值器，并用可达性检查哪些对象可回收。",
+   "summary": "用一门小语言的求值规则解释词法作用域、闭包、严格求值和延迟求值，再用“环境”和“存储”分清名字和对象。学完能手工推演函数调用，在 Python 里实现一个最小的求值器，并用可达性判断哪些对象可以回收。",
    "prerequisites": [
     "functional-programming",
     "object-oriented-programming",
@@ -3009,7 +3009,7 @@
    "cluster": "c-pl",
    "stage": 3,
    "type": "course",
-   "summary": "从行为规范出发设计测试，结合输入划分、边界、属性和自动生成小规模用例。学完能实现并复现测试实验，区分覆盖率与检错能力，用明确的反例和自动化回归保护软件行为。",
+   "summary": "从行为规范出发设计测试，把输入划分、边界值、性质检验和自动生成小规模用例结合起来。学完能实现并复现测试实验，分清覆盖率和查错能力，用明确的反例和自动回归测试保护软件的行为。",
    "prerequisites": [
     "software-engineering",
     "debugging-testing"
@@ -4124,7 +4124,7 @@
    "cluster": "a-classic",
    "stage": 3,
    "type": "course",
-   "summary": "由特征和阈值构造决策树（decision tree），再用自助聚合或逐轮加树形成集成。学完能手算分裂与单轮梯度提升，实现小树，并用固定的验证设计比较树、随机森林和提升。",
+   "summary": "用特征和阈值构造决策树，再通过自助聚合或一轮轮加树的方式组成集成模型。学完能手算分裂和一轮梯度提升，实现小型的树，并在固定的验证设计下比较单棵树、随机森林和提升方法。",
    "prerequisites": [
     "machine-learning"
    ],
