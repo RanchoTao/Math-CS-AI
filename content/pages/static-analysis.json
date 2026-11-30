@@ -1,0 +1,372 @@
+{
+  "schemaVersion": 2,
+  "slug": "static-analysis",
+  "title": "静态程序分析",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "在控制流图上传播程序事实，以不执行具体输入的方式计算保守的定义、活跃性、数值范围和数据流标签。学完能实现工作列表求解，用抽象语义解释误报，并为已有代码写防御性检查。",
+  "why": "编译原理提供基本块和中间表示，程序语义提供具体执行、状态变换与正确性义务。开始前应能用分支与回边画出简单控制流图，并手算赋值对状态的变化。静态分析可给编译优化和形式化验证提供候选事实，也能帮助软件测试定位遗漏的代码路径。本页只对小型命令语言讲数据流、区间和过程内污点。复杂别名、并发及跨过程精度留给进阶。先读 [SA-C]、[SA-M] 做数据流，接着读 [SA-A]、[SA-P] 比较抽象状态，再按 [SA-S] 定义合成防御规则并核对题解。习题和完成门槛由本项目编写，处于 draft 状态，各来源另有考核。",
+  "lesson": {
+    "intuition": "同一个程序点可以从不同分支进入。要回答此处读到的变量可能由哪条语句赋值，可以为每条赋值一个标签，让标签沿控制流边传播。覆盖变量会删掉旧标签，分支汇合会并起两边的可能标签。循环中的信息会随回边补充，因此逐块反复更新，直到没有变化。数值也能用区间代替原值，保守地覆盖很多输入。采用的抽象可能合并相互关联的路径，报告中就可能有误报。对于外部数据的防御检查，也可以传播数据类别，并要求特定使用点之前有适合该用途的验证步骤。",
+    "definitions": [
+      {
+        "term": "控制流图",
+        "english": "control flow graph",
+        "statement": "节点可取单条指令或顺序执行的基本块，边表示控制可能转移。可先过滤从入口不可达的节点。块内多次定义同一变量时保留真实顺序。",
+        "cite": {
+          "source": "SA-A",
+          "at": "§2.5 Control Flow Graphs 的语句节点；基本块实例见 [SA-C] 的逐块方程"
+        }
+      },
+      {
+        "term": "数据流事实与转移函数",
+        "english": "dataflow facts and transfer function",
+        "statement": "用 IN、OUT 表示块入口与出口的抽象事实。转移表示块内部语句的影响，汇合按分析方向汇总前驱或后继。",
+        "cite": {
+          "source": "SA-C",
+          "at": "The data flow framework，逐块方程与汇合"
+        }
+      },
+      {
+        "term": "到达定义与活跃变量",
+        "english": "reaching definitions and live variables",
+        "statement": "到达定义问某赋值能否不经覆盖到达点，沿执行方向传播。活跃问当前变量值能否在覆盖前被后续使用，沿后继反向传播。",
+        "cite": {
+          "source": "SA-M",
+          "at": "Liveness Analysis、Similar to Other Dataflow Algorithms 及三种分析对照表"
+        }
+      },
+      {
+        "term": "可能与必然分析",
+        "english": "may and must analyses",
+        "statement": "可能分析收集至少一条被考虑的路径上的事实，集合并给汇合。必然分析保留每条被考虑的路径都持有的事实，集合交给汇合。初始化与顺序须配合分析含义。",
+        "cite": {
+          "source": "SA-M",
+          "at": "Reaching Definitions 与 Available Expressions 的集合运算和工作列表对照"
+        }
+      },
+      {
+        "term": "抽象、具体化与健全性",
+        "english": "abstraction, concretization, and soundness",
+        "statement": "抽象把具体状态收进摘要 a，具体化 γ(a) 给它代表的状态集合。如果入口覆盖初态，每步抽象转移覆盖相应具体结果，且求解达到归纳上界，所得状态可用于证明抽象域能表达的安全性质。",
+        "cite": {
+          "source": "SA-A",
+          "at": "§12.2 Abstraction and Concretization、§12.3 Soundness"
+        }
+      },
+      {
+        "term": "加宽与收窄",
+        "english": "widening and narrowing",
+        "statement": "区间端点可能不断增大。加宽保守放宽仍在移动的端点，以在有限更新内获得可验证上界。之后可用符合假设的收窄步骤提高精度。",
+        "cite": {
+          "source": "SA-A",
+          "at": "§6.1 Interval Analysis、§6.2 Widening and Narrowing"
+        }
+      },
+      {
+        "term": "污点分析",
+        "english": "taint analysis",
+        "statement": "按策略给值登记来源，跟踪赋值等传播，检查标记是否到达指定使用点。净化只解除规则能证明的相应风险类别，警报须结合实际约束复查。",
+        "cite": {
+          "source": "SA-S",
+          "at": "Taint analysis overview、Sources、Sanitizers、Sinks"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用单调工作列表求最小到达定义解",
+      "claim": "给定有限控制流图和有限赋值标签集 D。从所有块 OUT=∅ 开始，用 IN[b]=⋃_{p∈pred(b)}OUT[p]、OUT[b]=GEN[b]∪(IN[b]∖KILL[b]) 公平迭代，得到最小解，包含所有具体可到达的定义。",
+      "assumptions": [
+        "以普通局部变量和明确赋值为模型，入口外部标签集为空，程序参数可看作单独的入口赋值。基本块无隐含调用或别名写入，处理前过滤入口不可达块。",
+        "GEN[b] 为块内每变量最后赋值的标签，KILL[b] 包含被写变量的其他标签。所有块最初进入工作列表，OUT 变化时重新排后继。"
+      ],
+      "steps": [
+        "定义事实顺序为子集，最小元 ∅。汇合用并集，随着前驱集合增长，IN 不会缩小。",
+        "固定 KILL 做差保持单调，再与固定 GEN 做并，也保持单调。每次重算的 OUT 因此包含该块的旧 OUT。",
+        "每块的 OUT 每次严格改变都至少新增一个标签，块与标签皆有限，故总的严格增加次数至多块数乘 |D|。",
+        "待处理列表清空时所有依赖已按变化重算，得到方程解。任取另一解，从空开始每次更新都不越过该解，因此所得解最小。",
+        "按具体执行路径长度归纳：进入块的定义由前驱传播，块内覆盖由 KILL 删除，新定义由 GEN 加入。因此实际定义均被包含。无路径条件的汇合也可能含不可共同出现的标签。"
+      ],
+      "conclusion": "工作列表把代价集中在变化的依赖处。解的保守性依赖控制流、标签和转移是否覆盖语言行为。",
+      "cite": {
+        "source": "SA-C",
+        "at": "Lesson 4 中 Instantiating the data flow framework for reaching definitions 及 worklist 伪代码 与 Theory interlude"
+      }
+    },
+    "example": {
+      "title": "跟踪一个循环入口的两条可能定义",
+      "problem": "E 给 x:=0，标签 d₀，然后进 H。H 的两条边去 L 或 R。L 执行 x:=x+1，标签 d₁，然后回 H。R 读 x 后退出。求 H 入口、L 出口和 R 入口的到达定义。",
+      "steps": [
+        "E 出口为 {d₀}，H、R 无赋值。第一次沿 E→H 传播时，H 可先得到 {d₀}。",
+        "L 生成 {d₁} 并杀死 d₀，因此 L 出口是 {d₁}。从回边把它加入 H。",
+        "稳定时 H 的入口和出口均为 {d₀,d₁}，L 出口仍只有 d₁，R 入口接 H 的两条可能定义。"
+      ],
+      "answer": "IN[H]={d₀,d₁}，OUT[L]={d₁}，IN[R]={d₀,d₁}。",
+      "check": "同一个集合里的两个标签代表可能经过不同迭代次数，不能解释为运行时有两个当前 x。",
+      "cite": {
+        "source": "SA-C",
+        "at": "Lesson 4 中 Instantiating the data flow framework for reaching definitions 及 worklist 伪代码；基本块、标签与路径由本页设置"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "凡在数据流并集里看到一条定义，就有真实输入能触发那条路径。",
+        "right": "图连接可能忽略相互矛盾的判断。并集给图及抽象模型内的上界，具体可行性需附加语义或验证。",
+        "cite": {
+          "source": "SA-A",
+          "at": "Path Sensitivity and Relational Analysis 的路径区分"
+        }
+      },
+      {
+        "wrong": "活跃分析只标出给变量赋值的地方。",
+        "right": "当前值未来可能在被重写前读到才活跃。后继活跃集先汇合，再扣除本块定义并加上在定义前用到的变量。",
+        "cite": {
+          "source": "SA-H",
+          "at": "§2 的 K₁、K₂ 活跃推理规则"
+        }
+      },
+      {
+        "wrong": "无限高区间格也一定像有限标签集一样自动停下。",
+        "right": "有限事实集的高度证明不能用于任意区间链。要用合适的加宽策略或由其他条件证明迭代终止。",
+        "cite": {
+          "source": "SA-A",
+          "at": "§6.1 Interval Analysis、§6.2 Widening and Narrowing"
+        }
+      },
+      {
+        "wrong": "只要某个值经过一次净化，任何用途和原始副本都可以免检。",
+        "right": "净化要对应明确用途及所返回的值，别名、调用和其他使用点应按规则分别判断。",
+        "cite": {
+          "source": "SA-S",
+          "at": "Sanitizers 与 Taint sanitizers by side-effect"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "从一段分支与循环语句抽取控制流图、基本块和可达点。",
+    "计算到达定义的 GEN、KILL，证明有限集合工作列表会终止。",
+    "计算活跃变量和必然初始化集合，解释分析方向与汇合依据。",
+    "实现区间计算与循环加宽，核对候选归纳上界的安全性。",
+    "描述防御性数据类别、传播和使用点，并检验净化的范围。",
+    "用具体运行对照抽象误报，解释路径与变量相关性造成的精度损失。"
+  ],
+  "coreTopics": [
+    "控制流图与基本块",
+    "前向、后向数据流",
+    "并集与交集",
+    "工作列表和最小解",
+    "抽象域与健全性",
+    "区间加宽、收窄",
+    "过程内污点和控制依赖",
+    "精度与验证"
+  ],
+  "syllabus": [
+    {
+      "title": "表示与控制流",
+      "topics": [
+        "在基本块记录赋值次序，从入口标记图可达范围。先指明想证明的性质，再选择事实的粒度。",
+        "读 [SA-A] §2.5 和 [SA-C] Reaching definitions，做 SA-E01、E02。"
+      ]
+    },
+    {
+      "title": "方向、转移和汇合",
+      "topics": [
+        "到达定义用前驱的并，活跃用后继的并并扣掉覆盖。必然初始化关心所有输入路径，改用交。",
+        "读 [SA-M] 的三种分析对照和 [SA-H] §2，做 SA-E03–E05。"
+      ]
+    },
+    {
+      "title": "工作列表与有限域终止",
+      "topics": [
+        "把公式按图依赖重复更新，只有 OUT 变化才传播到后继。证明单调增长同时检查入口和不可达块。",
+        "读 [SA-C] worklist 伪代码及 Theory interlude，做主推导与 SA-E06。"
+      ]
+    },
+    {
+      "title": "抽象解释、区间和不变式",
+      "topics": [
+        "给具体化集合和安全上界，按分支守卫细化区间。用加宽和收窄处理上界增长，并检验所得归纳条件。",
+        "读 [SA-A] §6.1–6.2、§12.2–12.3 与 [SA-P] 摘要，做 SA-E07–E09、E12。"
+      ]
+    },
+    {
+      "title": "过程内数据类别及防御检查",
+      "topics": [
+        "在合成代码中指定来源、传播、净化和使用处。按规则的上下文判断警报，说明只跟踪显式赋值时对控制依赖的局限。",
+        "读 [SA-S] Sources、Sanitizers、Sinks 与 Propagators，做 SA-E10、E11。"
+      ]
+    },
+    {
+      "title": "精度、对照和节点边界",
+      "topics": [
+        "用可枚举的有限状态比较抽象结果，避免用有限样本替代一般证明。复杂别名、跨过程、异常和并发需要更强语义。",
+        "复读 [SA-A] Path Sensitivity and Relational Analysis 与 [SA-H] 总结，完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[SA-A] Static Program Analysis",
+      "institution": "Anders Møller、Michael I. Schwartzbach，Aarhus University",
+      "url": "https://cs.au.dk/~amoeller/spa/spa.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[SA-C] CS 6120 Lesson 4: Data Flow",
+      "institution": "Cornell University",
+      "url": "https://www.cs.cornell.edu/courses/cs6120/2020fa/lesson/4/",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[SA-M] 6.035 Lecture 10: Introduction to Dataflow Analysis",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-035-computer-language-engineering-spring-2010/be85c47286095ba746869450318469a7_MIT6_035S10_lec10.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[SA-H] 15-411 Lecture 15: Dataflow Analysis",
+      "institution": "Frank Pfenning 等，Carnegie Mellon University",
+      "url": "https://www.cs.cmu.edu/~janh/courses/411/24/lectures/15-dataflow.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SA-P] Abstract interpretation: a unified lattice model for static analysis of programs",
+      "institution": "Patrick Cousot、Radhia Cousot，作者摘要",
+      "url": "https://www.di.ens.fr/~cousot/COUSOTpapers/POPL77.shtml",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[SA-S] Taint analysis overview",
+      "institution": "Semgrep",
+      "url": "https://docs.semgrep.dev/writing-rules/data-flow/taint-mode/overview",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "SA-A",
+      "sourceType": "教材",
+      "title": "[SA-A] Static Program Analysis",
+      "institution": "Anders Møller、Michael I. Schwartzbach，Aarhus University",
+      "url": "https://cs.au.dk/~amoeller/spa/spa.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SA-C",
+      "sourceType": "大学课程",
+      "title": "[SA-C] CS 6120 Lesson 4: Data Flow",
+      "institution": "Cornell University",
+      "url": "https://www.cs.cornell.edu/courses/cs6120/2020fa/lesson/4/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SA-M",
+      "sourceType": "教师讲义",
+      "title": "[SA-M] 6.035 Lecture 10: Introduction to Dataflow Analysis",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-035-computer-language-engineering-spring-2010/be85c47286095ba746869450318469a7_MIT6_035S10_lec10.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SA-H",
+      "sourceType": "教师讲义",
+      "title": "[SA-H] 15-411 Lecture 15: Dataflow Analysis",
+      "institution": "Frank Pfenning 等，Carnegie Mellon University",
+      "url": "https://www.cs.cmu.edu/~janh/courses/411/24/lectures/15-dataflow.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SA-P",
+      "sourceType": "其他",
+      "title": "[SA-P] Abstract interpretation: a unified lattice model for static analysis of programs",
+      "institution": "Patrick Cousot、Radhia Cousot，作者摘要",
+      "url": "https://www.di.ens.fr/~cousot/COUSOTpapers/POPL77.shtml",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SA-S",
+      "sourceType": "其他",
+      "title": "[SA-S] Taint analysis overview",
+      "institution": "Semgrep",
+      "url": "https://docs.semgrep.dev/writing-rules/data-flow/taint-mode/overview",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "SA-E01｜题目：程序图有 A 初始化，B 测试，C 执行循环体后回 B，D 执行退出循环后的命令，E 返回。B 为真去 C，为假去 D，A 后进 B，D 后进 E。列边，给 B 的前驱和 E 的后继。\n解析：边为 A→B、B→C、B→D、C→B、D→E，共五条。B 的前驱是 A、C。E 为终止块，没有后继。从 A 可沿图访问五个块，循环回边 C→B 使 B 在执行中可能重复。\n掌握检查：区分控制流边和真实分支是否可行，入口并非 B 的唯一前驱。"
+    },
+    {
+      "type": "综合题",
+      "description": "SA-E02｜题目：定义标签集为 {x₀,x₁,x₂,y₀,y₁,z₀}，下标标记赋值点。块内顺序出现 x₁、y₁、x₂。给 GEN、KILL 和入口 {x₀,y₀,z₀} 的出口。\n解析：最后一次写 x 的是 x₂，写 y 的是 y₁。因此 GEN={x₂,y₁}，KILL={x₀,x₁,y₀}。先扣除再加入，出口 {x₂,y₁,z₀}。x₁ 不作为出口事实，因在同块被 x₂ 覆盖。\n掌握检查：KILL 可以包含同块较早定义。没有写 z，所以 z₀ 继续传递。"
+    },
+    {
+      "type": "证明题",
+      "description": "SA-E03｜题目：入口先给 x 赋值 d₀。随后两支，左支给 x 赋值 d₁，右支给 y 赋值 d₂，两支都能到汇合点。求两出口与汇合处的到达定义。\n解析：左支杀 d₀ 并生 d₁，出口 {d₁}。右支保持 d₀、增加 d₂，出口 {d₀,d₂}。并集为 {d₀,d₁,d₂}，表示三条定义各有到达路径。\n掌握检查：合并后的同时出现不等于能在同一条执行路径上含三个定义。"
+    },
+    {
+      "type": "综合题",
+      "description": "SA-E04｜题目：Q₀ 写 x、y 两个常量后进 Q₁。Q₁ 读 z 决定进入 Q₂ 或 Q₃。Q₂ 执行 x:=x+y、y:=y+1 后回 Q₁，Q₃ 返回 x。求每块入口活跃集合。\n解析：Q₃ 读 x 后终止，IN₃={x}。Q₂ 的先用与重定义集均为 {x,y}，IN₂={x,y}∪(IN₁∖{x,y})。Q₁ 的 IN₁={z}∪IN₂∪IN₃，最小解给 IN₂=IN₁={x,y,z}。Q₀ 覆盖 x、y，所以 IN₀={z}。\n掌握检查：程序点是块入口。块内 y 在重定义前使用，必须加入该块 USE。"
+    },
+    {
+      "type": "证明题",
+      "description": "SA-E05｜题目：在两个可达分支前，已初始化集合为 {a}。第一支只新增 b，第二支只新增 c。求汇合的可能和必然初始化集合，并判断能否在汇合后直接读 b。\n解析：并集 {a,b,c} 表示每个名字至少有一条路径已初始化。交集 {a} 表示每条路径都初始化。第二支不初始化 b，所以无法证明汇合后读 b 总安全。\n掌握检查：保证反映全路径的事实，必须用交集。假如一支确实不可达，需要明示它被删除的理由。"
+    },
+    {
+      "type": "编程题",
+      "description": "SA-E06｜题目：实现前向到达定义工作列表。E 写 x 的 d₀、y 的 d₁ 后进 H，H 到 L 或 X，L 写 x 的 d₂ 后回 H，另有入口不可达 U 写 x 的 d₃ 后指向 H。求 H、L、X 的入口与出口，断言 d₃ 未进入。\n解析：先从 E 过滤 U，初始为空。稳定时 H、L、X 的入口都为 {d₀,d₁,d₂}；H、X 不写变量，出口相同。L 出口为 {d₁,d₂}。若处理 U 的 GEN 再汇合，会多出不可达的 d₃。\n掌握检查：循环回边应入队，并区分集合初始空与从入口不可达。仅初始化空 OUT 不能自动阻止不可达块自身生成标签。"
+    },
+    {
+      "type": "证明题",
+      "description": "SA-E07｜题目：两个分支分别赋 x=1 或 x=3。汇合后执行 y:=4−x、z:=x+y。比较只跟踪独立常量的转移与按两条路径计算的 z。\n解析：常量域汇合两个不同值后把 x 标成未知，y 和 z 也只能未知。保持路径分别得 (x,y)=(1,3)、(3,1)，两者 z=4。关系摘要 x+y=4 也可保留共同信息。\n掌握检查：未知表示分析缺少足够证据，不能据此断言 z 不是常量。"
+    },
+    {
+      "type": "编程题",
+      "description": "SA-E08｜题目：整数 x∈[1,8]，以 x<5 分支，然后两条路都计算 y:=2x−3。实现区间细化，给两支 x、y 区间与 y 汇合。指出汇合多纳入的一个值。\n解析：真支 [1,4]，假支 [5,8]。仿射式递增，得到 [−1,5]、[7,13]。汇合取区间包 [−1,13]。6 位于中间空隙，任何给定路径都取不到；每个分支内部区间也未保留奇偶性。\n掌握检查：在整数域上 x<5 给上界 4。之所以合并成外包，是区间域只能保存单段。"
+    },
+    {
+      "type": "证明题",
+      "description": "SA-E09｜题目：从 x=0 执行 while x<10 do x:=x+1。循环头第一次区间 [0,0]，合并一次后 [0,1]，对增大的上端加宽到 +∞。求加宽后的体入口和退出区间，再给一次可验证的收窄。\n解析：加宽头为 [0,+∞]，真支守卫给 [0,9]，体后 [1,10]，初步退出 [10,+∞]。重算头的右边得到 [0,0] 与 [1,10] 的区间包 [0,10]。直接验证该头覆盖初值、在真支体后仍回到 [0,10]，所以是健全上界，退出可收窄为 [10,10]。\n掌握检查：给出缩窄后的归纳验证。观察一轮或简单交集并非一般安全收窄的依据。"
+    },
+    {
+      "type": "编程题",
+      "description": "SA-E10｜题目：为合成展示程序做防御标签检查。规定 readLabel 产生 UNTRUSTED_DISPLAY，普通复制传标签。checkDisplay 返回新值且只去掉该显示类别。依次执行 raw:=readLabel()、backup:=raw、label:=checkDisplay(raw)，最后访问 display(label) 与 display(backup)。实现并给出报告。\n解析：raw 与 backup 带标签，label 经过按规则验证的返回值为空标签。检查两个使用点时只报告 display(backup)，并保留 raw→backup 的来源说明。由于规则指定返回新值，不能清除 raw 或 backup 的标签。\n掌握检查：净化的适用范围在题里有前提。测试必须包含一条确实被解除的路径和一条未经解除的路径。"
+    },
+    {
+      "type": "证明题",
+      "description": "SA-E11｜题目：合成政策禁止公开输出依赖内部开关 p。语句 if p then n:=10 else n:=20，随后公布 n。只传播表达式中的显式标签会怎样？给可检验的控制依赖事实。\n解析：两处赋值右侧都是常量，显式规则下 n 会被标为空。但在同样公开输入下，p 为真输出 10、假输出 20，说明输出依赖该开关。若分析要覆盖这种性质，应将控制条件的类别传播到受其控制的结果，或检查两运行的关系。\n掌握检查：明确策略要求的是表达式数据来源还是广义信息流。此题只比较合成开关的两次运行。"
+    },
+    {
+      "type": "实验题",
+      "description": "SA-E12｜题目：x∈{−2,0,2}，程序先算 y:=x+1，再算 z:=y−x。比较区间分析与穷举，在断言 z≥0 上判断有无假警报。\n解析：独立区间 x∈[−2,2]、y∈[−1,3]，减法端点得 z∈[−3,5]，无法推出断言。穷举三次都得 z=1。实际上符号化简也总得 1，故报告若只因下界为负而指出可能问题，本题中属于假警报。\n掌握检查：有限穷举是对明确的三点输入全集才完备。抽象区间的不同变量端点未必能同时达到。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "实现可对照的过程内分析器",
+      "description": "定义赋值、守卫、返回和合成标签规则的小型中间表示。实现到达定义、活跃或区间分析中的两种，并对一个有限程序枚举具体执行。再实现合成显示标签的防御检查，列出规则适用范围、正确告警和保守警报。",
+      "deliverable": "可运行 Python、五个小程序和精确预期、图与数据流表、归纳假设和一次误报解释。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 SA-E01–E12 中至少九题，SA-E04、E06、E08、E09、E10、E12 必须正确。",
+    "proficient": "完成 SA-E01–E12 和项目，给新图复算一个工作列表，并为一个不精确的警报写具体化对照和结论。",
+    "researchReady": "能用 SA-E05–E12 为编译优化或形式化验证设计保守分析，明确语义、域和测试条件。此页的过程内模型尚未覆盖指针、并发和复杂调用。"
+  }
+}
