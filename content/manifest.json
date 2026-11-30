@@ -152,6 +152,12 @@
       "title": "模型压缩",
       "aliases": [],
       "path": "./content/pages/model-compression.json"
+    },
+    {
+      "slug": "model-serving",
+      "title": "模型服务与部署",
+      "aliases": [],
+      "path": "./content/pages/model-serving.json"
     }
   ]
 }
