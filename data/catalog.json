@@ -3514,7 +3514,7 @@
    "cluster": "c-security",
    "stage": 5,
    "type": "course",
-   "summary": "隐私计算的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究多方持有数据时，如何计算共同结果并限定各方可知信息。学完能从参与者和输出权限选择安全多方计算、差分隐私与联邦组件，手算共享、预算和安全聚合基线。",
    "prerequisites": [
     "cryptography",
     "distributed-systems"

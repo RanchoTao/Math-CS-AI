@@ -133,6 +133,12 @@
         "System Security"
       ],
       "path": "./content/pages/system-security.json"
+    },
+    {
+      "slug": "privacy-computing",
+      "title": "隐私计算",
+      "aliases": [],
+      "path": "./content/pages/privacy-computing.json"
     }
   ]
 }
