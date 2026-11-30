@@ -149,6 +149,12 @@
       "title": "模型预测控制",
       "aliases": [],
       "path": "./content/pages/model-predictive-control.json"
+    },
+    {
+      "slug": "offline-rl",
+      "title": "离线强化学习",
+      "aliases": [],
+      "path": "./content/pages/offline-rl.json"
     }
   ]
 }

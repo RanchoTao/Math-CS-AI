@@ -4955,7 +4955,7 @@
    "cluster": "a-decision",
    "stage": 5,
    "type": "course",
-   "summary": "离线强化学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在训练期间无法与环境交互时，利用固定轨迹学习决策策略并评估候选。学完能判断支持集和混杂条件，复算分步骤估计器，并比较行为约束和保守价值学习。",
    "prerequisites": [
     "reinforcement-learning",
     "causal-inference"
