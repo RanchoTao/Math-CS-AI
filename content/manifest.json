@@ -164,6 +164,12 @@
       "title": "代数几何",
       "aliases": [],
       "path": "./content/pages/algebraic-geometry.json"
+    },
+    {
+      "slug": "derived-categories",
+      "title": "导出范畴",
+      "aliases": [],
+      "path": "./content/pages/derived-categories.json"
     }
   ]
 }

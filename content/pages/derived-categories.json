@@ -1,0 +1,346 @@
+{
+  "schemaVersion": 2,
+  "slug": "derived-categories",
+  "title": "导出范畴",
+  "aliases": [],
+  "kind": "frontier",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "先按链同伦识别复形中的态射，再把拟同构变成可逆箭头，以统一处理导出函子。学完能计算映射锥和截断，并用特征三角形与心组织上同调。",
+  "why": "同调代数的消解用于构造总导出函子，范畴论的局部化用于刻画它们的定义域。开始前先从两项复形算核与余核，再说出反演一类箭头的泛性质。代数几何可用这些构造组织层上同调和导出张量。本页在阿贝尔范畴和普通三角范畴内工作。先读 [DC-K]、[DC-S] 并完成 DC-E01–E06，再读 [DC-W]、[DC-R]、[DC-T] 做 E07–E12，最后对照链映射和指数方向。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "同一个模可以用不同的投射复形消解。逐项张量之前，先把这些复形视为同一个对象的不同代表，再挑一个能保证计算成立的代表。短正合列由三角形接替，截断则把不同次数的上同调分层取出，同时把可能非零的连接态射保留下来。",
+    "definitions": [
+      {
+        "term": "拟同构",
+        "english": "quasi-isomorphism",
+        "statement": "诱导每个 Hⁿ 上同调同构的链映射。",
+        "cite": {
+          "source": "DC-S",
+          "at": "§13.11 Definition 13.11.3 及其前导段落"
+        }
+      },
+      {
+        "term": "导出范畴",
+        "english": "derived category",
+        "statement": "从复形的同伦范畴 K(A) 局部化得到 D(A)，把所有拟同构反演。",
+        "cite": {
+          "source": "DC-S",
+          "at": "Definition 13.11.3"
+        }
+      },
+      {
+        "term": "映射锥",
+        "english": "mapping cone",
+        "statement": "对 f:X→Y 取 C(f)ⁿ=Yⁿ⊕Xⁿ⁺¹，微分 (y,x)↦(dY y+f x,−dX x)。",
+        "cite": {
+          "source": "DC-K",
+          "at": "Definition 10.2.2"
+        }
+      },
+      {
+        "term": "特征三角形",
+        "english": "distinguished triangle",
+        "statement": "具有尾箭头 Z→X[1] 的三角形，满足三角结构规定。在 D(A) 中同构于来自复形映射锥的三角形。",
+        "cite": {
+          "source": "DC-K",
+          "at": "§10.3 Definition 10.3.6 后关于 distinguished 的说明"
+        }
+      },
+      {
+        "term": "总导出函子",
+        "english": "total derived functor",
+        "statement": "先选符合条件的消解，再逐项施加加性函子，结果是导出范畴中的复形对象。右导出可用有界下方内射消解，左导出可用有界上方投射消解。",
+        "cite": {
+          "source": "DC-W",
+          "at": "Theorem 10.5.6、Corollary 10.5.7"
+        }
+      },
+      {
+        "term": "t-结构与心",
+        "english": "t-structure and heart",
+        "statement": "标准 t-结构的 D≤0、D≥0 由正次数、负次数上同调分别消失定义。两者相交是心，经度零嵌入等价于原阿贝尔范畴。",
+        "cite": {
+          "source": "DC-K",
+          "at": "Remark 10.4.7 与其后的 t-structure 说明"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "锥的上同调检测拟同构",
+      "claim": "对阿贝尔范畴中的复形映射 f:X→Y，C(f) 无上同调当且仅当 f 是拟同构。",
+      "assumptions": [
+        "用上链记号 X[1]ⁿ=Xⁿ⁺¹，移动后的微分带负号。",
+        "f 是链映射，满足 dY f=f dX。"
+      ],
+      "steps": [
+        "令 C(f)ⁿ=Yⁿ⊕Xⁿ⁺¹，并定义 d(y,x)=(dY y+f x,−dX x)。两次作用的交叉项由链映射条件抵消。",
+        "包含与投影给出逐项分裂的短正合列 0→Y→C(f)→X[1]→0。",
+        "连接同态 Hⁿ(C(f) 的商 X[1])→Hⁿ⁺¹(Y) 可用提升 (0,x) 求出，即 Hⁿ⁺¹(f)。",
+        "按次数重排得到 Hⁿ(X)→Hⁿ(Y)→Hⁿ(C(f))→Hⁿ⁺¹(X)→Hⁿ⁺¹(Y)。",
+        "若 H(f) 逐次同构，锥的上同调因正合性为零。反之若锥处处为零，Hⁿ(f) 前后两个相邻锥项均零，故每个 Hⁿ(f) 是同构。"
+      ],
+      "conclusion": "锥把链映射是否引起上同调同构改写成单个复形是否无上同调。",
+      "cite": {
+        "source": "DC-K",
+        "at": "Definition 10.2.2、Lemma 10.2.3 的证明与 Lemma 10.3.2"
+      }
+    },
+    "example": {
+      "title": "用两项消解求导出张量",
+      "problem": "计算 (ℤ/6)⊗ᴸℤ(ℤ/4) 的所有非零上同调，并和普通张量比较。",
+      "steps": [
+        "在次数 −1、0 用自由消解 ℤ→ℤ，微分乘以 6。商 ℤ/6 位于度零。",
+        "与 ℤ/4 张量后微分在模 4 下乘 2。核为 {0,2}，像也为 {0,2}。",
+        "H⁻¹ 是这个核，H⁰ 是 ℤ/4 除以上述像，两者均同构于 ℤ/2。普通张量给 H⁰。"
+      ],
+      "answer": "只有 H⁻¹≅ℤ/2 与 H⁰≅ℤ/2 非零。",
+      "check": "Tor₁ 位于上链次数 −1。先用自由消解，再张量。",
+      "cite": {
+        "source": "DC-W",
+        "at": "§10.6 Corollary 10.6.4，模数为本站例子"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "所有拟同构在 K(A) 中已经可逆。",
+        "right": "存在无上同调但不可缩的复形。局部化在 K(A) 基础上再反演拟同构。",
+        "cite": {
+          "source": "DC-S",
+          "at": "Definition 13.11.3"
+        }
+      },
+      {
+        "wrong": "锥在次数 n 使用 Xⁿ。",
+        "right": "上链锥的第二分量是 Xⁿ⁺¹，微分有负号。",
+        "cite": {
+          "source": "DC-K",
+          "at": "Definition 10.2.2"
+        }
+      },
+      {
+        "wrong": "总导出函子是上同调群的一张列表。",
+        "right": "总导出函子的值是复形对象。逐次取 H 才得到各次普通导出函子。",
+        "cite": {
+          "source": "DC-W",
+          "at": "Corollary 10.5.7"
+        }
+      },
+      {
+        "wrong": "截断可以直接把边界外项置零。",
+        "right": "标准截断在临界次数取核或余核以保持留存次数的上同调。",
+        "cite": {
+          "source": "DC-R",
+          "at": "§2.3 开头的整数截断公式"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "用上链约定计算映射锥及其长正合序列。",
+    "举出无上同调且没有链收缩的有界复形。",
+    "用局部化泛性质解释拟同构为何被反演。",
+    "分别用投射与内射方向描述总导出函子的构造。",
+    "用自由消解计算张量或 Hom 的上下同调次数。",
+    "构造标准截断三角形并识别其心。"
+  ],
+  "coreTopics": [
+    "上链同伦与拟同构",
+    "锥与平移",
+    "三角结构",
+    "局部化与分式",
+    "总导出函子",
+    "好截断",
+    "标准 t-结构与心"
+  ],
+  "syllabus": [
+    {
+      "title": "复形、同伦与平移",
+      "topics": [
+        "把 d²=0、链同伦和上同调逐层写出。采用 Hⁿ(X[1])=Hⁿ⁺¹(X) 的上链约定。",
+        "阅读 [DC-W] §10.1 与 [DC-S] §13.11 开头，完成 DC-E01、E02。"
+      ]
+    },
+    {
+      "title": "锥与长正合列",
+      "topics": [
+        "映射锥使用移位后的源。特征三角形在每次上同调给出连接同态。",
+        "阅读 [DC-K] Definition 10.2.2、Lemma 10.2.3 和 [DC-S] 式 (13.11.1.1)，完成 DC-E03、E04。"
+      ]
+    },
+    {
+      "title": "三角结构与局部化",
+      "topics": [
+        "旋转把第一箭头移至尾部并带来规定符号。局部化反演拟同构，在移位和三角形下传递上同调。",
+        "阅读 [DC-K] Lemma 10.2.4、§10.3 和 [DC-S] Definition 13.11.3，完成 DC-E05、E06。"
+      ]
+    },
+    {
+      "title": "总导出函子",
+      "topics": [
+        "投射消解和内射消解分别适用于相应的有界条件。H⁻ⁱ 从左导出张量中取出 Torᵢ。",
+        "阅读 [DC-W] Theorem 10.5.6、Corollary 10.6.4，复算主例和 DC-E07、E08。"
+      ]
+    },
+    {
+      "title": "整数截断与标准 t-结构",
+      "topics": [
+        "在临界项取核或余核，得到 τ≤nX→X→τ≥n+1X→(τ≤nX)[1]。用支撑次数描述心和正交性。",
+        "阅读 [DC-R] §2.3 的整数次数、[DC-T] Remark 13.12.4 和 [DC-K] Remark 10.4.7，完成 DC-E09–E11。"
+      ]
+    },
+    {
+      "title": "扩张信息与节点边界",
+      "topics": [
+        "在度零对象之间，非分裂扩张可对应跨一次平移的态射。层与更丰富的范畴结构需要另外建立相应模型。",
+        "阅读 [DC-W] §10.2 关于 Hom 的例子与 [DC-K] Remark 10.4.7，完成 DC-E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[DC-S] The Stacks Project：Derived categories",
+      "institution": "The Stacks Project",
+      "url": "https://stacks.math.columbia.edu/tag/05RR",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[DC-T] The Stacks Project：Canonical truncation triangle",
+      "institution": "The Stacks Project",
+      "url": "https://stacks.math.columbia.edu/tag/08J5",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[DC-W] An Introduction to Homological Algebra：The Derived Category",
+      "institution": "Charles A. Weibel",
+      "url": "https://math.mit.edu/~hrm/palestine/weibel/10-derived_category.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[DC-K] Prismatic Cohomology：Derived categories",
+      "institution": "Kiran S. Kedlaya",
+      "url": "https://kskedlaya.org/prismatic/sec_derived-categories.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[DC-R] Equivariant derived category and representation of real semisimple Lie groups",
+      "institution": "Masaki Kashiwara，京都大学数理解析研究所",
+      "url": "https://www.kurims.kyoto-u.ac.jp/~kenkyubu/kashiwara/sd.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "DC-S",
+      "sourceType": "教材",
+      "title": "[DC-S] The Stacks Project：Derived categories",
+      "institution": "The Stacks Project",
+      "url": "https://stacks.math.columbia.edu/tag/05RR",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "DC-T",
+      "sourceType": "教材",
+      "title": "[DC-T] The Stacks Project：Canonical truncation triangle",
+      "institution": "The Stacks Project",
+      "url": "https://stacks.math.columbia.edu/tag/08J5",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "DC-W",
+      "sourceType": "教材",
+      "title": "[DC-W] An Introduction to Homological Algebra：The Derived Category",
+      "institution": "Charles A. Weibel",
+      "url": "https://math.mit.edu/~hrm/palestine/weibel/10-derived_category.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "DC-K",
+      "sourceType": "教师讲义",
+      "title": "[DC-K] Prismatic Cohomology：Derived categories",
+      "institution": "Kiran S. Kedlaya",
+      "url": "https://kskedlaya.org/prismatic/sec_derived-categories.html",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "DC-R",
+      "sourceType": "教师讲义",
+      "title": "[DC-R] Equivariant derived category and representation of real semisimple Lie groups",
+      "institution": "Masaki Kashiwara，京都大学数理解析研究所",
+      "url": "https://www.kurims.kyoto-u.ac.jp/~kenkyubu/kashiwara/sd.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "DC-E01｜题目：X 仅在 −2、1 次有上同调，分别为 ℤ/3、ℤ/5。列出 X[1] 的非零次数。\n解析：Hⁿ(X[1])=Hⁿ⁺¹(X)，令 n+1=−2 或 1，得到 H⁻³≅ℤ/3、H⁰≅ℤ/5。\n掌握检查：按次数方程求解，方向必须一致。"
+    },
+    {
+      "type": "证明题",
+      "description": "DC-E02｜题目：在 0、1、2 次依次取 ℤ、ℤ、ℤ/7，映射为乘 7 和模 7 投影。证明无上同调且不可缩。\n解析：乘 7 单射，像 7ℤ 等于投影的核，投影满射，所以上同调全零。若存在链收缩，在度 2 会给投影一个右逆。任何 ℤ/7→ℤ 都为零，故不可能。\n掌握检查：明确收缩在哪个次数强迫分裂。"
+    },
+    {
+      "type": "综合题",
+      "description": "DC-E03｜题目：对只在度零的 f:ℤ/12→ℤ/12 乘 8，算锥的核、像和非零上同调。\n解析：d⁻¹=f 的核为 {0,3,6,9}，像为 {0,4,8}。H⁻¹≅ℤ/4，H⁰ 是余核并同构于 ℤ/4。\n掌握检查：核在负一次，余核在零次。"
+    },
+    {
+      "type": "证明题",
+      "description": "DC-E04｜题目：给定三角形 X→Y→Z→X[1]，已知 H²(X)=H³(X)=0，H²(Y) 有 15 个元素。求 H²(Z) 的阶。\n解析：长正合列的相邻两个 X 项均为零，中间 H²(Y)→H²(Z) 单射且满射，故阶为 15。\n掌握检查：同时写出用到的两个零项。"
+    },
+    {
+      "type": "证明题",
+      "description": "DC-E05｜题目：令 f:X→Y、g:Y→Z 是复形映射，若 f 和 gf 是拟同构，证明 C(g) 在 D(A) 中为零。\n解析：每个 Hⁿ(g) 由 Hⁿ(gf) 与 Hⁿ(f) 的逆复合得到，故是同构。锥判据使 C(g) 无上同调，因此 C(g)→0 是拟同构。\n掌握检查：区分给定复合和各个复形的锥。"
+    },
+    {
+      "type": "证明题",
+      "description": "DC-E06｜题目：A←s U→f B，其中 s 为拟同构。求它在 D(A) 中的箭头，说明同一图传入反演拟同构的函子 F 时的值。\n解析：A 到 B 的箭头为 f∘s⁻¹，F 的值必须为 F(f)∘F(s)⁻¹。箭头方向由 s 的源和分式方向决定。\n掌握检查：以 F(s)F(s)⁻¹ 为恒等式检查类型。"
+    },
+    {
+      "type": "综合题",
+      "description": "DC-E07｜题目：用自由消解求 (ℤ/15)⊗ᴸℤ(ℤ/10) 的非零上同调。\n解析：张量后在 ℤ/10 上乘 15，相当于乘 5。核由 2 生成，像由 5 生成，核和余核均同构于 ℤ/5，分别在 −1 和 0 次。\n掌握检查：余核是商，像的阶只有 2。"
+    },
+    {
+      "type": "综合题",
+      "description": "DC-E08｜题目：用 ℤ/9 的两项自由消解求 RHomℤ(ℤ/9,ℤ/6) 的上同调。\n解析：对消解取 Hom(−,ℤ/6)，得到度零到度一乘 9 的映射，即模 6 乘 3。核与余核各同构于 ℤ/3，分别是 Hom 与 Ext¹，高次为零。\n掌握检查：第一变量反变，次数和主例张量的方向相反。"
+    },
+    {
+      "type": "综合题",
+      "description": "DC-E09｜题目：X 的度 −1、0、1 依次取 ℤ/8、ℤ/8、ℤ/8，微分分别乘 4、乘 2。求 τ≤0X 与将正次数直接置零的 H⁰。\n解析：ker(×2)={0,4}，im(×4)={0,4}。好截断 H⁰=0。直接置零后度零的核是全体 ℤ/8，商去像得 ℤ/4。\n掌握检查：复合为零，比较时明确边界处的新微分。"
+    },
+    {
+      "type": "综合题",
+      "description": "DC-E10｜题目：沿用 E09，写出 τ≥1X，并给 X 的各次上同调。\n解析：τ≥1X 在度一取 coker(×2)≅ℤ/2。原复形 H⁻¹=ker(×4)≅ℤ/4，H⁰=0，H¹≅ℤ/2。\n掌握检查：保留边界上同调须用商去来自左边的像。"
+    },
+    {
+      "type": "证明题",
+      "description": "DC-E11｜题目：若 Hⁿ(X) 仅在 n=0 可能非零，构造 X 与 H⁰(X)[0] 的拟同构之字形。\n解析：先用 τ≤0X⊂X。原来正度上同调全零，故该包含是拟同构。τ≤0X 再自然投影到度零的 H⁰，负度全零使投影也为拟同构。因此 X 在心中。\n掌握检查：写出两条真实链映射，不给没有核限制的直接投影。"
+    },
+    {
+      "type": "证明题",
+      "description": "DC-E12｜题目：短正合列 0→ℤ/3→ℤ/9→ℤ/3→0 中，首箭头乘 3。说明对应三角形的连接箭头是否为零。\n解析：若连接为零，对三角形施加 Hom(ℤ/3,−) 后，右端的恒等可提升为投影的右逆。ℤ/9 中被 3 消去的元素都投影为零，故没有右逆，连接箭头非零。\n掌握检查：度零的对象不排除导出范畴中跨一次平移的态射。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "两项复形和两类截断的检查器",
+      "description": "为有限循环群复形验证相邻微分复合为零，计算锥或截断边界的核与像。用 E03、E09、E10 作固定用例，额外给出一个原复形和笨截断不匹配的自编正例，并写抽象的锥判据。",
+      "deliverable": "可运行脚本、输入映射和次数字典、对照表、锥判据推导与适用条件。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 DC-E01–E12 至少九题，DC-E02、E03、E06、E09 正确。",
+    "proficient": "完成 DC-E01–E12 与项目。另取一对有限循环模，用张量和 Hom 的次数区别各解一道计算题。",
+    "researchReady": "用 DC-E07–E12 的消解、截断和连接箭头进入层上同调与其他 t-结构的阅读。有界的计算条件需要在新范畴和无界情形重新检查。"
+  }
+}
