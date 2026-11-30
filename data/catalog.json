@@ -1509,7 +1509,7 @@
    "cluster": "m-number-comb",
    "stage": 5,
    "type": "course",
-   "summary": "解析数论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从算术函数和素数计数出发，用狄利克雷级数、ζ 与 L 函数和有限筛法研究整数分布。学完可以独立推导 ζ 的对数导数公式、控制级数尾项并从有限筛或加权计数计算具体结果。",
    "prerequisites": [
     "elementary-number-theory",
     "complex-analysis",

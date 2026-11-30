@@ -124,6 +124,12 @@
         "Algebraic Number Theory"
       ],
       "path": "./content/pages/algebraic-number-theory.json"
+    },
+    {
+      "slug": "analytic-number-theory",
+      "title": "解析数论",
+      "aliases": [],
+      "path": "./content/pages/analytic-number-theory.json"
     }
   ]
 }
