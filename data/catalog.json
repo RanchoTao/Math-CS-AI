@@ -4265,7 +4265,7 @@
    "cluster": "a-theory",
    "stage": 5,
    "type": "course",
-   "summary": "在线学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究逐轮作出预测或选择，再从本轮反馈中更新的方法。学完能证明专家指数权重的遗憾界，实现全信息和部分反馈更新，并比较随机奖励和对抗损失下的基线。",
    "prerequisites": [
     "statistical-learning-theory",
     "online-algorithms"

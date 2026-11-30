@@ -132,6 +132,12 @@
       "title": "Monte Carlo 与 MCMC",
       "aliases": [],
       "path": "./content/pages/monte-carlo-methods.json"
+    },
+    {
+      "slug": "online-learning",
+      "title": "在线学习",
+      "aliases": [],
+      "path": "./content/pages/online-learning.json"
     }
   ]
 }
