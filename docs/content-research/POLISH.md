@@ -43,3 +43,4 @@
 | 29 | 2026-12-01 | software-architecture, software-security, speech-audio, state-estimation, statistical-learning-theory |
 | 30 | 2026-12-01 | stochastic-processes, storage-systems, stream-processing, system-security, transaction-systems |
 | 31 | 2026-12-01 | type-systems, virtualization-containers, visual-analytics（L4 全部完成） |
+| 32 | 2026-12-01 | adversarial-ml, ai-governance, ai-safety, algebraic-number-theory, analytic-number-theory |
