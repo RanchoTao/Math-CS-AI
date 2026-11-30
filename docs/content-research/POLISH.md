@@ -61,3 +61,4 @@
 | 47 | 2026-12-01 | advanced-algebraic-topology, agent-systems, ai-accelerators, ai-compilers, ai-for-mathematics |
 | 48 | 2026-12-01 | ai-for-science, algebraic-geometry, alignment, artificial-life, axiomatic-set-theory |
 | 49 | 2026-12-01 | communication-complexity, complex-geometry, continual-learning, embodied-ai, formal-verification |
+| 50 | 2026-12-01 | generalization-theory, geometric-group-theory, geometric-measure-theory, geometric-topology, hardware-software-codesign |
