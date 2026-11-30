@@ -844,7 +844,7 @@
    "cluster": "m-algebra",
    "stage": 5,
    "type": "course",
-   "summary": "交换代数的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究交换环在素理想附近的结构及其有限性。学完能计算局部化，使用 Noether 条件控制理想，并用素理想链求维数和高度。",
    "prerequisites": [
     "abstract-algebra-2",
     "module-theory"

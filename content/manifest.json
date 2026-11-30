@@ -134,6 +134,12 @@
       "title": "范畴论",
       "aliases": [],
       "path": "./content/pages/category-theory.json"
+    },
+    {
+      "slug": "commutative-algebra",
+      "title": "交换代数",
+      "aliases": [],
+      "path": "./content/pages/commutative-algebra.json"
     }
   ]
 }
