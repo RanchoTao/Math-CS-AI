@@ -2202,7 +2202,7 @@
    "cluster": "c-theory",
    "stage": 4,
    "type": "course",
-   "summary": "对固定输入分析算法自身的随机选择。学完能用指示变量求期望，用重复和尾界控制失败概率，并实现随机枢轴、单项抽样与随机搜索树的小实验。",
+   "summary": "针对固定的输入，分析算法自身的随机选择带来的效果。学完能用指示变量求期望，用重复运行和尾部不等式控制失败的概率，并实现随机选主元、单个样本的蓄水池抽样和随机搜索树的小实验。",
    "prerequisites": [
     "algorithm-design",
     "probability"
@@ -2545,7 +2545,7 @@
    "cluster": "c-systems",
    "stage": 4,
    "type": "course",
-   "summary": "把计算拆成可同时执行的任务，用工作量与关键路径推算加速上限。学习共享内存同步、消息交换和并行归约，并用本机程序检验任务分配及通信的成本。",
+   "summary": "把计算拆成可以同时执行的任务，用总工作量和关键路径推算加速的上限。学习共享内存下的同步、消息传递和并行归约，并用本机程序检验任务分配和通信的成本。",
    "prerequisites": [
     "computer-architecture",
     "algorithm-design"
@@ -2585,7 +2585,7 @@
    "cluster": "c-systems",
    "stage": 4,
    "type": "practice",
-   "summary": "从用户可见的请求结果定义服务可靠性目标，计算错误预算及消耗，并用指标、日志与追踪定位影响。练习通过本地事件回放检查告警规则和故障恢复。",
+   "summary": "从用户实际看到的请求结果出发，定义服务的可靠性目标，计算错误预算和它的消耗速度，并用指标、日志和链路追踪定位故障的影响范围。练习用本地的事件回放检查告警规则和故障恢复。",
    "prerequisites": [
     "software-engineering",
     "distributed-systems"
@@ -3068,7 +3068,7 @@
    "cluster": "c-data",
    "stage": 4,
    "type": "course",
-   "summary": "把查询写成执行计划，比较扫描方式、连接算子和多表连接顺序。学完能手算基数与代价，在小数据上复算候选计划，并用执行计划解释索引与统计误差的影响。",
+   "summary": "把查询写成执行计划，比较不同的扫描方式、连接算子和多表连接的顺序。学完能手算基数和代价，在小数据上重算候选计划，并借助执行计划解释索引和统计误差对性能的影响。",
    "prerequisites": [
     "database-systems",
     "algorithm-design"
@@ -4895,7 +4895,7 @@
    "cluster": "a-decision",
    "stage": 4,
    "type": "course",
-   "summary": "强化学习（reinforcement learning）用与环境交互得到的轨迹学习决策策略。练习从样本估计价值、计算 Sarsa 与 Q-learning 更新、推导策略梯度（policy gradient），并通过受控实验区分探索、回报与目标是否达成。",
+   "summary": "强化学习利用与环境交互得到的轨迹来学习决策策略。练习从样本估计价值，计算 SARSA 和 Q 学习的更新，推导策略梯度，并通过受控实验分清探索、回报和目标是否达成这几件事。",
    "prerequisites": [
     "mdp",
     "machine-learning",
