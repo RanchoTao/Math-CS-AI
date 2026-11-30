@@ -143,6 +143,12 @@
       "title": "物理仿真",
       "aliases": [],
       "path": "./content/pages/physical-simulation.json"
+    },
+    {
+      "slug": "rendering",
+      "title": "基于物理的渲染",
+      "aliases": [],
+      "path": "./content/pages/rendering.json"
     }
   ]
 }
