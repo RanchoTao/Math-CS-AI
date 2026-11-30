@@ -140,6 +140,12 @@
       "title": "交换代数",
       "aliases": [],
       "path": "./content/pages/commutative-algebra.json"
+    },
+    {
+      "slug": "homological-algebra",
+      "title": "同调代数",
+      "aliases": [],
+      "path": "./content/pages/homological-algebra.json"
     }
   ]
 }

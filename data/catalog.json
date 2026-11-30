@@ -884,7 +884,7 @@
    "cluster": "m-algebra",
    "stage": 5,
    "type": "course",
-   "summary": "同调代数的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用链复形（chain complex）记录核与像如何相接，用同调刻画正合性差在哪里。学完能构造长正合列的连接同态，并由自由分解计算基本的 Ext 与 Tor。",
    "prerequisites": [
     "module-theory",
     "category-theory"
