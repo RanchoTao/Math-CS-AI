@@ -1105,7 +1105,7 @@
    "cluster": "m-geometry",
    "stage": 6,
    "type": "course",
-   "summary": "几何拓扑的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用分割、粘合、结补空间和手柄构造低维流形，并用不变量检查构造结果。学完能从 Morse 临界点读取局部变化，从结补边界的填充斜率计算一阶同调。",
    "prerequisites": [
     "algebraic-topology",
     "smooth-manifolds"

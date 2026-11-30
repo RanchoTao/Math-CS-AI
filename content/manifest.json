@@ -155,6 +155,12 @@
       "title": "几何测度论",
       "aliases": [],
       "path": "./content/pages/geometric-measure-theory.json"
+    },
+    {
+      "slug": "geometric-topology",
+      "title": "几何拓扑",
+      "aliases": [],
+      "path": "./content/pages/geometric-topology.json"
     }
   ]
 }
