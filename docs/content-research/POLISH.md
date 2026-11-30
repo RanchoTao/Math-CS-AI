@@ -55,3 +55,4 @@
 | 41 | 2026-12-01 | multicore-architecture, multimodal-learning, neural-ode, normalizing-flows, offline-rl |
 | 42 | 2026-12-01 | online-algorithms, online-learning, pac-learning, pde, physical-simulation |
 | 43 | 2026-12-01 | privacy-computing, privacy-ml, probabilistic-method, program-semantics, quantum-computing |
+| 44 | 2026-12-01 | rendering, representation-theory, robotics, robustness, scientific-ml |
