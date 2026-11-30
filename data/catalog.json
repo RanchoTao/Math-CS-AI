@@ -4285,7 +4285,7 @@
    "cluster": "a-theory",
    "stage": 6,
    "type": "frontier",
-   "summary": "深度学习泛化理论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "解释深度模型在能拟合训练数据时，哪些数据、优化和尺度条件决定新样本上的风险。学完能推导稳定性期望界，复现优化选择的插值解，并用控制实验检验间隔和双下降解释。",
    "prerequisites": [
     "statistical-learning-theory",
     "deep-learning"

@@ -156,6 +156,12 @@
       "title": "变分推断",
       "aliases": [],
       "path": "./content/pages/variational-inference.json"
+    },
+    {
+      "slug": "generalization-theory",
+      "title": "深度学习泛化理论",
+      "aliases": [],
+      "path": "./content/pages/generalization-theory.json"
     }
   ]
 }
