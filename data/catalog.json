@@ -1712,7 +1712,7 @@
    "cluster": "m-number-comb",
    "stage": 5,
    "type": "course",
-   "summary": "拟阵理论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用独立集、基、回路和秩统一描述矩阵列与无环边集。学完能判定增广公理，证明按权贪心何时最优，并用删除、收缩和对偶计算小拟阵。",
    "prerequisites": [
     "linear-algebra",
     "combinatorics"

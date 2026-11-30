@@ -136,6 +136,12 @@
       "title": "极值组合",
       "aliases": [],
       "path": "./content/pages/extremal-combinatorics.json"
+    },
+    {
+      "slug": "matroid-theory",
+      "title": "拟阵理论",
+      "aliases": [],
+      "path": "./content/pages/matroid-theory.json"
     }
   ]
 }
