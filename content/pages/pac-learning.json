@@ -1,0 +1,373 @@
+{
+  "schemaVersion": 2,
+  "slug": "pac-learning",
+  "title": "PAC 学习",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用精度、失败概率和样本预算刻画二分类的可学习性。学完能写对 PAC 量词，证明一类布尔规则可以高效学习，并用 VC 维和反例分析更一般的假设类。",
+  "why": "统计学习理论给出风险与浓缩工具，计算复杂性提供分析输入规模和算法时间的办法。入门前应能解释联合界，并用一个有限表示计算穷举规模。本页以二分类零一损失为主，重点是分布无关的可学习性以及算得动的实现；学习算法是否在一次评测中表现好、深层模型的特殊泛化现象分别由相邻节点讨论。先读 [PA-S]、[PA-F] 并做 PAC-E01–E04，再用 [PA-C]、[PA-G] 复现合取与打散，最后用 [PA-P] 对照基本定理与下界，核对全部解析。习题与完成门槛是本项目编写的 draft，各课程另有考核。",
+  "lesson": {
+    "intuition": "训练集只让人看到总体中的一部分。一个在总体常犯错的规则，也可能碰巧在几条训练样本上全答对。样本增加后，遗漏它所有错误的机会变小。但候选规则越多，至少有一个坏规则蒙混过关的机会越大。PAC 学习进一步问，能否为整个规则类预先写下一个样本预算，对任何合适的数据分布都成立。预算是一件事，真的找到符合样本的规则又是一件事。对单调合取，可以只排除不可能的变量，让学习算法避开检查所有组合。",
+    "definitions": [
+      {
+        "term": "可实现的 PAC 学习",
+        "english": "realizable probably approximately correct learning",
+        "statement": "存在同一学习算法和样本预算函数 m_H，使对任意允许分布和任意 ε、δ∈(0,1)，当 iid 标记样本数达到预算且类内存在零风险规则时，P_S[R(A(S))≤ε]≥1−δ。若算法随机，外层概率也包含其随机性。",
+        "cite": {
+          "source": "PA-S",
+          "at": "§3.1 PAC Learning，Definition 3.1"
+        }
+      },
+      {
+        "term": "不可知 PAC 学习",
+        "english": "agnostic PAC learning",
+        "statement": "允许任意联合分布，类内最优风险可能为正。要求 P_S[R(A(S))≤inf_{h∈H}R(h)+ε]≥1−δ。此时精度针对超额风险。",
+        "cite": {
+          "source": "PA-S",
+          "at": "§3.2.1 Releasing the Realizability Assumption，Definition 3.3"
+        }
+      },
+      {
+        "term": "样本复杂度",
+        "english": "sample complexity",
+        "statement": "对给定 ε、δ，使分布无关保证成立所需的最小样本预算。为某一算法推得的充分样本数只是它的上界，不自动成为最小值。",
+        "cite": {
+          "source": "PA-S",
+          "at": "§3.1 关于 m_H 的定义与有限类讨论"
+        }
+      },
+      {
+        "term": "一致假设与经验风险最小化",
+        "english": "consistent hypothesis and empirical risk minimization",
+        "statement": "一致假设对训练集逐条预测正确。可实现样本上取类内经验风险最小者可得到一致输出；有噪声时，经验最小值可能大于零。",
+        "cite": {
+          "source": "PA-F",
+          "at": "§2 Consistency versus PAC，Theorem 2.1"
+        }
+      },
+      {
+        "term": "打散、增长函数与 VC 维",
+        "english": "shattering, growth function, and VC dimension",
+        "statement": "H 能在点集 S 上实现全部 2^|S| 标记时称打散 S。增长函数是对 m 个不同点能实现的标记数的最大值。VC 维是可被打散的最大点集大小，没有有限上界时为无穷。",
+        "cite": {
+          "source": "PA-G",
+          "at": "§2 的 Definition 2.4、Definition 2.5 和 §3 的阈值、区间例子"
+        }
+      },
+      {
+        "term": "Sauer–Shelah 引理",
+        "english": "Sauer–Shelah lemma",
+        "statement": "若 VCdim(H)=d 有限，在 m≥d 时增长函数至多为 Σᵢ₌₀ᵈ C(m,i)。它限制的是任一固定 m 点集上的不同标记数。",
+        "cite": {
+          "source": "PA-P",
+          "at": "Lecture 16，Lemma 2.2 (Sauer’s lemma)"
+        }
+      },
+      {
+        "term": "适当学习与计算效率",
+        "english": "proper learning and computational efficiency",
+        "statement": "适当学习要求输出属于 H，非适当学习允许用别的表示。样本量有限只解决统计需求；训练时间和预测时间需依实例表示与精度参数分别分析。",
+        "cite": {
+          "source": "PA-S",
+          "at": "Remark 3.2 Proper versus Representation-Independent Learning、§8.1 Computational Complexity of Learning"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从一致学习器得到高效单调合取的 PAC 保证",
+      "claim": "H 为 n 个二元变量的全部单调合取（monotone conjunction），允许运行时输出空合取。数据可实现时，扫描样本找一致合取需 O(mn)，取 m≥(n ln 2+ln(1/δ))/ε 足以给出 PAC 保证。",
+      "assumptions": [
+        "输入是 {0,1}ⁿ 的显式向量。目标 h*∈H，标记正确，训练点从同一分布独立抽取。",
+        "空合取定义为恒真，算法从全部 n 个变量出发，只在正例中删除出现为 0 的变量。"
+      ],
+      "steps": [
+        "记真实合取所用指标集合为 J*。每个真实正例必在 J* 上全为 1，故任何被删指标都不在 J*。最终 J 包含 J*。",
+        "每个训练正例在保留的 J 上全为 1，因此算法对正例答 1。若某训练负例在 J 上也全为 1，则在较小的 J* 上全为 1，与真实负标记矛盾。",
+        "算法得到类内一致输出。处理每条长度 n 的记录至多扫描 n 位，所以耗时 O(mn)，保留集合占 O(n) 空间，预测一次也至多检查 n 位。",
+        "有 2ⁿ 个指标子集。固定一个风险超过 ε 的坏假设，它在 m 条独立记录中无错的概率至多 (1−ε)ᵐ≤exp(−mε)。",
+        "若输出是坏假设，至少一个坏假设保持样本一致。对预先固定的整个类用联合界，失败概率 ≤2ⁿexp(−mε)。令它不超过 δ 得所给样本数。"
+      ],
+      "conclusion": "这个例子同时给出样本保证和训练算法。有限类的一般统计论证仍然适用，但对其他类要另外找出高效的一致学习器。",
+      "cite": {
+        "source": "PA-C",
+        "at": "§2.2 Examples from Boolean Logic 的 Monotone Conjunctions；有限类计算见 [PA-F] §2 Theorem 2.1"
+      }
+    },
+    "example": {
+      "title": "比较同一保证的两种样本预算",
+      "problem": "5 位单调合取，要求 ε=0.05、δ=0.02。比较用 exp(−mε) 放缩的样本数，与直接解联合界 32(1−ε)ᵐ≤δ 得到的样本数。",
+      "steps": [
+        "候选类大小是 2⁵=32。指数放缩要求 m≥ln(32/0.02)/0.05=ln 1600/0.05≈147.555，向上取整得 148。",
+        "保留原幂式要求 m≥ln 1600/(−ln 0.95)≈143.835，向上取整为 144。",
+        "直接算 m=143 时 32(0.95)¹⁴³≈0.020875，超过 δ；m=144 时约 0.019831，满足。",
+        "两种结论都是从上界推得。它们数值不同，不表示实际达到要求所需的最少样本就是 144。"
+      ],
+      "answer": "指数放缩需 148 条，直接解同一联合界的幂式需 144 条。",
+      "check": "解带负对数的不等式时注意方向。选择的是一条充分界的整数阈值。",
+      "cite": {
+        "source": "PA-F",
+        "at": "§2 Theorem 2.1 的一致概率证明；维数与精度参数为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "99% 置信表示下一条预测正确的概率就是 99%。",
+        "right": "置信约束作用于重抽整个训练集时的失败率。精度 ε 给出成功训练时的总体风险要求。",
+        "cite": {
+          "source": "PA-S",
+          "at": "§3.1 Definition 3.1"
+        }
+      },
+      {
+        "wrong": "不可知情形也要把总体风险降到 ε。",
+        "right": "不可知保证以类内最佳风险为基线。若它大于零，应考察超过该基线多少。",
+        "cite": {
+          "source": "PA-S",
+          "at": "§3.2.1 Definition 3.3"
+        }
+      },
+      {
+        "wrong": "假设类无限，因此一定没有有限样本保证。",
+        "right": "实数阈值类无限，却不能打散任意大点集。标准二分类设定中，有限 VC 维给出可学习性。",
+        "cite": {
+          "source": "PA-G",
+          "at": "§3 的 One-dimensional Thresholds 示例；见 [PA-P] Theorem 2.1"
+        }
+      },
+      {
+        "wrong": "既然样本复杂度按 ln|H| 增长，直接遍历 H 的时间也按 ln|H| 增长。",
+        "right": "统计上只需对数容量的样本，求经验最优仍可能要访问指数多条规则。应分析表示和可用的结构算法。",
+        "cite": {
+          "source": "PA-S",
+          "at": "§8.1 的效率讨论与 §8.2.1 Finite Classes"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给定风险事件与实验设置，写出正确的 PAC 量词并区分 ε 与 δ。",
+    "在可实现和不可知模型中计算有限类的充分样本数。",
+    "计算阈值、区间和单调合取的 VC 维或增长函数。",
+    "证明并实现单调合取的一致算法，分别估计样本数和运行时间。",
+    "用未见标记构造分布无关学习的下界，说明假设约束来源。",
+    "在固定小总体上枚举训练集，比较实际失败率与理论充分界。"
+  ],
+  "coreTopics": [
+    "PAC 量词与精度置信",
+    "可实现和不可知保证",
+    "有限类样本预算",
+    "一致学习与 ERM",
+    "打散、增长函数和 VC 维",
+    "Sauer–Shelah 与可学习性",
+    "单调合取的计算效率",
+    "未见样本和下界"
+  ],
+  "syllabus": [
+    {
+      "title": "精度、置信和可实现性",
+      "topics": [
+        "外层概率关于整个训练过程，内层风险在总体上定义。给出统一样本预算，并说明对分布和目标类的量词。",
+        "读 [PA-S] §3.1 与 [PA-F] §1，做 PAC-E01、E02。"
+      ]
+    },
+    {
+      "title": "有限类的两种保证",
+      "topics": [
+        "可实现时可通过无错概率对坏规则取联合界，不可知时需把类内最低风险和抽样偏差分开。",
+        "读 [PA-F] §2、[PA-S] §3.2.1 和 §4.2，做主例及 PAC-E03、E04。"
+      ]
+    },
+    {
+      "title": "打散、增长函数与基本定理",
+      "topics": [
+        "在固定点集上数标记，并用一个不可实现标记给 VC 上界。标准可测性条件下，二分类有限 VC 维、可学习性和一致收敛之间有等价关系。",
+        "读 [PA-G] §2–3、[PA-P] Theorem 2.1 与 Lemma 2.2，做 PAC-E05、E06、E10。"
+      ]
+    },
+    {
+      "title": "布尔规则与计算可行性",
+      "topics": [
+        "用正例求单调合取指标交集，然后证明对真实负例样本也一致。区分允许输出的表示与搜索该表示的时间。",
+        "读 [PA-C] §2.2、[PA-S] Remark 3.2、§8.1–8.2，做 PAC-E07–E09。"
+      ]
+    },
+    {
+      "title": "有限证据与下界",
+      "topics": [
+        "在全标记类里，未见点的标签可以和全部训练标签独立。对随机目标平均的界可转成存在某个固定目标的结论。",
+        "读 [PA-S] §5.1 的 No-Free-Lunch 证明，做 PAC-E11。"
+      ]
+    },
+    {
+      "title": "回放、量词和节点边界",
+      "topics": [
+        "用完整小总体精确评估指定算法的失效率，区分充分预算与最小需求。历史协议另有自己的查询接口，当前主线仍以 iid 训练样本为准。",
+        "读 [PA-V] §2，对照历史协议的 EXAMPLES 和 ORACLE，并用 [PA-F] §1–2 完成 PAC-E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[PA-S] Understanding Machine Learning: From Theory to Algorithms",
+      "institution": "Shai Shalev-Shwartz、Shai Ben-David",
+      "url": "https://www.cs.huji.ac.il/~shais/UnderstandingMachineLearning/understanding-machine-learning-theory-algorithms.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[PA-C] CS 6781 Lecture 2：The Consistency Model",
+      "institution": "Cornell University",
+      "url": "https://www.cs.cornell.edu/courses/cs6781/2020sp/lectures/02-consistency.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[PA-F] CS 6781 Lecture 3：Probably Approximately Correct Learning",
+      "institution": "Cornell University",
+      "url": "https://www.cs.cornell.edu/courses/cs6781/2020sp/lectures/03-pac1.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[PA-G] CS 6781 Lecture 4：Combinatorial Dimensions for Learning",
+      "institution": "Cornell University",
+      "url": "https://www.cs.cornell.edu/courses/cs6781/2020sp/lectures/04-pac2.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[PA-P] COS 511 Lecture 16：Theoretical Machine Learning",
+      "institution": "Elad Hazan，Princeton University",
+      "url": "https://www.cs.princeton.edu/courses/archive/spring16/cos511/lec16.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[PA-V] A Theory of the Learnable",
+      "institution": "Leslie G. Valiant，Communications of the ACM，1984",
+      "url": "https://axon.cs.byu.edu/~martinez/classes/678/Papers/Valiant_Learnable.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "PA-S",
+      "sourceType": "教材",
+      "title": "[PA-S] Understanding Machine Learning: From Theory to Algorithms",
+      "institution": "Shai Shalev-Shwartz、Shai Ben-David",
+      "url": "https://www.cs.huji.ac.il/~shais/UnderstandingMachineLearning/understanding-machine-learning-theory-algorithms.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PA-C",
+      "sourceType": "大学课程",
+      "title": "[PA-C] CS 6781 Lecture 2：The Consistency Model",
+      "institution": "Cornell University",
+      "url": "https://www.cs.cornell.edu/courses/cs6781/2020sp/lectures/02-consistency.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PA-F",
+      "sourceType": "大学课程",
+      "title": "[PA-F] CS 6781 Lecture 3：Probably Approximately Correct Learning",
+      "institution": "Cornell University",
+      "url": "https://www.cs.cornell.edu/courses/cs6781/2020sp/lectures/03-pac1.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PA-G",
+      "sourceType": "大学课程",
+      "title": "[PA-G] CS 6781 Lecture 4：Combinatorial Dimensions for Learning",
+      "institution": "Cornell University",
+      "url": "https://www.cs.cornell.edu/courses/cs6781/2020sp/lectures/04-pac2.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PA-P",
+      "sourceType": "大学课程",
+      "title": "[PA-P] COS 511 Lecture 16：Theoretical Machine Learning",
+      "institution": "Elad Hazan，Princeton University",
+      "url": "https://www.cs.princeton.edu/courses/archive/spring16/cos511/lec16.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PA-V",
+      "sourceType": "其他",
+      "title": "[PA-V] A Theory of the Learnable",
+      "institution": "Leslie G. Valiant，Communications of the ACM，1984",
+      "url": "https://axon.cs.byu.edu/~martinez/classes/678/Papers/Valiant_Learnable.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "PAC-E01｜题目：某固定总体上重复抽同样大的训练集，输出风险为 (0.03,0.20,0.05) 的概率分别是 (5/8,1/8,1/4)。对 ε=0.05、δ=1/8 算成功率，并判断能否据此写分布无关的 PAC 保证。\n解析：风险等于 ε 也在成功事件内，因此成功概率 5/8+1/4=7/8，失败概率 1/8，恰好满足该总体的要求。要称分布无关还必须证明同一个算法和预算对模型中任意允许的总体都有效。\n掌握检查：不要把外层训练抽样的 7/8 当作普通测试样本正确率。"
+    },
+    {
+      "type": "综合题",
+      "description": "PAC-E02｜题目：预先固定某个总体风险为 1/4 的假设，独立抽 6 条记录。求恰好所有记录都没发现错误的概率。若同一条独立记录被复制为六行，答案是多少？\n解析：独立时每条正确概率 3/4，全部正确概率 (3/4)⁶=729/4096。复制时只有一次随机抽样，所有行同真同假，概率是 3/4。\n掌握检查：样本行数不能替代独立抽样次数。这里讨论固定假设的坏事件。"
+    },
+    {
+      "type": "综合题",
+      "description": "PAC-E03｜题目：可实现类大小为 100，令 ε=0.1、δ=0.01。用指数联合界给出充分整数样本数。分别比较类大小变 200 及单独把 ε 减半。\n解析：m≥ln(|H|/δ)/ε。原式 ln(10000)/0.1≈92.103，取 93。类变 200 时为 ln(20000)/0.1≈99.035，取 100。只把 ε 减半时为 ln(10000)/0.05≈184.207，取 185。\n掌握检查：改变类大小作用于对数。减半精度容许量使连续上界加倍，但独立取整后未必正好加倍。"
+    },
+    {
+      "type": "证明题",
+      "description": "PAC-E04｜题目：设有 8 个零一损失候选，不假设可实现。使用双侧 Hoeffding 与联合界，为 ERM 超额风险 ≤0.2、置信 0.95 算充分样本数，并证明为何要把一致偏差取一半。\n解析：对任一固定候选，偏差超过 a 的概率至多 2exp(−2ma²)。对八项求和为 16exp(−2ma²)。在全部偏差≤a 时，R(ĥ)≤R̂(ĥ)+a≤R̂(h*)+a≤R(h*)+2a。取 a=0.1，令 16exp(−0.02m)≤0.05，得到 m≥ln(320)/0.02，向上得 289。\n掌握检查：一致事件同时覆盖训练集自己选出的规则和总体最优规则。"
+    },
+    {
+      "type": "证明题",
+      "description": "PAC-E05｜题目：实数阈值为 h_t(x)=𝟙[x≥t]，t 可取任意实数。证明 VC 维为 1，并算五个不同点的标记数。\n解析：单个点可用两侧阈值得 0 或 1。两个从小到大排列的点不能得到 (1,0)，故 VC 维为 1。对 m 个点，所有标记恰好是前 k 点为 0、剩余为 1，k∈{0,…,m}。五点有 6 种。\n掌握检查：阈值方向固定，不能再加入补函数。证明上界需要对任意两个不同点成立。"
+    },
+    {
+      "type": "证明题",
+      "description": "PAC-E06｜题目：用封闭区间规则 h_{a,b}(x)=𝟙[a≤x≤b] 做二分类。证明 VC 维为 2，给出五个有序不同点的可实现标记数。\n解析：两点的正例可以是空集、左点、右点或两点，全部可实现。三个有序点的 (1,0,1) 要跨过中点，无法实现。m 点的非空正例必须是连续段，起末对有 m(m+1)/2，另加空段。五点得到 15+1=16 种。\n掌握检查：区间可以在样本集合之外，因此全零在有限点集也可实现。"
+    },
+    {
+      "type": "证明题",
+      "description": "PAC-E07｜题目：n 位布尔空间上，证明全部单调合取的 VC 维为 n。给 n=3 的具体点集，并说明如何得到标记 (1,0,1)。\n解析：取第 j 个点为除了第 j 位为 0 之外全是 1。某点标 0 时将对应变量纳入合取，标 1 时排除它，便能实现所有 2ⁿ 种。n=3 的点依次为 (0,1,1)、(1,0,1)、(1,1,0)，标记 (1,0,1) 用 x₂。类最多 2ⁿ 个函数，故不能打散 n+1 个点。\n掌握检查：用于打散的点是只缺一位的全一向量，和只亮一位的标准基方向不同。"
+    },
+    {
+      "type": "编程题",
+      "description": "PAC-E08｜题目：实现四位单调合取的正例交集算法。正例为 1101、0111、1111；负例为 0100、1011。返回保留变量，再预测测试 0101、1110。\n解析：初始化保留四位，逐个去掉正例中为零的第 3、1 位，最后保留 (2,4)，即 x₂∧x₄。两个负例各缺一位，结果均为 0。测试 0101 输出 1，1110 因第 4 位为 0 输出 0。\n掌握检查：先检查字符串长度和标签。类假设有矛盾时不要声称学到了训练一致规则。"
+    },
+    {
+      "type": "综合题",
+      "description": "PAC-E09｜题目：域仅 a、b 且均匀，真标签分别为 0、1。H 只含恒零、恒一。任意 H 内输出的最小总体风险是多少？给一个 H 外表示获更低风险，并说明这能否证明所有任务都能高效非适当学习。\n解析：恒零只在 b 错，恒一只在 a 错，所以最佳类内风险 1/2。允许显式表格返回 h(a)=0、h(b)=1 时风险为 0；它属于不同表示。这里只证明该总体上类外可表示更低风险。训练数据能否识别它，以及其他输入规模下能否高效得到它，都需另行证明。\n掌握检查：区分表示能力和样本中是否有足够证据。可实现 PAC 对 H 的前提在这个例子中不成立。"
+    },
+    {
+      "type": "综合题",
+      "description": "PAC-E10｜题目：某假设类的 VC 维为 2。对十个不同输入，算 Sauer–Shelah 给出的标记数上界，与全部可能标记数比较。能否直接把这个上界代入对固定原始有限类的一次训练集联合界？\n解析：至多 C(10,0)+C(10,1)+C(10,2)=1+10+45=56，相比全部 2¹⁰=1024。56 约束定点集上的投影标记数，两个总体风险不同的规则可能对该训练集同标。要用增长函数做总体上界，需要独立样本与对称化等额外论证。\n掌握检查：增长函数约束投影后的数目，不能把同训练标记的规则当成训练前已固定的一条。"
+    },
+    {
+      "type": "证明题",
+      "description": "PAC-E11｜题目：域有 10 个等概率点，允许任意标记。随机目标令每个点的标签独立抛公平硬币。只给学习器 3 个有放回训练点，证明其对随机目标和数据的平均风险至少 0.3645，并说明固定目标的结论。\n解析：一个指定点未出现的概率为 (9/10)³。条件于它未出现和全部可见信息，该点真标签仍均匀独立，对它的预测至少有 1/2 的错误概率。对均匀测试点求平均，得 (1/2)(9/10)³=729/2000=0.3645。若所有固定目标的平均风险都更小，均匀平均也更小，矛盾，所以至少有一个固定目标达到该下界。\n掌握检查：平均期望风险下界不直接等于某个具体的高概率失败界；需要区分这两种陈述。"
+    },
+    {
+      "type": "实验题",
+      "description": "PAC-E12｜题目：在均匀域 {0,1,2,3} 上，真规则为 𝟙[x≥2]。候选是整数阈值 0–4。对 m=4、8 条独立训练记录取最小一致阈值，用枚举算总体风险超过 1/5 的真实概率。\n解析：训练中看见负点 1 时排除阈值 0、1，阈值 2 一致且最小，风险为零。没有点 1 时，最小一致阈值为 0 或 1，风险分别为 1/2 或 1/4，都超标。失败率是未抽中 1 的概率 (3/4)ᵐ。枚举 m=4、8 得 81/256、6561/65536。\n掌握检查：样本有放回，重复点按实际出现计入轨迹；用完整总体计算风险，不用这批训练样本计分。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "用两个有限总体比较样本保证与求解代价",
+      "description": "实现布尔合取的交集学习器和显式穷举基线，在相同的小维数据上检查两者都返回一致规则。用已知总体枚举或重复生成多个训练集，记录风险、失败频率、耗时与内存。再用阈值例复算失败概率，并将理论充分预算和观测结果并排记录。",
+      "deliverable": "Python 程序、输入生成器与种子、参数和训练概率、风险复核代码、样本规模与运行代价的对照表。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 PAC-E01–E12 中至少九题，PAC-E04、E07、E08、E11 必须正确，能分别说清统计保证和实现成本。",
+    "proficient": "完成 PAC-E01–E12 与项目，另改变样本分布或加标签噪声，说明哪些原保证与算法需要修改。",
+    "researchReady": "能用 PAC-E07、E09–E12 审查一项可学习性论证，可继续进入深度学习泛化或更复杂计算学习模型。二分类样本上界无法单独证明特定表征的高效训练。"
+  }
+}

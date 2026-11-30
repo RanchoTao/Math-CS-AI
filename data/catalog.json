@@ -4245,7 +4245,7 @@
    "cluster": "a-theory",
    "stage": 5,
    "type": "course",
-   "summary": "PAC 学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用精度、失败概率和样本预算刻画二分类的可学习性。学完能写对 PAC 量词，证明一类布尔规则可以高效学习，并用 VC 维和反例分析更一般的假设类。",
    "prerequisites": [
     "statistical-learning-theory",
     "complexity-theory"

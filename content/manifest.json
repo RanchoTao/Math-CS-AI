@@ -138,6 +138,12 @@
       "title": "在线学习",
       "aliases": [],
       "path": "./content/pages/online-learning.json"
+    },
+    {
+      "slug": "pac-learning",
+      "title": "PAC 学习",
+      "aliases": [],
+      "path": "./content/pages/pac-learning.json"
     }
   ]
 }
