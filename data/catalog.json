@@ -1387,7 +1387,7 @@
    "cluster": "m-probability",
    "stage": 7,
    "type": "frontier",
-   "summary": "随机分析的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把有限维扩散、噪声方向的微分及无穷维随机卷积放在共同的算子框架中。学完能区分初值灵敏度与噪声灵敏度，计算 Malliavin 协方差，并用谱求和检验线性随机 PDE 的解空间。",
    "prerequisites": [
     "sde",
     "functional-analysis"

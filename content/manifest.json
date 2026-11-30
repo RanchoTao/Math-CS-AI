@@ -1841,6 +1841,12 @@
       "title": "算术几何",
       "aliases": [],
       "path": "./content/pages/arithmetic-geometry.json"
+    },
+    {
+      "slug": "stochastic-analysis",
+      "title": "随机分析",
+      "aliases": [],
+      "path": "./content/pages/stochastic-analysis.json"
     }
   ]
 }
