@@ -46,3 +46,4 @@
 | 32 | 2026-12-01 | adversarial-ml, ai-governance, ai-safety, algebraic-number-theory, analytic-number-theory |
 | 33 | 2026-12-01 | approximation-algorithms, bioinformatics, brownian-motion, calculus-of-variations, category-theory |
 | 34 | 2026-12-01 | causal-inference, combinatorial-optimization, commutative-algebra, computability-theory, computational-economics |
+| 35 | 2026-12-01 | computational-physics, computational-science, differential-geometry, diffusion-models, distributed-databases |

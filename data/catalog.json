@@ -1025,7 +1025,7 @@
    "cluster": "m-geometry",
    "stage": 5,
    "type": "course",
-   "summary": "在光滑流形上用度量表示长度，用联络描述沿曲线的变化，并用曲率比较不同方向的微小移动。学完能在给定局部度量后计算联络、测地线和截面曲率。",
+   "summary": "在光滑流形上，用度量表示长度，用联络描述沿着曲线移动时的变化，用曲率比较沿不同方向做微小移动时产生的差别。学完能在给定局部度量的情况下，计算联络、测地线和截面曲率。",
    "prerequisites": [
     "smooth-manifolds",
     "linear-algebra"
@@ -3108,7 +3108,7 @@
    "cluster": "c-data",
    "stage": 5,
    "type": "course",
-   "summary": "分布式数据库把记录拆到多个分片，为每份数据保留副本，并协调跨分片操作。学完能设计路由和副本布置，核对读取一致性，并模拟分布式事务的提交与恢复。",
+   "summary": "分布式数据库把记录拆分到多个分片上，为每份数据保留多个副本，并协调涉及多个分片的操作。学完能设计请求的路由和副本的放置，核对读取操作的一致性，并模拟分布式事务的提交和恢复过程。",
    "prerequisites": [
     "distributed-systems",
     "transaction-systems"
@@ -3696,7 +3696,7 @@
    "cluster": "c-scientific",
    "stage": 5,
    "type": "course",
-   "summary": "把多个求解器、界面数据和分析步骤组成可复跑的计算实验。学完能检查耦合守恒与收敛，用制造解验证实现，并记录可追踪的工作流。",
+   "summary": "把多个求解器、它们之间交换的界面数据和后续的分析步骤，组成一个可以反复运行的计算实验。学完能检查耦合过程中的守恒和收敛，用人造解验证程序实现，并记录一条可以追溯的工作流。",
    "prerequisites": [
     "scientific-computing",
     "high-performance-computing"
@@ -3737,7 +3737,7 @@
    "cluster": "c-scientific",
    "stage": 5,
    "type": "course",
-   "summary": "用离散时间或网格模拟粒子运动、扩散和不同尺度的物理过程。学完能检验稳定性、守恒量与收敛，并比较细步和粗粒化结果。",
+   "summary": "用离散的时间步或网格，模拟粒子的运动、扩散以及发生在不同尺度上的物理过程。学完能检验算法的稳定性、守恒量和收敛性，并比较细步长模拟和粗粒化模型的结果。",
    "prerequisites": [
     "scientific-computing",
     "pde"
@@ -5218,7 +5218,7 @@
    "cluster": "a-generative",
    "stage": 5,
    "type": "course",
-   "summary": "把数据逐步加噪，再训练时间条件去噪器，从噪声采样得到新样本。学完能推导离散扩散的高斯后验，编写训练和采样步骤，并检查条件引导的影响。",
+   "summary": "先把数据一步步加上噪声，再训练一个以时间为条件的去噪网络，然后从纯噪声出发采样，得到新的样本。学完能推导离散扩散过程中的高斯后验，编写训练和采样的步骤，并检查条件引导对结果的影响。",
    "prerequisites": [
     "generative-models",
     "stochastic-processes",
