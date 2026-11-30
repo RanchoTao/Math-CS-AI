@@ -6,34 +6,46 @@
   "tier": "标准页",
   "status": "draft",
   "kind": "course",
-  "summary": "用真值表（truth table）和布尔代数（Boolean algebra）描述逻辑门、选择器和加法器，再用时钟边沿上的状态更新描述寄存器和简单控制电路。学完能从行为要求推导门电路，用穷举核对组合输出，并用逐拍轨迹验证时序状态。",
-  "why": "计算机组成原理会把加法器、数据选择器和寄存器接成更大的数据通路（datapath）。本页在逻辑门（logic gate）与时钟采样的抽象下完成小电路设计，处理器的数据通路、指令集和存储系统由各自节点展开。开始前，请为两个命题的析取与否定各列一张真值表，并用一组赋值判定两个命题式是否等价。先读 [DL1] 的组合逻辑和 [DL3] 的加法器，手算课内例子，再读 [DL2] 的时序部分并完成 DL-E01–DL-E12，最后对照解析。习题和完成门槛是本项目编写的草稿（draft），并非任何学校的作业或评分标准。",
+  "summary": "用真值表和布尔代数描述逻辑门、数据选择器和加法器，再用“时钟边沿到来时更新状态”的方式描述寄存器和简单的控制电路。学完能从行为要求推出门电路，用穷举所有输入核对组合电路的输出，并用逐拍记录验证时序电路的状态。",
+  "why": "计算机组成原理会把加法器、数据选择器和寄存器连成更大的数据通路，本页就是这些部件的来历。本页在“逻辑门”和“时钟采样”这两层抽象下设计小电路；处理器的数据通路、指令集和存储系统各有专门的节点。开始前，请为两个命题的“或”和“非”各列一张真值表，并能用一组赋值判断两个命题式是否等价。建议先读 [DL1] 的组合逻辑和 [DL3] 的加法器，手算课内例子，再读 [DL2] 的时序部分，完成 DL-E01–DL-E12 后对照解析。习题与完成门槛是本项目编写的草稿，不是任何学校的作业或评分标准。",
   "lesson": {
-    "intuition": "按列做二进制加法时，每列要回答两件事，一是这一位写什么，二是要不要向左边进一位。只要给它这一列的两个数字和右边传来的进位，同一列每次都会给出相同答案。我们可以先列完所有输入，再找出用少量开关就能实现的规律。这样的电路连成一排后，左边各列要等右边传来的进位才能给出稳定结果，但它们的连接本身没有记住上次的答案。如果希望电路在输入撤走后仍保留结果，就需要一个能存值的元件。这个元件可以约定只在时钟由低变高的瞬间看一次输入，平时保留上次记下的值。把当前存值送回计算部分，电路下一拍便能根据之前的记录做决定。",
+    "intuition": "按列做二进制加法时，每一列只需要回答两个问题：这一位写 0 还是 1，要不要向左边进一位。只要给定这一列的两个数字和右边传来的进位，答案就完全确定，每次都一样。所以可以先把所有输入组合列成一张表，再找一个用少量开关就能实现的规律，这就是全加器。把一排全加器连起来就能加多位数；左边的列要等右边的进位传过来才能给出稳定结果，但这些连线本身并不记得上一次算了什么。如果希望输入撤走以后结果还在，就需要一个能存值的元件。可以约定它只在时钟从低变高的那一瞬间看一次输入，其余时间一直保持上次记下的值，这就是触发器。再把存着的值送回计算部分，电路在下一拍就能根据之前的记录做决定，这就是时序电路。",
     "definitions": [
       {
         "term": "布尔函数与组合电路",
         "english": "Boolean function, combinational circuit",
         "statement": "n 输入、m 输出的布尔函数把每个 {0,1}ⁿ 输入向量映射到唯一的 {0,1}ᵐ 输出向量。组合电路实现这样的映射。输入满足数字电路的有效性要求并保持稳定足够久时，输出由当前输入决定。真值表按约定顺序给出全部 2ⁿ 种输入及其稳定输出。",
-        "cite": { "source": "DL1", "at": "第 7 章开头及 §7.3 Truth Table Arithmetic" }
+        "cite": {
+          "source": "DL1",
+          "at": "第 7 章开头及 §7.3 Truth Table Arithmetic"
+        }
       },
       {
         "term": "规范积之和",
         "english": "canonical sum of products, canonical SOP",
         "statement": "对于一位输出，给每个输出为 1 的真值表行写一个与项，包含每个输入恰一次。该行该位为 1 就用变量，为 0 就用其否定。所有这样的与项取或，得到原函数。若没有 1 行，输出为常量 0。",
-        "cite": { "source": "DL1", "at": "§7.6 Sum-of-Products Synthesis" }
+        "cite": {
+          "source": "DL1",
+          "at": "§7.6 Sum-of-Products Synthesis"
+        }
       },
       {
         "term": "上升沿触发的 D 触发器",
         "english": "positive edge-triggered D flip-flop",
         "statement": "在时钟由 0 跳到 1 且 D 满足采样时序要求时，触发器采样 D，并在时钟到输出的延迟后将结果送到 Q。理想逐拍模型写成 Qₖ₊₁=Dₖ，其他时间保持上次采样值。多个触发器可共用时钟以保存一个多位字。",
-        "cite": { "source": "DL4", "at": "§3.2 Positive Edge-Triggered D-Type Flip-Flops、§3.3 FF Timing Diagram" }
+        "cite": {
+          "source": "DL4",
+          "at": "§3.2 Positive Edge-Triggered D-Type Flip-Flops、§3.3 FF Timing Diagram"
+        }
       },
       {
         "term": "同步状态更新",
         "english": "synchronous state update",
         "statement": "给定初始状态 q₀，每个有效边沿前用当前状态 qₖ 和输入 xₖ 算出下一状态 F(qₖ,xₖ)。边沿到来时，各状态位按同一份旧状态同时采样，形成 qₖ₊₁。输出可由状态单独决定，也可同时依赖当前输入。",
-        "cite": { "source": "DL2", "at": "§8.1 System State、§8.3.1 Registers 与 §8.3.2 Adding logic to clocked devices" }
+        "cite": {
+          "source": "DL2",
+          "at": "§8.1 System State、§8.3.1 Registers 与 §8.3.2 Adding logic to clocked devices"
+        }
       }
     ],
     "derivation": {
@@ -52,7 +64,10 @@
         "检查进位的阈值。a+b+c≥2 恰对应任意两位均为 1，因此 c′ 也可写成 (a∧b)∨(a∧c)∨(b∧c)。"
       ],
       "conclusion": "全加器将一列三个输入位变成一个本列和位和一个更高位的进位。可用两个半加器（half adder）和一个或门实现同一映射，也可用三输入多数函数（majority function）实现进位。",
-      "cite": { "source": "DL3", "at": "§3.1 表 1、§3.2 表 2、§3.3 式 (2)（本页由两次半加重推）" }
+      "cite": {
+        "source": "DL3",
+        "at": "§3.1 表 1、§3.2 表 2、§3.3 式 (2)（本页由两次半加重推）"
+      }
     },
     "example": {
       "title": "追踪四位加法中的进位",
@@ -66,28 +81,43 @@
       ],
       "answer": "完整结果为 10001₂=17，进位依次为 c₁=0、c₂=1、c₃=1、c₄=1。",
       "check": "把两个输入换成十进制得 11 与 6。核对 1×16+1=17，再检查每列是否满足 aᵢ+bᵢ+cᵢ=sᵢ+2cᵢ₊₁。",
-      "cite": { "source": "DL3", "at": "§4 N-bit Adder，图 6 的进位级联（本页原创输入）" }
+      "cite": {
+        "source": "DL3",
+        "at": "§4 N-bit Adder，图 6 的进位级联（本页原创输入）"
+      }
     },
     "misconceptions": [
       {
         "wrong": "或门和异或门都能算一列的和位。",
         "right": "两个 1 相加写作 10₂。这一列留下的和位是 0，异或给出 0，或门在同样输入下给出 1。",
-        "cite": { "source": "DL3", "at": "§3.1 表 1 与其后的和位公式" }
+        "cite": {
+          "source": "DL3",
+          "at": "§3.1 表 1 与其后的和位公式"
+        }
       },
       {
         "wrong": "门接好以后，输入一变，组合输出会同一时刻变完。",
         "right": "真值表描述稳定输入对应的稳定输出。电路的不同路径有传播时间，需给信号足够时间才能按真值表读取结果。",
-        "cite": { "source": "DL3", "at": "§4 N-bit Adder，图 6 后的级联延迟说明" }
+        "cite": {
+          "source": "DL3",
+          "at": "§4 N-bit Adder，图 6 后的级联延迟说明"
+        }
       },
       {
         "wrong": "只要时钟是高电平，D 触发器的 Q 就一直跟随 D。",
         "right": "上升沿触发器只在时钟上升沿采样。高电平持续期间改变 D，Q 仍保留最近一次采样。高电平透明的 D 锁存器（D latch）有不同的行为。",
-        "cite": { "source": "DL4", "at": "§3.2 Positive Edge-Triggered D-Type Flip-Flops，图 5" }
+        "cite": {
+          "source": "DL4",
+          "at": "§3.2 Positive Edge-Triggered D-Type Flip-Flops，图 5"
+        }
       },
       {
         "wrong": "同一时钟边沿先改最低位，再用改后的值更新其余位。",
         "right": "同一有效边沿载入各触发器当时的 D。模拟时先由旧版 Q 算出整组 D，再一次性替换 Q，才能保留一级一个时钟的行为。",
-        "cite": { "source": "DL2", "at": "§8.3.1 Registers" }
+        "cite": {
+          "source": "DL2",
+          "at": "§8.3.1 Registers"
+        }
       }
     ]
   },
@@ -168,12 +198,46 @@
     }
   ],
   "resources": [
-    { "type": "讲义", "title": "[DL1] MIT 6.004 Computation Structures：第 7 章 Combinational Logic", "institution": "MIT", "url": "https://computationstructures.org/notes/combinational_logic/notes.html", "verification": "已核验" },
-    { "type": "讲义", "title": "[DL2] MIT 6.004 Computation Structures：第 8 章 Sequential Logic", "institution": "MIT", "url": "https://computationstructures.org/notes/sequential_logic/notes.html", "verification": "已核验" },
-    { "type": "讲义", "title": "[DL3] UC Berkeley CS 61C：Adder/Subtractor 的一位加法器和级联", "institution": "UC Berkeley", "url": "https://notes.cs61c.org/content/sds-blocks/adder-subtractor/", "verification": "已核验" },
-    { "type": "讲义", "title": "[DL4] UC Berkeley CS 61C：The Register 的触发与时序", "institution": "UC Berkeley", "url": "https://notes.cs61c.org/content/sds-state/register/", "verification": "已核验" },
-    { "type": "参考资料", "title": "[DL5] From Nand to Tetris：Project 1 Boolean Logic", "url": "https://www.nand2tetris.org/project01", "verification": "已核验" },
-    { "type": "参考资料", "title": "[DL7] From Nand to Tetris：Project 3 Memory 的 DFF 与寄存器", "url": "https://www.nand2tetris.org/project03", "verification": "已核验" }
+    {
+      "type": "讲义",
+      "title": "[DL1] MIT 6.004 Computation Structures：第 7 章 Combinational Logic",
+      "institution": "MIT",
+      "url": "https://computationstructures.org/notes/combinational_logic/notes.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[DL2] MIT 6.004 Computation Structures：第 8 章 Sequential Logic",
+      "institution": "MIT",
+      "url": "https://computationstructures.org/notes/sequential_logic/notes.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[DL3] UC Berkeley CS 61C：Adder/Subtractor 的一位加法器和级联",
+      "institution": "UC Berkeley",
+      "url": "https://notes.cs61c.org/content/sds-blocks/adder-subtractor/",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[DL4] UC Berkeley CS 61C：The Register 的触发与时序",
+      "institution": "UC Berkeley",
+      "url": "https://notes.cs61c.org/content/sds-state/register/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[DL5] From Nand to Tetris：Project 1 Boolean Logic",
+      "url": "https://www.nand2tetris.org/project01",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[DL7] From Nand to Tetris：Project 3 Memory 的 DFF 与寄存器",
+      "url": "https://www.nand2tetris.org/project03",
+      "verification": "已核验"
+    }
   ],
   "exercises": [
     {
@@ -238,12 +302,65 @@
     "researchReady": "完成项目并复核全部转移，用 DL-E07、DL-E11、DL-E12 检查延迟上界、采样约束和旧状态使用后，可继续学习计算机组成原理。纸笔模型和模拟结果验证的是约定的功能与时序条件，实际器件工作频率还要以相应实现的延迟资料为准。"
   },
   "sources": [
-    { "id": "DL1", "sourceType": "教师讲义", "title": "[DL1] MIT 6.004 Computation Structures：Combinational Logic", "institution": "MIT", "url": "https://computationstructures.org/notes/combinational_logic/notes.html", "verification": "已核验", "checkedAt": "2026-11-29" },
-    { "id": "DL2", "sourceType": "教师讲义", "title": "[DL2] MIT 6.004 Computation Structures：Sequential Logic", "institution": "MIT", "url": "https://computationstructures.org/notes/sequential_logic/notes.html", "verification": "已核验", "checkedAt": "2026-11-29" },
-    { "id": "DL3", "sourceType": "教师讲义", "title": "[DL3] UC Berkeley CS 61C Course Notes：Adder/Subtractor", "institution": "UC Berkeley", "url": "https://notes.cs61c.org/content/sds-blocks/adder-subtractor/", "verification": "已核验", "checkedAt": "2026-11-29" },
-    { "id": "DL4", "sourceType": "教师讲义", "title": "[DL4] UC Berkeley CS 61C Course Notes：The Register", "institution": "UC Berkeley", "url": "https://notes.cs61c.org/content/sds-state/register/", "verification": "已核验", "checkedAt": "2026-11-29" },
-    { "id": "DL5", "sourceType": "官方文档", "title": "[DL5] From Nand to Tetris：Project 1 Boolean Logic", "url": "https://www.nand2tetris.org/project01", "verification": "已核验", "checkedAt": "2026-11-29" },
-    { "id": "DL6", "sourceType": "官方文档", "title": "[DL6] From Nand to Tetris：Project 2 Boolean Arithmetic", "url": "https://www.nand2tetris.org/project02", "verification": "已核验", "checkedAt": "2026-11-29" },
-    { "id": "DL7", "sourceType": "官方文档", "title": "[DL7] From Nand to Tetris：Project 3 Memory", "url": "https://www.nand2tetris.org/project03", "verification": "已核验", "checkedAt": "2026-11-29" }
+    {
+      "id": "DL1",
+      "sourceType": "教师讲义",
+      "title": "[DL1] MIT 6.004 Computation Structures：Combinational Logic",
+      "institution": "MIT",
+      "url": "https://computationstructures.org/notes/combinational_logic/notes.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "DL2",
+      "sourceType": "教师讲义",
+      "title": "[DL2] MIT 6.004 Computation Structures：Sequential Logic",
+      "institution": "MIT",
+      "url": "https://computationstructures.org/notes/sequential_logic/notes.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "DL3",
+      "sourceType": "教师讲义",
+      "title": "[DL3] UC Berkeley CS 61C Course Notes：Adder/Subtractor",
+      "institution": "UC Berkeley",
+      "url": "https://notes.cs61c.org/content/sds-blocks/adder-subtractor/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "DL4",
+      "sourceType": "教师讲义",
+      "title": "[DL4] UC Berkeley CS 61C Course Notes：The Register",
+      "institution": "UC Berkeley",
+      "url": "https://notes.cs61c.org/content/sds-state/register/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "DL5",
+      "sourceType": "官方文档",
+      "title": "[DL5] From Nand to Tetris：Project 1 Boolean Logic",
+      "url": "https://www.nand2tetris.org/project01",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "DL6",
+      "sourceType": "官方文档",
+      "title": "[DL6] From Nand to Tetris：Project 2 Boolean Arithmetic",
+      "url": "https://www.nand2tetris.org/project02",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "DL7",
+      "sourceType": "官方文档",
+      "title": "[DL7] From Nand to Tetris：Project 3 Memory",
+      "url": "https://www.nand2tetris.org/project03",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    }
   ]
 }

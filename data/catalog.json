@@ -383,7 +383,7 @@
    "cluster": "m-foundations",
    "stage": 1,
    "type": "course",
-   "summary": "先说明什么算一个结果，再用加法、乘法、排列（permutation）、组合（combination）和容斥原理（principle of inclusion–exclusion）精确计数。用鸽巢原理（pigeonhole principle）分组，证明何时必有重复。",
+   "summary": "先说清楚“一个结果”指什么，再用加法原理、乘法原理、排列、组合和容斥原理精确计数，并用鸽巢原理证明什么情况下一定会出现重复。",
    "prerequisites": [
     "sequences-recursion"
    ],
@@ -1946,7 +1946,7 @@
    "cluster": "c-foundations",
    "stage": 1,
    "type": "course",
-   "summary": "用纯函数（pure function）、不可变数据（immutable data）和高阶函数（higher-order function）构建可逐步检查的数据变换。学完能组合映射、筛选和折叠，用递归处理短序列，并检验改写是否保留结果。",
+   "summary": "用纯函数、不可变数据和高阶函数搭建一条可以逐步检查的数据变换流程。学完能组合映射、筛选和折叠，用递归处理短序列，并能验证一次改写有没有改变结果。",
    "prerequisites": [
     "programming-fundamentals"
    ],
@@ -2063,7 +2063,7 @@
    "cluster": "c-foundations",
    "stage": 1,
    "type": "practice",
-   "summary": "把程序异常变成可重复的失败，用输入、断点或少量日志检验原因假设。学完能从规格写出 Python 单元测试，用失败与修复的对照验证改动，并留下以后可以重跑的回归测试。",
+   "summary": "把程序的异常变成能稳定重现的失败，再用特意构造的输入、断点或少量日志检验对原因的猜测。学完能根据规格写出 Python 单元测试，用“修复前失败、修复后通过”来确认改动有效，并留下以后能重跑的回归测试。",
    "prerequisites": [
     "programming-fundamentals"
    ],
@@ -2605,7 +2605,7 @@
    "cluster": "c-architecture",
    "stage": 1,
    "type": "course",
-   "summary": "用真值表（truth table）和布尔代数（Boolean algebra）描述逻辑门、选择器和加法器，再用时钟边沿上的状态更新描述寄存器和简单控制电路。学完能从行为要求推导门电路，用穷举核对组合输出，并用逐拍轨迹验证时序状态。",
+   "summary": "用真值表和布尔代数描述逻辑门、数据选择器和加法器，再用“时钟边沿到来时更新状态”的方式描述寄存器和简单的控制电路。学完能从行为要求推出门电路，用穷举所有输入核对组合电路的输出，并用逐拍记录验证时序电路的状态。",
    "prerequisites": [
     "logic-basics"
    ],
@@ -3799,7 +3799,7 @@
    "cluster": "a-foundations",
    "stage": 1,
    "type": "course",
-   "summary": "从原始记录构建可复现的数据集（dataset）。用字段规则清洗和去重，用来源和版本追踪变化，按组划分训练与评估数据，并用质量计数发现异常。",
+   "summary": "从原始记录出发，做出一份能够重新生成的数据集：按字段规则清洗和去重，记录每条数据的来源和版本，按组划分训练集与评估集，并用质量统计及时发现异常。",
    "prerequisites": [
     "programming-fundamentals"
    ],
