@@ -1,0 +1,211 @@
+{
+  "schemaVersion": 2,
+  "slug": "linguistics-for-nlp",
+  "title": "NLP 语言学基础",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用形态学（morphology）、句法（syntax）、语义（semantics）和语用（pragmatics）的基本工具分析文本。学完能区分语素与词元，给同一句写出可检验的句法分析和语境解读，并制定一份可以人工复核的标注约定。",
+  "why": "自然语言处理（natural language processing，NLP）需要说明分词边界、词性、依存关系等标注对象，还要区分文本明说了什么与读者可能推断出什么。本页用中英文小语料练文本分析与标注排错，自动解析、语言模型和语音信号由各自节点展开。开始前，试着为有限对象域里的全称和存在命题各写一个使其为真的例子，并用一个反例否定一条蕴涵。先读 [LN1] 的讲次索引来辨认形态、句法与语义层次，再按 [LN2]、[LN3] 手算结构歧义，完成 LN-E01–LN-E12 后对照解析。习题和完成门槛是本项目编写的草稿（draft），并非任何学校的作业或评分标准。",
+  "lesson": {
+    "intuition": "同一排文字里，哪些字连成一个词，哪些词连成一个短语，往往要用不同证据来判断。英文里说莉娜拍了向导，句尾再接一个表示‘用手机’或‘带手机’的短语，读者可能理解成莉娜用手机拍摄，也可能认为手机在向导手里。两种理解用到的词完全一样，差别在句尾这一段跟哪一部分合在一起。我们可以把这两种合并方式各画成一棵树，逐项核对。等读到上一句说莉娜只带了一部手机，或者说向导刚接完电话，读者对两种理解的取舍又会变化。树记录允许的结构，语境提供取舍的线索，标注则需要让后来的人知道原来的切分和取舍依据。",
+    "definitions": [
+      {
+        "term": "语素",
+        "english": "morpheme",
+        "statement": "语素是带有意义或语法功能的最小语言单位。分析一个词时，可以比较复现的形式和功能以识别语素。书写中的空格和计算机输入的词元（token）边界都取决于各自的约定，不能单独确定语素边界。",
+        "cite": { "source": "LN2", "at": "§5.1 What is morphology? 中 morpheme 定义段" }
+      },
+      {
+        "term": "成分与短语结构树",
+        "english": "constituent, phrase-structure tree",
+        "statement": "成分是一组在句法中作为单位行动的词，也可由一个词组成。本页的短语结构树以句子符号 S 为根，内部节点由短语结构规则展开，按从左到右读出的终端词构成原句。替换和问答可为某个词串是否构成成分提供证据。",
+        "cite": { "source": "LN3", "at": "第 19 章 §19.1 Constituency" }
+      },
+      {
+        "term": "基本依存树",
+        "english": "basic dependency tree",
+        "statement": "基本依存树用有方向的关系连接中心词（head）和依存词（dependent）。本页按 CoNLL-U 的约定给句中词编号，HEAD=0 标记唯一的句根，其余词各有一个有效中心词，逐词沿中心词上行都必须到达根。DEPREL 记录关系名。",
+        "cite": { "source": "LN4", "at": "Syntactic Annotation，HEAD、DEPREL 与 basic dependencies" }
+      },
+      {
+        "term": "蕴涵与会话含意",
+        "english": "entailment, conversational implicature",
+        "statement": "给定两个已经消除相关歧义的命题 P、Q，若每种使 P 成立的情形都使 Q 成立，则 P 蕴涵 Q。会话含意是听者按话语和当前语境推得的附加内容。允许存在 P 为真但该内容不成立的情形，补充语境通常可以撤销这种推断。",
+        "cite": { "source": "LN2", "at": "§7.3 What does this sentence ‘mean’? Entailments vs. implicatures，Entailments 与 Implicatures 两段" }
+      }
+    ],
+    "derivation": {
+      "title": "同一词串为何恰有两个介词短语附着位置",
+      "claim": "按以下封闭的小文法，类别串 PN V Det N P Det N 恰有两棵短语结构树，分别把最后介词短语附着在宾语或动词短语上。",
+      "assumptions": [
+        "每个位置的词类固定。PN 是专名，V 是动词，Det 是限定词，N 是名词，P 是介词。NP、VP、PP 分别表示名词短语、动词短语、介词短语。",
+        "规则只有 S→NP VP；NP→PN、Det N 或 NP PP；VP→V NP 或 VP PP；PP→P NP。右侧按次序覆盖连续词串，没有空规则。"
+      ],
+      "steps": [
+        "S 只能先分出主语 NP 和谓语 VP。开头是 PN，第二项 V 无法成为 PP 的首项，因此主语 NP 只覆盖第一个词。",
+        "剩下的 P 只出现一次。每个 PP 都从 P 开始，故任何合法树中至多有一个 PP。",
+        "P 之后只剩 Det N，这两项正好组成 PP 内部的 NP。所有规则中只有 PP→P NP 能消耗 P，所以这三个词必组成一个 PP。",
+        "若外层 VP 用 VP→V NP，宾语 NP 必须覆盖末尾的 PP，唯一展开为 [NP [NP Det N] [PP P [NP Det N]]]。",
+        "若外层 VP 用 VP→VP PP，只有最末的 PP 可作为右子树。左边剩 V Det N，只能展开为 [VP V [NP Det N]]。",
+        "两棵树都按原词序覆盖全部类别串，且外层 VP 的两种规则已穷尽。"
+      ],
+      "conclusion": "两棵树的词序和词性完全一致。选择附着点会改变哪个表达式被修饰，进一步确定实际读法还需语义与语境证据。两种分析的穷举结论只针对题设文法。",
+      "cite": { "source": "LN3", "at": "§19.5 Ambiguity，图 19.8 及其后的 PP-attachment 讨论（正文文法与穷举为原创）" }
+    },
+    "example": {
+      "title": "电话属于拍摄工具还是向导的描述",
+      "problem": "按上面的小文法分析 Lina filmed the guide with a phone。写出两种括号结构和解读。词编号按原词序从 1 开始，比较基本依存分析中 phone 的中心词。",
+      "steps": [
+        "按类别串 PN V Det N P Det N 分开，主语 NP 只有 Lina，动词是 filmed，短语 [PP with [NP a phone]] 占第 5–7 个词。",
+        "工具读法的结构是 [S [NP Lina] [VP [VP filmed [NP the guide]] [PP with [NP a phone]]]]。电话用于拍摄，UD 风格中 phone 是 filmed 的斜格依存词（obl），HEAD 为 2。",
+        "名词修饰读法的结构是 [S [NP Lina] [VP filmed [NP [NP the guide] [PP with [NP a phone]]]]]。该短语把宾语限定为有电话的向导，phone 是 guide 的名词性修饰语（nmod），HEAD 为 4。",
+        "两种分析都让 with 作为 phone 的介词标记（case），HEAD 为 7。分别去掉内部括号，读出相同的七个词。"
+      ],
+      "answer": "共有两个结构。phone（7）的中心词与标签分别为 filmed（2，obl）和 guide（4，nmod）。with（5）在两种分析中都指向 phone（7，case）。",
+      "check": "检查每个结构按顺序读出 Lina filmed the guide with a phone，检查唯一的 PP 在树中恰好出现一次。画依存弧时从中心词指向依存词，填写 HEAD 时则在依存词所在行写中心词编号。",
+      "cite": { "source": "LN2", "at": "§6.17 Trees: Structural ambiguity，图 6.22 与 6.23（同类附着分析，句子为原创）" }
+    },
+    "misconceptions": [
+      {
+        "wrong": "空格已经把语言里的词和最小语素都标出来了。",
+        "right": "即使一个拼写单位里没有空格，也可含多个语素。例如 repainted 可切为 re、paint、ed。中文的书写通常也不给出每一个词边界。",
+        "cite": { "source": "LN2", "at": "§5.1 What is morphology?，书写和词的讨论及 morpheme 定义段" }
+      },
+      {
+        "wrong": "词都在同一个位置，句子的结构也肯定相同。",
+        "right": "同一串词的短语边界可能不同。在课内例子中，介词短语分别属于动词短语和宾语名词短语。可以通过画出两个结构和相应释义来展示差别。",
+        "cite": { "source": "LN2", "at": "§6.17，图 6.22 与 6.23" }
+      },
+      {
+        "wrong": "标了唯一一个根，每个词填一个中心词，就已经是一棵合法的依存树。",
+        "right": "还应检查每个词能沿中心词到根。比如第 1 个词是根，第 2、3 个词互为中心词，根仍唯一，却有一组词形成了循环。",
+        "cite": { "source": "LN5", "at": "§20.1.1 Dependency Formalisms，依存树的三个条件" }
+      },
+      {
+        "wrong": "一句话听起来暗示了一个结论，这个结论就可当成肯定事实。",
+        "right": "先判断结论能否在一个使原句仍成立的情形中被撤销。这个情形能推翻蕴涵判断。再观察上下文是否提供了会话含意的依据。",
+        "cite": { "source": "LN2", "at": "§8.4 Conversational implicatures，例 (1)–(4)" }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "在给出的词形对照中切分语素，区分派生和屈折，并记录同一字符串在不同分词约定下的起止位置。",
+    "用替换和邻近分布为词性与短语边界提供证据，说明单条测试的不确定性。",
+    "在小文法上构造两个同词序的括号结构，并论证是否还有别的附着方式。",
+    "为简单句标中心词和依存标签，实现检查唯一根、编号范围与环的程序。",
+    "在有限对象域中用见证与反例区分两种量词辖域，从主动与被动句中识别保持一致的语义角色。",
+    "对相同话语构造可对比语境，用反例检验蕴涵，对双人分类标注计算一致率并归纳分歧。"
+  ],
+  "coreTopics": [
+    "形态切分、词根、派生与屈折",
+    "分词约定、词元偏移与词性分布",
+    "成分测试与短语结构",
+    "介词短语附着与结构歧义",
+    "中心词、依存关系与树结构检查",
+    "组合语义、量词辖域与语义角色",
+    "会话含意、语境与标注一致性"
+  ],
+  "syllabus": [
+    {
+      "title": "词形、语素和分词约定",
+      "topics": [
+        "从语料中反复出现的形式与功能识别语素。派生（derivation）可构造新的词或意义，屈折（inflection）在同一词项下标出数量、时态等语法区别。",
+        "任务使用的词元应记录原文位置。表面词形、词元和语素这三个对象可以对齐，也可以按分析目标使用不同边界。",
+        "读 [LN1] 第 2–4 讲索引、[LN2] §5.1、§5.6–5.7 与 [LN4] Words, Tokens and Empty Nodes，完成 LN-E01、LN-E02。"
+      ]
+    },
+    {
+      "title": "词性与成分证据",
+      "topics": [
+        "词性（part of speech）可从词在句中的分布判断。一个拼写形式出现在限定词后和在主语后作谓语时，可能有不同类别。",
+        "用代词替换或用独立问答来检验候选成分，保留上下文和替换后的句子。结论依据的是可对比的用法，遇到单一诊断不明确时收集其他证据。",
+        "读 [LN2] §6.4 的 Replacement Test 和 Answers to Questions，配合 [LN1] 第 11–16 讲索引，完成 LN-E03、LN-E04。"
+      ]
+    },
+    {
+      "title": "短语规则和结构歧义",
+      "topics": [
+        "用上下文无关文法（context-free grammar，CFG）的少量改写规则表示词串可采用的树。用固定词类缩小问题，就能单独观察附着（attachment）改变了什么。",
+        "同一表面串可能在给定文法中有多个合法分析。如果语料没有提供足够信息，保留备选结构及其成立条件。",
+        "读 [LN3] §19.1 和 §19.5，再看 [LN2] §6.17 的两种 PP 附着图，完成 LN-E05。"
+      ]
+    },
+    {
+      "title": "依存结构与标注格式",
+      "topics": [
+        "基本依存分析以词为节点，用标签记录主语、宾语、限定词等关系。CoNLL-U 的 HEAD 与 DEPREL 分别记中心词编号和关系。",
+        "先约定介词等功能词的标注方法，再检查根、编号和每个词到根的路径。结构合法只表明结果满足树约束，词的中心词和标签是否合适仍需语言学证据。",
+        "读 [LN5] 图 20.1、§20.1.1，[LN4] Syntactic Annotation 和 [LN6] The Primacy of Content Words，完成 LN-E06、LN-E07。"
+      ]
+    },
+    {
+      "title": "句义、量词与参与者角色",
+      "topics": [
+        "组合性（compositionality）分析词义和句法结构如何共同给出句义。比较 ∀x∃y 与 ∃y∀x 时，先列量词分别约束哪些对象，再在同一对象域内检验真假。",
+        "语义角色（semantic role）描述谁在事件中做什么，例如施事、被转移的对象、接收者。语态变换可改变主语等句法位置，同时保留参与者角色。",
+        "读 [LN1] 第 17–21 讲索引、[LN7] 第 20–21 讲的量词辖域和 [LN2] §6.10、§7.2，完成 LN-E08、LN-E09。"
+      ]
+    },
+    {
+      "title": "语境与会话推断",
+      "topics": [
+        "把字面语义可推出的内容与语境促成的会话含意分开核对。构造原句为真而候选结论为假的情形，可以反驳蕴涵。",
+        "同一问句可在不同场景中执行不同言语行为（speech act），例如请求许可或请对方动手。标注时写出支持语用判断的上文。",
+        "读 [LN2] §7.3 与 §8.4，完成 LN-E10、LN-E11。"
+      ]
+    },
+    {
+      "title": "人工标注、检验与节点边界",
+      "topics": [
+        "在同一语料和指南上独立标注，统计相同比例，再按边界、关系、语境和信息不足等原因检查分歧。单个比例无法给出标签是否正确的证据。",
+        "本页产出可解释的小标注集和检查规则。如何自动训练或评估解析器与下游系统，交给自然语言处理节点。",
+        "对照 [LN4] 的字段约定与 [LN5] §20.1.3 树库的用途，完成 LN-E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    { "type": "公开课", "title": "[LN1] MIT 24.900 Introduction to Linguistics：Spring 2022 讲次", "institution": "MIT", "url": "https://ocw.mit.edu/courses/24-900-introduction-to-linguistics-spring-2022/pages/lecture-videos/", "verification": "已核验" },
+    { "type": "主教材", "title": "[LN2] Essentials of Linguistics, 2nd edition：第 5–8 章", "url": "https://openlibrary-repo.ecampusontario.ca/jspui/bitstream/123456789/1489/3/Essentials-of-Linguistics-2nd-edition.pdf", "verification": "已核验" },
+    { "type": "进阶教材", "title": "[LN3] Speech and Language Processing 第 3 版在线稿：第 19 章成分与歧义", "url": "https://web.stanford.edu/~jurafsky/slp3/19.pdf", "verification": "已核验" },
+    { "type": "官方文档", "title": "[LN4] Universal Dependencies：CoNLL-U Format", "url": "https://universaldependencies.org/format.html", "verification": "已核验" },
+    { "type": "进阶教材", "title": "[LN5] Speech and Language Processing 第 3 版在线稿：第 20 章依存关系", "url": "https://web.stanford.edu/~jurafsky/slp3/20.pdf", "verification": "已核验" },
+    { "type": "官方文档", "title": "[LN6] Universal Dependencies: Syntax Overview", "url": "https://universaldependencies.org/u/overview/syntax.html", "verification": "已核验" }
+  ],
+  "exercises": [
+    { "type": "基础题", "description": "LN-E01｜题目：比较 paint、painter，在 They repainted the bench 和 Two painters arrived 中切分 repainted 和 painters，指出每个词缀的功能并统计语素数。\n解析：repainted=[re+paint]+ed。re- 表示重新做，是派生前缀；-ed 在这里标记过去时，是屈折。painters=[paint+er]+s，-er 派生出做该动作的人，-s 标记复数。题中两个目标词各有 3 个语素。\n掌握检查：说明 re- 增添新义时仍构成动词。词性改变并非识别派生的唯一依据。" },
+    { "type": "编程题", "description": "LN-E02｜题目：对「团购券到期了」比较两份标注 A=团购/券/到期/了 与 B=团购券/到期/了。以 0 为首位，用左闭右开的字符区间记录词元，计算完全相同的区间数和对称分数 2×共同区间数/(A 的区间数+B 的区间数)。\n解析：累加各词元长度得到 A=[(0,2),(2,3),(3,5),(5,6)]，B=[(0,3),(3,5),(5,6)]。两列各有 4 和 3 个区间，共同的是 (3,5)、(5,6)，分数为 4/7。实现时先检查拼接词元是否还原原字符串，再求区间集合交集。\n掌握检查：共享边界无法保证整个词元相同，只有起止位置都相同才计入交集。" },
+    { "type": "基础题", "description": "LN-E03｜题目：标注 They seal drums 与 The seal slipped 中 seal 的词性。若一个规则只看 seal 的拼写，每次都输出同一标签，计算它在这两个例句上的最佳准确率。\n解析：第一句中 seal 位于主语 They 后，带宾语 drums，且可替换为 close，表现为动词 VERB。第二句中 seal 跟在限定词 The 后，与它组成主语，可替换为 animal，表现为名词 NOUN。固定输出 VERB 或 NOUN 均只能判对一句，最佳准确率为 1/2。\n掌握检查：给出句法分布作为证据。两个实际意义不同的 seal 在这里也可用词性分开，但词性相同的用法仍可能有不同词义。" },
+    { "type": "综合题", "description": "LN-E04｜题目：对 The small crate by the door fell，分别用 it 替换 The small crate by the door 和 crate by。写出结果，并用一句问答增强你认为更合理的成分分析。\n解析：替换前者得到 It fell，可以用 it 指回门旁的板条箱。问 What fell?，可答 The small crate by the door。替换 crate by 得到 The small it the door fell，原分析下该词串不能整体作一个指物名词短语。两项证据支持完整主语是一个名词短语。\n掌握检查：保留测试操作前后的句子，并限制结论只针对这个词串在给定结构中的用法。" },
+    { "type": "证明题", "description": "LN-E05｜题目：使用课内文法分析 Omar photographed the cyclist near the station，词性依次为 PN V Det N P Det N。给出两种括号结构，并判断删除 VP→VP PP 后有几种合法分析。\n解析：两种 VP 分别是 [VP [VP photographed [NP the cyclist]] [PP near [NP the station]]] 与 [VP photographed [NP [NP the cyclist] [PP near [NP the station]]]]，共同的主语为 [NP Omar]。前者把地点用于拍摄事件，后者描写靠近车站的骑车人。删除指定规则后动词短语只能直接展开 V NP，而剩余 PP 须由这个 NP 吸收，故仍有且仅有后一种。\n掌握检查：删除的是文法规则。保留下来的树仍要按原词序读出全部 7 个词。" },
+    { "type": "综合题", "description": "LN-E06｜题目：按词序编号 1 Rui、2 moved、3 a、4 crate、5 into、6 the、7 shed。采用 UD 风格，把 into the shed 当作移动事件的去向。给出 HEAD 和标签序列。\n解析：moved 为根，以 0 标记。其依存词是 Rui（nsubj）、crate（obj）、shed（obl）。a 为 crate 的限定词 det，the 为 shed 的限定词 det，into 挂在 shed 上作为 case。按原序 HEAD=(2,0,4,2,7,7,2)，标签=(nsubj,root,det,obj,case,det,obl)。\n掌握检查：路径 into→shed→moved→0 上每一步均使用该词的 HEAD。画成支配弧时方向相反。" },
+    { "type": "编程题", "description": "LN-E07｜题目：用 Python 实现依存树结构检查。输入为按位置排列的 HEAD 整数列表，0 标记句根。比较 [2,0,2,3]、[2,0,4,3]、[2,0,5,3]，说明每个输入的结果。\n解析：先检查恰有一个 0，所有编号在 0 到列表长度之间。对每个位置沿 HEAD 走，遇到 0 成功，遇到已访问的位置则有环。第一组四个位置都能到 0，合法。第二组第 3、4 个词相互指向，形成循环。第三组的 5 超过 4 个词的编号范围。\n掌握检查：一个根加上每词一个 HEAD 仍可能有环。至少对这三组和自身指向、双根的额外情况各写一个断言。" },
+    { "type": "证明题", "description": "LN-E08｜题目：样本有甲、乙、丙，传感器有 M、N。M 检查甲和丙，N 检查乙，没有其他关系。判断「每个样本都至少被一个传感器检查过」和「有一个传感器检查了全部样本」的真假，并分析两个命题一般是否相互蕴涵。\n解析：用 x 遍历样本、y 遍历传感器。首句对应 ∀x∃y Checked(y,x)，分别可选 M、N、M，故为真。后一项是 ∃y∀x Checked(y,x)，M 漏乙，N 漏甲和丙，故为假。若后一项成立，同一个 y 可用作任意 x 的见证，因此它蕴涵首句。当前小世界否定了反向蕴涵。\n掌握检查：在逐样本选择的读法中，见证可以随 x 变。用同一个见证是另一个命题的显式条件。" },
+    { "type": "基础题", "description": "LN-E09｜题目：比较「小沈把蓝盒寄给小葛」和「蓝盒被小沈寄给了小葛」，给两句话分别标出主语，记录寄送事件的施事（agent）、主题（theme）和接收者（recipient）。\n解析：第一句主语是小沈，第二句主语是蓝盒。两句的角色均是小沈寄出、蓝盒被寄送、小葛接收，故施事是小沈，主题是蓝盒，接收者是小葛。语态变化将被转移物放到主语位置。\n掌握检查：保留两列标注分别记句法位置和事件角色。第二句的主语仍对应主题。" },
+    { "type": "综合题", "description": "LN-E10｜题目：盒中有三支笔，有人说 “Some of the pens are capped”。约定 some 的字面条件为至少有一支。按盖好笔帽的数目 0、1、2、3，分别写出字面真值和「有但没有全部」读法的真值，再写一句可取消附加读法的续句。\n解析：至少一支的真值列是 (0,1,1,1)；有且未全的真值列为 (0,1,1,0)。三支都盖好时两者不同，是原句字面命题无法蕴涵「没有全部」的见证。可接「实际上三支都盖上了」，补充更强的信息而不推翻至少一支的字面条件。\n掌握检查：要取消的是「没有全部」的含意。若续句说明一支都没有盖上，就与字面条件矛盾。" },
+    { "type": "综合题", "description": "LN-E11｜题目：话语「这里可以开窗吗？」出现在两段对话。一是访客向管理人员询问楼内规定，二是室内闷热、坐在远处的人问紧挨窗户的同伴。指出两种现场最可能的言语行为，给各写一句合适的回应。\n解析：第一种情境支持询问许可，合适回应是「可以，但下雨时请关上」。第二种情境支持间接请求对方开窗，合适回应是「好，我把它打开一点」。句子的疑问形式相同，参与者的职责、位置和当前需求为交际意图提供了不同线索。\n掌握检查：指出场景依据和可替代解读。即使在第二种情境，也可以追加话语来澄清说话人只是在问许可。" },
+    { "type": "实验题", "description": "LN-E12｜题目：两位标注者对同一八条前提、语境和候选结论分别标注。EN 表示语义蕴涵，IM 表示语境支持的含意，NO 表示无充分依据。A=(EN,IM,NO,IM,EN,NO,EN,IM)，B=(EN,NO,NO,IM,IM,NO,EN,IM)。给一致率、分歧位置及一项复标实验。\n解析：一致的是 1、3、4、6、7、8，共 6 条，比例 6/8=3/4。第 2 条为 IM 对 NO，回查语境里是否有具体提示。第 5 条为 EN 对 IM，请两人各写一个可否取消结论的场景。将判据和例子写进新版指南。让两组背景相近的标注者分别使用旧、新指南，独立标注同一组未见样本，再逐条比较组内一致与分歧，同时记录组间人员差异。\n掌握检查：一致率仅衡量两人相同的比例。复标比较时保留相同语料及独立标注，避免拿讨论后的一致代替原始数据。" }
+  ],
+  "projects": [
+    {
+      "title": "建立可复核的语言现象小语料",
+      "description": "自写 12 个中英文短句或小对话，保留原文、分词范围以及相关语境。至少包含可比较的派生与屈折词形、具有两种附着分析的句子、同一句在两种语境中的不同解读。为所选句子人工标注词性与依存关系，为含意或蕴涵标注写证据说明。找另一位读者独立标注，保留初始分歧并按指南仲裁；若仅一人可做，先冻结第一稿再盲复标，并注明本项无跨人一致率。检查偏移可复原、依存无环、歧义例有两种释义。",
+      "deliverable": "语料表、标注指南、可运行的区间与依存树检查脚本，以及注明分歧和未决读法的简短报告。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 LN-E01–LN-E12 中至少 9 道，LN-E01、LN-E05、LN-E06、LN-E08、LN-E10 必须正确。能把同一段文字的边界、结构和推断写成彼此可对照的证据。",
+    "proficient": "完成 LN-E01–LN-E12。运行 LN-E02 和 LN-E07 的实现，自写一条有分词分歧的文本和至少两个异常依存输入，断言字面坐标与树结构检查的预期结果。",
+    "researchReady": "完成项目，依据 LN-E05、LN-E07、LN-E10、LN-E12 提交备选分析、验证输出、可取消的含意例与原始分歧表后，可进入自然语言处理。结果仅说明给定小语料和标注约定下的分析是否可复核，自动模型效果及跨语言适用性需要独立评估。"
+  },
+  "sources": [
+    { "id": "LN1", "sourceType": "大学课程", "title": "[LN1] MIT 24.900 Introduction to Linguistics, Spring 2022：Lecture Videos", "institution": "MIT", "url": "https://ocw.mit.edu/courses/24-900-introduction-to-linguistics-spring-2022/pages/lecture-videos/", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "LN2", "sourceType": "教材", "title": "[LN2] Essentials of Linguistics, 2nd edition：eCampusOntario 全书 PDF", "url": "https://openlibrary-repo.ecampusontario.ca/jspui/bitstream/123456789/1489/3/Essentials-of-Linguistics-2nd-edition.pdf", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "LN3", "sourceType": "教材", "title": "[LN3] Speech and Language Processing 第 3 版在线稿第 19 章", "url": "https://web.stanford.edu/~jurafsky/slp3/19.pdf", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "LN4", "sourceType": "官方文档", "title": "[LN4] Universal Dependencies：CoNLL-U Format", "url": "https://universaldependencies.org/format.html", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "LN5", "sourceType": "教材", "title": "[LN5] Speech and Language Processing 第 3 版在线稿第 20 章", "url": "https://web.stanford.edu/~jurafsky/slp3/20.pdf", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "LN6", "sourceType": "官方文档", "title": "[LN6] Universal Dependencies：Syntax Overview", "url": "https://universaldependencies.org/u/overview/syntax.html", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "LN7", "sourceType": "大学课程", "title": "[LN7] MIT 24.900 Introduction to Linguistics, Fall 2012：Calendar", "institution": "MIT", "url": "https://ocw.mit.edu/courses/24-900-introduction-to-linguistics-fall-2012/pages/calendar/", "verification": "已核验", "checkedAt": "2026-11-29" }
+  ]
+}
