@@ -364,7 +364,7 @@
    "cluster": "m-foundations",
    "stage": 1,
    "type": "course",
-   "summary": "用等价关系（equivalence relation）把对象分成互不重叠的类，用偏序（partial order）刻画可以比较的对象，用图（graph）和树（tree）描述连边和路径。学完能在有限例子中检查条件、画出关系图，并用反例区分局部相邻、可达和可比。",
+   "summary": "用等价关系把对象分成互不重叠的类，用偏序描述哪些对象之间可以比较，用图和树描述连接与路径。学完能在有限的例子里检查这些条件、画出关系图，并用反例分清“直接相邻”“能走到”和“能比较”。",
    "prerequisites": [
     "set-maps"
    ],
@@ -964,7 +964,7 @@
    "cluster": "m-geometry",
    "stage": 1,
    "type": "course",
-   "summary": "把距离、垂直与对称条件写成坐标方程，再从方程读出直线、圆和几种二次曲线。用精确代入判断交点，并把同样的方法迁移到空间向量、直线和平面。",
+   "summary": "把距离、垂直和对称这些几何条件写成坐标方程，再从方程读出直线、圆和几种二次曲线。会用精确代入判断两条曲线是否相交、交在哪里，并把同样的方法推广到空间中的向量、直线和平面。",
    "prerequisites": [
     "elementary-geometry",
     "elementary-algebra"
@@ -1965,7 +1965,7 @@
    "cluster": "c-foundations",
    "stage": 1,
    "type": "course",
-   "summary": "先按可见行为定义抽象数据类型（abstract data type，ADT），再用抽象函数和表示不变量说明具体数据如何实现它。学完能编写操作契约、替换内部表示，并用同一套客户端测试检验两种实现是否满足公开约定。",
+   "summary": "先从外部能看到的行为来定义一种数据类型，再说明内部用什么数据实现它、这些数据要满足什么条件。学完能写出每个操作的契约，替换内部表示，并用同一套测试检验两种实现是否都守住了公开的约定。",
    "prerequisites": [
     "programming-fundamentals"
    ],
@@ -2024,7 +2024,7 @@
    "cluster": "c-foundations",
    "stage": 1,
    "type": "course",
-   "summary": "把任务拆成可执行的算法（algorithm），用输入输出、伪代码（pseudocode）和状态轨迹检查过程。练习枚举、顺序搜索（linear search）、贪心（greedy）与小型动态规划（dynamic programming），并用反例检查选择规则。",
+   "summary": "把一个任务拆成能一步步执行的算法，用输入输出、伪代码和逐步的状态记录来检查过程。会做枚举、顺序查找、贪心和小规模的动态规划，并能用反例检验一条选择规则是否靠得住。",
    "prerequisites": [
     "programming-fundamentals"
    ],
@@ -2082,7 +2082,7 @@
    "cluster": "c-foundations",
    "stage": 1,
    "type": "tool",
-   "summary": "用 Bash 命令组织文件、参数与输入输出，再用 Git 记录可检查的改动。学完能区分工作区、暂存区和提交，选出要提交的内容，在本地分支上合并并核验结果，再用新提交撤销一个已经记录的错误。",
+   "summary": "用 Bash 命令处理文件、参数和输入输出，再用 Git 把改动记录成可以检查的历史。学完能分清工作区、暂存区和提交，挑出要提交的内容，在本地分支上合并并核对结果，还能用一次新提交撤销已经记录的错误。",
    "prerequisites": [
     "programming-fundamentals"
    ],

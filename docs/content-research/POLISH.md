@@ -13,3 +13,4 @@
 | 批次 | 日期 | 页面 |
 | --- | --- | --- |
 | 01 | 2026-12-01 | elementary-algebra, elementary-geometry, programming-fundamentals, sequences-recursion, trigonometry |
+| 02 | 2026-12-01 | algorithmic-thinking, analytic-geometry, command-line-git, data-abstraction, discrete-structures |
