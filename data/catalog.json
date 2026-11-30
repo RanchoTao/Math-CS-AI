@@ -2242,7 +2242,7 @@
    "cluster": "c-theory",
    "stage": 5,
    "type": "course",
-   "summary": "在线算法的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究请求逐个揭示时怎样做出当场决定。学完能定义公平的离线对照，证明竞争上界或构造反例，实现分页模拟，并区分竞争比与相对固定决策的遗憾。",
    "prerequisites": [
     "algorithm-design",
     "probability"

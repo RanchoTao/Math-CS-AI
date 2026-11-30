@@ -166,6 +166,12 @@
       "title": "组合优化",
       "aliases": [],
       "path": "./content/pages/combinatorial-optimization.json"
+    },
+    {
+      "slug": "online-algorithms",
+      "title": "在线算法",
+      "aliases": [],
+      "path": "./content/pages/online-algorithms.json"
     }
   ]
 }
