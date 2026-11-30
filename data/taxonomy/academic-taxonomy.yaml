@@ -1,0 +1,4079 @@
+# academic-taxonomy.yaml
+# 跨国家、跨学校的技术专业规范化本体 v0.1.0
+# 注意：本文件不是任何单一国家官方目录的逐字复制；正式发布前仍需领域专家审校。
+
+schema_version: '0.1'
+taxonomy_version: 0.1.0
+generated_at: '2026-08-05'
+status: draft
+title_zh: 全球主流数学、自然科学、工程、计算与智能技术专业分类
+title_en: Global Mainstream Taxonomy of Mathematics, Natural Sciences, Engineering, Computing and Intelligent Technologies
+scope:
+  included:
+  - 数学与统计
+  - 自然科学
+  - 主要工程学科
+  - 计算机与信息技术
+  - 人工智能与数据智能
+  - 典型新兴交叉技术
+  excluded_for_now:
+  - 临床医学与执业医学培养
+  - 人文、艺术、法学、教育、商科等非技术主线
+  - 具体课程、教材、学习资源与掌握度要求
+  - 国家或学校层面的全部本土化专业名称
+  design_note: 本文件是跨国家、跨学校的规范化专业本体，不是任何单一国家官方专业目录的逐字复制。
+sources:
+- id: unesco-isced-f
+  title: UNESCO ISCED Fields of Education and Training
+  role: 国际领域层级与跨国可比性参考
+  url: https://www.uis.unesco.org/en/methods-and-tools/isced
+- id: nces-cip-2020
+  title: NCES Classification of Instructional Programs 2020
+  role: 细粒度教学项目名称与新兴专业参考
+  url: https://nces.ed.gov/ipeds/cipcode/
+- id: abet-eac-2025-2026
+  title: ABET Criteria for Accrediting Engineering Programs 2025-2026
+  role: 工程专业命名、边界与交叉要求参考
+  url: https://www.abet.org/accreditation/accreditation-criteria/criteria-for-accrediting-engineering-programs-2025-2026/
+- id: abet-cac-2025-2026
+  title: ABET Criteria for Accrediting Computing Programs 2025-2026
+  role: 计算类专业边界参考
+  url: https://www.abet.org/accreditation/accreditation-criteria/criteria-for-accrediting-computing-programs-2025-2026/
+- id: acm-cc2020-cs2023
+  title: ACM/IEEE Computing Curricula 2020 and Computer Science Curricula 2023
+  role: 计算学科与知识领域划分参考
+  url: https://www.acm.org/education/curricula-recommendations
+- id: msc2020
+  title: Mathematics Subject Classification 2020
+  role: 数学研究领域划分参考
+  url: https://mathscinet.ams.org/msc/msc2020.html
+entity_types:
+  domain: 一级领域
+  discipline_family: 专业族或学科族
+  program: 常见学位专业、可独立培养的专业方向，或已形成稳定课程体系的技术专业
+typical_roles:
+  standalone_degree: 在多个国家或高校中常作为独立学位专业
+  degree_or_specialization: 既可能是独立学位，也可能是专业方向
+  specialization: 通常作为专业方向、研究方向或高年级分支
+  emerging_degree: 正在形成独立学位体系的新兴专业
+relation_types:
+  parent_of: 父级领域或专业族
+  secondary_parent: 交叉归属的第二父级
+  overlaps_with: 知识与培养范围显著重叠
+  successor_or_extension: 从既有专业发展出的新兴扩展
+id_rules:
+- 全部使用小写 kebab-case
+- domain 使用 dXX- 前缀
+- discipline_family 使用 f- 前缀
+- program 使用 p- 前缀
+- ID 一经发布尽量不修改；名称变化通过 aliases 兼容
+statistics:
+  domain_count: 15
+  discipline_family_count: 119
+  program_count: 383
+  standalone_degree_count: 124
+  degree_or_specialization_count: 182
+  specialization_count: 42
+  emerging_degree_count: 35
+domains:
+- id: d01-mathematics-statistics
+  type: domain
+  order: 1
+  name_zh: 数学与统计科学
+  name_en: Mathematics and Statistics
+  aliases:
+  - Mathematical Sciences
+  - Quantitative Sciences
+- id: d02-physics-astronomy
+  type: domain
+  order: 2
+  name_zh: 物理与天文科学
+  name_en: Physics and Astronomy
+- id: d03-chemistry-molecular-sciences
+  type: domain
+  order: 3
+  name_zh: 化学与分子科学
+  name_en: Chemistry and Molecular Sciences
+- id: d04-earth-environmental-sciences
+  type: domain
+  order: 4
+  name_zh: 地球、环境、大气与海洋科学
+  name_en: Earth, Environmental, Atmospheric and Ocean Sciences
+- id: d05-life-biological-sciences
+  type: domain
+  order: 5
+  name_zh: 生命科学与生物技术
+  name_en: Life Sciences and Biotechnology
+- id: d06-engineering-systems
+  type: domain
+  order: 6
+  name_zh: 工程科学、系统与工业工程
+  name_en: Engineering Science, Systems and Industrial Engineering
+- id: d07-mechanical-manufacturing-mobility
+  type: domain
+  order: 7
+  name_zh: 机械、制造与交通装备工程
+  name_en: Mechanical, Manufacturing and Mobility Engineering
+- id: d08-electrical-electronic-information
+  type: domain
+  order: 8
+  name_zh: 电气、电子、通信与能源工程
+  name_en: Electrical, Electronic, Communications and Energy Engineering
+- id: d09-control-automation-robotics
+  type: domain
+  order: 9
+  name_zh: 控制、自动化、机器人与自主系统
+  name_en: Control, Automation, Robotics and Autonomous Systems
+- id: d10-computing-information-technology
+  type: domain
+  order: 10
+  name_zh: 计算机与信息技术
+  name_en: Computing and Information Technology
+- id: d11-ai-data-intelligence
+  type: domain
+  order: 11
+  name_zh: 人工智能、数据与智能系统
+  name_en: Artificial Intelligence, Data and Intelligent Systems
+- id: d12-civil-built-environment
+  type: domain
+  order: 12
+  name_zh: 土木、建筑与建成环境
+  name_en: Civil Engineering, Architecture and Built Environment
+- id: d13-chemical-materials-resources
+  type: domain
+  order: 13
+  name_zh: 化工、过程、材料与资源工程
+  name_en: Chemical, Process, Materials and Resources Engineering
+- id: d14-biomedical-agriculture-food
+  type: domain
+  order: 14
+  name_zh: 生物医学、农业与食品工程
+  name_en: Biomedical, Agricultural and Food Engineering
+- id: d15-emerging-interdisciplinary-tech
+  type: domain
+  order: 15
+  name_zh: 新兴交叉技术
+  name_en: Emerging Interdisciplinary Technologies
+discipline_families:
+- id: f-math-foundations-pure
+  type: discipline_family
+  parent_domain_ids:
+  - d01-mathematics-statistics
+  name_zh: 数学基础与纯数学
+  name_en: Foundations and Pure Mathematics
+- id: f-applied-industrial-math
+  type: discipline_family
+  parent_domain_ids:
+  - d01-mathematics-statistics
+  name_zh: 应用与工业数学
+  name_en: Applied and Industrial Mathematics
+- id: f-computational-numerical-math
+  type: discipline_family
+  parent_domain_ids:
+  - d01-mathematics-statistics
+  name_zh: 计算与数值数学
+  name_en: Computational and Numerical Mathematics
+- id: f-probability-statistics
+  type: discipline_family
+  parent_domain_ids:
+  - d01-mathematics-statistics
+  name_zh: 概率与统计
+  name_en: Probability and Statistics
+- id: f-operations-research-optimization
+  type: discipline_family
+  parent_domain_ids:
+  - d01-mathematics-statistics
+  name_zh: 运筹、优化与决策科学
+  name_en: Operations Research, Optimization and Decision Sciences
+- id: f-actuarial-financial-math
+  type: discipline_family
+  parent_domain_ids:
+  - d01-mathematics-statistics
+  name_zh: 精算与金融数学
+  name_en: Actuarial and Financial Mathematics
+- id: f-mathematical-physics
+  type: discipline_family
+  parent_domain_ids:
+  - d01-mathematics-statistics
+  name_zh: 数学物理
+  name_en: Mathematical Physics
+  secondary_parent_ids:
+  - d02-physics-astronomy
+- id: f-physics-general-theoretical
+  type: discipline_family
+  parent_domain_ids:
+  - d02-physics-astronomy
+  name_zh: 普通与理论物理
+  name_en: General and Theoretical Physics
+- id: f-applied-engineering-physics
+  type: discipline_family
+  parent_domain_ids:
+  - d02-physics-astronomy
+  name_zh: 应用与工程物理
+  name_en: Applied and Engineering Physics
+  secondary_parent_ids:
+  - d06-engineering-systems
+- id: f-amo-optics-photonics
+  type: discipline_family
+  parent_domain_ids:
+  - d02-physics-astronomy
+  name_zh: 原子分子光物理、光学与光子学
+  name_en: Atomic, Molecular and Optical Physics, Optics and Photonics
+- id: f-condensed-matter-materials-physics
+  type: discipline_family
+  parent_domain_ids:
+  - d02-physics-astronomy
+  name_zh: 凝聚态与材料物理
+  name_en: Condensed Matter and Materials Physics
+  secondary_parent_ids:
+  - d13-chemical-materials-resources
+- id: f-particle-nuclear-plasma-physics
+  type: discipline_family
+  parent_domain_ids:
+  - d02-physics-astronomy
+  name_zh: 粒子、核与等离子体物理
+  name_en: Particle, Nuclear and Plasma Physics
+- id: f-astronomy-astrophysics-space
+  type: discipline_family
+  parent_domain_ids:
+  - d02-physics-astronomy
+  name_zh: 天文学、天体物理与空间科学
+  name_en: Astronomy, Astrophysics and Space Science
+- id: f-biomedical-biophysics
+  type: discipline_family
+  parent_domain_ids:
+  - d02-physics-astronomy
+  name_zh: 生物物理与医学物理
+  name_en: Biophysics and Medical Physics
+  secondary_parent_ids:
+  - d05-life-biological-sciences
+  - d14-biomedical-agriculture-food
+- id: f-chemistry-general-theoretical
+  type: discipline_family
+  parent_domain_ids:
+  - d03-chemistry-molecular-sciences
+  name_zh: 普通、理论与计算化学
+  name_en: General, Theoretical and Computational Chemistry
+- id: f-organic-inorganic-chemistry
+  type: discipline_family
+  parent_domain_ids:
+  - d03-chemistry-molecular-sciences
+  name_zh: 有机与无机化学
+  name_en: Organic and Inorganic Chemistry
+- id: f-physical-analytical-chemistry
+  type: discipline_family
+  parent_domain_ids:
+  - d03-chemistry-molecular-sciences
+  name_zh: 物理与分析化学
+  name_en: Physical and Analytical Chemistry
+- id: f-chemical-biology-medicinal
+  type: discipline_family
+  parent_domain_ids:
+  - d03-chemistry-molecular-sciences
+  name_zh: 化学生物学与药物化学
+  name_en: Chemical Biology and Medicinal Chemistry
+  secondary_parent_ids:
+  - d05-life-biological-sciences
+- id: f-polymer-macromolecular-science
+  type: discipline_family
+  parent_domain_ids:
+  - d03-chemistry-molecular-sciences
+  name_zh: 高分子与大分子科学
+  name_en: Polymer and Macromolecular Science
+  secondary_parent_ids:
+  - d13-chemical-materials-resources
+- id: f-nano-molecular-materials-science
+  type: discipline_family
+  parent_domain_ids:
+  - d03-chemistry-molecular-sciences
+  name_zh: 纳米与分子材料科学
+  name_en: Nano and Molecular Materials Science
+  secondary_parent_ids:
+  - d13-chemical-materials-resources
+  - d15-emerging-interdisciplinary-tech
+- id: f-geology-geophysics-geochemistry
+  type: discipline_family
+  parent_domain_ids:
+  - d04-earth-environmental-sciences
+  name_zh: 地质、地球物理与地球化学
+  name_en: Geology, Geophysics and Geochemistry
+- id: f-geography-geospatial-remote-sensing
+  type: discipline_family
+  parent_domain_ids:
+  - d04-earth-environmental-sciences
+  name_zh: 地理、地球空间与遥感科学
+  name_en: Geography, Geospatial and Remote Sensing Sciences
+- id: f-atmospheric-meteorological-climate
+  type: discipline_family
+  parent_domain_ids:
+  - d04-earth-environmental-sciences
+  name_zh: 大气、气象与气候科学
+  name_en: Atmospheric, Meteorological and Climate Sciences
+- id: f-ocean-marine-hydrological
+  type: discipline_family
+  parent_domain_ids:
+  - d04-earth-environmental-sciences
+  name_zh: 海洋、海洋学与水文科学
+  name_en: Ocean, Marine and Hydrological Sciences
+- id: f-environmental-ecological-science
+  type: discipline_family
+  parent_domain_ids:
+  - d04-earth-environmental-sciences
+  name_zh: 环境与生态科学
+  name_en: Environmental and Ecological Sciences
+  secondary_parent_ids:
+  - d05-life-biological-sciences
+- id: f-earth-system-planetary-science
+  type: discipline_family
+  parent_domain_ids:
+  - d04-earth-environmental-sciences
+  name_zh: 地球系统与行星科学
+  name_en: Earth System and Planetary Science
+  secondary_parent_ids:
+  - d02-physics-astronomy
+- id: f-biological-sciences-general
+  type: discipline_family
+  parent_domain_ids:
+  - d05-life-biological-sciences
+  name_zh: 普通生物科学
+  name_en: General Biological Sciences
+- id: f-molecular-cellular-biochemistry
+  type: discipline_family
+  parent_domain_ids:
+  - d05-life-biological-sciences
+  name_zh: 分子、细胞与生物化学
+  name_en: Molecular, Cellular and Biochemical Sciences
+- id: f-genetics-genomics
+  type: discipline_family
+  parent_domain_ids:
+  - d05-life-biological-sciences
+  name_zh: 遗传学与基因组学
+  name_en: Genetics and Genomics
+- id: f-microbiology-immunology
+  type: discipline_family
+  parent_domain_ids:
+  - d05-life-biological-sciences
+  name_zh: 微生物学与免疫学
+  name_en: Microbiology and Immunology
+- id: f-neuroscience
+  type: discipline_family
+  parent_domain_ids:
+  - d05-life-biological-sciences
+  name_zh: 神经科学
+  name_en: Neuroscience
+- id: f-ecology-evolution-organismal
+  type: discipline_family
+  parent_domain_ids:
+  - d05-life-biological-sciences
+  name_zh: 生态、进化与生物体科学
+  name_en: Ecology, Evolution and Organismal Biology
+- id: f-biotechnology-synthetic-biology
+  type: discipline_family
+  parent_domain_ids:
+  - d05-life-biological-sciences
+  name_zh: 生物技术与合成生物学
+  name_en: Biotechnology and Synthetic Biology
+- id: f-bioinformatics-computational-biology
+  type: discipline_family
+  parent_domain_ids:
+  - d05-life-biological-sciences
+  name_zh: 生物信息学与计算生物学
+  name_en: Bioinformatics and Computational Biology
+  secondary_parent_ids:
+  - d10-computing-information-technology
+  - d11-ai-data-intelligence
+- id: f-systems-quantitative-biology
+  type: discipline_family
+  parent_domain_ids:
+  - d05-life-biological-sciences
+  name_zh: 系统与定量生物学
+  name_en: Systems and Quantitative Biology
+  secondary_parent_ids:
+  - d01-mathematics-statistics
+- id: f-general-engineering-engineering-science
+  type: discipline_family
+  parent_domain_ids:
+  - d06-engineering-systems
+  name_zh: 普通工程与工程科学
+  name_en: General Engineering and Engineering Science
+- id: f-engineering-mechanics
+  type: discipline_family
+  parent_domain_ids:
+  - d06-engineering-systems
+  name_zh: 工程力学
+  name_en: Engineering Mechanics
+  secondary_parent_ids:
+  - d07-mechanical-manufacturing-mobility
+  - d12-civil-built-environment
+- id: f-systems-complexity-engineering
+  type: discipline_family
+  parent_domain_ids:
+  - d06-engineering-systems
+  name_zh: 系统与复杂性工程
+  name_en: Systems and Complexity Engineering
+- id: f-industrial-operations-engineering
+  type: discipline_family
+  parent_domain_ids:
+  - d06-engineering-systems
+  name_zh: 工业与运营工程
+  name_en: Industrial and Operations Engineering
+- id: f-engineering-management
+  type: discipline_family
+  parent_domain_ids:
+  - d06-engineering-systems
+  name_zh: 工程管理
+  name_en: Engineering Management
+- id: f-safety-reliability-quality
+  type: discipline_family
+  parent_domain_ids:
+  - d06-engineering-systems
+  name_zh: 安全、可靠性与质量工程
+  name_en: Safety, Reliability and Quality Engineering
+- id: f-engineering-design-product-development
+  type: discipline_family
+  parent_domain_ids:
+  - d06-engineering-systems
+  name_zh: 工程设计与产品开发
+  name_en: Engineering Design and Product Development
+- id: f-mechanical-engineering
+  type: discipline_family
+  parent_domain_ids:
+  - d07-mechanical-manufacturing-mobility
+  name_zh: 机械工程
+  name_en: Mechanical Engineering
+- id: f-mechatronics
+  type: discipline_family
+  parent_domain_ids:
+  - d07-mechanical-manufacturing-mobility
+  name_zh: 机电一体化
+  name_en: Mechatronics
+  secondary_parent_ids:
+  - d08-electrical-electronic-information
+  - d09-control-automation-robotics
+- id: f-manufacturing-industrial-production
+  type: discipline_family
+  parent_domain_ids:
+  - d07-mechanical-manufacturing-mobility
+  name_zh: 制造与工业生产工程
+  name_en: Manufacturing and Industrial Production Engineering
+- id: f-thermal-fluid-energy-mechanical
+  type: discipline_family
+  parent_domain_ids:
+  - d07-mechanical-manufacturing-mobility
+  name_zh: 热流体与动力工程
+  name_en: Thermal, Fluid and Power Engineering
+- id: f-automotive-vehicle-mobility
+  type: discipline_family
+  parent_domain_ids:
+  - d07-mechanical-manufacturing-mobility
+  name_zh: 汽车、车辆与移动工程
+  name_en: Automotive, Vehicle and Mobility Engineering
+- id: f-aerospace-aeronautical-astronautical
+  type: discipline_family
+  parent_domain_ids:
+  - d07-mechanical-manufacturing-mobility
+  name_zh: 航空、航天与飞行器工程
+  name_en: Aerospace, Aeronautical and Astronautical Engineering
+- id: f-marine-naval-ocean-engineering
+  type: discipline_family
+  parent_domain_ids:
+  - d07-mechanical-manufacturing-mobility
+  name_zh: 船舶、轮机与海洋工程
+  name_en: Marine, Naval and Ocean Engineering
+- id: f-rail-transit-engineering
+  type: discipline_family
+  parent_domain_ids:
+  - d07-mechanical-manufacturing-mobility
+  name_zh: 轨道与交通装备工程
+  name_en: Rail and Transit Engineering
+- id: f-product-design-engineering
+  type: discipline_family
+  parent_domain_ids:
+  - d07-mechanical-manufacturing-mobility
+  name_zh: 产品设计工程
+  name_en: Product Design Engineering
+  secondary_parent_ids:
+  - d06-engineering-systems
+- id: f-electrical-power-engineering
+  type: discipline_family
+  parent_domain_ids:
+  - d08-electrical-electronic-information
+  name_zh: 电气与电力工程
+  name_en: Electrical and Power Engineering
+- id: f-electronics-electronic-information
+  type: discipline_family
+  parent_domain_ids:
+  - d08-electrical-electronic-information
+  name_zh: 电子与电子信息工程
+  name_en: Electronics and Electronic Information Engineering
+- id: f-electrical-computer-engineering
+  type: discipline_family
+  parent_domain_ids:
+  - d08-electrical-electronic-information
+  name_zh: 电气与计算机工程
+  name_en: Electrical and Computer Engineering
+  secondary_parent_ids:
+  - d10-computing-information-technology
+- id: f-microelectronics-semiconductor-ic
+  type: discipline_family
+  parent_domain_ids:
+  - d08-electrical-electronic-information
+  name_zh: 微电子、半导体与集成电路
+  name_en: Microelectronics, Semiconductor and Integrated Circuits
+- id: f-communications-telecommunications
+  type: discipline_family
+  parent_domain_ids:
+  - d08-electrical-electronic-information
+  name_zh: 通信与电信工程
+  name_en: Communications and Telecommunications Engineering
+- id: f-signal-information-processing
+  type: discipline_family
+  parent_domain_ids:
+  - d08-electrical-electronic-information
+  name_zh: 信号与信息处理
+  name_en: Signal and Information Processing
+- id: f-electromagnetics-rf-microwave
+  type: discipline_family
+  parent_domain_ids:
+  - d08-electrical-electronic-information
+  name_zh: 电磁场、射频与微波工程
+  name_en: Electromagnetics, Radio Frequency and Microwave Engineering
+- id: f-photonics-optoelectronics
+  type: discipline_family
+  parent_domain_ids:
+  - d08-electrical-electronic-information
+  name_zh: 光子与光电信息工程
+  name_en: Photonics and Optoelectronic Information Engineering
+  secondary_parent_ids:
+  - d02-physics-astronomy
+- id: f-instrumentation-measurement
+  type: discipline_family
+  parent_domain_ids:
+  - d08-electrical-electronic-information
+  name_zh: 仪器、测量与测控技术
+  name_en: Instrumentation, Measurement and Metrology
+- id: f-power-electronics-energy-systems
+  type: discipline_family
+  parent_domain_ids:
+  - d08-electrical-electronic-information
+  name_zh: 电力电子与能源系统
+  name_en: Power Electronics and Energy Systems
+- id: f-smart-grid-storage-renewables
+  type: discipline_family
+  parent_domain_ids:
+  - d08-electrical-electronic-information
+  name_zh: 智能电网、储能与新能源电气
+  name_en: Smart Grid, Energy Storage and Renewable Electrical Systems
+- id: f-control-theory-engineering
+  type: discipline_family
+  parent_domain_ids:
+  - d09-control-automation-robotics
+  name_zh: 控制理论与控制工程
+  name_en: Control Theory and Control Engineering
+- id: f-automation-general
+  type: discipline_family
+  parent_domain_ids:
+  - d09-control-automation-robotics
+  name_zh: 自动化
+  name_en: Automation
+- id: f-industrial-process-automation
+  type: discipline_family
+  parent_domain_ids:
+  - d09-control-automation-robotics
+  name_zh: 工业与过程自动化
+  name_en: Industrial and Process Automation
+- id: f-motion-drive-control
+  type: discipline_family
+  parent_domain_ids:
+  - d09-control-automation-robotics
+  name_zh: 运动、伺服与驱动控制
+  name_en: Motion, Servo and Drive Control
+- id: f-robotics-intelligent-machines
+  type: discipline_family
+  parent_domain_ids:
+  - d09-control-automation-robotics
+  name_zh: 机器人与智能机器
+  name_en: Robotics and Intelligent Machines
+- id: f-autonomous-unmanned-systems
+  type: discipline_family
+  parent_domain_ids:
+  - d09-control-automation-robotics
+  name_zh: 自主与无人系统
+  name_en: Autonomous and Unmanned Systems
+- id: f-cyber-physical-networked-control
+  type: discipline_family
+  parent_domain_ids:
+  - d09-control-automation-robotics
+  name_zh: 信息物理与网络化控制系统
+  name_en: Cyber-Physical and Networked Control Systems
+- id: f-sensors-actuators-perception-control
+  type: discipline_family
+  parent_domain_ids:
+  - d09-control-automation-robotics
+  name_zh: 传感器、执行器与感知控制
+  name_en: Sensors, Actuators and Perception-Control Systems
+  secondary_parent_ids:
+  - d08-electrical-electronic-information
+- id: f-computer-science-theory
+  type: discipline_family
+  parent_domain_ids:
+  - d10-computing-information-technology
+  name_zh: 计算机科学与理论计算
+  name_en: Computer Science and Theoretical Computing
+- id: f-computer-engineering-architecture
+  type: discipline_family
+  parent_domain_ids:
+  - d10-computing-information-technology
+  name_zh: 计算机工程与体系结构
+  name_en: Computer Engineering and Architecture
+  secondary_parent_ids:
+  - d08-electrical-electronic-information
+- id: f-software-engineering
+  type: discipline_family
+  parent_domain_ids:
+  - d10-computing-information-technology
+  name_zh: 软件工程
+  name_en: Software Engineering
+- id: f-information-systems-technology-informatics
+  type: discipline_family
+  parent_domain_ids:
+  - d10-computing-information-technology
+  name_zh: 信息系统、信息技术与信息学
+  name_en: Information Systems, Information Technology and Informatics
+- id: f-systems-network-cloud-distributed
+  type: discipline_family
+  parent_domain_ids:
+  - d10-computing-information-technology
+  name_zh: 系统、网络、云与分布式计算
+  name_en: Systems, Networks, Cloud and Distributed Computing
+- id: f-cybersecurity-cryptography
+  type: discipline_family
+  parent_domain_ids:
+  - d10-computing-information-technology
+  name_zh: 网络空间安全与密码学
+  name_en: Cybersecurity and Cryptography
+- id: f-data-database-engineering
+  type: discipline_family
+  parent_domain_ids:
+  - d10-computing-information-technology
+  name_zh: 数据、数据库与数据工程
+  name_en: Data, Database and Data Engineering
+  secondary_parent_ids:
+  - d11-ai-data-intelligence
+- id: f-embedded-iot-edge
+  type: discipline_family
+  parent_domain_ids:
+  - d10-computing-information-technology
+  name_zh: 嵌入式、物联网与边缘计算
+  name_en: Embedded Systems, Internet of Things and Edge Computing
+  secondary_parent_ids:
+  - d08-electrical-electronic-information
+- id: f-graphics-visualization-hci-media
+  type: discipline_family
+  parent_domain_ids:
+  - d10-computing-information-technology
+  name_zh: 图形学、可视化、人机交互与数字媒体
+  name_en: Graphics, Visualization, Human-Computer Interaction and Digital Media
+- id: f-scientific-high-performance-computing
+  type: discipline_family
+  parent_domain_ids:
+  - d10-computing-information-technology
+  name_zh: 科学计算与高性能计算
+  name_en: Scientific and High-Performance Computing
+  secondary_parent_ids:
+  - d01-mathematics-statistics
+- id: f-artificial-intelligence-general
+  type: discipline_family
+  parent_domain_ids:
+  - d11-ai-data-intelligence
+  name_zh: 人工智能
+  name_en: Artificial Intelligence
+- id: f-machine-learning
+  type: discipline_family
+  parent_domain_ids:
+  - d11-ai-data-intelligence
+  name_zh: 机器学习
+  name_en: Machine Learning
+  secondary_parent_ids:
+  - d01-mathematics-statistics
+- id: f-data-science-analytics
+  type: discipline_family
+  parent_domain_ids:
+  - d11-ai-data-intelligence
+  name_zh: 数据科学与分析
+  name_en: Data Science and Analytics
+  secondary_parent_ids:
+  - d01-mathematics-statistics
+  - d10-computing-information-technology
+- id: f-computer-vision-perception
+  type: discipline_family
+  parent_domain_ids:
+  - d11-ai-data-intelligence
+  name_zh: 计算机视觉与机器感知
+  name_en: Computer Vision and Machine Perception
+- id: f-language-speech-multimodal-ai
+  type: discipline_family
+  parent_domain_ids:
+  - d11-ai-data-intelligence
+  name_zh: 语言、语音与多模态智能
+  name_en: Language, Speech and Multimodal Intelligence
+- id: f-knowledge-reasoning-symbolic-ai
+  type: discipline_family
+  parent_domain_ids:
+  - d11-ai-data-intelligence
+  name_zh: 知识、推理与符号人工智能
+  name_en: Knowledge, Reasoning and Symbolic AI
+- id: f-reinforcement-learning-decision-intelligence
+  type: discipline_family
+  parent_domain_ids:
+  - d11-ai-data-intelligence
+  name_zh: 强化学习与决策智能
+  name_en: Reinforcement Learning and Decision Intelligence
+  secondary_parent_ids:
+  - d09-control-automation-robotics
+- id: f-intelligent-robotics-embodied-ai
+  type: discipline_family
+  parent_domain_ids:
+  - d11-ai-data-intelligence
+  name_zh: 智能机器人与具身智能
+  name_en: Intelligent Robotics and Embodied AI
+  secondary_parent_ids:
+  - d09-control-automation-robotics
+- id: f-trustworthy-safe-responsible-ai
+  type: discipline_family
+  parent_domain_ids:
+  - d11-ai-data-intelligence
+  name_zh: 可信、安全与负责任人工智能
+  name_en: Trustworthy, Safe and Responsible AI
+- id: f-cognitive-brain-inspired-multiagent
+  type: discipline_family
+  parent_domain_ids:
+  - d11-ai-data-intelligence
+  name_zh: 认知、类脑与多智能体智能
+  name_en: Cognitive, Brain-Inspired and Multi-Agent Intelligence
+  secondary_parent_ids:
+  - d05-life-biological-sciences
+- id: f-civil-engineering-general
+  type: discipline_family
+  parent_domain_ids:
+  - d12-civil-built-environment
+  name_zh: 土木工程
+  name_en: Civil Engineering
+- id: f-structural-geotechnical
+  type: discipline_family
+  parent_domain_ids:
+  - d12-civil-built-environment
+  name_zh: 结构与岩土工程
+  name_en: Structural and Geotechnical Engineering
+- id: f-transportation-infrastructure
+  type: discipline_family
+  parent_domain_ids:
+  - d12-civil-built-environment
+  name_zh: 交通与基础设施工程
+  name_en: Transportation and Infrastructure Engineering
+- id: f-water-resources-municipal-environmental
+  type: discipline_family
+  parent_domain_ids:
+  - d12-civil-built-environment
+  name_zh: 水利、水资源、市政与环境土木
+  name_en: Hydraulic, Water Resources, Municipal and Environmental Civil Engineering
+- id: f-construction-engineering-management
+  type: discipline_family
+  parent_domain_ids:
+  - d12-civil-built-environment
+  name_zh: 建设工程与施工管理
+  name_en: Construction Engineering and Management
+- id: f-architecture-building-science
+  type: discipline_family
+  parent_domain_ids:
+  - d12-civil-built-environment
+  name_zh: 建筑学与建筑科学
+  name_en: Architecture and Building Science
+- id: f-urban-regional-landscape-planning
+  type: discipline_family
+  parent_domain_ids:
+  - d12-civil-built-environment
+  name_zh: 城市、区域与景观规划
+  name_en: Urban, Regional and Landscape Planning
+- id: f-surveying-geomatics
+  type: discipline_family
+  parent_domain_ids:
+  - d12-civil-built-environment
+  name_zh: 测绘与地球空间工程
+  name_en: Surveying and Geomatics Engineering
+  secondary_parent_ids:
+  - d04-earth-environmental-sciences
+- id: f-chemical-process-engineering
+  type: discipline_family
+  parent_domain_ids:
+  - d13-chemical-materials-resources
+  name_zh: 化学与过程工程
+  name_en: Chemical and Process Engineering
+- id: f-biochemical-bioprocess-pharmaceutical
+  type: discipline_family
+  parent_domain_ids:
+  - d13-chemical-materials-resources
+  name_zh: 生化、生物过程与制药工程
+  name_en: Biochemical, Bioprocess and Pharmaceutical Engineering
+  secondary_parent_ids:
+  - d05-life-biological-sciences
+  - d14-biomedical-agriculture-food
+- id: f-materials-science-engineering
+  type: discipline_family
+  parent_domain_ids:
+  - d13-chemical-materials-resources
+  name_zh: 材料科学与工程
+  name_en: Materials Science and Engineering
+- id: f-metallurgical-mineral-processing
+  type: discipline_family
+  parent_domain_ids:
+  - d13-chemical-materials-resources
+  name_zh: 冶金与矿物加工工程
+  name_en: Metallurgical and Mineral Processing Engineering
+- id: f-mining-geological-petroleum
+  type: discipline_family
+  parent_domain_ids:
+  - d13-chemical-materials-resources
+  name_zh: 采矿、地质与石油工程
+  name_en: Mining, Geological and Petroleum Engineering
+- id: f-nuclear-radiological-engineering
+  type: discipline_family
+  parent_domain_ids:
+  - d13-chemical-materials-resources
+  name_zh: 核与辐射工程
+  name_en: Nuclear and Radiological Engineering
+- id: f-environmental-fire-protection-engineering
+  type: discipline_family
+  parent_domain_ids:
+  - d13-chemical-materials-resources
+  name_zh: 环境、消防与防护工程
+  name_en: Environmental, Fire Protection and Protective Engineering
+  secondary_parent_ids:
+  - d12-civil-built-environment
+- id: f-biomedical-bioengineering
+  type: discipline_family
+  parent_domain_ids:
+  - d14-biomedical-agriculture-food
+  name_zh: 生物医学与生物工程
+  name_en: Biomedical and Bioengineering
+- id: f-medical-imaging-health-informatics
+  type: discipline_family
+  parent_domain_ids:
+  - d14-biomedical-agriculture-food
+  name_zh: 医学影像与健康信息工程
+  name_en: Medical Imaging and Health Informatics
+  secondary_parent_ids:
+  - d10-computing-information-technology
+- id: f-rehabilitation-neural-engineering
+  type: discipline_family
+  parent_domain_ids:
+  - d14-biomedical-agriculture-food
+  name_zh: 康复、神经与辅助技术工程
+  name_en: Rehabilitation, Neural and Assistive Technology Engineering
+  secondary_parent_ids:
+  - d09-control-automation-robotics
+  - d15-emerging-interdisciplinary-tech
+- id: f-agricultural-biosystems-engineering
+  type: discipline_family
+  parent_domain_ids:
+  - d14-biomedical-agriculture-food
+  name_zh: 农业与生物系统工程
+  name_en: Agricultural and Biosystems Engineering
+- id: f-food-fermentation-engineering
+  type: discipline_family
+  parent_domain_ids:
+  - d14-biomedical-agriculture-food
+  name_zh: 食品与发酵工程
+  name_en: Food and Fermentation Engineering
+- id: f-forestry-aquaculture-biological-resources
+  type: discipline_family
+  parent_domain_ids:
+  - d14-biomedical-agriculture-food
+  name_zh: 林业、水产与生物资源工程
+  name_en: Forestry, Aquaculture and Biological Resources Engineering
+- id: f-quantum-science-engineering
+  type: discipline_family
+  parent_domain_ids:
+  - d15-emerging-interdisciplinary-tech
+  name_zh: 量子科学与工程
+  name_en: Quantum Science and Engineering
+  secondary_parent_ids:
+  - d02-physics-astronomy
+  - d10-computing-information-technology
+- id: f-nanotechnology-nanoengineering
+  type: discipline_family
+  parent_domain_ids:
+  - d15-emerging-interdisciplinary-tech
+  name_zh: 纳米技术与纳米工程
+  name_en: Nanotechnology and Nanoengineering
+  secondary_parent_ids:
+  - d03-chemistry-molecular-sciences
+  - d13-chemical-materials-resources
+- id: f-computational-interdisciplinary-science
+  type: discipline_family
+  parent_domain_ids:
+  - d15-emerging-interdisciplinary-tech
+  name_zh: 交叉计算科学
+  name_en: Interdisciplinary Computational Science
+  secondary_parent_ids:
+  - d01-mathematics-statistics
+  - d10-computing-information-technology
+- id: f-modeling-simulation-digital-twin
+  type: discipline_family
+  parent_domain_ids:
+  - d15-emerging-interdisciplinary-tech
+  name_zh: 建模、仿真与数字孪生
+  name_en: Modeling, Simulation and Digital Twins
+  secondary_parent_ids:
+  - d06-engineering-systems
+  - d10-computing-information-technology
+- id: f-climate-energy-technology
+  type: discipline_family
+  parent_domain_ids:
+  - d15-emerging-interdisciplinary-tech
+  name_zh: 气候与能源技术
+  name_en: Climate and Energy Technology
+  secondary_parent_ids:
+  - d04-earth-environmental-sciences
+  - d08-electrical-electronic-information
+- id: f-human-machine-neurotechnology
+  type: discipline_family
+  parent_domain_ids:
+  - d15-emerging-interdisciplinary-tech
+  name_zh: 人机融合与神经技术
+  name_en: Human-Machine Integration and Neurotechnology
+  secondary_parent_ids:
+  - d05-life-biological-sciences
+  - d11-ai-data-intelligence
+- id: f-advanced-semiconductor-flexible-wearable
+  type: discipline_family
+  parent_domain_ids:
+  - d15-emerging-interdisciplinary-tech
+  name_zh: 先进半导体、柔性与可穿戴技术
+  name_en: Advanced Semiconductor, Flexible and Wearable Technologies
+  secondary_parent_ids:
+  - d08-electrical-electronic-information
+  - d13-chemical-materials-resources
+- id: f-space-systems-technology
+  type: discipline_family
+  parent_domain_ids:
+  - d15-emerging-interdisciplinary-tech
+  name_zh: 空间系统与空间技术
+  name_en: Space Systems and Technology
+  secondary_parent_ids:
+  - d02-physics-astronomy
+  - d07-mechanical-manufacturing-mobility
+programs:
+- id: p-mathematics
+  type: program
+  parent_family_ids:
+  - f-math-foundations-pure
+  name_zh: 数学
+  name_en: Mathematics
+  typical_role: standalone_degree
+  status: stable
+- id: p-pure-mathematics
+  type: program
+  parent_family_ids:
+  - f-math-foundations-pure
+  name_zh: 纯数学
+  name_en: Pure Mathematics
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-mathematical-sciences
+  type: program
+  parent_family_ids:
+  - f-math-foundations-pure
+  name_zh: 数学科学
+  name_en: Mathematical Sciences
+  typical_role: standalone_degree
+  status: stable
+- id: p-foundations-of-mathematics
+  type: program
+  parent_family_ids:
+  - f-math-foundations-pure
+  name_zh: 数学基础
+  name_en: Foundations of Mathematics
+  typical_role: specialization
+  status: stable
+  aliases:
+  - Mathematical Logic and Foundations
+- id: p-algebra-number-theory
+  type: program
+  parent_family_ids:
+  - f-math-foundations-pure
+  name_zh: 代数与数论
+  name_en: Algebra and Number Theory
+  typical_role: specialization
+  status: stable
+- id: p-geometry-topology
+  type: program
+  parent_family_ids:
+  - f-math-foundations-pure
+  name_zh: 几何与拓扑
+  name_en: Geometry and Topology
+  typical_role: specialization
+  status: stable
+- id: p-analysis-differential-equations
+  type: program
+  parent_family_ids:
+  - f-math-foundations-pure
+  name_zh: 分析与微分方程
+  name_en: Analysis and Differential Equations
+  typical_role: specialization
+  status: stable
+- id: p-applied-mathematics
+  type: program
+  parent_family_ids:
+  - f-applied-industrial-math
+  name_zh: 应用数学
+  name_en: Applied Mathematics
+  typical_role: standalone_degree
+  status: stable
+- id: p-industrial-mathematics
+  type: program
+  parent_family_ids:
+  - f-applied-industrial-math
+  name_zh: 工业数学
+  name_en: Industrial Mathematics
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-mathematical-modeling
+  type: program
+  parent_family_ids:
+  - f-applied-industrial-math
+  name_zh: 数学建模
+  name_en: Mathematical Modeling
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-computational-mathematics
+  type: program
+  parent_family_ids:
+  - f-computational-numerical-math
+  name_zh: 计算数学
+  name_en: Computational Mathematics
+  typical_role: standalone_degree
+  status: stable
+- id: p-numerical-analysis
+  type: program
+  parent_family_ids:
+  - f-computational-numerical-math
+  name_zh: 数值分析
+  name_en: Numerical Analysis
+  typical_role: specialization
+  status: stable
+- id: p-scientific-computing-math
+  type: program
+  parent_family_ids:
+  - f-computational-numerical-math
+  name_zh: 数学科学计算
+  name_en: Scientific Computing in Mathematics
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-statistics
+  type: program
+  parent_family_ids:
+  - f-probability-statistics
+  name_zh: 统计学
+  name_en: Statistics
+  typical_role: standalone_degree
+  status: stable
+- id: p-applied-statistics
+  type: program
+  parent_family_ids:
+  - f-probability-statistics
+  name_zh: 应用统计学
+  name_en: Applied Statistics
+  typical_role: standalone_degree
+  status: stable
+- id: p-probability-statistics
+  type: program
+  parent_family_ids:
+  - f-probability-statistics
+  name_zh: 概率与统计
+  name_en: Probability and Statistics
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-biostatistics
+  type: program
+  parent_family_ids:
+  - f-probability-statistics
+  name_zh: 生物统计学
+  name_en: Biostatistics
+  typical_role: degree_or_specialization
+  status: stable
+  secondary_family_ids:
+  - f-systems-quantitative-biology
+- id: p-operations-research
+  type: program
+  parent_family_ids:
+  - f-operations-research-optimization
+  name_zh: 运筹学
+  name_en: Operations Research
+  typical_role: standalone_degree
+  status: stable
+- id: p-optimization-science
+  type: program
+  parent_family_ids:
+  - f-operations-research-optimization
+  name_zh: 优化科学
+  name_en: Optimization Science
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-management-science
+  type: program
+  parent_family_ids:
+  - f-operations-research-optimization
+  name_zh: 管理科学
+  name_en: Management Science
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-decision-science
+  type: program
+  parent_family_ids:
+  - f-operations-research-optimization
+  name_zh: 决策科学
+  name_en: Decision Science
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-actuarial-science
+  type: program
+  parent_family_ids:
+  - f-actuarial-financial-math
+  name_zh: 精算学
+  name_en: Actuarial Science
+  typical_role: standalone_degree
+  status: stable
+- id: p-financial-mathematics
+  type: program
+  parent_family_ids:
+  - f-actuarial-financial-math
+  name_zh: 金融数学
+  name_en: Financial Mathematics
+  typical_role: standalone_degree
+  status: stable
+- id: p-quantitative-finance
+  type: program
+  parent_family_ids:
+  - f-actuarial-financial-math
+  name_zh: 数量金融
+  name_en: Quantitative Finance
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-mathematical-physics
+  type: program
+  parent_family_ids:
+  - f-mathematical-physics
+  name_zh: 数学物理
+  name_en: Mathematical Physics
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-physics
+  type: program
+  parent_family_ids:
+  - f-physics-general-theoretical
+  name_zh: 物理学
+  name_en: Physics
+  typical_role: standalone_degree
+  status: stable
+- id: p-theoretical-physics
+  type: program
+  parent_family_ids:
+  - f-physics-general-theoretical
+  name_zh: 理论物理
+  name_en: Theoretical Physics
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-computational-physics
+  type: program
+  parent_family_ids:
+  - f-physics-general-theoretical
+  name_zh: 计算物理
+  name_en: Computational Physics
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-applied-physics
+  type: program
+  parent_family_ids:
+  - f-applied-engineering-physics
+  name_zh: 应用物理
+  name_en: Applied Physics
+  typical_role: standalone_degree
+  status: stable
+- id: p-engineering-physics
+  type: program
+  parent_family_ids:
+  - f-applied-engineering-physics
+  name_zh: 工程物理
+  name_en: Engineering Physics
+  typical_role: standalone_degree
+  status: stable
+- id: p-atomic-molecular-optical-physics
+  type: program
+  parent_family_ids:
+  - f-amo-optics-photonics
+  name_zh: 原子分子光物理
+  name_en: Atomic, Molecular and Optical Physics
+  typical_role: specialization
+  status: stable
+- id: p-optical-science
+  type: program
+  parent_family_ids:
+  - f-amo-optics-photonics
+  name_zh: 光学
+  name_en: Optical Science
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-photonics-science
+  type: program
+  parent_family_ids:
+  - f-amo-optics-photonics
+  name_zh: 光子学
+  name_en: Photonics
+  typical_role: degree_or_specialization
+  status: stable
+  secondary_family_ids:
+  - f-photonics-optoelectronics
+- id: p-acoustics
+  type: program
+  parent_family_ids:
+  - f-amo-optics-photonics
+  name_zh: 声学
+  name_en: Acoustics
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-condensed-matter-physics
+  type: program
+  parent_family_ids:
+  - f-condensed-matter-materials-physics
+  name_zh: 凝聚态物理
+  name_en: Condensed Matter Physics
+  typical_role: specialization
+  status: stable
+- id: p-materials-physics
+  type: program
+  parent_family_ids:
+  - f-condensed-matter-materials-physics
+  name_zh: 材料物理
+  name_en: Materials Physics
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-particle-physics
+  type: program
+  parent_family_ids:
+  - f-particle-nuclear-plasma-physics
+  name_zh: 粒子物理
+  name_en: Particle Physics
+  typical_role: specialization
+  status: stable
+- id: p-nuclear-physics
+  type: program
+  parent_family_ids:
+  - f-particle-nuclear-plasma-physics
+  name_zh: 核物理
+  name_en: Nuclear Physics
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-plasma-physics
+  type: program
+  parent_family_ids:
+  - f-particle-nuclear-plasma-physics
+  name_zh: 等离子体物理
+  name_en: Plasma Physics
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-astronomy
+  type: program
+  parent_family_ids:
+  - f-astronomy-astrophysics-space
+  name_zh: 天文学
+  name_en: Astronomy
+  typical_role: standalone_degree
+  status: stable
+- id: p-astrophysics
+  type: program
+  parent_family_ids:
+  - f-astronomy-astrophysics-space
+  name_zh: 天体物理
+  name_en: Astrophysics
+  typical_role: standalone_degree
+  status: stable
+- id: p-space-science
+  type: program
+  parent_family_ids:
+  - f-astronomy-astrophysics-space
+  name_zh: 空间科学
+  name_en: Space Science
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-planetary-science
+  type: program
+  parent_family_ids:
+  - f-astronomy-astrophysics-space
+  name_zh: 行星科学
+  name_en: Planetary Science
+  typical_role: degree_or_specialization
+  status: stable
+  secondary_family_ids:
+  - f-earth-system-planetary-science
+- id: p-biophysics
+  type: program
+  parent_family_ids:
+  - f-biomedical-biophysics
+  name_zh: 生物物理学
+  name_en: Biophysics
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-medical-physics
+  type: program
+  parent_family_ids:
+  - f-biomedical-biophysics
+  name_zh: 医学物理
+  name_en: Medical Physics
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-chemistry
+  type: program
+  parent_family_ids:
+  - f-chemistry-general-theoretical
+  name_zh: 化学
+  name_en: Chemistry
+  typical_role: standalone_degree
+  status: stable
+- id: p-theoretical-chemistry
+  type: program
+  parent_family_ids:
+  - f-chemistry-general-theoretical
+  name_zh: 理论化学
+  name_en: Theoretical Chemistry
+  typical_role: specialization
+  status: stable
+- id: p-computational-chemistry
+  type: program
+  parent_family_ids:
+  - f-chemistry-general-theoretical
+  name_zh: 计算化学
+  name_en: Computational Chemistry
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-organic-chemistry
+  type: program
+  parent_family_ids:
+  - f-organic-inorganic-chemistry
+  name_zh: 有机化学
+  name_en: Organic Chemistry
+  typical_role: specialization
+  status: stable
+- id: p-inorganic-chemistry
+  type: program
+  parent_family_ids:
+  - f-organic-inorganic-chemistry
+  name_zh: 无机化学
+  name_en: Inorganic Chemistry
+  typical_role: specialization
+  status: stable
+- id: p-physical-chemistry
+  type: program
+  parent_family_ids:
+  - f-physical-analytical-chemistry
+  name_zh: 物理化学
+  name_en: Physical Chemistry
+  typical_role: specialization
+  status: stable
+- id: p-analytical-chemistry
+  type: program
+  parent_family_ids:
+  - f-physical-analytical-chemistry
+  name_zh: 分析化学
+  name_en: Analytical Chemistry
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-chemical-biology
+  type: program
+  parent_family_ids:
+  - f-chemical-biology-medicinal
+  name_zh: 化学生物学
+  name_en: Chemical Biology
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-medicinal-chemistry
+  type: program
+  parent_family_ids:
+  - f-chemical-biology-medicinal
+  name_zh: 药物化学
+  name_en: Medicinal Chemistry
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-polymer-science
+  type: program
+  parent_family_ids:
+  - f-polymer-macromolecular-science
+  name_zh: 高分子科学
+  name_en: Polymer Science
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-macromolecular-science
+  type: program
+  parent_family_ids:
+  - f-polymer-macromolecular-science
+  name_zh: 大分子科学
+  name_en: Macromolecular Science
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-nanoscience
+  type: program
+  parent_family_ids:
+  - f-nano-molecular-materials-science
+  name_zh: 纳米科学
+  name_en: Nanoscience
+  typical_role: emerging_degree
+  status: stable
+- id: p-molecular-materials-science
+  type: program
+  parent_family_ids:
+  - f-nano-molecular-materials-science
+  name_zh: 分子材料科学
+  name_en: Molecular Materials Science
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-geology
+  type: program
+  parent_family_ids:
+  - f-geology-geophysics-geochemistry
+  name_zh: 地质学
+  name_en: Geology
+  typical_role: standalone_degree
+  status: stable
+- id: p-geophysics
+  type: program
+  parent_family_ids:
+  - f-geology-geophysics-geochemistry
+  name_zh: 地球物理学
+  name_en: Geophysics
+  typical_role: standalone_degree
+  status: stable
+- id: p-geochemistry
+  type: program
+  parent_family_ids:
+  - f-geology-geophysics-geochemistry
+  name_zh: 地球化学
+  name_en: Geochemistry
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-seismology
+  type: program
+  parent_family_ids:
+  - f-geology-geophysics-geochemistry
+  name_zh: 地震学
+  name_en: Seismology
+  typical_role: specialization
+  status: stable
+- id: p-physical-geography
+  type: program
+  parent_family_ids:
+  - f-geography-geospatial-remote-sensing
+  name_zh: 自然地理学
+  name_en: Physical Geography
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-geographic-information-science
+  type: program
+  parent_family_ids:
+  - f-geography-geospatial-remote-sensing
+  name_zh: 地理信息科学
+  name_en: Geographic Information Science
+  typical_role: standalone_degree
+  status: stable
+- id: p-geospatial-science
+  type: program
+  parent_family_ids:
+  - f-geography-geospatial-remote-sensing
+  name_zh: 地球空间科学
+  name_en: Geospatial Science
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-remote-sensing-science
+  type: program
+  parent_family_ids:
+  - f-geography-geospatial-remote-sensing
+  name_zh: 遥感科学
+  name_en: Remote Sensing Science
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-atmospheric-science
+  type: program
+  parent_family_ids:
+  - f-atmospheric-meteorological-climate
+  name_zh: 大气科学
+  name_en: Atmospheric Science
+  typical_role: standalone_degree
+  status: stable
+- id: p-meteorology
+  type: program
+  parent_family_ids:
+  - f-atmospheric-meteorological-climate
+  name_zh: 气象学
+  name_en: Meteorology
+  typical_role: standalone_degree
+  status: stable
+- id: p-climate-science
+  type: program
+  parent_family_ids:
+  - f-atmospheric-meteorological-climate
+  name_zh: 气候科学
+  name_en: Climate Science
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-oceanography
+  type: program
+  parent_family_ids:
+  - f-ocean-marine-hydrological
+  name_zh: 海洋学
+  name_en: Oceanography
+  typical_role: standalone_degree
+  status: stable
+- id: p-marine-science
+  type: program
+  parent_family_ids:
+  - f-ocean-marine-hydrological
+  name_zh: 海洋科学
+  name_en: Marine Science
+  typical_role: standalone_degree
+  status: stable
+- id: p-hydrology
+  type: program
+  parent_family_ids:
+  - f-ocean-marine-hydrological
+  name_zh: 水文学
+  name_en: Hydrology
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-environmental-science
+  type: program
+  parent_family_ids:
+  - f-environmental-ecological-science
+  name_zh: 环境科学
+  name_en: Environmental Science
+  typical_role: standalone_degree
+  status: stable
+- id: p-ecological-science
+  type: program
+  parent_family_ids:
+  - f-environmental-ecological-science
+  name_zh: 生态科学
+  name_en: Ecological Science
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-conservation-science
+  type: program
+  parent_family_ids:
+  - f-environmental-ecological-science
+  name_zh: 保护科学
+  name_en: Conservation Science
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-earth-system-science
+  type: program
+  parent_family_ids:
+  - f-earth-system-planetary-science
+  name_zh: 地球系统科学
+  name_en: Earth System Science
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-planetary-earth-science
+  type: program
+  parent_family_ids:
+  - f-earth-system-planetary-science
+  name_zh: 行星与地球科学
+  name_en: Planetary and Earth Science
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-biology
+  type: program
+  parent_family_ids:
+  - f-biological-sciences-general
+  name_zh: 生物学
+  name_en: Biology
+  typical_role: standalone_degree
+  status: stable
+- id: p-biological-sciences
+  type: program
+  parent_family_ids:
+  - f-biological-sciences-general
+  name_zh: 生物科学
+  name_en: Biological Sciences
+  typical_role: standalone_degree
+  status: stable
+- id: p-integrative-biology
+  type: program
+  parent_family_ids:
+  - f-biological-sciences-general
+  name_zh: 整合生物学
+  name_en: Integrative Biology
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-biochemistry
+  type: program
+  parent_family_ids:
+  - f-molecular-cellular-biochemistry
+  name_zh: 生物化学
+  name_en: Biochemistry
+  typical_role: standalone_degree
+  status: stable
+- id: p-molecular-biology
+  type: program
+  parent_family_ids:
+  - f-molecular-cellular-biochemistry
+  name_zh: 分子生物学
+  name_en: Molecular Biology
+  typical_role: standalone_degree
+  status: stable
+- id: p-cell-biology
+  type: program
+  parent_family_ids:
+  - f-molecular-cellular-biochemistry
+  name_zh: 细胞生物学
+  name_en: Cell Biology
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-molecular-cellular-biology
+  type: program
+  parent_family_ids:
+  - f-molecular-cellular-biochemistry
+  name_zh: 分子与细胞生物学
+  name_en: Molecular and Cellular Biology
+  typical_role: standalone_degree
+  status: stable
+- id: p-genetics
+  type: program
+  parent_family_ids:
+  - f-genetics-genomics
+  name_zh: 遗传学
+  name_en: Genetics
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-genomics
+  type: program
+  parent_family_ids:
+  - f-genetics-genomics
+  name_zh: 基因组学
+  name_en: Genomics
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-microbiology
+  type: program
+  parent_family_ids:
+  - f-microbiology-immunology
+  name_zh: 微生物学
+  name_en: Microbiology
+  typical_role: standalone_degree
+  status: stable
+- id: p-immunology
+  type: program
+  parent_family_ids:
+  - f-microbiology-immunology
+  name_zh: 免疫学
+  name_en: Immunology
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-virology
+  type: program
+  parent_family_ids:
+  - f-microbiology-immunology
+  name_zh: 病毒学
+  name_en: Virology
+  typical_role: specialization
+  status: stable
+- id: p-neuroscience
+  type: program
+  parent_family_ids:
+  - f-neuroscience
+  name_zh: 神经科学
+  name_en: Neuroscience
+  typical_role: standalone_degree
+  status: stable
+- id: p-computational-neuroscience
+  type: program
+  parent_family_ids:
+  - f-neuroscience
+  name_zh: 计算神经科学
+  name_en: Computational Neuroscience
+  typical_role: degree_or_specialization
+  status: stable
+  secondary_family_ids:
+  - f-cognitive-brain-inspired-multiagent
+- id: p-ecology
+  type: program
+  parent_family_ids:
+  - f-ecology-evolution-organismal
+  name_zh: 生态学
+  name_en: Ecology
+  typical_role: standalone_degree
+  status: stable
+- id: p-evolutionary-biology
+  type: program
+  parent_family_ids:
+  - f-ecology-evolution-organismal
+  name_zh: 进化生物学
+  name_en: Evolutionary Biology
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-zoology
+  type: program
+  parent_family_ids:
+  - f-ecology-evolution-organismal
+  name_zh: 动物学
+  name_en: Zoology
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-botany-plant-science
+  type: program
+  parent_family_ids:
+  - f-ecology-evolution-organismal
+  name_zh: 植物学与植物科学
+  name_en: Botany and Plant Science
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-biotechnology
+  type: program
+  parent_family_ids:
+  - f-biotechnology-synthetic-biology
+  name_zh: 生物技术
+  name_en: Biotechnology
+  typical_role: standalone_degree
+  status: stable
+- id: p-synthetic-biology
+  type: program
+  parent_family_ids:
+  - f-biotechnology-synthetic-biology
+  name_zh: 合成生物学
+  name_en: Synthetic Biology
+  typical_role: emerging_degree
+  status: stable
+- id: p-bioinformatics
+  type: program
+  parent_family_ids:
+  - f-bioinformatics-computational-biology
+  name_zh: 生物信息学
+  name_en: Bioinformatics
+  typical_role: standalone_degree
+  status: stable
+- id: p-computational-biology
+  type: program
+  parent_family_ids:
+  - f-bioinformatics-computational-biology
+  name_zh: 计算生物学
+  name_en: Computational Biology
+  typical_role: standalone_degree
+  status: stable
+- id: p-systems-biology
+  type: program
+  parent_family_ids:
+  - f-systems-quantitative-biology
+  name_zh: 系统生物学
+  name_en: Systems Biology
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-quantitative-biology
+  type: program
+  parent_family_ids:
+  - f-systems-quantitative-biology
+  name_zh: 定量生物学
+  name_en: Quantitative Biology
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-general-engineering
+  type: program
+  parent_family_ids:
+  - f-general-engineering-engineering-science
+  name_zh: 普通工程
+  name_en: General Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-engineering-science
+  type: program
+  parent_family_ids:
+  - f-general-engineering-engineering-science
+  name_zh: 工程科学
+  name_en: Engineering Science
+  typical_role: standalone_degree
+  status: stable
+- id: p-interdisciplinary-engineering
+  type: program
+  parent_family_ids:
+  - f-general-engineering-engineering-science
+  name_zh: 交叉工程
+  name_en: Interdisciplinary Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-engineering-mechanics
+  type: program
+  parent_family_ids:
+  - f-engineering-mechanics
+  name_zh: 工程力学
+  name_en: Engineering Mechanics
+  typical_role: standalone_degree
+  status: stable
+- id: p-applied-mechanics
+  type: program
+  parent_family_ids:
+  - f-engineering-mechanics
+  name_zh: 应用力学
+  name_en: Applied Mechanics
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-systems-engineering
+  type: program
+  parent_family_ids:
+  - f-systems-complexity-engineering
+  name_zh: 系统工程
+  name_en: Systems Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-complex-systems-engineering
+  type: program
+  parent_family_ids:
+  - f-systems-complexity-engineering
+  name_zh: 复杂系统工程
+  name_en: Complex Systems Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-industrial-engineering
+  type: program
+  parent_family_ids:
+  - f-industrial-operations-engineering
+  name_zh: 工业工程
+  name_en: Industrial Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-operations-engineering
+  type: program
+  parent_family_ids:
+  - f-industrial-operations-engineering
+  name_zh: 运营工程
+  name_en: Operations Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-production-systems-engineering
+  type: program
+  parent_family_ids:
+  - f-industrial-operations-engineering
+  name_zh: 生产系统工程
+  name_en: Production Systems Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-engineering-management
+  type: program
+  parent_family_ids:
+  - f-engineering-management
+  name_zh: 工程管理
+  name_en: Engineering Management
+  typical_role: standalone_degree
+  status: stable
+- id: p-technology-management
+  type: program
+  parent_family_ids:
+  - f-engineering-management
+  name_zh: 技术管理
+  name_en: Technology Management
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-safety-engineering
+  type: program
+  parent_family_ids:
+  - f-safety-reliability-quality
+  name_zh: 安全工程
+  name_en: Safety Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-reliability-engineering
+  type: program
+  parent_family_ids:
+  - f-safety-reliability-quality
+  name_zh: 可靠性工程
+  name_en: Reliability Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-quality-engineering
+  type: program
+  parent_family_ids:
+  - f-safety-reliability-quality
+  name_zh: 质量工程
+  name_en: Quality Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-human-factors-engineering
+  type: program
+  parent_family_ids:
+  - f-safety-reliability-quality
+  name_zh: 人因工程
+  name_en: Human Factors Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-engineering-design
+  type: program
+  parent_family_ids:
+  - f-engineering-design-product-development
+  name_zh: 工程设计
+  name_en: Engineering Design
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-product-development-engineering
+  type: program
+  parent_family_ids:
+  - f-engineering-design-product-development
+  name_zh: 产品开发工程
+  name_en: Product Development Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-mechanical-engineering
+  type: program
+  parent_family_ids:
+  - f-mechanical-engineering
+  name_zh: 机械工程
+  name_en: Mechanical Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-mechanical-design-manufacturing-automation
+  type: program
+  parent_family_ids:
+  - f-mechanical-engineering
+  name_zh: 机械设计制造及其自动化
+  name_en: Mechanical Design, Manufacturing and Automation
+  typical_role: standalone_degree
+  status: stable
+- id: p-mechanical-systems-engineering
+  type: program
+  parent_family_ids:
+  - f-mechanical-engineering
+  name_zh: 机械系统工程
+  name_en: Mechanical Systems Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-mechatronics-engineering
+  type: program
+  parent_family_ids:
+  - f-mechatronics
+  name_zh: 机电一体化工程
+  name_en: Mechatronics Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-electromechanical-engineering
+  type: program
+  parent_family_ids:
+  - f-mechatronics
+  name_zh: 机电工程
+  name_en: Electromechanical Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-manufacturing-engineering
+  type: program
+  parent_family_ids:
+  - f-manufacturing-industrial-production
+  name_zh: 制造工程
+  name_en: Manufacturing Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-industrial-production-engineering
+  type: program
+  parent_family_ids:
+  - f-manufacturing-industrial-production
+  name_zh: 工业生产工程
+  name_en: Industrial and Production Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-intelligent-manufacturing-engineering
+  type: program
+  parent_family_ids:
+  - f-manufacturing-industrial-production
+  name_zh: 智能制造工程
+  name_en: Intelligent Manufacturing Engineering
+  typical_role: emerging_degree
+  status: stable
+  secondary_family_ids:
+  - f-automation-general
+  - f-artificial-intelligence-general
+- id: p-additive-manufacturing
+  type: program
+  parent_family_ids:
+  - f-manufacturing-industrial-production
+  name_zh: 增材制造
+  name_en: Additive Manufacturing
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-thermal-engineering
+  type: program
+  parent_family_ids:
+  - f-thermal-fluid-energy-mechanical
+  name_zh: 热能工程
+  name_en: Thermal Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-energy-power-engineering
+  type: program
+  parent_family_ids:
+  - f-thermal-fluid-energy-mechanical
+  name_zh: 能源与动力工程
+  name_en: Energy and Power Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-fluid-machinery-engineering
+  type: program
+  parent_family_ids:
+  - f-thermal-fluid-energy-mechanical
+  name_zh: 流体机械工程
+  name_en: Fluid Machinery Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-refrigeration-cryogenic-engineering
+  type: program
+  parent_family_ids:
+  - f-thermal-fluid-energy-mechanical
+  name_zh: 制冷与低温工程
+  name_en: Refrigeration and Cryogenic Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-hvac-engineering
+  type: program
+  parent_family_ids:
+  - f-thermal-fluid-energy-mechanical
+  name_zh: 供热通风与空调工程
+  name_en: Heating, Ventilation and Air-Conditioning Engineering
+  typical_role: degree_or_specialization
+  status: stable
+  secondary_family_ids:
+  - f-architecture-building-science
+- id: p-automotive-engineering
+  type: program
+  parent_family_ids:
+  - f-automotive-vehicle-mobility
+  name_zh: 汽车工程
+  name_en: Automotive Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-vehicle-engineering
+  type: program
+  parent_family_ids:
+  - f-automotive-vehicle-mobility
+  name_zh: 车辆工程
+  name_en: Vehicle Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-electric-vehicle-engineering
+  type: program
+  parent_family_ids:
+  - f-automotive-vehicle-mobility
+  name_zh: 电动汽车工程
+  name_en: Electric Vehicle Engineering
+  typical_role: emerging_degree
+  status: stable
+  secondary_family_ids:
+  - f-electrical-power-engineering
+- id: p-mobility-systems-engineering
+  type: program
+  parent_family_ids:
+  - f-automotive-vehicle-mobility
+  name_zh: 移动系统工程
+  name_en: Mobility Systems Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-aerospace-engineering
+  type: program
+  parent_family_ids:
+  - f-aerospace-aeronautical-astronautical
+  name_zh: 航空航天工程
+  name_en: Aerospace Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-aeronautical-engineering
+  type: program
+  parent_family_ids:
+  - f-aerospace-aeronautical-astronautical
+  name_zh: 航空工程
+  name_en: Aeronautical Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-astronautical-engineering
+  type: program
+  parent_family_ids:
+  - f-aerospace-aeronautical-astronautical
+  name_zh: 航天工程
+  name_en: Astronautical Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-aircraft-design-engineering
+  type: program
+  parent_family_ids:
+  - f-aerospace-aeronautical-astronautical
+  name_zh: 飞行器设计工程
+  name_en: Aircraft Design Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-propulsion-engineering
+  type: program
+  parent_family_ids:
+  - f-aerospace-aeronautical-astronautical
+  name_zh: 推进工程
+  name_en: Propulsion Engineering
+  typical_role: specialization
+  status: stable
+- id: p-naval-architecture-marine-engineering
+  type: program
+  parent_family_ids:
+  - f-marine-naval-ocean-engineering
+  name_zh: 船舶与海洋工程
+  name_en: Naval Architecture and Marine Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-ocean-engineering
+  type: program
+  parent_family_ids:
+  - f-marine-naval-ocean-engineering
+  name_zh: 海洋工程
+  name_en: Ocean Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-marine-engineering
+  type: program
+  parent_family_ids:
+  - f-marine-naval-ocean-engineering
+  name_zh: 轮机工程
+  name_en: Marine Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-railway-engineering
+  type: program
+  parent_family_ids:
+  - f-rail-transit-engineering
+  name_zh: 铁路工程
+  name_en: Railway Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-rail-transit-vehicle-engineering
+  type: program
+  parent_family_ids:
+  - f-rail-transit-engineering
+  name_zh: 轨道交通车辆工程
+  name_en: Rail Transit Vehicle Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-product-design-engineering
+  type: program
+  parent_family_ids:
+  - f-product-design-engineering
+  name_zh: 产品设计工程
+  name_en: Product Design Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-industrial-design-engineering
+  type: program
+  parent_family_ids:
+  - f-product-design-engineering
+  name_zh: 工业设计工程
+  name_en: Industrial Design Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-electrical-engineering
+  type: program
+  parent_family_ids:
+  - f-electrical-power-engineering
+  name_zh: 电气工程
+  name_en: Electrical Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-electrical-engineering-automation
+  type: program
+  parent_family_ids:
+  - f-electrical-power-engineering
+  name_zh: 电气工程及其自动化
+  name_en: Electrical Engineering and Automation
+  typical_role: standalone_degree
+  status: stable
+- id: p-power-systems-engineering
+  type: program
+  parent_family_ids:
+  - f-electrical-power-engineering
+  name_zh: 电力系统工程
+  name_en: Power Systems Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-high-voltage-insulation-engineering
+  type: program
+  parent_family_ids:
+  - f-electrical-power-engineering
+  name_zh: 高电压与绝缘技术
+  name_en: High Voltage and Insulation Engineering
+  typical_role: specialization
+  status: stable
+- id: p-electronic-engineering
+  type: program
+  parent_family_ids:
+  - f-electronics-electronic-information
+  name_zh: 电子工程
+  name_en: Electronic Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-electronic-information-engineering
+  type: program
+  parent_family_ids:
+  - f-electronics-electronic-information
+  name_zh: 电子信息工程
+  name_en: Electronic Information Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-information-engineering
+  type: program
+  parent_family_ids:
+  - f-electronics-electronic-information
+  name_zh: 信息工程
+  name_en: Information Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-consumer-electronics-engineering
+  type: program
+  parent_family_ids:
+  - f-electronics-electronic-information
+  name_zh: 消费电子工程
+  name_en: Consumer Electronics Engineering
+  typical_role: specialization
+  status: stable
+- id: p-electrical-computer-engineering
+  type: program
+  parent_family_ids:
+  - f-electrical-computer-engineering
+  name_zh: 电气与计算机工程
+  name_en: Electrical and Computer Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-electronics-computer-engineering
+  type: program
+  parent_family_ids:
+  - f-electrical-computer-engineering
+  name_zh: 电子与计算机工程
+  name_en: Electronics and Computer Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-microelectronics
+  type: program
+  parent_family_ids:
+  - f-microelectronics-semiconductor-ic
+  name_zh: 微电子科学与工程
+  name_en: Microelectronics Science and Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-integrated-circuit-engineering
+  type: program
+  parent_family_ids:
+  - f-microelectronics-semiconductor-ic
+  name_zh: 集成电路工程
+  name_en: Integrated Circuit Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-semiconductor-engineering
+  type: program
+  parent_family_ids:
+  - f-microelectronics-semiconductor-ic
+  name_zh: 半导体工程
+  name_en: Semiconductor Engineering
+  typical_role: emerging_degree
+  status: stable
+- id: p-electronic-device-engineering
+  type: program
+  parent_family_ids:
+  - f-microelectronics-semiconductor-ic
+  name_zh: 电子器件工程
+  name_en: Electronic Device Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-communications-engineering
+  type: program
+  parent_family_ids:
+  - f-communications-telecommunications
+  name_zh: 通信工程
+  name_en: Communications Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-telecommunications-engineering
+  type: program
+  parent_family_ids:
+  - f-communications-telecommunications
+  name_zh: 电信工程
+  name_en: Telecommunications Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-wireless-communications
+  type: program
+  parent_family_ids:
+  - f-communications-telecommunications
+  name_zh: 无线通信
+  name_en: Wireless Communications
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-network-communications-engineering
+  type: program
+  parent_family_ids:
+  - f-communications-telecommunications
+  name_zh: 网络通信工程
+  name_en: Network Communications Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-signal-processing
+  type: program
+  parent_family_ids:
+  - f-signal-information-processing
+  name_zh: 信号处理
+  name_en: Signal Processing
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-information-signal-processing
+  type: program
+  parent_family_ids:
+  - f-signal-information-processing
+  name_zh: 信息与信号处理
+  name_en: Information and Signal Processing
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-audio-speech-signal-processing
+  type: program
+  parent_family_ids:
+  - f-signal-information-processing
+  name_zh: 音频与语音信号处理
+  name_en: Audio and Speech Signal Processing
+  typical_role: specialization
+  status: stable
+  secondary_family_ids:
+  - f-language-speech-multimodal-ai
+- id: p-electromagnetic-field-wireless-technology
+  type: program
+  parent_family_ids:
+  - f-electromagnetics-rf-microwave
+  name_zh: 电磁场与无线技术
+  name_en: Electromagnetic Fields and Wireless Technology
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-radio-frequency-engineering
+  type: program
+  parent_family_ids:
+  - f-electromagnetics-rf-microwave
+  name_zh: 射频工程
+  name_en: Radio Frequency Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-microwave-engineering
+  type: program
+  parent_family_ids:
+  - f-electromagnetics-rf-microwave
+  name_zh: 微波工程
+  name_en: Microwave Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-optoelectronic-information-engineering
+  type: program
+  parent_family_ids:
+  - f-photonics-optoelectronics
+  name_zh: 光电信息科学与工程
+  name_en: Optoelectronic Information Science and Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-photonics-engineering
+  type: program
+  parent_family_ids:
+  - f-photonics-optoelectronics
+  name_zh: 光子工程
+  name_en: Photonics Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-optical-engineering
+  type: program
+  parent_family_ids:
+  - f-photonics-optoelectronics
+  name_zh: 光学工程
+  name_en: Optical Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-instrumentation-science-engineering
+  type: program
+  parent_family_ids:
+  - f-instrumentation-measurement
+  name_zh: 仪器科学与技术
+  name_en: Instrumentation Science and Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-measurement-control-technology-instrumentation
+  type: program
+  parent_family_ids:
+  - f-instrumentation-measurement
+  name_zh: 测控技术与仪器
+  name_en: Measurement and Control Technology and Instrumentation
+  typical_role: standalone_degree
+  status: stable
+- id: p-metrology-engineering
+  type: program
+  parent_family_ids:
+  - f-instrumentation-measurement
+  name_zh: 计量工程
+  name_en: Metrology Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-power-electronics
+  type: program
+  parent_family_ids:
+  - f-power-electronics-energy-systems
+  name_zh: 电力电子
+  name_en: Power Electronics
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-electric-drives
+  type: program
+  parent_family_ids:
+  - f-power-electronics-energy-systems
+  name_zh: 电气传动
+  name_en: Electric Drives
+  typical_role: degree_or_specialization
+  status: stable
+  secondary_family_ids:
+  - f-motion-drive-control
+- id: p-electrical-energy-systems
+  type: program
+  parent_family_ids:
+  - f-power-electronics-energy-systems
+  name_zh: 电气能源系统
+  name_en: Electrical Energy Systems
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-smart-grid-engineering
+  type: program
+  parent_family_ids:
+  - f-smart-grid-storage-renewables
+  name_zh: 智能电网工程
+  name_en: Smart Grid Engineering
+  typical_role: emerging_degree
+  status: stable
+- id: p-energy-storage-science-engineering
+  type: program
+  parent_family_ids:
+  - f-smart-grid-storage-renewables
+  name_zh: 储能科学与工程
+  name_en: Energy Storage Science and Engineering
+  typical_role: emerging_degree
+  status: stable
+  secondary_family_ids:
+  - f-climate-energy-technology
+- id: p-renewable-energy-electrical-engineering
+  type: program
+  parent_family_ids:
+  - f-smart-grid-storage-renewables
+  name_zh: 可再生能源电气工程
+  name_en: Renewable Energy Electrical Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-control-science-engineering
+  type: program
+  parent_family_ids:
+  - f-control-theory-engineering
+  name_zh: 控制科学与工程
+  name_en: Control Science and Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-control-engineering
+  type: program
+  parent_family_ids:
+  - f-control-theory-engineering
+  name_zh: 控制工程
+  name_en: Control Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-systems-control
+  type: program
+  parent_family_ids:
+  - f-control-theory-engineering
+  name_zh: 系统与控制
+  name_en: Systems and Control
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-nonlinear-control
+  type: program
+  parent_family_ids:
+  - f-control-theory-engineering
+  name_zh: 非线性控制
+  name_en: Nonlinear Control
+  typical_role: specialization
+  status: stable
+- id: p-optimal-robust-control
+  type: program
+  parent_family_ids:
+  - f-control-theory-engineering
+  name_zh: 最优与鲁棒控制
+  name_en: Optimal and Robust Control
+  typical_role: specialization
+  status: stable
+- id: p-automation
+  type: program
+  parent_family_ids:
+  - f-automation-general
+  name_zh: 自动化
+  name_en: Automation
+  typical_role: standalone_degree
+  status: stable
+- id: p-automation-engineering
+  type: program
+  parent_family_ids:
+  - f-automation-general
+  name_zh: 自动化工程
+  name_en: Automation Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-intelligent-control
+  type: program
+  parent_family_ids:
+  - f-automation-general
+  name_zh: 智能控制
+  name_en: Intelligent Control
+  typical_role: degree_or_specialization
+  status: stable
+  secondary_family_ids:
+  - f-machine-learning
+- id: p-industrial-automation
+  type: program
+  parent_family_ids:
+  - f-industrial-process-automation
+  name_zh: 工业自动化
+  name_en: Industrial Automation
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-process-control
+  type: program
+  parent_family_ids:
+  - f-industrial-process-automation
+  name_zh: 过程控制
+  name_en: Process Control
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-industrial-control-systems
+  type: program
+  parent_family_ids:
+  - f-industrial-process-automation
+  name_zh: 工业控制系统
+  name_en: Industrial Control Systems
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-motion-control
+  type: program
+  parent_family_ids:
+  - f-motion-drive-control
+  name_zh: 运动控制
+  name_en: Motion Control
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-servo-control
+  type: program
+  parent_family_ids:
+  - f-motion-drive-control
+  name_zh: 伺服控制
+  name_en: Servo Control
+  typical_role: specialization
+  status: stable
+- id: p-drive-control-engineering
+  type: program
+  parent_family_ids:
+  - f-motion-drive-control
+  name_zh: 驱动控制工程
+  name_en: Drive Control Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-robotics-engineering
+  type: program
+  parent_family_ids:
+  - f-robotics-intelligent-machines
+  name_zh: 机器人工程
+  name_en: Robotics Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-intelligent-robotics
+  type: program
+  parent_family_ids:
+  - f-robotics-intelligent-machines
+  name_zh: 智能机器人工程
+  name_en: Intelligent Robotics Engineering
+  typical_role: emerging_degree
+  status: stable
+  secondary_family_ids:
+  - f-intelligent-robotics-embodied-ai
+- id: p-robot-mechatronic-systems
+  type: program
+  parent_family_ids:
+  - f-robotics-intelligent-machines
+  name_zh: 机器人机电系统
+  name_en: Robotic Mechatronic Systems
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-autonomous-systems-engineering
+  type: program
+  parent_family_ids:
+  - f-autonomous-unmanned-systems
+  name_zh: 自主系统工程
+  name_en: Autonomous Systems Engineering
+  typical_role: emerging_degree
+  status: stable
+- id: p-unmanned-systems-engineering
+  type: program
+  parent_family_ids:
+  - f-autonomous-unmanned-systems
+  name_zh: 无人系统工程
+  name_en: Unmanned Systems Engineering
+  typical_role: emerging_degree
+  status: stable
+- id: p-unmanned-aerial-systems
+  type: program
+  parent_family_ids:
+  - f-autonomous-unmanned-systems
+  name_zh: 无人航空系统
+  name_en: Unmanned Aerial Systems
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-autonomous-vehicle-systems
+  type: program
+  parent_family_ids:
+  - f-autonomous-unmanned-systems
+  name_zh: 自动驾驶系统
+  name_en: Autonomous Vehicle Systems
+  typical_role: degree_or_specialization
+  status: stable
+  secondary_family_ids:
+  - f-automotive-vehicle-mobility
+- id: p-cyber-physical-systems
+  type: program
+  parent_family_ids:
+  - f-cyber-physical-networked-control
+  name_zh: 信息物理系统
+  name_en: Cyber-Physical Systems
+  typical_role: emerging_degree
+  status: stable
+  secondary_family_ids:
+  - f-embedded-iot-edge
+- id: p-networked-control-systems
+  type: program
+  parent_family_ids:
+  - f-cyber-physical-networked-control
+  name_zh: 网络化控制系统
+  name_en: Networked Control Systems
+  typical_role: specialization
+  status: stable
+- id: p-industrial-internet-systems
+  type: program
+  parent_family_ids:
+  - f-cyber-physical-networked-control
+  name_zh: 工业互联网系统
+  name_en: Industrial Internet Systems
+  typical_role: degree_or_specialization
+  status: stable
+  secondary_family_ids:
+  - f-systems-network-cloud-distributed
+- id: p-sensor-engineering
+  type: program
+  parent_family_ids:
+  - f-sensors-actuators-perception-control
+  name_zh: 传感器工程
+  name_en: Sensor Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-actuator-systems
+  type: program
+  parent_family_ids:
+  - f-sensors-actuators-perception-control
+  name_zh: 执行器系统
+  name_en: Actuator Systems
+  typical_role: specialization
+  status: stable
+- id: p-perception-control-integration
+  type: program
+  parent_family_ids:
+  - f-sensors-actuators-perception-control
+  name_zh: 感知与控制一体化
+  name_en: Perception-Control Integration
+  typical_role: specialization
+  status: stable
+  secondary_family_ids:
+  - f-computer-vision-perception
+- id: p-computer-science
+  type: program
+  parent_family_ids:
+  - f-computer-science-theory
+  name_zh: 计算机科学
+  name_en: Computer Science
+  typical_role: standalone_degree
+  status: stable
+- id: p-computer-science-technology
+  type: program
+  parent_family_ids:
+  - f-computer-science-theory
+  name_zh: 计算机科学与技术
+  name_en: Computer Science and Technology
+  typical_role: standalone_degree
+  status: stable
+- id: p-theoretical-computer-science
+  type: program
+  parent_family_ids:
+  - f-computer-science-theory
+  name_zh: 理论计算机科学
+  name_en: Theoretical Computer Science
+  typical_role: specialization
+  status: stable
+- id: p-algorithms-computation
+  type: program
+  parent_family_ids:
+  - f-computer-science-theory
+  name_zh: 算法与计算
+  name_en: Algorithms and Computation
+  typical_role: specialization
+  status: stable
+- id: p-programming-languages-formal-methods
+  type: program
+  parent_family_ids:
+  - f-computer-science-theory
+  name_zh: 程序设计语言与形式化方法
+  name_en: Programming Languages and Formal Methods
+  typical_role: specialization
+  status: stable
+- id: p-computer-engineering
+  type: program
+  parent_family_ids:
+  - f-computer-engineering-architecture
+  name_zh: 计算机工程
+  name_en: Computer Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-computer-systems-architecture
+  type: program
+  parent_family_ids:
+  - f-computer-engineering-architecture
+  name_zh: 计算机系统与体系结构
+  name_en: Computer Systems and Architecture
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-hardware-software-codesign
+  type: program
+  parent_family_ids:
+  - f-computer-engineering-architecture
+  name_zh: 软硬件协同设计
+  name_en: Hardware-Software Co-Design
+  typical_role: specialization
+  status: stable
+- id: p-software-engineering
+  type: program
+  parent_family_ids:
+  - f-software-engineering
+  name_zh: 软件工程
+  name_en: Software Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-software-systems
+  type: program
+  parent_family_ids:
+  - f-software-engineering
+  name_zh: 软件系统
+  name_en: Software Systems
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-software-architecture
+  type: program
+  parent_family_ids:
+  - f-software-engineering
+  name_zh: 软件架构
+  name_en: Software Architecture
+  typical_role: specialization
+  status: stable
+- id: p-devops-reliability-engineering
+  type: program
+  parent_family_ids:
+  - f-software-engineering
+  name_zh: DevOps与软件可靠性工程
+  name_en: DevOps and Software Reliability Engineering
+  typical_role: specialization
+  status: stable
+- id: p-information-systems
+  type: program
+  parent_family_ids:
+  - f-information-systems-technology-informatics
+  name_zh: 信息系统
+  name_en: Information Systems
+  typical_role: standalone_degree
+  status: stable
+- id: p-information-technology
+  type: program
+  parent_family_ids:
+  - f-information-systems-technology-informatics
+  name_zh: 信息技术
+  name_en: Information Technology
+  typical_role: standalone_degree
+  status: stable
+- id: p-informatics
+  type: program
+  parent_family_ids:
+  - f-information-systems-technology-informatics
+  name_zh: 信息学
+  name_en: Informatics
+  typical_role: standalone_degree
+  status: stable
+- id: p-computing-information-sciences
+  type: program
+  parent_family_ids:
+  - f-information-systems-technology-informatics
+  name_zh: 计算与信息科学
+  name_en: Computing and Information Sciences
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-computer-systems
+  type: program
+  parent_family_ids:
+  - f-systems-network-cloud-distributed
+  name_zh: 计算机系统
+  name_en: Computer Systems
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-computer-networks
+  type: program
+  parent_family_ids:
+  - f-systems-network-cloud-distributed
+  name_zh: 计算机网络
+  name_en: Computer Networks
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-distributed-systems
+  type: program
+  parent_family_ids:
+  - f-systems-network-cloud-distributed
+  name_zh: 分布式系统
+  name_en: Distributed Systems
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-cloud-computing
+  type: program
+  parent_family_ids:
+  - f-systems-network-cloud-distributed
+  name_zh: 云计算
+  name_en: Cloud Computing
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-edge-computing
+  type: program
+  parent_family_ids:
+  - f-systems-network-cloud-distributed
+  name_zh: 边缘计算
+  name_en: Edge Computing
+  typical_role: specialization
+  status: stable
+  secondary_family_ids:
+  - f-embedded-iot-edge
+- id: p-cybersecurity
+  type: program
+  parent_family_ids:
+  - f-cybersecurity-cryptography
+  name_zh: 网络空间安全
+  name_en: Cybersecurity
+  typical_role: standalone_degree
+  status: stable
+- id: p-information-security
+  type: program
+  parent_family_ids:
+  - f-cybersecurity-cryptography
+  name_zh: 信息安全
+  name_en: Information Security
+  typical_role: standalone_degree
+  status: stable
+- id: p-cryptography
+  type: program
+  parent_family_ids:
+  - f-cybersecurity-cryptography
+  name_zh: 密码学
+  name_en: Cryptography
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-security-engineering
+  type: program
+  parent_family_ids:
+  - f-cybersecurity-cryptography
+  name_zh: 安全工程（计算）
+  name_en: Security Engineering in Computing
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-database-systems
+  type: program
+  parent_family_ids:
+  - f-data-database-engineering
+  name_zh: 数据库系统
+  name_en: Database Systems
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-data-engineering
+  type: program
+  parent_family_ids:
+  - f-data-database-engineering
+  name_zh: 数据工程
+  name_en: Data Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-big-data-technology
+  type: program
+  parent_family_ids:
+  - f-data-database-engineering
+  name_zh: 大数据技术
+  name_en: Big Data Technology
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-embedded-systems
+  type: program
+  parent_family_ids:
+  - f-embedded-iot-edge
+  name_zh: 嵌入式系统
+  name_en: Embedded Systems
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-internet-of-things-engineering
+  type: program
+  parent_family_ids:
+  - f-embedded-iot-edge
+  name_zh: 物联网工程
+  name_en: Internet of Things Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-edge-intelligence-systems
+  type: program
+  parent_family_ids:
+  - f-embedded-iot-edge
+  name_zh: 边缘智能系统
+  name_en: Edge Intelligence Systems
+  typical_role: emerging_degree
+  status: stable
+  secondary_family_ids:
+  - f-artificial-intelligence-general
+- id: p-computer-graphics
+  type: program
+  parent_family_ids:
+  - f-graphics-visualization-hci-media
+  name_zh: 计算机图形学
+  name_en: Computer Graphics
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-scientific-visualization
+  type: program
+  parent_family_ids:
+  - f-graphics-visualization-hci-media
+  name_zh: 科学可视化
+  name_en: Scientific Visualization
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-human-computer-interaction
+  type: program
+  parent_family_ids:
+  - f-graphics-visualization-hci-media
+  name_zh: 人机交互
+  name_en: Human-Computer Interaction
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-digital-media-technology
+  type: program
+  parent_family_ids:
+  - f-graphics-visualization-hci-media
+  name_zh: 数字媒体技术
+  name_en: Digital Media Technology
+  typical_role: standalone_degree
+  status: stable
+- id: p-game-technology
+  type: program
+  parent_family_ids:
+  - f-graphics-visualization-hci-media
+  name_zh: 游戏技术
+  name_en: Game Technology
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-virtual-augmented-reality
+  type: program
+  parent_family_ids:
+  - f-graphics-visualization-hci-media
+  name_zh: 虚拟现实与增强现实
+  name_en: Virtual and Augmented Reality
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-scientific-computing
+  type: program
+  parent_family_ids:
+  - f-scientific-high-performance-computing
+  name_zh: 科学计算
+  name_en: Scientific Computing
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-high-performance-computing
+  type: program
+  parent_family_ids:
+  - f-scientific-high-performance-computing
+  name_zh: 高性能计算
+  name_en: High-Performance Computing
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-parallel-computing
+  type: program
+  parent_family_ids:
+  - f-scientific-high-performance-computing
+  name_zh: 并行计算
+  name_en: Parallel Computing
+  typical_role: specialization
+  status: stable
+- id: p-artificial-intelligence
+  type: program
+  parent_family_ids:
+  - f-artificial-intelligence-general
+  name_zh: 人工智能
+  name_en: Artificial Intelligence
+  typical_role: standalone_degree
+  status: stable
+- id: p-artificial-intelligence-engineering
+  type: program
+  parent_family_ids:
+  - f-artificial-intelligence-general
+  name_zh: 人工智能工程
+  name_en: Artificial Intelligence Engineering
+  typical_role: emerging_degree
+  status: stable
+- id: p-computational-intelligence
+  type: program
+  parent_family_ids:
+  - f-artificial-intelligence-general
+  name_zh: 计算智能
+  name_en: Computational Intelligence
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-machine-learning
+  type: program
+  parent_family_ids:
+  - f-machine-learning
+  name_zh: 机器学习
+  name_en: Machine Learning
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-deep-learning
+  type: program
+  parent_family_ids:
+  - f-machine-learning
+  name_zh: 深度学习
+  name_en: Deep Learning
+  typical_role: specialization
+  status: stable
+- id: p-probabilistic-machine-learning
+  type: program
+  parent_family_ids:
+  - f-machine-learning
+  name_zh: 概率机器学习
+  name_en: Probabilistic Machine Learning
+  typical_role: specialization
+  status: stable
+- id: p-representation-learning
+  type: program
+  parent_family_ids:
+  - f-machine-learning
+  name_zh: 表征学习
+  name_en: Representation Learning
+  typical_role: specialization
+  status: stable
+- id: p-data-science
+  type: program
+  parent_family_ids:
+  - f-data-science-analytics
+  name_zh: 数据科学
+  name_en: Data Science
+  typical_role: standalone_degree
+  status: stable
+- id: p-data-science-big-data-technology
+  type: program
+  parent_family_ids:
+  - f-data-science-analytics
+  name_zh: 数据科学与大数据技术
+  name_en: Data Science and Big Data Technology
+  typical_role: standalone_degree
+  status: stable
+- id: p-data-analytics
+  type: program
+  parent_family_ids:
+  - f-data-science-analytics
+  name_zh: 数据分析
+  name_en: Data Analytics
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-business-analytics-technical
+  type: program
+  parent_family_ids:
+  - f-data-science-analytics
+  name_zh: 技术型商业分析
+  name_en: Technical Business Analytics
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-computer-vision
+  type: program
+  parent_family_ids:
+  - f-computer-vision-perception
+  name_zh: 计算机视觉
+  name_en: Computer Vision
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-image-processing
+  type: program
+  parent_family_ids:
+  - f-computer-vision-perception
+  name_zh: 图像处理
+  name_en: Image Processing
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-machine-perception
+  type: program
+  parent_family_ids:
+  - f-computer-vision-perception
+  name_zh: 机器感知
+  name_en: Machine Perception
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-natural-language-processing
+  type: program
+  parent_family_ids:
+  - f-language-speech-multimodal-ai
+  name_zh: 自然语言处理
+  name_en: Natural Language Processing
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-speech-language-technology
+  type: program
+  parent_family_ids:
+  - f-language-speech-multimodal-ai
+  name_zh: 语音与语言技术
+  name_en: Speech and Language Technology
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-multimodal-intelligence
+  type: program
+  parent_family_ids:
+  - f-language-speech-multimodal-ai
+  name_zh: 多模态智能
+  name_en: Multimodal Intelligence
+  typical_role: emerging_degree
+  status: stable
+- id: p-language-models-foundation-models
+  type: program
+  parent_family_ids:
+  - f-language-speech-multimodal-ai
+  name_zh: 语言模型与基础模型
+  name_en: Language Models and Foundation Models
+  typical_role: specialization
+  status: stable
+- id: p-knowledge-engineering
+  type: program
+  parent_family_ids:
+  - f-knowledge-reasoning-symbolic-ai
+  name_zh: 知识工程
+  name_en: Knowledge Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-knowledge-representation-reasoning
+  type: program
+  parent_family_ids:
+  - f-knowledge-reasoning-symbolic-ai
+  name_zh: 知识表示与推理
+  name_en: Knowledge Representation and Reasoning
+  typical_role: specialization
+  status: stable
+- id: p-symbolic-artificial-intelligence
+  type: program
+  parent_family_ids:
+  - f-knowledge-reasoning-symbolic-ai
+  name_zh: 符号人工智能
+  name_en: Symbolic Artificial Intelligence
+  typical_role: specialization
+  status: stable
+- id: p-reinforcement-learning
+  type: program
+  parent_family_ids:
+  - f-reinforcement-learning-decision-intelligence
+  name_zh: 强化学习
+  name_en: Reinforcement Learning
+  typical_role: specialization
+  status: stable
+- id: p-decision-intelligence
+  type: program
+  parent_family_ids:
+  - f-reinforcement-learning-decision-intelligence
+  name_zh: 决策智能
+  name_en: Decision Intelligence
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-sequential-decision-making
+  type: program
+  parent_family_ids:
+  - f-reinforcement-learning-decision-intelligence
+  name_zh: 序贯决策
+  name_en: Sequential Decision Making
+  typical_role: specialization
+  status: stable
+- id: p-embodied-artificial-intelligence
+  type: program
+  parent_family_ids:
+  - f-intelligent-robotics-embodied-ai
+  name_zh: 具身智能
+  name_en: Embodied Artificial Intelligence
+  typical_role: emerging_degree
+  status: stable
+- id: p-robot-learning
+  type: program
+  parent_family_ids:
+  - f-intelligent-robotics-embodied-ai
+  name_zh: 机器人学习
+  name_en: Robot Learning
+  typical_role: specialization
+  status: stable
+- id: p-autonomous-intelligent-systems
+  type: program
+  parent_family_ids:
+  - f-intelligent-robotics-embodied-ai
+  name_zh: 自主智能系统
+  name_en: Autonomous Intelligent Systems
+  typical_role: emerging_degree
+  status: stable
+- id: p-trustworthy-artificial-intelligence
+  type: program
+  parent_family_ids:
+  - f-trustworthy-safe-responsible-ai
+  name_zh: 可信人工智能
+  name_en: Trustworthy Artificial Intelligence
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-artificial-intelligence-safety
+  type: program
+  parent_family_ids:
+  - f-trustworthy-safe-responsible-ai
+  name_zh: 人工智能安全
+  name_en: Artificial Intelligence Safety
+  typical_role: emerging_degree
+  status: stable
+- id: p-responsible-artificial-intelligence
+  type: program
+  parent_family_ids:
+  - f-trustworthy-safe-responsible-ai
+  name_zh: 负责任人工智能
+  name_en: Responsible Artificial Intelligence
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-ai-governance-technical
+  type: program
+  parent_family_ids:
+  - f-trustworthy-safe-responsible-ai
+  name_zh: 人工智能治理技术
+  name_en: Technical AI Governance
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-cognitive-computing
+  type: program
+  parent_family_ids:
+  - f-cognitive-brain-inspired-multiagent
+  name_zh: 认知计算
+  name_en: Cognitive Computing
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-brain-inspired-intelligence
+  type: program
+  parent_family_ids:
+  - f-cognitive-brain-inspired-multiagent
+  name_zh: 类脑智能
+  name_en: Brain-Inspired Intelligence
+  typical_role: emerging_degree
+  status: stable
+- id: p-multi-agent-systems
+  type: program
+  parent_family_ids:
+  - f-cognitive-brain-inspired-multiagent
+  name_zh: 多智能体系统
+  name_en: Multi-Agent Systems
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-civil-engineering
+  type: program
+  parent_family_ids:
+  - f-civil-engineering-general
+  name_zh: 土木工程
+  name_en: Civil Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-civil-infrastructure-engineering
+  type: program
+  parent_family_ids:
+  - f-civil-engineering-general
+  name_zh: 土木与基础设施工程
+  name_en: Civil and Infrastructure Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-structural-engineering
+  type: program
+  parent_family_ids:
+  - f-structural-geotechnical
+  name_zh: 结构工程
+  name_en: Structural Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-geotechnical-engineering
+  type: program
+  parent_family_ids:
+  - f-structural-geotechnical
+  name_zh: 岩土工程
+  name_en: Geotechnical Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-earthquake-engineering
+  type: program
+  parent_family_ids:
+  - f-structural-geotechnical
+  name_zh: 地震工程
+  name_en: Earthquake Engineering
+  typical_role: specialization
+  status: stable
+- id: p-transportation-engineering
+  type: program
+  parent_family_ids:
+  - f-transportation-infrastructure
+  name_zh: 交通工程
+  name_en: Transportation Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-highway-bridge-engineering
+  type: program
+  parent_family_ids:
+  - f-transportation-infrastructure
+  name_zh: 道路与桥梁工程
+  name_en: Highway and Bridge Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-traffic-engineering
+  type: program
+  parent_family_ids:
+  - f-transportation-infrastructure
+  name_zh: 交通运行工程
+  name_en: Traffic Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-hydraulic-engineering
+  type: program
+  parent_family_ids:
+  - f-water-resources-municipal-environmental
+  name_zh: 水利工程
+  name_en: Hydraulic Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-water-resources-engineering
+  type: program
+  parent_family_ids:
+  - f-water-resources-municipal-environmental
+  name_zh: 水资源工程
+  name_en: Water Resources Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-municipal-engineering
+  type: program
+  parent_family_ids:
+  - f-water-resources-municipal-environmental
+  name_zh: 市政工程
+  name_en: Municipal Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-water-supply-drainage-engineering
+  type: program
+  parent_family_ids:
+  - f-water-resources-municipal-environmental
+  name_zh: 给排水科学与工程
+  name_en: Water Supply and Drainage Science and Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-construction-engineering
+  type: program
+  parent_family_ids:
+  - f-construction-engineering-management
+  name_zh: 建设工程
+  name_en: Construction Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-construction-management
+  type: program
+  parent_family_ids:
+  - f-construction-engineering-management
+  name_zh: 建设管理
+  name_en: Construction Management
+  typical_role: standalone_degree
+  status: stable
+- id: p-project-engineering-management
+  type: program
+  parent_family_ids:
+  - f-construction-engineering-management
+  name_zh: 工程项目管理
+  name_en: Engineering Project Management
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-architecture
+  type: program
+  parent_family_ids:
+  - f-architecture-building-science
+  name_zh: 建筑学
+  name_en: Architecture
+  typical_role: standalone_degree
+  status: stable
+- id: p-architectural-engineering
+  type: program
+  parent_family_ids:
+  - f-architecture-building-science
+  name_zh: 建筑工程
+  name_en: Architectural Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-building-environment-energy-engineering
+  type: program
+  parent_family_ids:
+  - f-architecture-building-science
+  name_zh: 建筑环境与能源应用工程
+  name_en: Building Environment and Energy Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-building-science
+  type: program
+  parent_family_ids:
+  - f-architecture-building-science
+  name_zh: 建筑科学
+  name_en: Building Science
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-urban-planning
+  type: program
+  parent_family_ids:
+  - f-urban-regional-landscape-planning
+  name_zh: 城市规划
+  name_en: Urban Planning
+  typical_role: standalone_degree
+  status: stable
+- id: p-regional-planning
+  type: program
+  parent_family_ids:
+  - f-urban-regional-landscape-planning
+  name_zh: 区域规划
+  name_en: Regional Planning
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-landscape-architecture
+  type: program
+  parent_family_ids:
+  - f-urban-regional-landscape-planning
+  name_zh: 景观建筑
+  name_en: Landscape Architecture
+  typical_role: standalone_degree
+  status: stable
+- id: p-surveying-engineering
+  type: program
+  parent_family_ids:
+  - f-surveying-geomatics
+  name_zh: 测绘工程
+  name_en: Surveying Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-geomatics-engineering
+  type: program
+  parent_family_ids:
+  - f-surveying-geomatics
+  name_zh: 地球空间信息工程
+  name_en: Geomatics Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-geodesy
+  type: program
+  parent_family_ids:
+  - f-surveying-geomatics
+  name_zh: 大地测量学
+  name_en: Geodesy
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-chemical-engineering
+  type: program
+  parent_family_ids:
+  - f-chemical-process-engineering
+  name_zh: 化学工程
+  name_en: Chemical Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-process-engineering
+  type: program
+  parent_family_ids:
+  - f-chemical-process-engineering
+  name_zh: 过程工程
+  name_en: Process Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-chemical-process-technology
+  type: program
+  parent_family_ids:
+  - f-chemical-process-engineering
+  name_zh: 化学工艺
+  name_en: Chemical Process Technology
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-biochemical-engineering
+  type: program
+  parent_family_ids:
+  - f-biochemical-bioprocess-pharmaceutical
+  name_zh: 生物化工
+  name_en: Biochemical Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-bioprocess-engineering
+  type: program
+  parent_family_ids:
+  - f-biochemical-bioprocess-pharmaceutical
+  name_zh: 生物过程工程
+  name_en: Bioprocess Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-biomolecular-engineering
+  type: program
+  parent_family_ids:
+  - f-biochemical-bioprocess-pharmaceutical
+  name_zh: 生物分子工程
+  name_en: Biomolecular Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-pharmaceutical-engineering
+  type: program
+  parent_family_ids:
+  - f-biochemical-bioprocess-pharmaceutical
+  name_zh: 制药工程
+  name_en: Pharmaceutical Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-materials-science-engineering
+  type: program
+  parent_family_ids:
+  - f-materials-science-engineering
+  name_zh: 材料科学与工程
+  name_en: Materials Science and Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-metals-materials-engineering
+  type: program
+  parent_family_ids:
+  - f-materials-science-engineering
+  name_zh: 金属材料工程
+  name_en: Metallic Materials Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-polymer-materials-engineering
+  type: program
+  parent_family_ids:
+  - f-materials-science-engineering
+  name_zh: 高分子材料工程
+  name_en: Polymer Materials Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-ceramic-engineering
+  type: program
+  parent_family_ids:
+  - f-materials-science-engineering
+  name_zh: 陶瓷工程
+  name_en: Ceramic Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-composite-materials-engineering
+  type: program
+  parent_family_ids:
+  - f-materials-science-engineering
+  name_zh: 复合材料工程
+  name_en: Composite Materials Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-electronic-materials-engineering
+  type: program
+  parent_family_ids:
+  - f-materials-science-engineering
+  name_zh: 电子材料工程
+  name_en: Electronic Materials Engineering
+  typical_role: degree_or_specialization
+  status: stable
+  secondary_family_ids:
+  - f-microelectronics-semiconductor-ic
+- id: p-energy-materials-engineering
+  type: program
+  parent_family_ids:
+  - f-materials-science-engineering
+  name_zh: 能源材料工程
+  name_en: Energy Materials Engineering
+  typical_role: degree_or_specialization
+  status: stable
+  secondary_family_ids:
+  - f-climate-energy-technology
+- id: p-metallurgical-engineering
+  type: program
+  parent_family_ids:
+  - f-metallurgical-mineral-processing
+  name_zh: 冶金工程
+  name_en: Metallurgical Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-mineral-processing-engineering
+  type: program
+  parent_family_ids:
+  - f-metallurgical-mineral-processing
+  name_zh: 矿物加工工程
+  name_en: Mineral Processing Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-mining-engineering
+  type: program
+  parent_family_ids:
+  - f-mining-geological-petroleum
+  name_zh: 采矿工程
+  name_en: Mining Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-geological-engineering
+  type: program
+  parent_family_ids:
+  - f-mining-geological-petroleum
+  name_zh: 地质工程
+  name_en: Geological Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-petroleum-engineering
+  type: program
+  parent_family_ids:
+  - f-mining-geological-petroleum
+  name_zh: 石油工程
+  name_en: Petroleum Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-natural-gas-engineering
+  type: program
+  parent_family_ids:
+  - f-mining-geological-petroleum
+  name_zh: 天然气工程
+  name_en: Natural Gas Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-nuclear-engineering
+  type: program
+  parent_family_ids:
+  - f-nuclear-radiological-engineering
+  name_zh: 核工程
+  name_en: Nuclear Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-nuclear-science-technology
+  type: program
+  parent_family_ids:
+  - f-nuclear-radiological-engineering
+  name_zh: 核科学与技术
+  name_en: Nuclear Science and Technology
+  typical_role: standalone_degree
+  status: stable
+- id: p-radiological-engineering
+  type: program
+  parent_family_ids:
+  - f-nuclear-radiological-engineering
+  name_zh: 辐射工程
+  name_en: Radiological Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-environmental-engineering
+  type: program
+  parent_family_ids:
+  - f-environmental-fire-protection-engineering
+  name_zh: 环境工程
+  name_en: Environmental Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-fire-protection-engineering
+  type: program
+  parent_family_ids:
+  - f-environmental-fire-protection-engineering
+  name_zh: 消防工程
+  name_en: Fire Protection Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-protective-engineering
+  type: program
+  parent_family_ids:
+  - f-environmental-fire-protection-engineering
+  name_zh: 防护工程
+  name_en: Protective Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-biomedical-engineering
+  type: program
+  parent_family_ids:
+  - f-biomedical-bioengineering
+  name_zh: 生物医学工程
+  name_en: Biomedical Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-bioengineering
+  type: program
+  parent_family_ids:
+  - f-biomedical-bioengineering
+  name_zh: 生物工程
+  name_en: Bioengineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-biological-engineering
+  type: program
+  parent_family_ids:
+  - f-biomedical-bioengineering
+  name_zh: 生物工程技术
+  name_en: Biological Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-medical-imaging-engineering
+  type: program
+  parent_family_ids:
+  - f-medical-imaging-health-informatics
+  name_zh: 医学影像工程
+  name_en: Medical Imaging Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-medical-informatics-engineering
+  type: program
+  parent_family_ids:
+  - f-medical-imaging-health-informatics
+  name_zh: 医学信息工程
+  name_en: Medical Informatics Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-health-informatics
+  type: program
+  parent_family_ids:
+  - f-medical-imaging-health-informatics
+  name_zh: 健康信息学
+  name_en: Health Informatics
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-rehabilitation-engineering
+  type: program
+  parent_family_ids:
+  - f-rehabilitation-neural-engineering
+  name_zh: 康复工程
+  name_en: Rehabilitation Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-neural-engineering
+  type: program
+  parent_family_ids:
+  - f-rehabilitation-neural-engineering
+  name_zh: 神经工程
+  name_en: Neural Engineering
+  typical_role: emerging_degree
+  status: stable
+- id: p-assistive-technology-engineering
+  type: program
+  parent_family_ids:
+  - f-rehabilitation-neural-engineering
+  name_zh: 辅助技术工程
+  name_en: Assistive Technology Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-brain-computer-interface-engineering
+  type: program
+  parent_family_ids:
+  - f-rehabilitation-neural-engineering
+  name_zh: 脑机接口工程
+  name_en: Brain-Computer Interface Engineering
+  typical_role: emerging_degree
+  status: stable
+  secondary_family_ids:
+  - f-human-machine-neurotechnology
+- id: p-agricultural-engineering
+  type: program
+  parent_family_ids:
+  - f-agricultural-biosystems-engineering
+  name_zh: 农业工程
+  name_en: Agricultural Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-biosystems-engineering
+  type: program
+  parent_family_ids:
+  - f-agricultural-biosystems-engineering
+  name_zh: 生物系统工程
+  name_en: Biosystems Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-agricultural-mechanization-automation
+  type: program
+  parent_family_ids:
+  - f-agricultural-biosystems-engineering
+  name_zh: 农业机械化及其自动化
+  name_en: Agricultural Mechanization and Automation
+  typical_role: standalone_degree
+  status: stable
+- id: p-agricultural-electrification
+  type: program
+  parent_family_ids:
+  - f-agricultural-biosystems-engineering
+  name_zh: 农业电气化
+  name_en: Agricultural Electrification
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-food-science-engineering
+  type: program
+  parent_family_ids:
+  - f-food-fermentation-engineering
+  name_zh: 食品科学与工程
+  name_en: Food Science and Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-food-engineering
+  type: program
+  parent_family_ids:
+  - f-food-fermentation-engineering
+  name_zh: 食品工程
+  name_en: Food Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-fermentation-engineering
+  type: program
+  parent_family_ids:
+  - f-food-fermentation-engineering
+  name_zh: 发酵工程
+  name_en: Fermentation Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-forestry-engineering
+  type: program
+  parent_family_ids:
+  - f-forestry-aquaculture-biological-resources
+  name_zh: 林业工程
+  name_en: Forestry Engineering
+  typical_role: standalone_degree
+  status: stable
+- id: p-aquaculture-engineering
+  type: program
+  parent_family_ids:
+  - f-forestry-aquaculture-biological-resources
+  name_zh: 水产与养殖工程
+  name_en: Aquaculture Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-biological-resources-engineering
+  type: program
+  parent_family_ids:
+  - f-forestry-aquaculture-biological-resources
+  name_zh: 生物资源工程
+  name_en: Biological Resources Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-quantum-science-technology
+  type: program
+  parent_family_ids:
+  - f-quantum-science-engineering
+  name_zh: 量子科学与技术
+  name_en: Quantum Science and Technology
+  typical_role: emerging_degree
+  status: stable
+- id: p-quantum-information-science
+  type: program
+  parent_family_ids:
+  - f-quantum-science-engineering
+  name_zh: 量子信息科学
+  name_en: Quantum Information Science
+  typical_role: emerging_degree
+  status: stable
+- id: p-quantum-engineering
+  type: program
+  parent_family_ids:
+  - f-quantum-science-engineering
+  name_zh: 量子工程
+  name_en: Quantum Engineering
+  typical_role: emerging_degree
+  status: stable
+- id: p-quantum-computing
+  type: program
+  parent_family_ids:
+  - f-quantum-science-engineering
+  name_zh: 量子计算
+  name_en: Quantum Computing
+  typical_role: emerging_degree
+  status: stable
+- id: p-nanotechnology
+  type: program
+  parent_family_ids:
+  - f-nanotechnology-nanoengineering
+  name_zh: 纳米技术
+  name_en: Nanotechnology
+  typical_role: emerging_degree
+  status: stable
+- id: p-nanoengineering
+  type: program
+  parent_family_ids:
+  - f-nanotechnology-nanoengineering
+  name_zh: 纳米工程
+  name_en: Nanoengineering
+  typical_role: emerging_degree
+  status: stable
+- id: p-computational-science
+  type: program
+  parent_family_ids:
+  - f-computational-interdisciplinary-science
+  name_zh: 计算科学
+  name_en: Computational Science
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-computational-finance
+  type: program
+  parent_family_ids:
+  - f-computational-interdisciplinary-science
+  name_zh: 计算金融
+  name_en: Computational Finance
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-computational-social-science
+  type: program
+  parent_family_ids:
+  - f-computational-interdisciplinary-science
+  name_zh: 计算社会科学
+  name_en: Computational Social Science
+  typical_role: emerging_degree
+  status: stable
+- id: p-computational-materials-science
+  type: program
+  parent_family_ids:
+  - f-computational-interdisciplinary-science
+  name_zh: 计算材料科学
+  name_en: Computational Materials Science
+  typical_role: degree_or_specialization
+  status: stable
+  secondary_family_ids:
+  - f-materials-science-engineering
+- id: p-modeling-simulation-engineering
+  type: program
+  parent_family_ids:
+  - f-modeling-simulation-digital-twin
+  name_zh: 建模与仿真工程
+  name_en: Modeling and Simulation Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-digital-twin-engineering
+  type: program
+  parent_family_ids:
+  - f-modeling-simulation-digital-twin
+  name_zh: 数字孪生工程
+  name_en: Digital Twin Engineering
+  typical_role: emerging_degree
+  status: stable
+- id: p-simulation-science
+  type: program
+  parent_family_ids:
+  - f-modeling-simulation-digital-twin
+  name_zh: 仿真科学
+  name_en: Simulation Science
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-energy-science-engineering
+  type: program
+  parent_family_ids:
+  - f-climate-energy-technology
+  name_zh: 能源科学与工程
+  name_en: Energy Science and Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-climate-technology
+  type: program
+  parent_family_ids:
+  - f-climate-energy-technology
+  name_zh: 气候技术
+  name_en: Climate Technology
+  typical_role: emerging_degree
+  status: stable
+- id: p-sustainable-energy-engineering
+  type: program
+  parent_family_ids:
+  - f-climate-energy-technology
+  name_zh: 可持续能源工程
+  name_en: Sustainable Energy Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-carbon-neutrality-engineering
+  type: program
+  parent_family_ids:
+  - f-climate-energy-technology
+  name_zh: 碳中和工程
+  name_en: Carbon Neutrality Engineering
+  typical_role: emerging_degree
+  status: stable
+- id: p-neurotechnology
+  type: program
+  parent_family_ids:
+  - f-human-machine-neurotechnology
+  name_zh: 神经技术
+  name_en: Neurotechnology
+  typical_role: emerging_degree
+  status: stable
+- id: p-human-machine-interaction-engineering
+  type: program
+  parent_family_ids:
+  - f-human-machine-neurotechnology
+  name_zh: 人机交互工程
+  name_en: Human-Machine Interaction Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-human-robot-interaction
+  type: program
+  parent_family_ids:
+  - f-human-machine-neurotechnology
+  name_zh: 人机与人形机器人交互
+  name_en: Human-Robot Interaction
+  typical_role: degree_or_specialization
+  status: stable
+  secondary_family_ids:
+  - f-intelligent-robotics-embodied-ai
+- id: p-advanced-semiconductor-technology
+  type: program
+  parent_family_ids:
+  - f-advanced-semiconductor-flexible-wearable
+  name_zh: 先进半导体技术
+  name_en: Advanced Semiconductor Technology
+  typical_role: emerging_degree
+  status: stable
+- id: p-flexible-electronics
+  type: program
+  parent_family_ids:
+  - f-advanced-semiconductor-flexible-wearable
+  name_zh: 柔性电子
+  name_en: Flexible Electronics
+  typical_role: emerging_degree
+  status: stable
+- id: p-wearable-technology-engineering
+  type: program
+  parent_family_ids:
+  - f-advanced-semiconductor-flexible-wearable
+  name_zh: 可穿戴技术工程
+  name_en: Wearable Technology Engineering
+  typical_role: emerging_degree
+  status: stable
+- id: p-space-systems-engineering
+  type: program
+  parent_family_ids:
+  - f-space-systems-technology
+  name_zh: 空间系统工程
+  name_en: Space Systems Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-satellite-engineering
+  type: program
+  parent_family_ids:
+  - f-space-systems-technology
+  name_zh: 卫星工程
+  name_en: Satellite Engineering
+  typical_role: degree_or_specialization
+  status: stable
+- id: p-space-technology
+  type: program
+  parent_family_ids:
+  - f-space-systems-technology
+  name_zh: 空间技术
+  name_en: Space Technology
+  typical_role: emerging_degree
+  status: stable
