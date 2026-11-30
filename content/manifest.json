@@ -184,6 +184,12 @@
       "title": "流式算法",
       "aliases": [],
       "path": "./content/pages/streaming-algorithms.json"
+    },
+    {
+      "slug": "communication-complexity",
+      "title": "通信复杂性",
+      "aliases": [],
+      "path": "./content/pages/communication-complexity.json"
     }
   ]
 }

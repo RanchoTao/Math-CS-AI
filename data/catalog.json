@@ -2282,7 +2282,7 @@
    "cluster": "c-theory",
    "stage": 6,
    "type": "course",
-   "summary": "通信复杂性的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究两方分别知道输入一部分时，计算函数需要交换多少位。学完能构造单向、交互和公共随机协议，以矩形、欺骗集和秩证明下界，并将单向下界用于流式空间。",
    "prerequisites": [
     "complexity-theory",
     "information-theory"
