@@ -5465,7 +5465,7 @@
    "cluster": "a-agents",
    "stage": 6,
    "type": "course",
-   "summary": "工具使用与程序执行的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把模型发出的结构化工具请求交给执行器，再用可追溯的返回值完成回答。学完能实现小型工具分发、核对调用是否有增益，并用有限重试处理可恢复错误。",
    "prerequisites": [
     "agent-systems",
     "api-design"

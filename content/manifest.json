@@ -146,6 +146,12 @@
       "title": "神经符号 AI",
       "aliases": [],
       "path": "./content/pages/neuro-symbolic-ai.json"
+    },
+    {
+      "slug": "tool-use-ai",
+      "title": "工具使用与程序执行",
+      "aliases": [],
+      "path": "./content/pages/tool-use-ai.json"
     }
   ]
 }
