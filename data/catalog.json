@@ -2744,7 +2744,7 @@
    "cluster": "c-architecture",
    "stage": 5,
    "type": "course",
-   "summary": "异构计算的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把计算和数据放到特性不同的处理器上，分析主机（host）、设备（device）与链路共同决定的性能。学完能为 CPU/GPU 工作负载标注依赖，计算卸载与流水的成本，并设计跨平台的正确性和性能验证。",
    "prerequisites": [
     "gpu-architecture",
     "computer-architecture"

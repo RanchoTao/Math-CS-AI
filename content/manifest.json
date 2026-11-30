@@ -143,6 +143,12 @@
       "title": "GPU 体系结构",
       "aliases": [],
       "path": "./content/pages/gpu-architecture.json"
+    },
+    {
+      "slug": "heterogeneous-computing",
+      "title": "异构计算",
+      "aliases": [],
+      "path": "./content/pages/heterogeneous-computing.json"
     }
   ]
 }
