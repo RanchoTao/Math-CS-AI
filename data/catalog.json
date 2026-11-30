@@ -746,7 +746,7 @@
    "cluster": "m-algebra",
    "stage": 3,
    "type": "course",
-   "summary": "从矩阵、置换和模加法出发，用同一套群公理组织对称性。学完能构造商群、计算同态与轨道，并用 Sylow 定理约束有限群的子群。",
+   "summary": "从矩阵、置换和模加法这些例子出发，用同一套群公理来组织“对称”这件事。学完能构造商群、计算同态与轨道，并用 Sylow 定理限制有限群可能有哪些子群。",
    "prerequisites": [
     "linear-algebra",
     "proof-methods"
@@ -766,7 +766,7 @@
    "cluster": "m-algebra",
    "stage": 3,
    "type": "course",
-   "summary": "用环（ring）同时描述加法与乘法，构造理想（ideal）、商环和分式域（field of fractions）。在整数和多项式的例子中检验零因子、带余除法与不可约性，判断一个商何时是域。",
+   "summary": "用环同时描述加法和乘法，构造理想、商环和分式域。在整数和多项式的例子里检验零因子、带余除法和不可约性，判断一个商环什么时候是域。",
    "prerequisites": [
     "abstract-algebra-1"
    ],
@@ -2101,7 +2101,7 @@
    "cluster": "c-theory",
    "stage": 3,
    "type": "course",
-   "summary": "从输入规格和目标出发，选用分治、贪心、动态规划或经典图算法，证明过程会结束且结果正确，再用小规模穷举和复杂度分析检验方案。",
+   "summary": "从输入的规格和目标出发，选用分治、贪心、动态规划或经典图算法，证明算法一定会结束、结果一定正确，再用小规模穷举和复杂度分析检验方案。",
    "prerequisites": [
     "data-structures",
     "complexity-analysis",
@@ -3029,7 +3029,7 @@
    "cluster": "c-pl",
    "stage": 3,
    "type": "course",
-   "summary": "把应用程序接口（application programming interface）的输入、结果、失败与副作用写成可测试的契约（contract）。用旧客户端的行为检查变更兼容性，设计清楚的版本、迁移与重试方式。",
+   "summary": "把应用程序接口的输入、返回结果、失败情况和副作用写成可以测试的契约。用旧客户端的实际行为检查改动是否兼容，并设计清楚的版本、迁移和重试方式。",
    "prerequisites": [
     "data-abstraction",
     "software-engineering"
@@ -3859,7 +3859,7 @@
    "cluster": "a-foundations",
    "stage": 3,
    "type": "practice",
-   "summary": "把任务需求变成可核算的指标，比较模型在整体、各样本组及预设偏移场景中的表现。学完能写出区分指标、错误类型和覆盖范围的评测报告。",
+   "summary": "把任务的要求变成能够计算的指标，比较模型在整体上、在各个样本分组上，以及在事先设定的分布偏移场景下的表现。学完能写出一份分清指标、错误类型和适用范围的评测报告。",
    "prerequisites": [
     "ml-experiment-design",
     "mathematical-statistics"
