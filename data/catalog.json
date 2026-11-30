@@ -2385,7 +2385,7 @@
    "cluster": "c-systems",
    "stage": 2,
    "type": "course",
-   "summary": "从 C 程序的字节表示、内存生存期和链接（linking）出发，练习用系统调用（system call）管理文件、进程和通信。学完能追踪共享文件偏移，写出处理短读写的循环，并找出并发交错下的错误结果。",
+   "summary": "从 C 程序在内存中的字节表示、对象的生存期和链接讲起，练习用系统调用管理文件、进程和进程间通信。学完能追踪共享的文件读写位置，写出能正确处理“只读写了一部分”的循环，并找出并发执行交错时产生的错误结果。",
    "prerequisites": [
     "programming-fundamentals",
     "computer-organization"
@@ -2968,7 +2968,7 @@
    "cluster": "c-pl",
    "stage": 2,
    "type": "course",
-   "summary": "把用户需求转成可检验规格（specification），用小变更、自动测试和代码评审（code review）协作交付。学完能判断一次接口修改对旧调用者的影响，并为同一修订版本建立持续集成（continuous integration, CI）检查。",
+   "summary": "把用户需求变成可以检验的规格，用小步改动、自动测试和代码评审协作交付软件。学完能判断一次接口修改会不会影响已有的调用者，并为同一个代码版本搭建持续集成检查。",
    "prerequisites": [
     "programming-fundamentals",
     "command-line-git"
