@@ -161,6 +161,12 @@
       "title": "AI 加速器",
       "aliases": [],
       "path": "./content/pages/ai-accelerators.json"
+    },
+    {
+      "slug": "hardware-software-codesign",
+      "title": "软硬件协同设计",
+      "aliases": [],
+      "path": "./content/pages/hardware-software-codesign.json"
     }
   ]
 }

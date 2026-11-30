@@ -2785,7 +2785,7 @@
    "cluster": "c-architecture",
    "stage": 6,
    "type": "frontier",
-   "summary": "软硬件协同设计的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "沿同一工作负载同时调整计算位置、数据布局、软硬件接口和资源预算。学完能推导卸载临界批量，复算流水与带宽瓶颈，并验证固定点结果、缓冲归属和能耗权衡。",
    "prerequisites": [
     "computer-architecture",
     "compilers"
