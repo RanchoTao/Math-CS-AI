@@ -290,7 +290,7 @@
    "cluster": "m-foundations",
    "stage": 1,
    "type": "course",
-   "summary": "用集合（set）记录属于同一范围的对象，用关系（relation）说明哪些对象成对，用映射（function）为每个输入指定唯一输出。通过逐元素核查集合等式、等价类和反函数，判断规则能否合并或逆转。",
+   "summary": "用集合记下属于同一范围的对象，用关系说明哪些对象成对，用映射给每个输入指定唯一的输出。通过逐个元素核对集合等式、等价类和反函数，判断一条规则能不能合并，能不能倒过来用。",
    "prerequisites": [],
    "recommended": [],
    "topics": [
@@ -1984,7 +1984,7 @@
    "cluster": "c-foundations",
    "stage": 1,
    "type": "course",
-   "summary": "把函数的递归规格写成基例、规模变小的子调用与结果合并。学完能追踪调用栈，对有限输入证明终止和正确性，再用 Python 实现区间分治与嵌套数据汇总。",
+   "summary": "把一个递归函数的规格写成三部分：可以直接回答的基本情况，规模更小的子调用，以及怎样合并子结果。学完能追踪调用栈，对有限输入证明递归一定终止且结果正确，并用 Python 实现区间分治和嵌套数据的汇总。",
    "prerequisites": [
     "programming-fundamentals",
     "proof-methods"

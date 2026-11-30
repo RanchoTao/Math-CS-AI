@@ -16,3 +16,4 @@
 | 02 | 2026-12-01 | algorithmic-thinking, analytic-geometry, command-line-git, data-abstraction, discrete-structures |
 | 03 | 2026-12-01 | data-engineering-ai, debugging-testing, digital-logic, elementary-combinatorics, functional-programming |
 | 04 | 2026-12-01 | logic-basics, mathematical-writing, object-oriented-programming, procedural-programming, proof-methods |
+| 05 | 2026-12-01 | recursion, set-maps（L0–L1 全部完成） |

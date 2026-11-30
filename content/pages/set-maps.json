@@ -6,34 +6,46 @@
   "tier": "标准页",
   "status": "draft",
   "kind": "course",
-  "summary": "用集合（set）记录属于同一范围的对象，用关系（relation）说明哪些对象成对，用映射（function）为每个输入指定唯一输出。通过逐元素核查集合等式、等价类和反函数，判断规则能否合并或逆转。",
-  "why": "数理逻辑基础会用成员条件写命题，基础离散结构会用关系描述偏序、用集合和映射描述图与树。本页讲集合运算、关系、等价类与商集（quotient set），以及函数的定义域、陪域、合成与反函数。基础离散结构会继续应用分组规则并展开偏序与图树，公理集合论负责集合的公理基础。入门可以从零开始，先尝试把三种颜色写成一份不计顺序的清单，再找两份清单共有的颜色。先读 [SM3]、[SM4] 的小例子，再做 SM-E01 到 SM-E12，最后对照解析逐项检查。习题与完成门槛是本项目编写的草稿（draft），并非任何学校的作业或评分标准。",
+  "summary": "用集合记下属于同一范围的对象，用关系说明哪些对象成对，用映射给每个输入指定唯一的输出。通过逐个元素核对集合等式、等价类和反函数，判断一条规则能不能合并，能不能倒过来用。",
+  "why": "后面的数理逻辑基础要用“属于某个集合”来写命题，基础离散结构要用关系描述偏序，用集合和映射描述图和树，这些都建立在本页的语言上。本页讲集合运算、关系、等价类与商集，以及函数的定义域、陪域、复合与反函数；基础离散结构会继续使用分组规则并展开偏序、图和树，公理集合论负责集合的公理化基础。这一页可以从零开始：先试着把三种颜色写成一份不计顺序的清单，再找出两份清单共有的颜色。建议先读 [SM3]、[SM4] 里的小例子，再做 SM-E01–SM-E12，最后对照解析逐项检查。习题与完成门槛是本项目编写的草稿，不是任何学校的作业或评分标准。",
   "lesson": {
-    "intuition": "把一批借用器材记在登记表上。同一件器材在表里写两次，物品集合里仍只有一件。如果表上还有每件器材归还到哪个柜子，那么每件器材恰有一个归还去处，这一列就规定了一个映射。某些柜子可能没有分到器材，同一个柜子也可能收到多件。若只关心归还柜，可以先把去同一处的器材归成一组，再给每组标柜号。要从柜号准确找回原来那一件器材，需要每个柜号都确实用到，而且每个柜号只对应一件。学会画清单和箭头，就能看见为什么这些条件各有作用。",
+    "intuition": "把一批借用器材记在登记表上。同一件器材在表里写了两次，器材集合里它仍然只算一件，这就是集合不计重复。如果表上还写了每件器材要还到哪个柜子，那么每件器材都恰好有一个归还去处，这一列就规定了一个从“器材”到“柜子”的映射。有些柜子可能一件也没分到，也可能有柜子收了好几件，这些都不违反映射的定义。如果只关心东西还到了哪个柜子，可以把还到同一个柜子的器材归成一组，每组标上柜号，这就是按映射分出的等价类。反过来，要从柜号准确找回原来是哪一件器材，就需要两个条件：每个柜号都被用到，而且每个柜号只对应一件器材，也就是映射既是满射又是单射。把清单和箭头画出来，就能看清这些条件各自管住了什么。",
     "definitions": [
       {
         "term": "成员与子集",
         "english": "membership and subset",
         "statement": "x∈A 表示对象 x 是集合 A 的成员。A⊆B 表示每个属于 A 的对象也属于 B。若 A⊆B 且 B⊆A，两个集合的成员完全一样，此时 A=B。空集 ∅ 没有任何成员。",
-        "cite": { "source": "SM3", "at": "§5.1 小节 Notation、Relationships between Sets 中的成员、子集记法" }
+        "cite": {
+          "source": "SM3",
+          "at": "§5.1 小节 Notation、Relationships between Sets 中的成员、子集记法"
+        }
       },
       {
         "term": "关系、等价类与商集",
         "english": "relation, equivalence class and quotient set",
         "statement": "有序对（ordered pair）(a,b) 记录两个位置，A×A 由两个位置都取自 A 的所有对组成。A 上的关系 R 是其中一批对，aRb 表示 (a,b) 属于 R。若每个 a 满足 aRa，aRb 时也有 bRa，且 aRb、bRc 同时成立时有 aRc，则 R 是等价关系（equivalence relation）。[a] 是所有与 a 等价的对象组成的等价类（equivalence class）。商集 A/R 的成员是不同的等价类。",
-        "cite": { "source": "SM1", "at": "§11.3 Equivalence Relations、§11.4 Equivalence Classes and Partitions" }
+        "cite": {
+          "source": "SM1",
+          "at": "§11.3 Equivalence Relations、§11.4 Equivalence Classes and Partitions"
+        }
       },
       {
         "term": "映射的定义域、陪域和值域",
         "english": "domain, codomain and range",
         "statement": "映射 f:A→B 给定义域（domain）A 的每个成员恰好一个输出，输出须属于陪域（codomain）B。所有实际输出组成值域（range）f(A)，所以 f(A)⊆B。陪域是声明允许的输出范围，可能含实际未用到的对象。",
-        "cite": { "source": "SM1", "at": "§12.1，定义 12.1 与定义 12.2" }
+        "cite": {
+          "source": "SM1",
+          "at": "§12.1，定义 12.1 与定义 12.2"
+        }
       },
       {
         "term": "单射、满射与双射",
         "english": "injection, surjection and bijection",
         "statement": "对 f:A→B，如果相同输出只能来自同一个输入，即 f(a)=f(a′) 时必有 a=a′，则 f 是单射（injection）。如果 B 的每个元素都是某个输入的输出，则 f 是满射（surjection）。同时具备两种性质时是双射（bijection）。",
-        "cite": { "source": "SM1", "at": "§12.2 Injective and Surjective Functions，定义 12.4" }
+        "cite": {
+          "source": "SM1",
+          "at": "§12.2 Injective and Surjective Functions，定义 12.4"
+        }
       }
     ],
     "derivation": {
@@ -52,7 +64,10 @@
         "若 f(a)=f(a′)，在两边应用 g，由 g(f(a))=a 与 g(f(a′))=a′ 得 a=a′，因此 f 单射。"
       ],
       "conclusion": "每个允许输出都对应一个输入且只能对应一个时，反向箭头定义了反函数。这个反函数唯一，因为它在每个 b 上的输出已由 f 唯一决定。",
-      "cite": { "source": "SM1", "at": "§12.5，定理 12.3、定义 12.8 前后的两条恒等复合式" }
+      "cite": {
+        "source": "SM1",
+        "at": "§12.5，定理 12.3、定义 12.8 前后的两条恒等复合式"
+      }
     },
     "example": {
       "title": "先按首字母分组，再还原整个组",
@@ -65,28 +80,43 @@
       ],
       "answer": "商集是由 R、S、T 三个集合构成的集合。q 无反函数。h 可逆，逆向对应为 r↦R、s↦S、t↦T。",
       "check": "列一次编号到组的六条箭头并查重，后用 h 的三条箭头与三条逆向箭头往返核对。组编号相同时应返回整个组，例如 t 返回 {t1,t2,t3}。",
-      "cite": { "source": "SM5", "at": "§2.6 Relations and Graphs，例 2.6.20 与定理 2.6.24 的等价类分组方法（编号和映射为本项目原创）" }
+      "cite": {
+        "source": "SM5",
+        "at": "§2.6 Relations and Graphs，例 2.6.20 与定理 2.6.24 的等价类分组方法（编号和映射为本项目原创）"
+      }
     },
     "misconceptions": [
       {
         "wrong": "∅ 和 {∅} 都是空集。",
         "right": "∅ 没有成员，{∅} 有一个成员，该成员恰好是空集。用成员关系可检验 ∅∈{∅}。",
-        "cite": { "source": "SM3", "at": "§5.1 Notation 中对空集与其标记的说明" }
+        "cite": {
+          "source": "SM3",
+          "at": "§5.1 Notation 中对空集与其标记的说明"
+        }
       },
       {
         "wrong": "箭头没变，改陪域也不会改变满射。",
         "right": "满射要检查整个陪域是否用到。若仅有 a↦b，陪域写 {b} 时满射，写 {b,c} 时 c 没有输入对应。",
-        "cite": { "source": "SM1", "at": "§12.1 定义 12.2 和 §12.2 的满射定义" }
+        "cite": {
+          "source": "SM1",
+          "at": "§12.1 定义 12.2 和 §12.2 的满射定义"
+        }
       },
       {
         "wrong": "f 没有反函数，所以也不能问某个集合的原像。",
         "right": "原像（preimage）只是在定义域里找输出落进目标集合的输入，可有多个，也可为空。若 f(a)=f(b)=r，{r} 的原像是 {a,b}，仍然有意义。",
-        "cite": { "source": "SM1", "at": "§12.6 Image and Preimage，定义 12.9" }
+        "cite": {
+          "source": "SM1",
+          "at": "§12.6 Image and Preimage，定义 12.9"
+        }
       },
       {
         "wrong": "[a] 里面只装代表元 a。",
         "right": "代表元只是给组起名。[a] 还要包含和 a 等价的其他对象。例子里的 r2 和 r1 同组，因此 [r1] 与 [r2] 相同。",
-        "cite": { "source": "SM5", "at": "§2.6，例 2.6.20 的多个代表元与两组分划" }
+        "cite": {
+          "source": "SM5",
+          "at": "§2.6，例 2.6.20 的多个代表元与两组分划"
+        }
       }
     ]
   },
@@ -167,25 +197,92 @@
     }
   ],
   "resources": [
-    { "type": "主教材", "title": "[SM1] Hammack《Book of Proof》第 3 版：§1.2–1.6、§11 和 §12 的集合、关系与函数", "author": "Richard Hammack", "url": "https://richardhammack.github.io/BookOfProof/Main.pdf", "verification": "已核验" },
-    { "type": "讲义", "title": "[SM2] MIT《Mathematics for Computer Science》§4.1、§4.3–4.4", "author": "Eric Lehman、F. Tom Leighton、Albert R. Meyer", "institution": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/mit6_042js15_textbook2.pdf", "verification": "已核验" },
-    { "type": "主教材", "title": "[SM3] Levin 第 4 版 §5.1 Sets", "author": "Oscar Levin", "url": "https://discrete.openmathbooks.org/dmoi4/sec_structures-sets.html", "verification": "已核验" },
-    { "type": "主教材", "title": "[SM4] Levin 第 4 版 §5.2 Functions", "author": "Oscar Levin", "url": "https://discrete.openmathbooks.org/dmoi4/sec_structures-functions.html", "verification": "已核验" },
-    { "type": "参考资料", "title": "[SM5] Levin 第 4 版 §2.6 Relations and Graphs：只读关系、等价类与分划", "author": "Oscar Levin", "url": "https://discrete.openmathbooks.org/dmoi4/sec_gt-relations.html", "verification": "已核验" }
+    {
+      "type": "主教材",
+      "title": "[SM1] Hammack《Book of Proof》第 3 版：§1.2–1.6、§11 和 §12 的集合、关系与函数",
+      "author": "Richard Hammack",
+      "url": "https://richardhammack.github.io/BookOfProof/Main.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[SM2] MIT《Mathematics for Computer Science》§4.1、§4.3–4.4",
+      "author": "Eric Lehman、F. Tom Leighton、Albert R. Meyer",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/mit6_042js15_textbook2.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[SM3] Levin 第 4 版 §5.1 Sets",
+      "author": "Oscar Levin",
+      "url": "https://discrete.openmathbooks.org/dmoi4/sec_structures-sets.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[SM4] Levin 第 4 版 §5.2 Functions",
+      "author": "Oscar Levin",
+      "url": "https://discrete.openmathbooks.org/dmoi4/sec_structures-functions.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SM5] Levin 第 4 版 §2.6 Relations and Graphs：只读关系、等价类与分划",
+      "author": "Oscar Levin",
+      "url": "https://discrete.openmathbooks.org/dmoi4/sec_gt-relations.html",
+      "verification": "已核验"
+    }
   ],
   "exercises": [
-    { "type": "基础题", "description": "SM-E01｜题目：U={1,2,3,4,5,6,7,8,9}，A={1,3,5,7}，B={3,4,7,8}。求 A∪B、A∩B、A∖B 与 U∖(A∪B)。\n解析：至少在一边的有 {1,3,4,5,7,8}，两边共有 {3,7}，只在 A 中的有 {1,5}。从 U 去掉并集后剩 {2,6,9}。\n掌握检查：A∖B 不含 4 或 8，因为差集只从 A 的成员中选取。" },
-    { "type": "证明题", "description": "SM-E02｜题目：对全集 U 的任意子集 A、B，证明 U∖(A∪B)=(U∖A)∩(U∖B)。用 U={a,b,c,d,e}、A={a,c}、B={b,c,d} 验证。\n解析：任取 U 中一个对象。它在左边当且仅当它不属于 A∪B，而这要求它既不属于 A 也不属于 B，恰好是右边的成员条件。U 外对象两边都没有，因此两边成员相同。小例的并集为 {a,b,c,d}，两补集为 {b,d,e}、{a,e}，两种计算均得 {e}。\n掌握检查：讲清并集补集里的“两个都没有”，别换成“至少有一个没有”。" },
-    { "type": "综合题", "description": "SM-E03｜题目：A={0,1}、B={r,s,t}。求 A×B 的大小，并判断 R={(0,r),(0,t),(1,s)}、S={(0,r)}、T={(0,s),(1,s)} 中哪些是 A 到 B 的映射。\n解析：首项可挑 0 或 1，每个首项可配 r、s、t，故共有 6 对。R 的 0 对应两个输出，S 的 1 没有输出，均不能作为映射。T 每个首项恰出现一次，因而是映射，值域为 {s}。\n掌握检查：同一个输出可由多个输入共享，这不会让 T 失去映射资格。" },
-    { "type": "证明题", "description": "SM-E04｜题目：在 {a,b,c} 上，关系包含所有 (a,a)、(b,b)、(c,c) 及 (a,b)、(b,a)、(b,c)、(c,b)，没有其他对。判定自反、对称、传递，并问至少再加哪些对能成为等价关系。\n解析：三个自身对都在，且成对的反向对都在，所以自反、对称。由 aRb 与 bRc 应有 aRc，但 (a,c) 不在，所以不传递。要补成等价关系必须加入 (a,c) 以及它的反向 (c,a)。加入后九个可能的有序对都在，因而三条条件均成立。\n掌握检查：传递反例须写两条已出现的边和一条缺失的边，并检查补出的关系还保持对称。" },
-    { "type": "综合题", "description": "SM-E05｜题目：在 A={0,1,2,3,4,5,6,7} 上，以除以 3 的余数相同为等价。求 [4]、整个商集，判断把数字送到所属组的 q:A→A/R 是否单射或满射。\n解析：余数为 0、1、2 的三类依次是 {0,3,6}、{1,4,7}、{2,5}，商集由这三个集合构成。[4]={1,4,7}。三组均有输入，故 q 满射。q(1)=q(4) 而 1 与 4 不同，所以 q 不单射。\n掌握检查：组内列的是原数字，商集的成员则是整个组。" },
-    { "type": "证明题", "description": "SM-E06｜题目：证明任意等价关系中，[a]=[b] 当且仅当 aRb，并说明两个等价类有一个共同成员时为何必须相同。用 SM-E05 检查 [0] 与 [6]。\n解析：若 [a]=[b]，由 aRa 知 a∈[a]，因此 a∈[b]，即 aRb。若 aRb，任取 x∈[a] 有 xRa，由传递得 xRb，故 [a]⊆[b]。用对称性得到 bRa 后同理得反向包含。若 x 同属两类，xRa、xRb 经对称和传递得 aRb，所以两类相同。例中 0 和 6 同余，二者的类均为 {0,3,6}。\n掌握检查：双向证明各写一步，并说清从共同成员推出同类时哪里使用了对称性。" },
-    { "type": "综合题", "description": "SM-E07｜题目：A={a,b,c}，箭头为 a↦2、b↦4、c↦6。分别以 B={2,4,6} 和 C={0,2,4,6} 为陪域，判断是否单射和满射。若可逆，列出逆向箭头。\n解析：三个输出不同，所以两种陪域下都单射。以 B 为陪域时三个元素都用到了，因此满射且可逆，逆箭头为 2↦a、4↦b、6↦c。以 C 为陪域时 0 没被用到，故不满射，不能在整个 C 上定义反函数。\n掌握检查：两题的值域都是 {2,4,6}，满射的判据还要求值域等于声明的陪域。" },
-    { "type": "综合题", "description": "SM-E08｜题目：f:{1,2,3,4}→{u,v,w} 的输出依次为 u、v、v、w。求 {1,3} 的像、{v,w} 的原像及空集的原像，再判定 f 的单射和满射性。\n解析：两个输入 1、3 的输出为 u、v，故像为 {u,v}。输出 v 或 w 的输入有 2、3、4，故原像为 {2,3,4}。没有输出落在空集中，故空集的原像为空。三个输出都用到，故满射，但 2 与 3 的输出相同，故不单射。\n掌握检查：写出原像来自定义域，即使多个输入对应同一输出，仍可照此求原像。" },
-    { "type": "基础题", "description": "SM-E09｜题目：f:{0,1,2}→{p,q,r} 的输出依次为 q、r、p，g:{p,q,r}→{α,β} 在 p、q、r 上分别取 α、β、α。写出 g∘f 的三项输出，判定其单射和满射性，并说明 f∘g 能否按原声明计算。\n解析：先沿 f，再沿 g，三条两步路径得到 β、α、α。两个陪域元素均出现，所以满射，1 与 2 得同一输出，所以不单射。g 的输出 α、β 都不在 f 的定义域，故 f∘g 按原声明不能计算。\n掌握检查：能在第一条路径上写出 0↦q↦β，并检查两段箭头的类型。" },
-    { "type": "综合题", "description": "SM-E10｜题目：h:{−2,0,3,5}→{黄,赤,蓝,绿} 按输入顺序输出黄、赤、蓝、绿。写出反函数，并分别从 x=3、y=绿 出发核对两个方向。\n解析：四个输出各出现一次，所以 h 为双射。反函数为黄↦−2、赤↦0、蓝↦3、绿↦5。从 3 出发得蓝，再返回 3。从绿出发反查得 5，再过 h 得绿。\n掌握检查：反函数的输入是颜色。把负一次幂误作数值倒数将无法解释这些箭头。" },
-    { "type": "证明题", "description": "SM-E11｜题目：设 S、T 是 f 的定义域的子集。证明 f(S∩T)⊆f(S)∩f(T)，并举例说明有时包含是严格的。再证明 f 单射时会相等。\n解析：若 y 来自某个共同输入 x∈S∩T，则 y 同时在两个像中。取 f(a)=f(b)=p、f(c)=q，S={a,c}、T={b,c}，共同输入只有 c，故左边为 {q}，右边为 {p,q}。若 f 单射，右边任意 y 可写成 f(s)=f(t)，其中 s∈S、t∈T，则 s=t，所以 y 来自共同输入，得到反向包含。\n掌握检查：像的交集可有两个不同输入分别作见证，只有单射才强制它们同一。" },
-    { "type": "综合题", "description": "SM-E12｜题目：分别判断 ∅→∅、∅→{r}、{p}→∅ 有多少个映射。对存在的映射判断是否单射与满射。\n解析：从空集出发时无输入要指定，前两种情况都只有一份空箭头表。这两份表都没有碰撞，所以单射。以 ∅ 为陪域时无输出遗漏，故满射。以 {r} 为陪域时 r 没有对应输入，故不满射。从 {p} 到 ∅ 时 p 找不到任何输出，所以映射有 0 个。\n掌握检查：用定义里的“每个输入恰有一个输出”判断，分清空箭头表本身与不存在合法表。" }
+    {
+      "type": "基础题",
+      "description": "SM-E01｜题目：U={1,2,3,4,5,6,7,8,9}，A={1,3,5,7}，B={3,4,7,8}。求 A∪B、A∩B、A∖B 与 U∖(A∪B)。\n解析：至少在一边的有 {1,3,4,5,7,8}，两边共有 {3,7}，只在 A 中的有 {1,5}。从 U 去掉并集后剩 {2,6,9}。\n掌握检查：A∖B 不含 4 或 8，因为差集只从 A 的成员中选取。"
+    },
+    {
+      "type": "证明题",
+      "description": "SM-E02｜题目：对全集 U 的任意子集 A、B，证明 U∖(A∪B)=(U∖A)∩(U∖B)。用 U={a,b,c,d,e}、A={a,c}、B={b,c,d} 验证。\n解析：任取 U 中一个对象。它在左边当且仅当它不属于 A∪B，而这要求它既不属于 A 也不属于 B，恰好是右边的成员条件。U 外对象两边都没有，因此两边成员相同。小例的并集为 {a,b,c,d}，两补集为 {b,d,e}、{a,e}，两种计算均得 {e}。\n掌握检查：讲清并集补集里的“两个都没有”，别换成“至少有一个没有”。"
+    },
+    {
+      "type": "综合题",
+      "description": "SM-E03｜题目：A={0,1}、B={r,s,t}。求 A×B 的大小，并判断 R={(0,r),(0,t),(1,s)}、S={(0,r)}、T={(0,s),(1,s)} 中哪些是 A 到 B 的映射。\n解析：首项可挑 0 或 1，每个首项可配 r、s、t，故共有 6 对。R 的 0 对应两个输出，S 的 1 没有输出，均不能作为映射。T 每个首项恰出现一次，因而是映射，值域为 {s}。\n掌握检查：同一个输出可由多个输入共享，这不会让 T 失去映射资格。"
+    },
+    {
+      "type": "证明题",
+      "description": "SM-E04｜题目：在 {a,b,c} 上，关系包含所有 (a,a)、(b,b)、(c,c) 及 (a,b)、(b,a)、(b,c)、(c,b)，没有其他对。判定自反、对称、传递，并问至少再加哪些对能成为等价关系。\n解析：三个自身对都在，且成对的反向对都在，所以自反、对称。由 aRb 与 bRc 应有 aRc，但 (a,c) 不在，所以不传递。要补成等价关系必须加入 (a,c) 以及它的反向 (c,a)。加入后九个可能的有序对都在，因而三条条件均成立。\n掌握检查：传递反例须写两条已出现的边和一条缺失的边，并检查补出的关系还保持对称。"
+    },
+    {
+      "type": "综合题",
+      "description": "SM-E05｜题目：在 A={0,1,2,3,4,5,6,7} 上，以除以 3 的余数相同为等价。求 [4]、整个商集，判断把数字送到所属组的 q:A→A/R 是否单射或满射。\n解析：余数为 0、1、2 的三类依次是 {0,3,6}、{1,4,7}、{2,5}，商集由这三个集合构成。[4]={1,4,7}。三组均有输入，故 q 满射。q(1)=q(4) 而 1 与 4 不同，所以 q 不单射。\n掌握检查：组内列的是原数字，商集的成员则是整个组。"
+    },
+    {
+      "type": "证明题",
+      "description": "SM-E06｜题目：证明任意等价关系中，[a]=[b] 当且仅当 aRb，并说明两个等价类有一个共同成员时为何必须相同。用 SM-E05 检查 [0] 与 [6]。\n解析：若 [a]=[b]，由 aRa 知 a∈[a]，因此 a∈[b]，即 aRb。若 aRb，任取 x∈[a] 有 xRa，由传递得 xRb，故 [a]⊆[b]。用对称性得到 bRa 后同理得反向包含。若 x 同属两类，xRa、xRb 经对称和传递得 aRb，所以两类相同。例中 0 和 6 同余，二者的类均为 {0,3,6}。\n掌握检查：双向证明各写一步，并说清从共同成员推出同类时哪里使用了对称性。"
+    },
+    {
+      "type": "综合题",
+      "description": "SM-E07｜题目：A={a,b,c}，箭头为 a↦2、b↦4、c↦6。分别以 B={2,4,6} 和 C={0,2,4,6} 为陪域，判断是否单射和满射。若可逆，列出逆向箭头。\n解析：三个输出不同，所以两种陪域下都单射。以 B 为陪域时三个元素都用到了，因此满射且可逆，逆箭头为 2↦a、4↦b、6↦c。以 C 为陪域时 0 没被用到，故不满射，不能在整个 C 上定义反函数。\n掌握检查：两题的值域都是 {2,4,6}，满射的判据还要求值域等于声明的陪域。"
+    },
+    {
+      "type": "综合题",
+      "description": "SM-E08｜题目：f:{1,2,3,4}→{u,v,w} 的输出依次为 u、v、v、w。求 {1,3} 的像、{v,w} 的原像及空集的原像，再判定 f 的单射和满射性。\n解析：两个输入 1、3 的输出为 u、v，故像为 {u,v}。输出 v 或 w 的输入有 2、3、4，故原像为 {2,3,4}。没有输出落在空集中，故空集的原像为空。三个输出都用到，故满射，但 2 与 3 的输出相同，故不单射。\n掌握检查：写出原像来自定义域，即使多个输入对应同一输出，仍可照此求原像。"
+    },
+    {
+      "type": "基础题",
+      "description": "SM-E09｜题目：f:{0,1,2}→{p,q,r} 的输出依次为 q、r、p，g:{p,q,r}→{α,β} 在 p、q、r 上分别取 α、β、α。写出 g∘f 的三项输出，判定其单射和满射性，并说明 f∘g 能否按原声明计算。\n解析：先沿 f，再沿 g，三条两步路径得到 β、α、α。两个陪域元素均出现，所以满射，1 与 2 得同一输出，所以不单射。g 的输出 α、β 都不在 f 的定义域，故 f∘g 按原声明不能计算。\n掌握检查：能在第一条路径上写出 0↦q↦β，并检查两段箭头的类型。"
+    },
+    {
+      "type": "综合题",
+      "description": "SM-E10｜题目：h:{−2,0,3,5}→{黄,赤,蓝,绿} 按输入顺序输出黄、赤、蓝、绿。写出反函数，并分别从 x=3、y=绿 出发核对两个方向。\n解析：四个输出各出现一次，所以 h 为双射。反函数为黄↦−2、赤↦0、蓝↦3、绿↦5。从 3 出发得蓝，再返回 3。从绿出发反查得 5，再过 h 得绿。\n掌握检查：反函数的输入是颜色。把负一次幂误作数值倒数将无法解释这些箭头。"
+    },
+    {
+      "type": "证明题",
+      "description": "SM-E11｜题目：设 S、T 是 f 的定义域的子集。证明 f(S∩T)⊆f(S)∩f(T)，并举例说明有时包含是严格的。再证明 f 单射时会相等。\n解析：若 y 来自某个共同输入 x∈S∩T，则 y 同时在两个像中。取 f(a)=f(b)=p、f(c)=q，S={a,c}、T={b,c}，共同输入只有 c，故左边为 {q}，右边为 {p,q}。若 f 单射，右边任意 y 可写成 f(s)=f(t)，其中 s∈S、t∈T，则 s=t，所以 y 来自共同输入，得到反向包含。\n掌握检查：像的交集可有两个不同输入分别作见证，只有单射才强制它们同一。"
+    },
+    {
+      "type": "综合题",
+      "description": "SM-E12｜题目：分别判断 ∅→∅、∅→{r}、{p}→∅ 有多少个映射。对存在的映射判断是否单射与满射。\n解析：从空集出发时无输入要指定，前两种情况都只有一份空箭头表。这两份表都没有碰撞，所以单射。以 ∅ 为陪域时无输出遗漏，故满射。以 {r} 为陪域时 r 没有对应输入，故不满射。从 {p} 到 ∅ 时 p 找不到任何输出，所以映射有 0 个。\n掌握检查：用定义里的“每个输入恰有一个输出”判断，分清空箭头表本身与不存在合法表。"
+    }
   ],
   "projects": [
     {
@@ -200,10 +297,46 @@
     "researchReady": "用 SM-E02 或 SM-E06 写出一般的逐元素证明，再用 SM-E11 的方法构造一个反例并解释失效条件。达到后可结合其余前置继续数理逻辑基础、基础离散结构或点集拓扑。本页的有限表不能替代对无限集合、公理或拓扑结构的论证。"
   },
   "sources": [
-    { "id": "SM1", "sourceType": "教材", "title": "[SM1] Richard Hammack《Book of Proof》第 3 版原文（Edition 3.4）", "url": "https://richardhammack.github.io/BookOfProof/Main.pdf", "verification": "已核验", "checkedAt": "2026-11-29" },
-    { "id": "SM2", "sourceType": "大学课程", "title": "[SM2] MIT 6.042J《Mathematics for Computer Science》第 4 章", "institution": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/mit6_042js15_textbook2.pdf", "verification": "已核验", "checkedAt": "2026-11-29" },
-    { "id": "SM3", "sourceType": "教材", "title": "[SM3] Oscar Levin 第 4 版 §5.1 Sets", "url": "https://discrete.openmathbooks.org/dmoi4/sec_structures-sets.html", "verification": "已核验", "checkedAt": "2026-11-29" },
-    { "id": "SM4", "sourceType": "教材", "title": "[SM4] Oscar Levin 第 4 版 §5.2 Functions", "url": "https://discrete.openmathbooks.org/dmoi4/sec_structures-functions.html", "verification": "已核验", "checkedAt": "2026-11-29" },
-    { "id": "SM5", "sourceType": "教材", "title": "[SM5] Oscar Levin 第 4 版 §2.6 Relations and Graphs", "url": "https://discrete.openmathbooks.org/dmoi4/sec_gt-relations.html", "verification": "已核验", "checkedAt": "2026-11-29" }
+    {
+      "id": "SM1",
+      "sourceType": "教材",
+      "title": "[SM1] Richard Hammack《Book of Proof》第 3 版原文（Edition 3.4）",
+      "url": "https://richardhammack.github.io/BookOfProof/Main.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "SM2",
+      "sourceType": "大学课程",
+      "title": "[SM2] MIT 6.042J《Mathematics for Computer Science》第 4 章",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/mit6_042js15_textbook2.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "SM3",
+      "sourceType": "教材",
+      "title": "[SM3] Oscar Levin 第 4 版 §5.1 Sets",
+      "url": "https://discrete.openmathbooks.org/dmoi4/sec_structures-sets.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "SM4",
+      "sourceType": "教材",
+      "title": "[SM4] Oscar Levin 第 4 版 §5.2 Functions",
+      "url": "https://discrete.openmathbooks.org/dmoi4/sec_structures-functions.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "SM5",
+      "sourceType": "教材",
+      "title": "[SM5] Oscar Levin 第 4 版 §2.6 Relations and Graphs",
+      "url": "https://discrete.openmathbooks.org/dmoi4/sec_gt-relations.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    }
   ]
 }
