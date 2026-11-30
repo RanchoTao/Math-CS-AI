@@ -6,40 +6,55 @@
   "tier": "标准页",
   "status": "draft",
   "kind": "course",
-  "summary": "直接用交互样本估计价值和改进策略，比较蒙特卡洛（Monte Carlo）、时序差分（temporal difference）、SARSA 与 Q-learning。学完能推导不同目标、实现表格更新，并用冻结策略评估探索、覆盖及经验回放的影响。",
-  "why": "当环境转移和奖励分布难以写成可查询的模型，却能获得交互样本时，可以直接估计价值或调整策略。本页沿强化学习已有的策略与回报概念，专注表格预测和控制，再介绍 Actor–Critic 与经验回放的基本接口。显式学习动力学并据此规划属于基于模型的强化学习，固定历史数据下的分布限制与专用估计方法属于离线强化学习。开始前应能从一条短轨迹算折扣回报，并区分状态价值与动作价值。先读 [MFP] 的预测目标，随后按 [MFC] 与 [MFS] 对照控制公式，完成 MF-E01–MF-E12 后复查训练和冻结评估的日志。习题和完成门槛均为本项目编写的草稿（draft），不对应任何学校的作业或评分标准。",
+  "summary": "直接用交互得到的样本估计价值、改进策略，比较蒙特卡洛方法、时序差分、SARSA 和 Q 学习。学完能推导它们各自的目标，实现表格形式的更新，并通过冻结策略后的评估，检验探索、状态覆盖和经验回放带来的影响。",
+  "why": "当环境的转移和奖励分布很难写成一个可以查询的模型，却能拿到交互样本时，就可以直接估计价值或调整策略。本页沿用强化学习里已有的策略和回报概念，专注于表格形式的预测和控制，再介绍演员-评论家方法和经验回放的基本接口。显式地学习环境动力学并据此做规划，属于基于模型的强化学习；在固定的历史数据上处理分布限制和专门的估计方法，属于离线强化学习。开始前，你应该能从一条短轨迹算出折扣回报，并分清状态价值和动作价值。建议先读 [MFP] 讲预测目标的部分，再按 [MFC] 和 [MFS] 对照控制的公式，完成 MF-E01–MF-E12 后复查训练日志和冻结评估的日志。习题与完成门槛是本项目编写的草稿，不对应任何学校的作业或评分标准。",
   "lesson": {
-    "intuition": "想象一台把彩色纸片传到分拣口的桌面模拟器。你只看到自己按哪个键、得到几分，以及纸片下一步到了哪里。回合结束后，可以把一路拿到的分数算回第一步，把这次结果记在起点。也可以在纸片刚到分拣口时就更新，暂时借用之前对这个口的评分。做控制时还要决定借谁的分数。若按训练时确实会选的键来算，探索带来的损失也会计入；若按眼下评分最高的键来算，目标是在问将来总选更好的键能有怎样的价值。同一条日志可以支持几种计算，但是每种计算回答的问题有自己的条件。最后还要冻结策略重新跑，看看预计的高分是否真的出现。",
+    "intuition": "想象一台把彩色纸片送往分拣口的桌面模拟器。你只能看到自己按了哪个键、得了几分，以及纸片下一步到了哪里。一种做法是等一回合结束，把一路拿到的分数全部算回第一步，作为对起点的评价，这就是蒙特卡洛方法。另一种做法是纸片刚到某个分拣口就立刻更新，暂时借用之前对这个分拣口的估计，这就是时序差分。做控制时，还要决定借用谁的分数。如果按训练时实际会按的那个键来算，探索带来的损失也会被计入，这是 SARSA；如果按当前评分最高的那个键来算，问的就是“假如以后总选最好的键，能有多少价值”，这是 Q 学习。同一份日志可以支持好几种计算，但每种计算回答的问题，都有它自己成立的条件。最后还要把策略冻结住重新跑一遍，看看预计的高分是不是真的出现了。",
     "definitions": [
       {
         "term": "蒙特卡洛预测",
         "english": "Monte Carlo prediction",
         "statement": "在固定策略下用完整回合估计价值。第 t 步的回报 Gₜ 从本步收到的奖励开始折扣求和。首次访问法每回合只把状态首次出现后的 Gₜ 计入均值，每次访问法计入每次出现后的 Gₜ。二者都使用实际完成的回报，不把后续状态的当前估计直接代入目标。",
-        "cite": { "source": "MFP", "at": "Lecture 4，PDF 第 5–7 页 Monte-Carlo Policy Evaluation、First-Visit 与 Every-Visit" }
+        "cite": {
+          "source": "MFP",
+          "at": "Lecture 4，PDF 第 5–7 页 Monte-Carlo Policy Evaluation、First-Visit 与 Every-Visit"
+        }
       },
       {
         "term": "一步时序差分与自举",
         "english": "one-step temporal difference and bootstrapping",
         "statement": "TD(0) 看到一次转移后，用当前估计 V(s′) 补上未来，目标 y=r+γV(s′)，误差 δ=y−V(s)，更新 V(s)←V(s)+αδ。用已有估计构造新目标称为自举。若 s′ 是本任务真实终止，其未来项设为零。",
-        "cite": { "source": "MFP", "at": "Lecture 4，PDF 第 13 页 MC and TD 的 TD(0) 目标与误差" }
+        "cite": {
+          "source": "MFP",
+          "at": "Lecture 4，PDF 第 13 页 MC and TD 的 TD(0) 目标与误差"
+        }
       },
       {
         "term": "同策略与异策略",
         "english": "on-policy and off-policy",
         "statement": "行为策略 b 负责在环境里选动作，目标策略指更新想要评价或改进的策略。SARSA 用行为策略确实选出的后续动作 a′ 构造 r+γQ(s′,a′)，属于同策略更新。Q-learning 用 r+γmaxᵤ Q(s′,u) 构造当前贪心目标，允许 b 继续探索，属于异策略更新。",
-        "cite": { "source": "MFS", "at": "Lecture 4，印刷页 35/52，Q-Learning: Learning the Optimal State-Action Value 的式 (2)–(3)" }
+        "cite": {
+          "source": "MFS",
+          "at": "Lecture 4，印刷页 35/52，Q-Learning: Learning the Optimal State-Action Value 的式 (2)–(3)"
+        }
       },
       {
         "term": "行动者—评论家",
         "english": "actor–critic",
         "statement": "行动者用参数 θ 表示策略 πθ，评论家估计策略价值或优势。一种同策略一步更新先从旧 V 计算 δ=r+γV(s′)−V(s)，再用 δ 更新评论家，并用 ηδ∇θ log πθ(a∣s) 调整行动者。V 若等于真实 vπ，给定 (s,a) 的平均 δ 等于优势 qπ(s,a)−vπ(s)，用近似 V 时需保留这一区别。",
-        "cite": { "source": "MFA", "at": "Lecture 7，PDF 第 31 页 Estimating the Advantage Function (2) 与第 33 页 TD error 策略梯度" }
+        "cite": {
+          "source": "MFA",
+          "at": "Lecture 7，PDF 第 31 页 Estimating the Advantage Function (2) 与第 33 页 TD error 策略梯度"
+        }
       },
       {
         "term": "经验回放与目标网络",
         "english": "experience replay and target network",
         "statement": "经验回放把含状态、动作、奖励、后继状态及终止标记的转移存入缓冲区，训练时抽出历史转移再更新。深度 Q 网络（deep Q-network，DQN）还可用一个较慢更新的网络生成后继目标；它与负责参数更新的在线网络分工不同。",
-        "cite": { "source": "MFR", "at": "Section 4 §2.1 Trick 1: Experience Replay 与 §2.2 Trick 2: Target Networks" }
+        "cite": {
+          "source": "MFR",
+          "at": "Section 4 §2.1 Trick 1: Experience Replay 与 §2.2 Trick 2: Target Networks"
+        }
       }
     ],
     "derivation": {
@@ -58,7 +73,10 @@
         "若 γ>0，差恰为零的条件是对所有按该转移以正概率到达的非终止 s′，行为策略只给贪心动作分配概率。两方法随后都用 α(y−旧值) 做校正；一步目标更大本身无法决定哪种策略运行效果好。"
       ],
       "conclusion": "MC 的目标从整条轨迹得到，TD 的目标取眼下的一步奖励和后继值。SARSA 把行为策略选到的动作带入后继估计，Q-learning 用当前 Q 表中的贪心动作。比较目标时需固定旧估计、动作集合和终止规则。",
-      "cite": { "source": "MFB", "at": "第二版工作稿 §6.1 式 (6.2)–(6.4)、§6.4 与 §6.5 式 (6.6)；条件目标差为本页推导" }
+      "cite": {
+        "source": "MFB",
+        "at": "第二版工作稿 §6.1 式 (6.2)–(6.4)、§6.4 与 §6.5 式 (6.6)；条件目标差为本页推导"
+      }
     },
     "example": {
       "title": "同一条分拣轨迹给出四个更新值",
@@ -72,28 +90,43 @@
       ],
       "answer": "从 W 算得的四个目标依次为 1/2、7/2、5/4、5，更新值依次为 3/4、9/4、9/8、3。J 的终止样本目标是 −2。",
       "check": "把每种方法的目标单列，再与旧值 1 取平均。TD 读的是更新前 V(J)，SARSA 读实际动作红，Q-learning 读表中的最大值，最后一条转移无需查 T 的动作。",
-      "cite": { "source": "MFB", "at": "第二版工作稿 §6.1 的 MC 与 TD 目标对照、§6.4–6.5 的表格控制；分拣环境和数值为本页编写" }
+      "cite": {
+        "source": "MFB",
+        "at": "第二版工作稿 §6.1 的 MC 与 TD 目标对照、§6.4–6.5 的表格控制；分拣环境和数值为本页编写"
+      }
     },
     "misconceptions": [
       {
         "wrong": "无模型算法不需要知道动作会让状态和奖励发生变化。",
         "right": "算法通过观察实际转移获得这些结果。它无须查询完整转移概率或为未来显式生成预测轨迹，仍依赖交互样本及正确的奖励、终止记录。",
-        "cite": { "source": "MFP", "at": "Lecture 4，PDF 第 3–4 页 Model-Free Reinforcement Learning 与 Monte-Carlo Reinforcement Learning" }
+        "cite": {
+          "source": "MFP",
+          "at": "Lecture 4，PDF 第 3–4 页 Model-Free Reinforcement Learning 与 Monte-Carlo Reinforcement Learning"
+        }
       },
       {
         "wrong": "Q-learning 的数据必须由当前贪心策略采集。",
         "right": "Q-learning 的后继目标取合法动作的最大 Q 值，行为策略仍可以用 ε-贪心探索。若采集根本没访问某个状态动作对，就没有该对的直接更新。",
-        "cite": { "source": "MFS", "at": "Lecture 4，印刷页 36–37/52 Off-Policy Control Using Q-learning 与 Q-Learning with ε-greedy Exploration" }
+        "cite": {
+          "source": "MFS",
+          "at": "Lecture 4，印刷页 36–37/52 Off-Policy Control Using Q-learning 与 Q-Learning with ε-greedy Exploration"
+        }
       },
       {
         "wrong": "终止和为了记录方便切断回合是一回事，都应把未来值设为零。",
         "right": "实际任务终止后未来回报为零。若任务仍继续，只是外部采集到时限而停，下一状态仍有未来值，一步目标通常继续自举；如果时限本身属于任务定义，就按该任务的真正终止处理。",
-        "cite": { "source": "MFT", "at": "Handling Time Limits 的 Termination、Truncation、Importance in learning code 三节" }
+        "cite": {
+          "source": "MFT",
+          "at": "Handling Time Limits 的 Termination、Truncation、Importance in learning code 三节"
+        }
       },
       {
         "wrong": "打乱回放样本之后，就可以把任意旧数据当作当前策略生成的独立样本。",
         "right": "随机抽取改变训练时读样本的次序，可以减弱相邻序列相关性。它保留旧数据的访问分布和覆盖缺口；把这些数据用于同策略估计时仍需要额外条件。",
-        "cite": { "source": "MFR", "at": "Section 4 §2.1 Trick 1: Experience Replay 的采集、缓冲与随机抽样" }
+        "cite": {
+          "source": "MFR",
+          "at": "Section 4 §2.1 Trick 1: Experience Replay 的采集、缓冲与随机抽样"
+        }
       }
     ]
   },
@@ -174,12 +207,42 @@
     }
   ],
   "resources": [
-    { "type": "讲义", "title": "[MFP] David Silver Lecture 4：Model-Free Prediction", "verification": "已核验", "url": "https://davidstarsilver.wordpress.com/wp-content/uploads/2025/04/lecture-4-model-free-prediction-.pdf" },
-    { "type": "讲义", "title": "[MFC] David Silver Lecture 5：Model-Free Control", "verification": "已核验", "url": "https://davidstarsilver.wordpress.com/wp-content/uploads/2025/04/lecture-5-model-free-control-.pdf" },
-    { "type": "讲义", "title": "[MFS] Stanford CS234 Lecture 4：Model Free Control", "verification": "已核验", "url": "https://web.stanford.edu/class/archive/cs/cs234/cs234.1224/CS234Win2019/slides/lecture4_postclass.pdf" },
-    { "type": "讲义", "title": "[MFA] David Silver Lecture 7：Policy Gradient", "verification": "已核验", "url": "https://davidstarsilver.wordpress.com/wp-content/uploads/2025/04/lecture-7-policy-gradient-methods.pdf" },
-    { "type": "讲义", "title": "[MFR] Berkeley CS 185/285 Section 4：DQN and Soft Actor-Critic", "verification": "已核验", "url": "https://rail.eecs.berkeley.edu/deeprlcourse/static/sections/section-4.pdf" },
-    { "type": "主教材", "title": "[MFB] Sutton 与 Barto：Reinforcement Learning: An Introduction 第二版工作稿", "verification": "已核验", "url": "https://web.stanford.edu/class/psych209/Readings/SuttonBartoIPRLBook2ndEd.pdf?TB_iframe=true&height=512.1&width=921.6" }
+    {
+      "type": "讲义",
+      "title": "[MFP] David Silver Lecture 4：Model-Free Prediction",
+      "verification": "已核验",
+      "url": "https://davidstarsilver.wordpress.com/wp-content/uploads/2025/04/lecture-4-model-free-prediction-.pdf"
+    },
+    {
+      "type": "讲义",
+      "title": "[MFC] David Silver Lecture 5：Model-Free Control",
+      "verification": "已核验",
+      "url": "https://davidstarsilver.wordpress.com/wp-content/uploads/2025/04/lecture-5-model-free-control-.pdf"
+    },
+    {
+      "type": "讲义",
+      "title": "[MFS] Stanford CS234 Lecture 4：Model Free Control",
+      "verification": "已核验",
+      "url": "https://web.stanford.edu/class/archive/cs/cs234/cs234.1224/CS234Win2019/slides/lecture4_postclass.pdf"
+    },
+    {
+      "type": "讲义",
+      "title": "[MFA] David Silver Lecture 7：Policy Gradient",
+      "verification": "已核验",
+      "url": "https://davidstarsilver.wordpress.com/wp-content/uploads/2025/04/lecture-7-policy-gradient-methods.pdf"
+    },
+    {
+      "type": "讲义",
+      "title": "[MFR] Berkeley CS 185/285 Section 4：DQN and Soft Actor-Critic",
+      "verification": "已核验",
+      "url": "https://rail.eecs.berkeley.edu/deeprlcourse/static/sections/section-4.pdf"
+    },
+    {
+      "type": "主教材",
+      "title": "[MFB] Sutton 与 Barto：Reinforcement Learning: An Introduction 第二版工作稿",
+      "verification": "已核验",
+      "url": "https://web.stanford.edu/class/psych209/Readings/SuttonBartoIPRLBook2ndEd.pdf?TB_iframe=true&height=512.1&width=921.6"
+    }
   ],
   "exercises": [
     {
@@ -244,12 +307,61 @@
     "researchReady": "依据 MF-E06、MF-E07、MF-E10–MF-E12 给出共享预算与明确评估策略，解释最大化偏差、样本覆盖和策略差异对实验的影响。表格实验无法给出大规模函数逼近或新环境的收敛保证。"
   },
   "sources": [
-    { "id": "MFP", "sourceType": "教师讲义", "title": "David Silver Lecture 4：Model-Free Prediction", "url": "https://davidstarsilver.wordpress.com/wp-content/uploads/2025/04/lecture-4-model-free-prediction-.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "MFC", "sourceType": "教师讲义", "title": "David Silver Lecture 5：Model-Free Control", "url": "https://davidstarsilver.wordpress.com/wp-content/uploads/2025/04/lecture-5-model-free-control-.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "MFS", "sourceType": "教师讲义", "title": "Stanford CS234 Lecture 4：Model Free Control", "url": "https://web.stanford.edu/class/archive/cs/cs234/cs234.1224/CS234Win2019/slides/lecture4_postclass.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "MFA", "sourceType": "教师讲义", "title": "David Silver Lecture 7：Policy Gradient", "url": "https://davidstarsilver.wordpress.com/wp-content/uploads/2025/04/lecture-7-policy-gradient-methods.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "MFR", "sourceType": "教师讲义", "title": "Berkeley CS 185/285 Section 4：DQN and Soft Actor-Critic", "url": "https://rail.eecs.berkeley.edu/deeprlcourse/static/sections/section-4.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "MFB", "sourceType": "教材", "title": "Sutton 与 Barto：Reinforcement Learning: An Introduction 第二版工作稿", "url": "https://web.stanford.edu/class/psych209/Readings/SuttonBartoIPRLBook2ndEd.pdf?TB_iframe=true&height=512.1&width=921.6", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "MFT", "sourceType": "官方文档", "title": "Farama Foundation：Gymnasium Handling Time Limits", "url": "https://gymnasium.farama.org/tutorials/gymnasium_basics/handling_time_limits/", "verification": "已核验", "checkedAt": "2026-11-30" }
+    {
+      "id": "MFP",
+      "sourceType": "教师讲义",
+      "title": "David Silver Lecture 4：Model-Free Prediction",
+      "url": "https://davidstarsilver.wordpress.com/wp-content/uploads/2025/04/lecture-4-model-free-prediction-.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MFC",
+      "sourceType": "教师讲义",
+      "title": "David Silver Lecture 5：Model-Free Control",
+      "url": "https://davidstarsilver.wordpress.com/wp-content/uploads/2025/04/lecture-5-model-free-control-.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MFS",
+      "sourceType": "教师讲义",
+      "title": "Stanford CS234 Lecture 4：Model Free Control",
+      "url": "https://web.stanford.edu/class/archive/cs/cs234/cs234.1224/CS234Win2019/slides/lecture4_postclass.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MFA",
+      "sourceType": "教师讲义",
+      "title": "David Silver Lecture 7：Policy Gradient",
+      "url": "https://davidstarsilver.wordpress.com/wp-content/uploads/2025/04/lecture-7-policy-gradient-methods.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MFR",
+      "sourceType": "教师讲义",
+      "title": "Berkeley CS 185/285 Section 4：DQN and Soft Actor-Critic",
+      "url": "https://rail.eecs.berkeley.edu/deeprlcourse/static/sections/section-4.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MFB",
+      "sourceType": "教材",
+      "title": "Sutton 与 Barto：Reinforcement Learning: An Introduction 第二版工作稿",
+      "url": "https://web.stanford.edu/class/psych209/Readings/SuttonBartoIPRLBook2ndEd.pdf?TB_iframe=true&height=512.1&width=921.6",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MFT",
+      "sourceType": "官方文档",
+      "title": "Farama Foundation：Gymnasium Handling Time Limits",
+      "url": "https://gymnasium.farama.org/tutorials/gymnasium_basics/handling_time_limits/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
   ]
 }

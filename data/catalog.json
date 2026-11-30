@@ -4588,7 +4588,7 @@
    "cluster": "a-deep",
    "stage": 4,
    "type": "course",
-   "summary": "用成对或相对相似性约束改变嵌入空间的距离。学完能手算三元组梯度，实现样本选择与距离学习，并用独立查询检查近邻结果。",
+   "summary": "用成对的或相对的相似性约束，改变嵌入空间里的距离。学完能手算三元组损失的梯度，实现样本挑选和距离学习，并用独立的查询检查近邻结果。",
    "prerequisites": [
     "representation-learning",
     "optimization"
@@ -4916,7 +4916,7 @@
    "cluster": "a-decision",
    "stage": 4,
    "type": "course",
-   "summary": "直接用交互样本估计价值和改进策略，比较蒙特卡洛（Monte Carlo）、时序差分（temporal difference）、SARSA 与 Q-learning。学完能推导不同目标、实现表格更新，并用冻结策略评估探索、覆盖及经验回放的影响。",
+   "summary": "直接用交互得到的样本估计价值、改进策略，比较蒙特卡洛方法、时序差分、SARSA 和 Q 学习。学完能推导它们各自的目标，实现表格形式的更新，并通过冻结策略后的评估，检验探索、状态覆盖和经验回放带来的影响。",
    "prerequisites": [
     "reinforcement-learning"
    ],
@@ -5672,7 +5672,7 @@
    "cluster": "a-systems",
    "stage": 4,
    "type": "course",
-   "summary": "把数据快照、训练框架、实验记录、模型服务和反馈接成可复现的机器学习系统。通过小型追踪与负载实验定位训练瓶颈，检验部署前后的数据一致性，按延迟和质量指标判断方案。",
+   "summary": "把数据快照、训练框架、实验记录、模型服务和反馈连接成一个可以复现的机器学习系统。学完能通过小规模的追踪和负载实验找出训练瓶颈，检验部署前后的数据是否一致，并根据延迟和质量指标判断方案的好坏。",
    "prerequisites": [
     "operating-systems",
     "database-systems",
@@ -5856,7 +5856,7 @@
    "cluster": "a-systems",
    "stage": 4,
    "type": "course",
-   "summary": "机器学习运维（machine learning operations, MLOps）把模型训练、验收和发布连成可追溯的流程。从固定数据和运行环境开始，复现训练产物，比较候选与当前版本，并在离线模拟中完成分批放量和回退。",
+   "summary": "机器学习运维把模型的训练、验收和发布连成一条可以追溯的流程。学完能从固定的数据和运行环境出发复现训练产物，比较候选版本和当前版本，并在离线模拟中完成分批放量和回退。",
    "prerequisites": [
     "software-engineering",
     "ml-systems"
@@ -5876,7 +5876,7 @@
    "cluster": "a-systems",
    "stage": 4,
    "type": "course",
-   "summary": "用版本化参考窗监测线上数据、延迟标签和模型误差。学完能算分布距离与分组误差，识别整体变化的来源，并实现带低样本判定的告警规则。",
+   "summary": "用带版本的参考窗口监测线上数据、延迟到达的标签和模型的误差。学完能计算分布距离和分组误差，找出整体指标变化的来源，并实现一条在样本太少时也能正确处理的告警规则。",
    "prerequisites": [
     "mlops",
     "ai-evaluation"
