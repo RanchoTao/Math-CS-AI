@@ -140,6 +140,12 @@
       "title": "高阶范畴",
       "aliases": [],
       "path": "./content/pages/higher-category-theory.json"
+    },
+    {
+      "slug": "homotopy-type-theory",
+      "title": "同伦类型论",
+      "aliases": [],
+      "path": "./content/pages/homotopy-type-theory.json"
     }
   ]
 }

@@ -1871,7 +1871,7 @@
    "cluster": "m-logic",
    "stage": 8,
    "type": "frontier",
-   "summary": "同伦类型论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "以类型及其恒等类型描述点、路径和高阶路径。通过路径归纳、沿路径运输和单值性解释等价如何作用于类型的元素，再用圆的构造检验消去规则。学完能标注运输的源与靶，并独立重算有限型自等价诱导的作用。",
    "prerequisites": [
     "type-theory-math",
     "algebraic-topology"

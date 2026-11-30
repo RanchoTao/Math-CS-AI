@@ -1,0 +1,313 @@
+{
+  "schemaVersion": 2,
+  "slug": "homotopy-type-theory",
+  "title": "同伦类型论",
+  "aliases": [],
+  "kind": "frontier",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "以类型及其恒等类型描述点、路径和高阶路径。通过路径归纳、沿路径运输和单值性解释等价如何作用于类型的元素，再用圆的构造检验消去规则。学完能标注运输的源与靶，并独立重算有限型自等价诱导的作用。",
+  "why": "类型论提供判断与消去规则，代数拓扑提供基本群、路径复合和连通性的直觉。入门前先写出一个依赖函数的域和值域，并判断两条首尾相接的环路如何复合。本页聚焦运输、单值性（univalence）和高阶归纳型的基本规则。相邻的高阶范畴页从外部模型描述相干性，模型构造与一致性证明留给进阶阅读。先读 [HT-B]、[HT-R] 完成 HT-E01–E09，再对照 [HT-A] 完成 E10–E12，并复核各步是判断等式还是路径。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "对普通函数，输入从 x 沿路径移到 y 时，两个函数值仍在同一类型里。若结果类型 P(x) 随输入而变，旧值与新值可能连比较所需的类型都不同。沿路径运输给出从旧纤维到新纤维的函数。把底空间取为类型宇宙后，类型间的等价可产生宇宙路径，沿该路径运输时便能观察到等价对元素的作用。",
+    "definitions": [
+      {
+        "term": "恒等类型",
+        "english": "identity type",
+        "statement": "给定 x,y:A，x＝ₐy 是其路径组成的类型。路径还可作为更高恒等类型的端点。",
+        "cite": {
+          "source": "HT-B",
+          "at": "§2.3、Lemma 2.3.9"
+        }
+      },
+      {
+        "term": "路径归纳",
+        "english": "path induction",
+        "statement": "要建立关于 y:A 和 p:x＝ₐy 的依赖命题，可给出 y=x 与 p=reflₓ 时的项，再由恒等类型的消去规则延伸。",
+        "cite": {
+          "source": "HT-R",
+          "at": "§5.4 Definition 5.4.1 的归纳构造"
+        }
+      },
+      {
+        "term": "运输",
+        "english": "transport",
+        "statement": "对类型族 P:A→𝒰 和 p:x＝ₐy，tr_P(p):P(x)→P(y)。在 reflₓ 上它按规则化为恒等函数。",
+        "cite": {
+          "source": "HT-R",
+          "at": "Definition 5.4.1"
+        }
+      },
+      {
+        "term": "单值性",
+        "english": "univalence",
+        "statement": "在单值宇宙 𝒰 中，规范映射 idtoeqv:(A＝𝒰B)→(A≃B) 是等价，其逆记 ua。该映射的底层函数取类型沿宇宙路径的运输。",
+        "cite": {
+          "source": "HT-B",
+          "at": "Lemma 2.10.1、Axiom 2.10.3"
+        }
+      },
+      {
+        "term": "高阶归纳型",
+        "english": "higher inductive type",
+        "statement": "构造子可以指定元素，也可以指定它们之间的路径。圆 S¹ 选定 base:S¹ 及 loop:base＝base。",
+        "cite": {
+          "source": "HT-B",
+          "at": "§6.4 Circles and spheres"
+        }
+      },
+      {
+        "term": "命题截断",
+        "english": "propositional truncation",
+        "statement": "∥A∥ 补上任意两元素之间的相等数据而成为命题。给定 A→P 及 P 是命题，可导出 ∥A∥→P。",
+        "cite": {
+          "source": "HT-A",
+          "at": "Higher inductive types 中的 recPropTrunc"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "证明逐段运输等于沿复合路径运输",
+      "claim": "若 p:x＝ₐy、q:y＝ₐz 且 u:P(x)，则 tr_P(q)(tr_P(p)(u))＝tr_P(p·q)(u)。",
+      "assumptions": [
+        "P:A→𝒰 是固定的依赖类型族。",
+        "p·q 表示先走 p 再走 q，运输的 refl 计算规则可用。"
+      ],
+      "steps": [
+        "固定 x 与 u。把等式写成关于 y,p,z,q 的依赖命题，两边都在 P(z)。",
+        "对 p 使用路径归纳，化到 y=x 且 p=reflₓ。",
+        "在该分支内再对 q 使用路径归纳，化到 z=x 且 q=reflₓ。",
+        "reflₓ·reflₓ 化为 reflₓ，两侧运输在 reflₓ 上化为恒等，目标成为 u＝u。以 reflᵤ 完成基例，再由两次消去得到一般结论。"
+      ],
+      "conclusion": "结论提供任意路径复合时的恒等类型项。书中公理化单值性的计算同样可用路径陈述，具体模型的定义化简规则另行核对。",
+      "cite": {
+        "source": "HT-B",
+        "at": "Lemma 2.3.9"
+      }
+    },
+    "example": {
+      "title": "两条宇宙路径依次作用于 Fin3",
+      "problem": "令 A=Fin3={0,1,2}，e 把 0→1→2→0，f 交换 0 和 2 并固定 1。沿 ua(e)·ua(f) 运输每个元素。",
+      "steps": [
+        "用单值性的逆和截面等式，沿 ua(e) 与 ua(f) 的运输分别逐点等于 e 与 f。",
+        "按逐段运输公式，复合路径的底层函数逐点等于 f∘e。",
+        "从 0 起依次到 1 再到 1。从 1 起依次到 2 再到 0。从 2 起依次到 0 再到 2。"
+      ],
+      "answer": "按输入 0、1、2 排列，输出为 (1,0,2)。",
+      "check": "反向运行 f⁻¹ 后再运行 e⁻¹，三输入均回到原元素。此例复合恰好自逆。",
+      "cite": {
+        "source": "HT-B",
+        "at": "§2.10 中 ua 的计算与复合等式"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "tr_P(p)(u) 总和 u 属于同一类型。",
+        "right": "源是 P(x)，靶是 P(y)，不加运输就比较两个纤维的项一般无类型。",
+        "cite": {
+          "source": "HT-R",
+          "at": "Definition 5.4.1"
+        }
+      },
+      {
+        "wrong": "单值性把等价直接变成类型检查器的判断等式。",
+        "right": "ua(e) 是宇宙恒等类型中的项。具体实现中有哪些子表达式按规则化简，须读相应计算规则。",
+        "cite": {
+          "source": "HT-B",
+          "at": "§2.10，Axiom 2.10.3 之后的 ua 等式"
+        }
+      },
+      {
+        "wrong": "圆只需给出一个点构造子。",
+        "right": "圆还指定从该点到自身的 loop。构造出圆的映射时，要为 loop 指定对应路径。",
+        "cite": {
+          "source": "HT-B",
+          "at": "§6.4 中 S¹ 的两个构造子与递归原则"
+        }
+      },
+      {
+        "wrong": "命题截断后仍可任取原类型的一个见证。",
+        "right": "标准消去需要目标是命题。无附加条件时无法统一从截断的有限二元素类型抽取可沿全部自等价运输的元素。",
+        "cite": {
+          "source": "HT-R",
+          "at": "§17.5 Corollary 17.5.3 后的 Fin2 论证"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "对给定类型族和路径标注运输的源与靶。",
+    "用路径归纳推导运输复合和逆路径律。",
+    "由 ua 计算有限类型的自等价运输。",
+    "用不同的有限排列区分宇宙内的环路。",
+    "根据圆的递归原则核对点和路径的像。",
+    "判断命题截断的消去哪一步需要命题证明。"
+  ],
+  "coreTopics": [
+    "类型与路径",
+    "路径归纳",
+    "运输与复合",
+    "宇宙与单值性",
+    "有限型的自等价",
+    "圆与高阶归纳型",
+    "命题截断"
+  ],
+  "syllabus": [
+    {
+      "title": "依赖类型族和恒等类型",
+      "topics": [
+        "区分类型检查时的判断等式和恒等类型的项。对依赖纤维先核对值的类型再写等式。",
+        "读 [HT-R] Definition 5.4.1 及其前后，完成 HT-E01、E02。"
+      ]
+    },
+    {
+      "title": "路径归纳和运输",
+      "topics": [
+        "检查 refl 基例如何把复合目标化成自反性。逆路径给回程，来回的相等由恒等类型表达。",
+        "读 [HT-B] Lemma 2.3.9、[HT-R] §5.4，完成 HT-E03、E04。"
+      ]
+    },
+    {
+      "title": "类型等价与宇宙的路径",
+      "topics": [
+        "idtoeqv 从宇宙路径得到等价，ua 走相反方向。保留纤维方向与排列复合顺序。",
+        "读 [HT-B] §2.10、[HT-R] §17.1，复算主例及 HT-E05–E08。"
+      ]
+    },
+    {
+      "title": "圆作为高阶归纳型",
+      "topics": [
+        "圆的构造子包含 base 与 loop。到常值目标的递归需给定一个点和同端点的路径。",
+        "读 [HT-B] §6.4、[HT-A] Higher inductive types，完成 HT-E09、E10。"
+      ]
+    },
+    {
+      "title": "命题截断",
+      "topics": [
+        "命题截断让不同见证在截断类型中相等。向任意集合消去须有适当的独立论证。",
+        "读 [HT-A] 中 recPropTrunc 与 [HT-R] §17.5，完成 HT-E11。"
+      ]
+    },
+    {
+      "title": "计算解释与边界",
+      "topics": [
+        "公理化表述以路径等式陈述计算，具体立方模型给路径引入及化简规则。复核证明所用的规则来自哪一层。",
+        "读 [HT-A] The interval and path types、Glue types，完成 HT-E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[HT-B] Homotopy Type Theory: Univalent Foundations of Mathematics",
+      "institution": "The Univalent Foundations Program，Institute for Advanced Study",
+      "url": "https://hott.github.io/book/hott-online-82-g578b85c.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[HT-R] Introduction to Homotopy Type Theory",
+      "institution": "Egbert Rijke",
+      "url": "https://arxiv.org/pdf/2212.11082",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[HT-A] Agda 文档：Cubical",
+      "institution": "Agda",
+      "url": "https://agda.readthedocs.io/en/latest/language/cubical.html",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "HT-B",
+      "sourceType": "教材",
+      "title": "[HT-B] Homotopy Type Theory: Univalent Foundations of Mathematics",
+      "institution": "The Univalent Foundations Program，Institute for Advanced Study",
+      "url": "https://hott.github.io/book/hott-online-82-g578b85c.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "HT-R",
+      "sourceType": "教材",
+      "title": "[HT-R] Introduction to Homotopy Type Theory",
+      "institution": "Egbert Rijke",
+      "url": "https://arxiv.org/pdf/2212.11082",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "HT-A",
+      "sourceType": "官方文档",
+      "title": "[HT-A] Agda 文档：Cubical",
+      "institution": "Agda",
+      "url": "https://agda.readthedocs.io/en/latest/language/cubical.html",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "HT-E01｜题目：设 P:A→𝒰、p:x＝ₐy、u:P(x)。比较 tr_P(p)(u) 与 v:P(y) 合法吗？与 u 比较呢？\n解析：运输后的项属于 P(y)，可形成它与 v 的恒等类型。未经额外类型转换，tr_P(p)(u) 与 u 一般不同型。\n掌握检查：把两被比较项的类型写在各自下面。"
+    },
+    {
+      "type": "证明题",
+      "description": "HT-E02｜题目：对常值类型族 K(x)=B，证明 tr_K(p)(b)＝b。\n解析：令关于 y,p 的目标是 tr_K(p)(b)＝ᵦb。路径归纳化到 p=reflₓ，运输计算为 b，取 reflᵦ 的对应项 refl_b。\n掌握检查：一般 p 的结论是路径，基例才使用判断化简。"
+    },
+    {
+      "type": "证明题",
+      "description": "HT-E03｜题目：证明 tr_P(p⁻¹)(tr_P(p)(u))＝u。\n解析：把左侧用运输复合公式化为沿 p·p⁻¹ 运输。群胚消去律给 p·p⁻¹＝reflₓ。沿这条高阶等式代换后，refl 运输化为 u。\n掌握检查：返回的值在 P(x)，消去律的端点都在 x。"
+    },
+    {
+      "type": "证明题",
+      "description": "HT-E04｜题目：给 f:A→B 与 P:B→𝒰，比较 tr_{P∘f}(p)(u) 与 tr_P(ap_f(p))(u)。\n解析：两侧均在 P(f(y))。对 p 归纳到 reflₓ，ap_f(reflₓ) 化为 refl_{f(x)}，两个运输均化为 u。使用 reflᵤ 得所求。\n掌握检查：指出 ap_f(p) 的端点是 f(x)、f(y)。"
+    },
+    {
+      "type": "综合题",
+      "description": "HT-E05｜题目：对主例的 e，列出 e⁻¹ 和 e² 的数组，再验证 e³。\n解析：依序求 e 的原像得 e⁻¹=(2,0,1)。连续做两次循环移动得 e²=(2,0,1)。 e³=(0,1,2)。\n掌握检查：用数组下标代入复合，别交换标签和对应值。"
+    },
+    {
+      "type": "综合题",
+      "description": "HT-E06｜题目：将主例的复合换成先 ua(f) 后 ua(e)，求数组并给与原顺序不同的最小输入。\n解析：按 e∘f 计算得 (0,2,1)。输入 0 在原顺序输出 1，在新顺序输出 0，已能区分。\n掌握检查：路径书写是先左后右，函数记号是先右后左。"
+    },
+    {
+      "type": "证明题",
+      "description": "HT-E07｜题目：证明 Bool 在单值宇宙中至少有两条不同的自路径。\n解析：令 i 为恒等、s 为交换。若 ua(i)＝ua(s)，应用 idtoeqv 并取底层函数在 false 的值可得 false＝true，和不同构造子不相等矛盾。\n掌握检查：目标是区分宇宙内两条 Bool＝Bool 的路径，别断言 Bool 本身不是集合。"
+    },
+    {
+      "type": "编程题",
+      "description": "HT-E08｜题目：枚举 Fin4 自等价，按置换复合计算总数与有恰好两个固定点的个数。\n解析：用 permutations(range(4)) 列出四元组，每项表示相应下标的像。总数为 4!=24。恰两固定点时，其余两元素须交换，选择固定点对有 6 种。可用 sum(i==p[i] for i in range(4)) 过滤。\n掌握检查：固定点统计的是元素本身。应得到 (24,6)。"
+    },
+    {
+      "type": "证明题",
+      "description": "HT-E09｜题目：给离散目标 Bool，构造 S¹→Bool 的常值 false 版本，写出 loop 的像。\n解析：将圆递归原则的点数据取 false，路径数据取 refl_false。所得函数在 base 给出 false，在 loop 的作用与 refl_false 相等。\n掌握检查：路径等式的两个端点都是 false。"
+    },
+    {
+      "type": "综合题",
+      "description": "HT-E10｜题目：给定 S¹→S¹ 的递归数据 base↦base、loop↦loop⁻¹。再复合此映射于自身，复合对 loop 的作用是什么？\n解析：路径作用保逆，故复合对 loop 的值等于 (loop⁻¹)⁻¹。用逆的消去律化为 loop。\n掌握检查：题目只要求算出复合的路径作用，无须从一个点的值推出函数逐点相等。"
+    },
+    {
+      "type": "证明题",
+      "description": "HT-E11｜题目：给 t:∥A∥ 和函数 f:A→P，其中 P 是命题。如何取得 P 的项？为什么同一步不能直接用于 Bool？\n解析：用命题消去子 recPropTrunc 作用于 P 的命题证明、f 和 t，得到 P。Bool 的 false 与 true 不相等，无法提供该消去子所需的任意两项相等证明。\n掌握检查：如果额外知道 f 的输出固定，可先证明其落入某命题型再消去。"
+    },
+    {
+      "type": "研究型问题",
+      "description": "HT-E12｜题目：给单值宇宙中的有限型 A 与等价 e:A≃A。有人观察 ua(e) 在程序里没有直接约掉，便否认运输计算律。指出混淆并给检验。\n解析：先写出命题等式 tr(ua(e))(a)＝e(a)，由 idtoeqv∘ua 的截面等式逐点推出。若进一步主张判断化简，须给出所采用理论的操作规则，例如立方实现中所用的路径及 Glue 算子。\n掌握检查：分别给命题层证明和需要核对的计算规则，避免用有限枚举代替二者。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "有限型自等价在宇宙路径上的作用",
+      "description": "实现 Fin2–Fin4 的置换复合、轨道和逆。用纸面推导把置换对应到 ua 路径，写明运输的顺序与比较需要的等式。为圆到离散类型写出递归数据。",
+      "deliverable": "可运行的置换脚本、三个实例的计算输出、带端点标注的证明及公理化和立方计算规则对照。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 HT-E01–E12 至少九题，E01、E03、E05、E07、E09、E11 正确。",
+    "proficient": "完成 HT-E01–E12 和项目，另找一个两置换不交换的有限例子，核对两种路径的前向及逆向作用。",
+    "researchReady": "凭 HT-E07、E10–E12 的证明进入高阶归纳类型和立方类型论的文献。有限置换检验覆盖所选实例，模型的可靠性和一般规范化须另证。"
+  }
+}
