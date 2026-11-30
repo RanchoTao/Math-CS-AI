@@ -5198,7 +5198,7 @@
    "cluster": "a-generative",
    "stage": 5,
    "type": "course",
-   "summary": "能量模型的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用标量能量为状态赋相对权重，通过配分函数得到概率。学完能估计正负相梯度，运行小型采样器，并用精确枚举识别短链误差。",
    "prerequisites": [
     "probabilistic-modeling",
     "optimization"

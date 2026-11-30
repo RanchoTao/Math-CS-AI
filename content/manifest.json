@@ -131,6 +131,12 @@
       "title": "扩散模型",
       "aliases": [],
       "path": "./content/pages/diffusion-models.json"
+    },
+    {
+      "slug": "energy-based-models",
+      "title": "能量模型",
+      "aliases": [],
+      "path": "./content/pages/energy-based-models.json"
     }
   ]
 }
