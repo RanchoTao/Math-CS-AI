@@ -1085,7 +1085,7 @@
    "cluster": "m-geometry",
    "stage": 6,
    "type": "course",
-   "summary": "高级代数拓扑的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用高阶同伦、纤维化与滤过比较空间。学完能追踪长正合列和 Serre 谱序列的低次信息，识别扩张与局部系数，并用悬挂解释稳定同伦和广义上同调的基本计算。",
    "prerequisites": [
     "algebraic-topology",
     "homological-algebra"

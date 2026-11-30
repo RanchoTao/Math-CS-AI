@@ -131,6 +131,12 @@
       "title": "微分几何",
       "aliases": [],
       "path": "./content/pages/differential-geometry.json"
+    },
+    {
+      "slug": "advanced-algebraic-topology",
+      "title": "高级代数拓扑",
+      "aliases": [],
+      "path": "./content/pages/advanced-algebraic-topology.json"
     }
   ]
 }

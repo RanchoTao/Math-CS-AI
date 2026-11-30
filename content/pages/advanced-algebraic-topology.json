@@ -1,0 +1,339 @@
+{
+  "schemaVersion": 2,
+  "slug": "advanced-algebraic-topology",
+  "title": "高级代数拓扑",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "用高阶同伦、纤维化与滤过比较空间。学完能追踪长正合列和 Serre 谱序列的低次信息，识别扩张与局部系数，并用悬挂解释稳定同伦和广义上同调的基本计算。",
+  "why": "代数拓扑提供胞腔复形、基本群、同调和映射，同调代数提供链复形、正合列和核余核。入门前应能从两项整系数链复形求同调，并能从一段正合列确定核与像。这里推进到纤维化、高阶同伦、Postnikov 层和谱序列。高阶范畴进一步讨论能容纳这些不变量及其相容结构的模型，几何拓扑与几何群论各有对象。本页先读 [AT-H] 解低次同伦，再用 [AT-S]、[AT-I] 计算谱序列，最后按 [AT-M] 核查悬挂与广义理论。习题和完成门槛由本项目编写，处于 draft 状态，各来源另有考核。",
+  "lesson": {
+    "intuition": "空间的普通同调像分好抽屉的代数记录。高阶球映射还会看到同调无法直接区分的连结方式。如果空间有纤维化，可以先在底和纤维上分别记账，再问底空间的环路怎样传递纤维信息。谱序列为这种逐级修正保留一个二维表，差分确定哪些候选类留下。收敛后先得到分层商，最后还要把分层重新组装。稳定理论则追问不断悬挂后哪些信息会保持。",
+    "definitions": [
+      {
+        "term": "高阶同伦群",
+        "english": "higher homotopy group",
+        "statement": "πₙ(X,x₀) 由有基点球映射的同伦类构成，n≥2 时交换。对连通 CW 复形，指定映射诱导全部同伦群同构可推出同伦等价。",
+        "cite": {
+          "source": "AT-H",
+          "at": "§4.1 Theorem 4.5 的 Whitehead 定理 与 §4.1 的定义"
+        }
+      },
+      {
+        "term": "Serre 纤维化与边界",
+        "english": "Serre fibration and connecting map",
+        "statement": "对所有盘具有适当同伦提升性质的映射给出纤维—全空间—底空间的同伦长正合列。边界 ∂ 把底的球类送到相邻次数的纤维类。",
+        "cite": {
+          "source": "AT-H",
+          "at": "§4.2 Theorem 4.41 的纤维化同伦长正合列"
+        }
+      },
+      {
+        "term": "Hurewicz 同态",
+        "english": "Hurewicz homomorphism",
+        "statement": "把球映射的基本类送到空间同调。对 (n−1) 连通空间和 n≥2，首个可能非零的 πₙ 到 Hₙ 为同构。",
+        "cite": {
+          "source": "AT-H",
+          "at": "§4.2 Theorem 4.32 的绝对 Hurewicz 定理"
+        }
+      },
+      {
+        "term": "Eilenberg–Mac Lane 空间与 Postnikov 截断",
+        "english": "Eilenberg–Mac Lane space and Postnikov truncation",
+        "statement": "K(G,n) 只在第 n 次有指定非零同伦群。PₙX 保留 πᵢ 到 i=n 并截去更高次数。层之间还要记录作用及拼接数据。",
+        "cite": {
+          "source": "AT-H",
+          "at": "§4.1 的截断构造、§4.3 的 Postnikov Towers 与 Theorem 4.57"
+        }
+      },
+      {
+        "term": "滤过与谱序列",
+        "english": "filtration and spectral sequence",
+        "statement": "同调记号中 dᵣ 从 (p,q) 到 (p−r,q+r−1)，Eᵣ₊₁ 为本页的同调。收敛时 E∞ 是极限群的相关分次，重组可能有扩张问题。",
+        "cite": {
+          "source": "AT-S",
+          "at": "§1 Theorem 1.3 及其前后的微分、滤过与收敛说明"
+        }
+      },
+      {
+        "term": "Serre 同调谱序列",
+        "english": "Serre homology spectral sequence",
+        "statement": "对满足收敛前提的纤维化，在底空间基本群对纤维同调的作用（monodromy action）平凡时 E²_{p,q}=Hₚ(B;H_q(F))。作用非平凡时必须考虑局部系数。",
+        "cite": {
+          "source": "AT-S",
+          "at": "§1 Theorem 1.3 的平凡作用假设与此前的 π₁ 作用"
+        }
+      },
+      {
+        "term": "广义上同调与悬挂",
+        "english": "generalized cohomology and suspension",
+        "statement": "在适当范畴中保留同伦、正合、切除及相应公理，允许省略维数公理。约化版本具有悬挂同构，球面群由系数群决定。",
+        "cite": {
+          "source": "AT-M",
+          "at": "第 19 章开头定义与 §2 的约化公理"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从两列谱序列推出圆纤维化的低次同调",
+      "claim": "设 S¹→E→S² 是给定的纤维化，低次同伦边界 ∂:π₂(S²)→π₁(S¹) 在选定生成元下为乘 d。则 H₁(E)≅ℤ/dℤ，H₂(E)≅ker(乘 d)，H₀(E)≅H₃(E)≅ℤ。",
+      "assumptions": [
+        "使用整数系数，底 S² 单连通，纤维连通。两个球面的非零同调已知。使用第一象限同调谱序列和它的有限滤过。",
+        "将各生成元定向。不同符号约定可能反转微分符号，所得核与余核一致。"
+      ],
+      "steps": [
+        "E² 唯一非零格是 (0,0)、(0,1)、(2,0)、(2,1)，每格为 ℤ。p 表示底的度数，q 表示纤维的度数。",
+        "d₂:(2,0)→(0,1) 是可能的唯一非零微分。底和纤维的 Hurewicz 与同伦边界相容，所以该转移为乘 d，至多差一个定向符号。",
+        "E³ 在 (2,0) 取乘 d 的核，在 (0,1) 取其余核。(0,0)、(2,1) 保留。",
+        "r≥3 时没有相隔 r 列的两个非零格，所以 E³=E∞。每个相关总次数至多有一个非零滤过商。",
+        "组装总次数 0、1、2、3，得到 ℤ、ℤ/dℤ、ker(乘 d)、ℤ。也可从 π₁ 的长正合列验算 H₁。"
+      ],
+      "conclusion": "读出同调前需先估计微分，再检查滤过。这个例子每条总度对角线至多一格，所以无额外的扩张选择。",
+      "cite": {
+        "source": "AT-I",
+        "at": "§27 Serre and Hurewicz，Proposition 27.1 的 Hurewicz 与 transgression 阶梯；E² 与收敛见 [AT-S] Theorem 1.3"
+      }
+    },
+    "example": {
+      "title": "用边界乘 5 计算四个总次数",
+      "problem": "在主推导中选 ∂ 为乘 5。求 H₀ 至 H₃，并从同伦长正合列独立核对 π₁ 和 π₂。",
+      "steps": [
+        "对 d₂:ℤ→ℤ 乘 5，核为零，余核 ℤ/5。",
+        "稳定页剩 (0,0)=ℤ、(0,1)=ℤ/5、(2,1)=ℤ。总度依次为 0、1、3。",
+        "同伦列含 0→π₂(E)→ℤ→ℤ→π₁(E)→0。因此 π₂(E)=0、π₁(E)=ℤ/5。"
+      ],
+      "answer": "H₀=ℤ，H₁=ℤ/5，H₂=0，H₃=ℤ。π₂(E)=0，π₁(E)=ℤ/5。",
+      "check": "(2,1) 的总次数是 3。第二页看见的 (2,0) 后来被非零微分消掉。",
+      "cite": {
+        "source": "AT-I",
+        "at": "§27 Serre and Hurewicz，Proposition 27.1 的 Hurewicz 与 transgression 阶梯；数值为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "两个空间的同伦群抽象上同构，就能直接用 Whitehead 定理。",
+        "right": "定理先要求连通 CW 复形之间有明确映射，再要求由该映射诱导的同构。裸群列表会丢掉作用和层间信息。",
+        "cite": {
+          "source": "AT-H",
+          "at": "§4.1 Theorem 4.5 的 Whitehead 定理 与第 4 章开头的反例说明"
+        }
+      },
+      {
+        "wrong": "Hurewicz 说明所有 πₙ 都等于同次数 Hₙ。",
+        "right": "首个可能非零次数的识别要有连通性条件，随后的次数通常需要别的论证。",
+        "cite": {
+          "source": "AT-H",
+          "at": "§4.2 Theorem 4.32 的绝对 Hurewicz 定理"
+        }
+      },
+      {
+        "wrong": "E∞ 各格直接相加就给出极限群。",
+        "right": "E∞ 给相邻滤过层的商。极限群可能存在不分裂的扩张，需更多信息。",
+        "cite": {
+          "source": "AT-S",
+          "at": "§1 Theorem 1.3 及其前后的微分、滤过与收敛说明"
+        }
+      },
+      {
+        "wrong": "给定广义上同调的悬挂公式，就可用普通理论的单一系数复制计算。",
+        "right": "允许多个次数的系数群，例如复 K 理论的周期性。对球用悬挂移位，仍要使用所属理论的系数。",
+        "cite": {
+          "source": "AT-M",
+          "at": "第 19 章开头定义与 §2 的约化公理 与第 24 章 §2 的 Bott 周期性"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "用给定纤维化写出低次同伦长正合列，并由核与余核计算两项。",
+    "检查 Whitehead、Hurewicz 与悬挂定理的适用条件，构造小反例或推论。",
+    "用 K(G,n) 和普通上同调解释类的表示，确定一个简单 Postnikov 截断。",
+    "按双次数画出同调谱序列的入射、出射微分和稳定页。",
+    "将 Serre 页的核与余核组装为滤过，并识别扩张和局部系数缺失。",
+    "计算普通和广义上同调的球面值，区分稳定范围及理论的系数。"
+  ],
+  "coreTopics": [
+    "高阶同伦群与连通性",
+    "纤维化长正合列",
+    "Whitehead 与 Hurewicz",
+    "Eilenberg–Mac Lane 与 Postnikov",
+    "滤过、微分和扩张",
+    "Serre 谱序列",
+    "广义上同调与稳定范围"
+  ],
+  "syllabus": [
+    {
+      "title": "高阶同伦与连通性",
+      "topics": [
+        "球映射可在有基点同伦下运算。用胞腔连通性确定消失次数，检查给定映射所诱导的群同构。",
+        "读 [AT-H] §4.1、Theorem 4.5，做 AT-E01、E04。"
+      ]
+    },
+    {
+      "title": "纤维化、提升和 Hurewicz",
+      "topics": [
+        "把纤维化的同伦边界放进长正合列。Hurewicz 把首个可能的非零项与同调相接。",
+        "读 [AT-H] §4.2 的 Theorems 4.32、4.41，Examples 中的 Hopf 条目，做 AT-E02、E03。"
+      ]
+    },
+    {
+      "title": "截断与可表上同调",
+      "topics": [
+        "K(G,n) 表示普通上同调，Postnikov 层记录截断与过渡。一般要跟踪基本群作用，乘积是一个容易复算的情形。",
+        "读 [AT-H] §4.3 与 [AT-I] §12 The Postnikov tower，做 AT-E05、E06。"
+      ]
+    },
+    {
+      "title": "滤过、页和稳定分次",
+      "topics": [
+        "标出微分双次数、空格和总度。稳定页作为相关分次，仍可能缺少群扩张信息。",
+        "读 [AT-S] 第 1 章 §1 的滤过与 Theorem 1.3，做 AT-E07–E09。"
+      ]
+    },
+    {
+      "title": "Serre 谱序列与低次转移",
+      "topics": [
+        "从底和纤维构造 E²。查底空间基本群的作用，计算唯一可见微分，比较长正合列或另一方法。",
+        "读 [AT-S] Theorem 1.3 和 [AT-I] §26–27，做主例与 AT-E10。"
+      ]
+    },
+    {
+      "title": "悬挂、广义上同调及节点边界",
+      "topics": [
+        "用悬挂在球面上移位普通或广义系数。稳定范围是定理的条件，谱的模型及高阶范畴中的推广留待延伸。",
+        "读 [AT-H] Corollary 4.24、[AT-M] 第 19 章与第 24 章 §2，做 AT-E11、E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[AT-H] Algebraic Topology, Chapter 4: Homotopy Theory",
+      "institution": "Allen Hatcher，Cornell University",
+      "url": "https://pi.math.cornell.edu/~hatcher/AT/ATch4.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[AT-S] Spectral Sequences in Algebraic Topology, Chapter 1",
+      "institution": "Allen Hatcher，Cornell University",
+      "url": "https://pi.math.cornell.edu/~hatcher/SSAT/SSch1.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[AT-M] A Concise Course in Algebraic Topology",
+      "institution": "J. P. May，University of Chicago",
+      "url": "https://www.math.uchicago.edu/~may/CONCISE/ConciseRevised.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[AT-I] 18.906 Algebraic Topology II: Complete Lecture Notes",
+      "institution": "Haynes Miller，MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-906-algebraic-topology-ii-spring-2020/e8a061a73ca1a451df8809c7a7fbc846_MIT18_906S20_notes.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "AT-H",
+      "sourceType": "教材",
+      "title": "[AT-H] Algebraic Topology, Chapter 4: Homotopy Theory",
+      "institution": "Allen Hatcher，Cornell University",
+      "url": "https://pi.math.cornell.edu/~hatcher/AT/ATch4.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "AT-S",
+      "sourceType": "教师讲义",
+      "title": "[AT-S] Spectral Sequences in Algebraic Topology, Chapter 1",
+      "institution": "Allen Hatcher，Cornell University",
+      "url": "https://pi.math.cornell.edu/~hatcher/SSAT/SSch1.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "AT-M",
+      "sourceType": "教材",
+      "title": "[AT-M] A Concise Course in Algebraic Topology",
+      "institution": "J. P. May，University of Chicago",
+      "url": "https://www.math.uchicago.edu/~may/CONCISE/ConciseRevised.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "AT-I",
+      "sourceType": "大学课程",
+      "title": "[AT-I] 18.906 Algebraic Topology II: Complete Lecture Notes",
+      "institution": "Haynes Miller，MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-906-algebraic-topology-ii-spring-2020/e8a061a73ca1a451df8809c7a7fbc846_MIT18_906S20_notes.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "证明题",
+      "description": "AT-E01｜题目：用有基点映射的乘积性质求 π₂(S²×S³)，并为消失项给出理由。\n解析：球到乘积的映射等价于两个坐标映射，带基点同伦也逐坐标，所以 π₂ 为两因子的积。S³ 是 2 连通，π₂=0；S² 单连通，Hurewicz 给 π₂≅H₂=ℤ。因此乘积的 π₂≅ℤ。\n掌握检查：用的是 π₂ 的乘积而非对空间使用加法。S³ 的低次消失可由胞腔逼近。"
+    },
+    {
+      "type": "证明题",
+      "description": "AT-E02｜题目：在 Hopf 纤维化 S¹→S³→S² 中，写出足够的长正合列证明 ∂:π₂(S²)→π₁(S¹) 为同构，并求 π₃(S²)。\n解析：低次段两端 π₂(S³) 与 π₁(S³) 都为零，正合性给出 ∂ 的核为零、像为整个目标。高一段 π₃(S¹)→π₃(S³)→π₃(S²)→π₂(S¹)，两端均零，因为 S¹ 的通用覆盖可缩。故 π₃(S²)≅π₃(S³)≅ℤ，末项由 Hurewicz。\n掌握检查：把 π₃(S²) 和 π₂(S²) 的两种理由写开。此题没有把 H₃(S²)=0 误作同伦结论。"
+    },
+    {
+      "type": "证明题",
+      "description": "AT-E03｜题目：令 X 由 S² 用次数 3 的边界映射附上一个 3 胞腔得到。求 H₂(X)、H₃(X) 和 π₂(X)。\n解析：胞腔链的 ∂₃:ℤ→ℤ 为乘 3，∂₂ 为零，故 H₂=ℤ/3，H₃=0。X 的 1 骨架是点，胞腔逼近给 π₁=0。应用 Hurewicz，π₂≅ℤ/3。\n掌握检查：核是 H₃，余核是 H₂。必须用 X 的单连通性才能识别 π₂。"
+    },
+    {
+      "type": "证明题",
+      "description": "AT-E04｜题目：两个 S² 自映射次数分别为 −1 和 2。判断是否为同伦等价，并说明该问题需要看哪条映射。\n解析：次数 −1 可由反射实现；两个 S² 自映射的基点同伦类由 π₂(S²)≅ℤ，即次数分类，所以任意次数 −1 的映射同伦于等价的反射。次数 2 的映射在 H₂ 上乘 2，非同构，故非等价。\n掌握检查：两边空间的群总是相同，但给定映射对群的作用不同。"
+    },
+    {
+      "type": "证明题",
+      "description": "AT-E05｜题目：设 X=S¹∨S³，求有基点同伦类 [X,K(ℤ/4,3)]，并说明群元 3 与 2 相加。\n解析：对楔和可分别限制到两个球。π₁(K)=0，π₃(K)=ℤ/4，或用表示性和 H³(X;ℤ/4) 得同一结果。加法是上同调群结构，3+2≡1 模 4。\n掌握检查：3 是上同调次数，4 是系数阶。楔和的两个球共享同一个基点。"
+    },
+    {
+      "type": "证明题",
+      "description": "AT-E06｜题目：令 X=S²×K(ℤ/5,1)。给一个 P₂X 模型，说明为什么这里基本群作用平凡。\n解析：取 S²→K(ℤ,2) 表示生成类，Hurewicz 或球映射定义给它在 π₂ 上同构。乘 K(ℤ/5,1) 的恒等，得到到 K(ℤ,2)×K(ℤ/5,1) 的映射。目标无大于 2 的同伦群且低次匹配。基本群来自第二因子，其提升在第一因子的球类上作用为恒等。\n掌握检查：若对象不是显式乘积，低次同伦群相同一般不足以选出乘积截断。"
+    },
+    {
+      "type": "综合题",
+      "description": "AT-E07｜题目：在第一象限同调谱序列，给出从 (4,1) 出去及进入的 d₂、d₃ 的格坐标。哪个入射源必为空？\n解析：d₂ 出 (2,2)、入 (6,0)，d₃ 出 (1,3)、入 (7,−1)。最后一格含负 q，在第一象限必为空。前几个虽在象限内，是否非零仍要看具体页面。\n掌握检查：同调微分使 p 减 r，q 加 r−1。入射用反向位移。"
+    },
+    {
+      "type": "证明题",
+      "description": "AT-E08｜题目：链复形只有 b 在次数 2、a 在次数 1，均为整数生成元，db=4a。令 b 的滤过度 2，a 为 0。确定第一次非零谱序列微分及实际同调。\n解析：关联系数页的等级保持项为零，d₁ 也没有差一个滤过度的项。首次候选 d₂ 从 b 的 (2,0) 到 a 的 (0,1)，直接由链边界给乘 4，得到余核 ℤ/4，核为零。直接求原链同调 H₁=ℤ/4、H₂=0 一致。\n掌握检查：微分的同调次数始终降低 1。它跨两个滤过层，不代表链边界次数降低 2。"
+    },
+    {
+      "type": "证明题",
+      "description": "AT-E09｜题目：构造两个同阶的群，其两级滤过商均为 ℤ/2，但群不相同。用元素阶检查。\n解析：ℤ/4 的子群由 2 生成，子群与商各为 ℤ/2。ℤ/2⊕ℤ/2 取第一因子为子群有同样商。前者有阶 4，后者非零元都阶 2，故不等。\n掌握检查：不能仅看 E∞ 的两个阶数 2 就取直和。明确子群如何嵌入。"
+    },
+    {
+      "type": "综合题",
+      "description": "AT-E10｜题目：在主推导的相同格局比较 d=0 和 d=−3，写 H₁、H₂、H₃，并说明定向改变会影响什么。\n解析：d=0 时两格都保留，H₁=ℤ、H₂=ℤ、H₃=ℤ。d=−3 时核 0、余核 ℤ/3，H₃ 仍为 ℤ。反转定向改变整数矩阵的符号，核与余核不变。\n掌握检查：乘零的余核是整个目标，核是整个源。不要把 ℤ/0 当作零群。"
+    },
+    {
+      "type": "证明题",
+      "description": "AT-E11｜题目：用约化悬挂公式比较 H̃⁰(S²;ℤ/3)、H̃²(S²;ℤ/3) 和复 K̃⁰(S²)。已知 K̃⁰(S⁰)=ℤ，使用 Bott 周期性。\n解析：两次普通悬挂移位到 S⁰ 的 −2 次和 0 次，得到 0 和 ℤ/3。对 K 也是两次移位，但系数具有周期 2，K̃⁻²(S⁰)≅K̃⁰(S⁰)=ℤ。因此 K̃⁰(S²)≅ℤ。\n掌握检查：都用约化理论。差异来自系数的次数，而不是对球程度的不同编号。"
+    },
+    {
+      "type": "证明题",
+      "description": "AT-E12｜题目：对 S³，求 Freudenthal 保证 πᵢ(S³)→πᵢ₊₁(S⁴) 为同构的最高 i，以及还保证满射的下一 i。对 i=4 能否继续悬挂保持同构？\n解析：S³ 为 2 连通，范围 i≤2×3−2=4，i=5 仍满射。i=4 再悬挂有 i=5 而源 S⁴ 的同构范围到 6。之后每悬挂一次 i 增 1、上界增 2，故始终保持同构。\n掌握检查：明确是一张悬挂映射的范围。满射边界一般无法只靠定理升级为同构。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "给低维纤维化建立两条独立计算",
+      "description": "选一组以整数乘法为低次边界的圆纤维化。画同伦长正合列与 Serre 第二页，求可见微分、稳定格、滤过和低次群。再加一个存在扩张歧义的自拟滤过，并说明什么额外数据能消歧。",
+      "deliverable": "带基点和系数约定的推导、二维页面图、两条交叉验算及核余核小脚本。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 AT-E01–E12 至少九题，AT-E02、E03、E06–E09 与 E12 必须正确。",
+    "proficient": "完成 AT-E01–E12 和项目，能在另一两列例中确定微分、稳定页及是否剩扩张。",
+    "researchReady": "能以 AT-E05–E12 的显式计算进入高阶范畴、稳定同伦或上同调运算的阅读。有限次页面或群表给不出一般空间的全部高阶结构。"
+  }
+}
