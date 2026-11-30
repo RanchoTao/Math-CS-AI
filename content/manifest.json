@@ -130,6 +130,12 @@
       "title": "隐私机器学习",
       "aliases": [],
       "path": "./content/pages/privacy-ml.json"
+    },
+    {
+      "slug": "robustness",
+      "title": "鲁棒机器学习",
+      "aliases": [],
+      "path": "./content/pages/robustness.json"
     }
   ]
 }

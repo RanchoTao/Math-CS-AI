@@ -5996,7 +5996,7 @@
    "cluster": "a-safety",
    "stage": 5,
    "type": "course",
-   "summary": "鲁棒机器学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "分析训练与部署分布变化，以及输入或训练样本扰动给模型带来的影响。学完能量化分组风险、写最坏风险优化目标、计算局部稳定性保证，并设计有适用范围和不确定性说明的验证。",
    "prerequisites": [
     "machine-learning",
     "optimization"
