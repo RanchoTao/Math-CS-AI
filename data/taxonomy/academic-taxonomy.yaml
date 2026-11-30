@@ -3,7 +3,7 @@
 # 注意：本文件不是任何单一国家官方目录的逐字复制；正式发布前仍需领域专家审校。
 
 schema_version: '0.1'
-taxonomy_version: 0.1.0
+taxonomy_version: 0.2.0
 generated_at: '2026-08-05'
 status: draft
 title_zh: 全球主流数学、自然科学、工程、计算与智能技术专业分类
@@ -67,14 +67,15 @@ id_rules:
 - discipline_family 使用 f- 前缀
 - program 使用 p- 前缀
 - ID 一经发布尽量不修改；名称变化通过 aliases 兼容
+- 同义专业合并后，被并入的 ID 记在 merged_programs 中并指向保留的 ID，不再复用
 statistics:
   domain_count: 15
   discipline_family_count: 119
-  program_count: 383
-  standalone_degree_count: 124
-  degree_or_specialization_count: 182
+  program_count: 351
+  standalone_degree_count: 107
+  degree_or_specialization_count: 169
   specialization_count: 42
-  emerging_degree_count: 35
+  emerging_degree_count: 33
 domains:
 - id: d01-mathematics-statistics
   type: domain
@@ -972,6 +973,9 @@ programs:
   name_en: Mathematics
   typical_role: standalone_degree
   status: stable
+  aliases:
+  - 数学科学
+  - Mathematical Sciences
 - id: p-pure-mathematics
   type: program
   parent_family_ids:
@@ -979,14 +983,6 @@ programs:
   name_zh: 纯数学
   name_en: Pure Mathematics
   typical_role: degree_or_specialization
-  status: stable
-- id: p-mathematical-sciences
-  type: program
-  parent_family_ids:
-  - f-math-foundations-pure
-  name_zh: 数学科学
-  name_en: Mathematical Sciences
-  typical_role: standalone_degree
   status: stable
 - id: p-foundations-of-mathematics
   type: program
@@ -1078,6 +1074,9 @@ programs:
   name_en: Statistics
   typical_role: standalone_degree
   status: stable
+  aliases:
+  - 概率与统计
+  - Probability and Statistics
 - id: p-applied-statistics
   type: program
   parent_family_ids:
@@ -1085,14 +1084,6 @@ programs:
   name_zh: 应用统计学
   name_en: Applied Statistics
   typical_role: standalone_degree
-  status: stable
-- id: p-probability-statistics
-  type: program
-  parent_family_ids:
-  - f-probability-statistics
-  name_zh: 概率与统计
-  name_en: Probability and Statistics
-  typical_role: degree_or_specialization
   status: stable
 - id: p-biostatistics
   type: program
@@ -1152,14 +1143,9 @@ programs:
   name_en: Financial Mathematics
   typical_role: standalone_degree
   status: stable
-- id: p-quantitative-finance
-  type: program
-  parent_family_ids:
-  - f-actuarial-financial-math
-  name_zh: 数量金融
-  name_en: Quantitative Finance
-  typical_role: degree_or_specialization
-  status: stable
+  aliases:
+  - 数量金融
+  - Quantitative Finance
 - id: p-mathematical-physics
   type: program
   parent_family_ids:
@@ -1412,14 +1398,9 @@ programs:
   name_en: Polymer Science
   typical_role: degree_or_specialization
   status: stable
-- id: p-macromolecular-science
-  type: program
-  parent_family_ids:
-  - f-polymer-macromolecular-science
-  name_zh: 大分子科学
-  name_en: Macromolecular Science
-  typical_role: degree_or_specialization
-  status: stable
+  aliases:
+  - 大分子科学
+  - Macromolecular Science
 - id: p-nanoscience
   type: program
   parent_family_ids:
@@ -1484,14 +1465,9 @@ programs:
   name_en: Geographic Information Science
   typical_role: standalone_degree
   status: stable
-- id: p-geospatial-science
-  type: program
-  parent_family_ids:
-  - f-geography-geospatial-remote-sensing
-  name_zh: 地球空间科学
-  name_en: Geospatial Science
-  typical_role: degree_or_specialization
-  status: stable
+  aliases:
+  - 地球空间科学
+  - Geospatial Science
 - id: p-remote-sensing-science
   type: program
   parent_family_ids:
@@ -1556,14 +1532,6 @@ programs:
   name_en: Environmental Science
   typical_role: standalone_degree
   status: stable
-- id: p-ecological-science
-  type: program
-  parent_family_ids:
-  - f-environmental-ecological-science
-  name_zh: 生态科学
-  name_en: Ecological Science
-  typical_role: degree_or_specialization
-  status: stable
 - id: p-conservation-science
   type: program
   parent_family_ids:
@@ -1596,14 +1564,9 @@ programs:
   name_en: Biology
   typical_role: standalone_degree
   status: stable
-- id: p-biological-sciences
-  type: program
-  parent_family_ids:
-  - f-biological-sciences-general
-  name_zh: 生物科学
-  name_en: Biological Sciences
-  typical_role: standalone_degree
-  status: stable
+  aliases:
+  - 生物科学
+  - Biological Sciences
 - id: p-integrative-biology
   type: program
   parent_family_ids:
@@ -1710,6 +1673,11 @@ programs:
   name_en: Ecology
   typical_role: standalone_degree
   status: stable
+  aliases:
+  - 生态科学
+  - Ecological Science
+  secondary_family_ids:
+  - f-environmental-ecological-science
 - id: p-evolutionary-biology
   type: program
   parent_family_ids:
@@ -1934,14 +1902,9 @@ programs:
   name_en: Mechanical Engineering
   typical_role: standalone_degree
   status: stable
-- id: p-mechanical-design-manufacturing-automation
-  type: program
-  parent_family_ids:
-  - f-mechanical-engineering
-  name_zh: 机械设计制造及其自动化
-  name_en: Mechanical Design, Manufacturing and Automation
-  typical_role: standalone_degree
-  status: stable
+  aliases:
+  - 机械设计制造及其自动化
+  - Mechanical Design, Manufacturing and Automation
 - id: p-mechanical-systems-engineering
   type: program
   parent_family_ids:
@@ -1958,14 +1921,9 @@ programs:
   name_en: Mechatronics Engineering
   typical_role: standalone_degree
   status: stable
-- id: p-electromechanical-engineering
-  type: program
-  parent_family_ids:
-  - f-mechatronics
-  name_zh: 机电工程
-  name_en: Electromechanical Engineering
-  typical_role: degree_or_specialization
-  status: stable
+  aliases:
+  - 机电工程
+  - Electromechanical Engineering
 - id: p-manufacturing-engineering
   type: program
   parent_family_ids:
@@ -2051,14 +2009,9 @@ programs:
   name_en: Automotive Engineering
   typical_role: standalone_degree
   status: stable
-- id: p-vehicle-engineering
-  type: program
-  parent_family_ids:
-  - f-automotive-vehicle-mobility
-  name_zh: 车辆工程
-  name_en: Vehicle Engineering
-  typical_role: standalone_degree
-  status: stable
+  aliases:
+  - 车辆工程
+  - Vehicle Engineering
 - id: p-electric-vehicle-engineering
   type: program
   parent_family_ids:
@@ -2181,14 +2134,9 @@ programs:
   name_en: Electrical Engineering
   typical_role: standalone_degree
   status: stable
-- id: p-electrical-engineering-automation
-  type: program
-  parent_family_ids:
-  - f-electrical-power-engineering
-  name_zh: 电气工程及其自动化
-  name_en: Electrical Engineering and Automation
-  typical_role: standalone_degree
-  status: stable
+  aliases:
+  - 电气工程及其自动化
+  - Electrical Engineering and Automation
 - id: p-power-systems-engineering
   type: program
   parent_family_ids:
@@ -2213,14 +2161,9 @@ programs:
   name_en: Electronic Engineering
   typical_role: standalone_degree
   status: stable
-- id: p-electronic-information-engineering
-  type: program
-  parent_family_ids:
-  - f-electronics-electronic-information
-  name_zh: 电子信息工程
-  name_en: Electronic Information Engineering
-  typical_role: standalone_degree
-  status: stable
+  aliases:
+  - 电子信息工程
+  - Electronic Information Engineering
 - id: p-information-engineering
   type: program
   parent_family_ids:
@@ -2245,14 +2188,9 @@ programs:
   name_en: Electrical and Computer Engineering
   typical_role: standalone_degree
   status: stable
-- id: p-electronics-computer-engineering
-  type: program
-  parent_family_ids:
-  - f-electrical-computer-engineering
-  name_zh: 电子与计算机工程
-  name_en: Electronics and Computer Engineering
-  typical_role: degree_or_specialization
-  status: stable
+  aliases:
+  - 电子与计算机工程
+  - Electronics and Computer Engineering
 - id: p-microelectronics
   type: program
   parent_family_ids:
@@ -2293,14 +2231,9 @@ programs:
   name_en: Communications Engineering
   typical_role: standalone_degree
   status: stable
-- id: p-telecommunications-engineering
-  type: program
-  parent_family_ids:
-  - f-communications-telecommunications
-  name_zh: 电信工程
-  name_en: Telecommunications Engineering
-  typical_role: standalone_degree
-  status: stable
+  aliases:
+  - 电信工程
+  - Telecommunications Engineering
 - id: p-wireless-communications
   type: program
   parent_family_ids:
@@ -2325,14 +2258,9 @@ programs:
   name_en: Signal Processing
   typical_role: degree_or_specialization
   status: stable
-- id: p-information-signal-processing
-  type: program
-  parent_family_ids:
-  - f-signal-information-processing
-  name_zh: 信息与信号处理
-  name_en: Information and Signal Processing
-  typical_role: degree_or_specialization
-  status: stable
+  aliases:
+  - 信息与信号处理
+  - Information and Signal Processing
 - id: p-audio-speech-signal-processing
   type: program
   parent_family_ids:
@@ -2399,14 +2327,9 @@ programs:
   name_en: Instrumentation Science and Engineering
   typical_role: standalone_degree
   status: stable
-- id: p-measurement-control-technology-instrumentation
-  type: program
-  parent_family_ids:
-  - f-instrumentation-measurement
-  name_zh: 测控技术与仪器
-  name_en: Measurement and Control Technology and Instrumentation
-  typical_role: standalone_degree
-  status: stable
+  aliases:
+  - 测控技术与仪器
+  - Measurement and Control Technology and Instrumentation
 - id: p-metrology-engineering
   type: program
   parent_family_ids:
@@ -2475,22 +2398,11 @@ programs:
   name_en: Control Science and Engineering
   typical_role: standalone_degree
   status: stable
-- id: p-control-engineering
-  type: program
-  parent_family_ids:
-  - f-control-theory-engineering
-  name_zh: 控制工程
-  name_en: Control Engineering
-  typical_role: standalone_degree
-  status: stable
-- id: p-systems-control
-  type: program
-  parent_family_ids:
-  - f-control-theory-engineering
-  name_zh: 系统与控制
-  name_en: Systems and Control
-  typical_role: degree_or_specialization
-  status: stable
+  aliases:
+  - 控制工程
+  - Control Engineering
+  - 系统与控制
+  - Systems and Control
 - id: p-nonlinear-control
   type: program
   parent_family_ids:
@@ -2515,14 +2427,9 @@ programs:
   name_en: Automation
   typical_role: standalone_degree
   status: stable
-- id: p-automation-engineering
-  type: program
-  parent_family_ids:
-  - f-automation-general
-  name_zh: 自动化工程
-  name_en: Automation Engineering
-  typical_role: standalone_degree
-  status: stable
+  aliases:
+  - 自动化工程
+  - Automation Engineering
 - id: p-intelligent-control
   type: program
   parent_family_ids:
@@ -2589,14 +2496,9 @@ programs:
   name_en: Robotics Engineering
   typical_role: standalone_degree
   status: stable
-- id: p-intelligent-robotics
-  type: program
-  parent_family_ids:
-  - f-robotics-intelligent-machines
-  name_zh: 智能机器人工程
-  name_en: Intelligent Robotics Engineering
-  typical_role: emerging_degree
-  status: stable
+  aliases:
+  - 智能机器人工程
+  - Intelligent Robotics Engineering
   secondary_family_ids:
   - f-intelligent-robotics-embodied-ai
 - id: p-robot-mechatronic-systems
@@ -2703,14 +2605,9 @@ programs:
   name_en: Computer Science
   typical_role: standalone_degree
   status: stable
-- id: p-computer-science-technology
-  type: program
-  parent_family_ids:
-  - f-computer-science-theory
-  name_zh: 计算机科学与技术
-  name_en: Computer Science and Technology
-  typical_role: standalone_degree
-  status: stable
+  aliases:
+  - 计算机科学与技术
+  - Computer Science and Technology
 - id: p-theoretical-computer-science
   type: program
   parent_family_ids:
@@ -2873,14 +2770,9 @@ programs:
   name_en: Cybersecurity
   typical_role: standalone_degree
   status: stable
-- id: p-information-security
-  type: program
-  parent_family_ids:
-  - f-cybersecurity-cryptography
-  name_zh: 信息安全
-  name_en: Information Security
-  typical_role: standalone_degree
-  status: stable
+  aliases:
+  - 信息安全
+  - Information Security
 - id: p-cryptography
   type: program
   parent_family_ids:
@@ -2995,14 +2887,6 @@ programs:
   name_en: Virtual and Augmented Reality
   typical_role: degree_or_specialization
   status: stable
-- id: p-scientific-computing
-  type: program
-  parent_family_ids:
-  - f-scientific-high-performance-computing
-  name_zh: 科学计算
-  name_en: Scientific Computing
-  typical_role: degree_or_specialization
-  status: stable
 - id: p-high-performance-computing
   type: program
   parent_family_ids:
@@ -3083,14 +2967,9 @@ programs:
   name_en: Data Science
   typical_role: standalone_degree
   status: stable
-- id: p-data-science-big-data-technology
-  type: program
-  parent_family_ids:
-  - f-data-science-analytics
-  name_zh: 数据科学与大数据技术
-  name_en: Data Science and Big Data Technology
-  typical_role: standalone_degree
-  status: stable
+  aliases:
+  - 数据科学与大数据技术
+  - Data Science and Big Data Technology
 - id: p-data-analytics
   type: program
   parent_family_ids:
@@ -3299,14 +3178,9 @@ programs:
   name_en: Civil Engineering
   typical_role: standalone_degree
   status: stable
-- id: p-civil-infrastructure-engineering
-  type: program
-  parent_family_ids:
-  - f-civil-engineering-general
-  name_zh: 土木与基础设施工程
-  name_en: Civil and Infrastructure Engineering
-  typical_role: degree_or_specialization
-  status: stable
+  aliases:
+  - 土木与基础设施工程
+  - Civil and Infrastructure Engineering
 - id: p-structural-engineering
   type: program
   parent_family_ids:
@@ -3475,14 +3349,9 @@ programs:
   name_en: Surveying Engineering
   typical_role: standalone_degree
   status: stable
-- id: p-geomatics-engineering
-  type: program
-  parent_family_ids:
-  - f-surveying-geomatics
-  name_zh: 地球空间信息工程
-  name_en: Geomatics Engineering
-  typical_role: standalone_degree
-  status: stable
+  aliases:
+  - 地球空间信息工程
+  - Geomatics Engineering
 - id: p-geodesy
   type: program
   parent_family_ids:
@@ -3523,14 +3392,9 @@ programs:
   name_en: Biochemical Engineering
   typical_role: standalone_degree
   status: stable
-- id: p-bioprocess-engineering
-  type: program
-  parent_family_ids:
-  - f-biochemical-bioprocess-pharmaceutical
-  name_zh: 生物过程工程
-  name_en: Bioprocess Engineering
-  typical_role: standalone_degree
-  status: stable
+  aliases:
+  - 生物过程工程
+  - Bioprocess Engineering
 - id: p-biomolecular-engineering
   type: program
   parent_family_ids:
@@ -3663,14 +3527,9 @@ programs:
   name_en: Nuclear Engineering
   typical_role: standalone_degree
   status: stable
-- id: p-nuclear-science-technology
-  type: program
-  parent_family_ids:
-  - f-nuclear-radiological-engineering
-  name_zh: 核科学与技术
-  name_en: Nuclear Science and Technology
-  typical_role: standalone_degree
-  status: stable
+  aliases:
+  - 核科学与技术
+  - Nuclear Science and Technology
 - id: p-radiological-engineering
   type: program
   parent_family_ids:
@@ -3719,14 +3578,9 @@ programs:
   name_en: Bioengineering
   typical_role: standalone_degree
   status: stable
-- id: p-biological-engineering
-  type: program
-  parent_family_ids:
-  - f-biomedical-bioengineering
-  name_zh: 生物工程技术
-  name_en: Biological Engineering
-  typical_role: degree_or_specialization
-  status: stable
+  aliases:
+  - 生物工程技术
+  - Biological Engineering
 - id: p-medical-imaging-engineering
   type: program
   parent_family_ids:
@@ -3825,14 +3679,9 @@ programs:
   name_en: Food Science and Engineering
   typical_role: standalone_degree
   status: stable
-- id: p-food-engineering
-  type: program
-  parent_family_ids:
-  - f-food-fermentation-engineering
-  name_zh: 食品工程
-  name_en: Food Engineering
-  typical_role: standalone_degree
-  status: stable
+  aliases:
+  - 食品工程
+  - Food Engineering
 - id: p-fermentation-engineering
   type: program
   parent_family_ids:
@@ -3905,14 +3754,9 @@ programs:
   name_en: Nanotechnology
   typical_role: emerging_degree
   status: stable
-- id: p-nanoengineering
-  type: program
-  parent_family_ids:
-  - f-nanotechnology-nanoengineering
-  name_zh: 纳米工程
-  name_en: Nanoengineering
-  typical_role: emerging_degree
-  status: stable
+  aliases:
+  - 纳米工程
+  - Nanoengineering
 - id: p-computational-science
   type: program
   parent_family_ids:
@@ -3921,6 +3765,11 @@ programs:
   name_en: Computational Science
   typical_role: degree_or_specialization
   status: stable
+  aliases:
+  - 科学计算
+  - Scientific Computing
+  secondary_family_ids:
+  - f-scientific-high-performance-computing
 - id: p-computational-finance
   type: program
   parent_family_ids:
@@ -3955,6 +3804,9 @@ programs:
   name_en: Modeling and Simulation Engineering
   typical_role: degree_or_specialization
   status: stable
+  aliases:
+  - 仿真科学
+  - Simulation Science
 - id: p-digital-twin-engineering
   type: program
   parent_family_ids:
@@ -3962,14 +3814,6 @@ programs:
   name_zh: 数字孪生工程
   name_en: Digital Twin Engineering
   typical_role: emerging_degree
-  status: stable
-- id: p-simulation-science
-  type: program
-  parent_family_ids:
-  - f-modeling-simulation-digital-twin
-  name_zh: 仿真科学
-  name_en: Simulation Science
-  typical_role: degree_or_specialization
   status: stable
 - id: p-energy-science-engineering
   type: program
@@ -4077,3 +3921,169 @@ programs:
   name_en: Space Technology
   typical_role: emerging_degree
   status: stable
+merged_programs:
+- id: p-mathematical-sciences
+  merged_into: p-mathematics
+  name_zh: 数学科学
+  name_en: Mathematical Sciences
+  reason: 同一学位的两种叫法
+- id: p-probability-statistics
+  merged_into: p-statistics
+  name_zh: 概率与统计
+  name_en: Probability and Statistics
+  reason: 以统计为主体的同一学位
+- id: p-quantitative-finance
+  merged_into: p-financial-mathematics
+  name_zh: 数量金融
+  name_en: Quantitative Finance
+  reason: 同一类硕士项目的两种叫法
+- id: p-biological-sciences
+  merged_into: p-biology
+  name_zh: 生物科学
+  name_en: Biological Sciences
+  reason: 同一学位的两种叫法
+- id: p-ecological-science
+  merged_into: p-ecology
+  name_zh: 生态科学
+  name_en: Ecological Science
+  reason: 同一学科，原表分在两个学科族
+- id: p-macromolecular-science
+  merged_into: p-polymer-science
+  name_zh: 大分子科学
+  name_en: Macromolecular Science
+  reason: 同义
+- id: p-geospatial-science
+  merged_into: p-geographic-information-science
+  name_zh: 地球空间科学
+  name_en: Geospatial Science
+  reason: 同一学位的两种叫法
+- id: p-mechanical-design-manufacturing-automation
+  merged_into: p-mechanical-engineering
+  name_zh: 机械设计制造及其自动化
+  name_en: Mechanical Design, Manufacturing and Automation
+  reason: 中国本科目录对机械工程的叫法
+- id: p-electromechanical-engineering
+  merged_into: p-mechatronics-engineering
+  name_zh: 机电工程
+  name_en: Electromechanical Engineering
+  reason: 同义
+- id: p-vehicle-engineering
+  merged_into: p-automotive-engineering
+  name_zh: 车辆工程
+  name_en: Vehicle Engineering
+  reason: 中国本科目录中车辆工程即汽车方向
+- id: p-electrical-engineering-automation
+  merged_into: p-electrical-engineering
+  name_zh: 电气工程及其自动化
+  name_en: Electrical Engineering and Automation
+  reason: 中国本科目录对电气工程的叫法
+- id: p-electronic-information-engineering
+  merged_into: p-electronic-engineering
+  name_zh: 电子信息工程
+  name_en: Electronic Information Engineering
+  reason: 中国本科目录对电子工程的叫法
+- id: p-electronics-computer-engineering
+  merged_into: p-electrical-computer-engineering
+  name_zh: 电子与计算机工程
+  name_en: Electronics and Computer Engineering
+  reason: 同一学位的两种叫法
+- id: p-telecommunications-engineering
+  merged_into: p-communications-engineering
+  name_zh: 电信工程
+  name_en: Telecommunications Engineering
+  reason: 同义
+- id: p-information-signal-processing
+  merged_into: p-signal-processing
+  name_zh: 信息与信号处理
+  name_en: Information and Signal Processing
+  reason: 同义
+- id: p-measurement-control-technology-instrumentation
+  merged_into: p-instrumentation-science-engineering
+  name_zh: 测控技术与仪器
+  name_en: Measurement and Control Technology and Instrumentation
+  reason: 中国本科目录中的对应专业
+- id: p-control-engineering
+  merged_into: p-control-science-engineering
+  name_zh: 控制工程
+  name_en: Control Engineering
+  reason: 同一学科
+- id: p-systems-control
+  merged_into: p-control-science-engineering
+  name_zh: 系统与控制
+  name_en: Systems and Control
+  reason: 同一学科的另一种学位名
+- id: p-automation-engineering
+  merged_into: p-automation
+  name_zh: 自动化工程
+  name_en: Automation Engineering
+  reason: 同义
+- id: p-intelligent-robotics
+  merged_into: p-robotics-engineering
+  name_zh: 智能机器人工程
+  name_en: Intelligent Robotics Engineering
+  reason: 同一专业的新名
+- id: p-computer-science-technology
+  merged_into: p-computer-science
+  name_zh: 计算机科学与技术
+  name_en: Computer Science and Technology
+  reason: 中国本科目录对计算机科学的叫法
+- id: p-information-security
+  merged_into: p-cybersecurity
+  name_zh: 信息安全
+  name_en: Information Security
+  reason: 同一类学位的两种叫法
+- id: p-data-science-big-data-technology
+  merged_into: p-data-science
+  name_zh: 数据科学与大数据技术
+  name_en: Data Science and Big Data Technology
+  reason: 中国本科目录对数据科学的叫法
+- id: p-scientific-computing
+  merged_into: p-computational-science
+  name_zh: 科学计算
+  name_en: Scientific Computing
+  reason: 同义，原表分在两个学科族
+- id: p-civil-infrastructure-engineering
+  merged_into: p-civil-engineering
+  name_zh: 土木与基础设施工程
+  name_en: Civil and Infrastructure Engineering
+  reason: 同义
+- id: p-geomatics-engineering
+  merged_into: p-surveying-engineering
+  name_zh: 地球空间信息工程
+  name_en: Geomatics Engineering
+  reason: 测绘工程的现代叫法
+- id: p-bioprocess-engineering
+  merged_into: p-biochemical-engineering
+  name_zh: 生物过程工程
+  name_en: Bioprocess Engineering
+  reason: 同义
+- id: p-biological-engineering
+  merged_into: p-bioengineering
+  name_zh: 生物工程技术
+  name_en: Biological Engineering
+  reason: 同义（Bioengineering 与 Biological Engineering）
+- id: p-food-engineering
+  merged_into: p-food-science-engineering
+  name_zh: 食品工程
+  name_en: Food Engineering
+  reason: 同义
+- id: p-nuclear-science-technology
+  merged_into: p-nuclear-engineering
+  name_zh: 核科学与技术
+  name_en: Nuclear Science and Technology
+  reason: 同一学科
+- id: p-nanoengineering
+  merged_into: p-nanotechnology
+  name_zh: 纳米工程
+  name_en: Nanoengineering
+  reason: 同义
+- id: p-simulation-science
+  merged_into: p-modeling-simulation-engineering
+  name_zh: 仿真科学
+  name_en: Simulation Science
+  reason: 同义
+changelog:
+- version: 0.2.0
+  date: '2026-12-01'
+  changes:
+  - 合并 32 组同义专业：被并入专业的中英文名移入保留专业的 aliases，跨学科族的归属移入 secondary_family_ids；旧 ID 记录在 merged_programs
