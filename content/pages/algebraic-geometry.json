@@ -1,0 +1,346 @@
+{
+  "schemaVersion": 2,
+  "slug": "algebraic-geometry",
+  "title": "代数几何",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "用交换环、素谱与层描述代数方程的几何。学完能算基本开集和概形纤维、拼接射影坐标，并在射影直线上用 Čech 复形计算线丛的上同调。",
+  "why": "交换代数提供理想、局部化和张量积，点集拓扑提供开覆盖、连续映射和拼接。入门前应能计算 k[x] 在线性或不可约多项式处的商，并能验证一族开集是否覆盖空间。这里聚焦从仿射方程到概形、射影拼接与低次层上同调。算术几何把这些对象带到整数环等底上，Langlands 纲领进一步使用算术与几何对象。交换代数本身和导出范畴另有节点。先读 [AG-V]、[AG-A] 做局部化，再用 [AG-P]、[AG-S] 拼接，最后按 [AG-C] 验证上同调。习题和完成门槛由本项目编写，处于 draft 状态，各来源另有考核。",
+  "lesson": {
+    "intuition": "同一个方程在两个坐标图里可能长得不同。仿射图先把方程记在环里，把在某点附近允许作分母的元素筛出来。射影直线没有单一仿射图，需用坐标图及交叠处的换元把局部信息接起来。结构层规定哪些局部函数能相容拼接。在线丛上，同一个局部截面的两个表达还要乘过渡因子。限制差的核给全局截面，无法由单图差表达的交叠数据在合适覆盖上给出高次上同调。",
+    "definitions": [
+      {
+        "term": "仿射簇与仿射概形",
+        "english": "affine variety and affine scheme",
+        "statement": "仿射代数集可由多项式的公共零点描述。用坐标环的 Spec 而非只列取值点，可以保留所有素点、剩余域和幂零信息；仿射概形附有结构层。",
+        "cite": {
+          "source": "AG-V",
+          "at": "§3.2 的素理想、§3.5 的 D(f) 与 §4.1 的结构层"
+        }
+      },
+      {
+        "term": "Zariski 拓扑、基本开集和茎",
+        "english": "Zariski topology, basic open sets, and stalks",
+        "statement": "V(I) 是含 I 的素理想集。D(f) 为 f 不在素理想中的点，坐标环 A_f；p 处的结构层茎为 A_p。",
+        "cite": {
+          "source": "AG-V",
+          "at": "§3.2 的素理想、§3.5 的 D(f) 与 §4.1 的结构层"
+        }
+      },
+      {
+        "term": "概形态射与概形纤维",
+        "english": "scheme morphism and scheme-theoretic fiber",
+        "statement": "环同态 A→B 对应 Spec B→Spec A。对点 p 的概形纤维是沿 Spec κ(p) 基变换，在仿射处为 Spec(B⊗ₐκ(p))。",
+        "cite": {
+          "source": "AG-A",
+          "at": "§26.6，Lemmas 26.6.4–26.6.6 的反向对应和基本开集；纤维积见 [AG-V] §9.3.2"
+        }
+      },
+      {
+        "term": "射影簇、Proj 与标准覆盖",
+        "english": "projective variety, Proj, and standard cover",
+        "statement": "齐次方程定义对比例不变的射影零点条件。Proj 用合适的齐次素理想和局部化的零次部分给出概形，Pⁿ 有标准仿射开集 D₊(Xᵢ)。",
+        "cite": {
+          "source": "AG-P",
+          "at": "Lecture 3 开头的齐次坐标、射影空间和仿射开覆盖；Proj 见 [AG-V] §4.5"
+        }
+      },
+      {
+        "term": "层、模层与线丛",
+        "english": "sheaf, module sheaf, and line bundle",
+        "statement": "层为开集赋数据和限制，兼具局部唯一性与相容拼接。线丛对应局部秩 1 自由的 O_X 模，交叠上的单位给出过渡函数。",
+        "cite": {
+          "source": "AG-S",
+          "at": "Lecture 10 的结构层、OX 模、Definition 6 的局部自由层"
+        }
+      },
+      {
+        "term": "Čech 上同调",
+        "english": "Čech cohomology",
+        "statement": "给定覆盖，复形的各项由相应交集的截面组成，微分是交错限制。对 P¹ 的两仿射图及其仿射交，拟凝聚层的该复形计算 H⁰、H¹。",
+        "cite": {
+          "source": "AG-C",
+          "at": "§30.8 Lemma 30.8.1 的标准覆盖、交集与 Laurent 单项式分解"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用两个标准图计算 P¹ 上 O(n) 的 Čech 复形",
+      "claim": "设 k 是域，P¹ₖ=U₀∪U₁，t=X₁/X₀，s=t⁻¹。取 O(n) 的局部标架 e₀=X₀ⁿ、e₁=X₁ⁿ，则 h⁰=max(n+1,0)，h¹=max(−n−1,0)。",
+      "assumptions": [
+        "Xᵢⁿ 指在 D₊(Xᵢ) 上的可逆层局部标架，包括 n<0 的情形。交叠中用 e₀ 表示所有截面，e₁=tⁿe₀。",
+        "两标准图和交叠均为仿射，O(n) 为拟凝聚层。故可用两项交错 Čech 复形，复形高于 1 次无项。"
+      ],
+      "steps": [
+        "0 次项为 k[t]⊕k[s]，1 次项为 k[t,t⁻¹]。限制差为 d(f,g)=tⁿg(t⁻¹)−f(t)。",
+        "k[t] 的幂指数为 j≥0；tⁿk[t⁻¹] 的幂指数为 j≤n。每个 Laurent 展开只有有限项。",
+        "核要求两侧相等，因此共同幂指数满足 0≤j≤n。每个合法指数唯一给出一对相容系数，得 h⁰=max(n+1,0)。",
+        "余核用 Laurent 环对上述两子空间的和取商。未被覆盖的整数指数为 n<j<0，正好给 h¹=max(−n−1,0)。",
+        "高次项为空，因此在此良好覆盖中 Hⁱ=0 对 i≥2。更一般的覆盖需检查交集上正度消失等条件。"
+      ],
+      "conclusion": "局部能写的幂范围由过渡函数移动。交集给可拼接截面，未覆盖指数给跨图的上同调类。",
+      "cite": {
+        "source": "AG-C",
+        "at": "§30.8 Lemma 30.8.1 的标准覆盖、交集与 Laurent 单项式分解；两图指数写法为本页展开"
+      }
+    },
+    "example": {
+      "title": "计算负四次扭曲层的截面和上同调",
+      "problem": "在 P¹ₖ 上取 n=−4。列出两图允许的非零指数、H⁰ 和 H¹ 的一组基。",
+      "steps": [
+        "U₀ 在 e₀ 下允许 j≥0。U₁ 限制到交叠并换基后允许 j≤−4。",
+        "没有共同指数，所以 H⁰=0。",
+        "未覆盖的整数为 −3、−2、−1，故 H¹ 由对应的三个 Laurent 单项式类张成。"
+      ],
+      "answer": "H⁰=0，H¹≅k³，可取 [t⁻³]、[t⁻²]、[t⁻¹] 为基。",
+      "check": "先固定 t=X₁/X₀ 和 e₁=tⁿe₀。若把过渡因子倒转，正负扭曲的结果也会错置。",
+      "cite": {
+        "source": "AG-C",
+        "at": "§30.8 Lemma 30.8.1 的标准覆盖、交集与 Laurent 单项式分解；n=−4 的复算为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "概形的点就是在基域中能写下坐标的解。",
+        "right": "素理想还给泛点和非平凡剩余域，概形也有幂零结构。k 有理点要另看来自 Spec k 的态射。",
+        "cite": {
+          "source": "AG-V",
+          "at": "§3.2 的素理想、§3.5 的 D(f) 与 §4.1 的结构层"
+        }
+      },
+      {
+        "wrong": "环同态和仿射概形态射总是同方向。",
+        "right": "函数沿几何态射拉回。由 A→B 得 Spec B→Spec A，点的素理想按逆像传递。",
+        "cite": {
+          "source": "AG-A",
+          "at": "§26.6，Lemmas 26.6.4–26.6.6 的反向对应和基本开集"
+        }
+      },
+      {
+        "wrong": "局部在每张图存在的截面自动拼成全局截面。",
+        "right": "须在交叠上同意，并按正确的过渡规则比较表达。局部存在和全局截面是不同条件。",
+        "cite": {
+          "source": "AG-S",
+          "at": "Lecture 10 的结构层、OX 模、Definition 6 的局部自由层 与层的拼接公理"
+        }
+      },
+      {
+        "wrong": "两张图上正度上同调都消失，整个空间也必然消失。",
+        "right": "交叠差的余核还可非零。对射影直线的 O(−2)，标准覆盖上两个仿射都无正度，但 H¹≅k。",
+        "cite": {
+          "source": "AG-C",
+          "at": "§30.8 Lemma 30.8.1 的标准覆盖、交集与 Laurent 单项式分解"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "用坐标环和素理想区分普通点集、概形及幂零。",
+    "计算基本开集、结构层茎，写出环同态对应的反向态射。",
+    "用张量积或商构造仿射例的概形纤维，并区别可约与非约化。",
+    "齐次化仿射方程并在交叠图完成坐标变换。",
+    "通过限制和过渡函数检验拼接，计算线丛的 H⁰ 和 H¹。",
+    "用例子说明局部化、剩余域和基变换怎样影响算术与几何信息。"
+  ],
+  "coreTopics": [
+    "坐标环、素谱与幂零",
+    "Zariski 开集、局部化与茎",
+    "概形态射和概形纤维",
+    "射影空间、Proj 和换图",
+    "层、拟凝聚模和线丛",
+    "Čech 复形与上同调",
+    "基变换与证据范围"
+  ],
+  "syllabus": [
+    {
+      "title": "从方程到谱与结构层",
+      "topics": [
+        "从坐标环读出素点和开集，重复方程可能保留幂零。用局部化把正则函数放到合适开集。",
+        "读 [AG-V] §3.2、§3.5、§4.1，做 AG-E01、E02、E06。"
+      ]
+    },
+    {
+      "title": "态射、乘积和纤维",
+      "topics": [
+        "环同态反向给态射。沿一个点的剩余域拉回，得到有重数或分裂信息的概形纤维。",
+        "读 [AG-A] Lemmas 26.6.4–26.6.6 与 [AG-V] §9.3.2，做 AG-E03、E12。"
+      ]
+    },
+    {
+      "title": "齐次坐标与射影覆盖",
+      "topics": [
+        "齐次方程允许坐标同时缩放。用标准开集变成仿射坐标，确认换图的分母域。",
+        "读 [AG-P] 的射影坐标与覆盖及 [AG-V] §4.5，做 AG-E04、E05。"
+      ]
+    },
+    {
+      "title": "层、茎和相容拼接",
+      "topics": [
+        "用限制与过渡比较交叠。仿射拟凝聚层的局部截面和茎由模局部化算出。",
+        "读 [AG-S] 的层、OX 模和 Definition 6，以及 [AG-V] §13.3，做 AG-E07、E08。"
+      ]
+    },
+    {
+      "title": "Čech 复形与射影直线",
+      "topics": [
+        "写出两图的限制差，以 Laurent 指数计算核与余核。明确良好覆盖和层的条件。",
+        "读 [AG-C] Lemma 30.8.1 与 [AG-V] Theorem 23.5.1，做主例及 AG-E09、E10。"
+      ]
+    },
+    {
+      "title": "正合列、基变换与节点边界",
+      "topics": [
+        "用短正合列连接全局截面及上同调。域扩张能改变有理点和纤维结构，进一步阅读需追踪底。",
+        "读 [AG-V] §18.1 和 §9.3.2，做 AG-E11、E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[AG-V] The Rising Sea: Foundations of Algebraic Geometry, 2017 draft",
+      "institution": "Ravi Vakil，Stanford University",
+      "url": "https://math.stanford.edu/~vakil/216blog/FOAGnov1817public.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[AG-A] The Category of Affine Schemes",
+      "institution": "The Stacks Project",
+      "url": "https://stacks.math.columbia.edu/tag/01HX",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[AG-C] Cohomology of Projective Space",
+      "institution": "The Stacks Project",
+      "url": "https://stacks.math.columbia.edu/tag/01XS",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[AG-P] 18.725 Lecture 3: Projective Varieties, Noether Normalization",
+      "institution": "Roman Bezrukavnikov，MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-725-algebraic-geometry-fall-2015/72863602bf5c89a61bd3f50bd9e2a4f1_MIT18_725F15_lec03.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[AG-S] 18.725 Lecture 10: Sheaves, Invertible Sheaves on P¹",
+      "institution": "Roman Bezrukavnikov，MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-725-algebraic-geometry-fall-2015/f0aa362d8811fe49a242eb6365e53a9f_MIT18_725F15_lec10.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "AG-V",
+      "sourceType": "教材",
+      "title": "[AG-V] The Rising Sea: Foundations of Algebraic Geometry, 2017 draft",
+      "institution": "Ravi Vakil，Stanford University",
+      "url": "https://math.stanford.edu/~vakil/216blog/FOAGnov1817public.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AG-A",
+      "sourceType": "官方文档",
+      "title": "[AG-A] The Category of Affine Schemes",
+      "institution": "The Stacks Project",
+      "url": "https://stacks.math.columbia.edu/tag/01HX",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AG-C",
+      "sourceType": "官方文档",
+      "title": "[AG-C] Cohomology of Projective Space",
+      "institution": "The Stacks Project",
+      "url": "https://stacks.math.columbia.edu/tag/01XS",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AG-P",
+      "sourceType": "大学课程",
+      "title": "[AG-P] 18.725 Lecture 3: Projective Varieties, Noether Normalization",
+      "institution": "Roman Bezrukavnikov，MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-725-algebraic-geometry-fall-2015/72863602bf5c89a61bd3f50bd9e2a4f1_MIT18_725F15_lec03.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AG-S",
+      "sourceType": "大学课程",
+      "title": "[AG-S] 18.725 Lecture 10: Sheaves, Invertible Sheaves on P¹",
+      "institution": "Roman Bezrukavnikov，MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-725-algebraic-geometry-fall-2015/f0aa362d8811fe49a242eb6365e53a9f_MIT18_725F15_lec10.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "证明题",
+      "description": "AG-E01｜题目：比较 X=Spec k[e]/(e²) 和 Y=Spec k 的点数、局部环的 k 维数及幂零。它们是同一概形吗？\n解析：e 在每个素理想中，模 e 后是域，故 X 只有一点，Y 也是一点。X 局部环为原环，基 1,e，维数 2，有非零幂零 e；Y 的局部环 k 维数 1 且约化。故点拓扑相同但概形不同。\n掌握检查：不要把所有幂零直接当作零。茎记录了点集以外的函数信息。"
+    },
+    {
+      "type": "证明题",
+      "description": "AG-E02｜题目：设 A=k[x,y]/(xy)，求 D(x)、D(y) 的坐标环与交集，并描述未被两开集覆盖的点。\n解析：在 A_x 中 x 可逆，故 y=0，得 k[x,x⁻¹]；A_y 类似。交集 D(xy)=D(0)=∅。其补含 x、y 的素理想，模二者是 k，所以只剩闭点 (x,y)。\n掌握检查：公共原点不在任一基本开集。没有交集并不表示整个 Spec 等于两个开集并。"
+    },
+    {
+      "type": "证明题",
+      "description": "AG-E03｜题目：在 ℚ 上 t=u²+u 给 A¹_u→A¹_t。求 t=2 和 t=−1/4 的概形纤维环、约化性和点数。\n解析：把目标多项式中的 t 替成常数。t=2 时 u²+u−2=(u−1)(u+2)，两根互异，中国剩余定理给 ℚ×ℚ，有两约化点。t=−1/4 时 (u+1/2)²，得 ℚ[e]/(e²)，一非约化点。\n掌握检查：保留商中的理想而非只列根。重复因子会记录比闭点更多的信息。"
+    },
+    {
+      "type": "证明题",
+      "description": "AG-E04｜题目：用齐次坐标 [X:Y:Z] 写仿射曲线 y−x²−1=0 的射影闭包，求 Z=0 的点。\n解析：令 x=X/Z、y=Y/Z，乘 Z² 得 YZ−X²−Z²=0。放 Z=0 有 X=0，Y 非零，得到 [0:1:0]。在 Z≠0 的图除以 Z² 恢复原式。齐次多项式没有 Z 因子，因此以 Z 作饱和并不增加方程。\n掌握检查：射影坐标禁止零向量。先使所有项同次数，再代入无穷远超平面。"
+    },
+    {
+      "type": "综合题",
+      "description": "AG-E05｜题目：点 [2:−3:5] 在 P²_ℚ。写 U₀ 和 U₁ 中的坐标，再用换图公式验证。\n解析：在 U₀，(a,b)=(−3/2,5/2)。在 U₁，(X₀/X₁,X₂/X₁)=(−2/3,−5/3)。交叠上 a≠0，代 (1/a,b/a) 核对。\n掌握检查：局部坐标比值要统一分母。同一个点不能用不同缩放分别替代坐标。"
+    },
+    {
+      "type": "证明题",
+      "description": "AG-E06｜题目：在 ℚ[t]_(t) 中判定 (t+1)/(t−2)、1/t、t²/t 是否为元素，并算可定义者在 t=0 的剩余值。\n解析：第一个分母不在 (t)，有效，剩余为 −1/2。1/t 在零处有不可去极点，t 在极大理想且不可逆，故不在。第三个在分式域化为 t，属于局部环，剩余为 0。\n掌握检查：对分式代表先消去公共因子。某个写法分母为零不一定表示函数有极点。"
+    },
+    {
+      "type": "证明题",
+      "description": "AG-E07｜题目：P¹_ℚ 的两个图中函数写成 f(t)=1+2t、g(s)=1+2s。问是否拼成全局正则函数，并证明所有全局正则函数为常数。\n解析：交叠 s=t⁻¹，两个 Laurent 多项式不同，故不拼接。任意相容对必须同时属于 ℚ[t] 和 ℚ[t⁻¹]，交只有 ℚ，所以全局函数为常数。\n掌握检查：拼接比较的是同一交叠坐标，不能直接比较不同变量的多项式形式。"
+    },
+    {
+      "type": "证明题",
+      "description": "AG-E08｜题目：对 A=k[t]，M=A/(t²) 的拟凝聚层，算 D(t) 上截面、(t) 处茎的 k 维数和该点的纤维维数。\n解析：D(t) 上 t 可逆又满足 t²=0，故 M_t=0。(t) 处，所有分母在模 t² 环中可逆，茎仍有基 1,t，维数 2。点纤维要再模极大理想，得 k，维数 1。\n掌握检查：茎和纤维不同。先局部化，再与剩余域张量。"
+    },
+    {
+      "type": "证明题",
+      "description": "AG-E09｜题目：用主推导的两图指数法对 n=2 和 n=−1 分别写 H⁰、H¹，给非零者的基。\n解析：n=2 共同指数 0、1、2，故 H⁰≅k³，在 U₀ 标架下为 1,t,t²。没有遗漏指数，H¹=0。n=−1 时共同指数为空，而 j≥0 与 j≤−1 覆盖所有整数，所以 H⁰=H¹=0。\n掌握检查：n=−1 是空缺区间的边界情形。负扭曲并不意味着一定有 H¹。"
+    },
+    {
+      "type": "综合题",
+      "description": "AG-E10｜题目：在 n=−5 的交叠上给 Laurent 表达 t⁻⁶+2t⁻⁴+t⁻²+3。找它在 H¹ 中的代表，并写所在 H¹ 的维数。\n解析：允许差的指数是 j≤−5 或 j≥0，可去掉 t⁻⁶ 和常数 3。剩 2t⁻⁴+t⁻²；所有未覆盖指数 −4、−3、−2、−1，空间维数 4。在特征 2 时系数 2 项消失但维数不变。\n掌握检查：余核计算的是可消去两子空间的和。剩余代表要保留实际系数。"
+    },
+    {
+      "type": "证明题",
+      "description": "AG-E11｜题目：取 P¹ 的点 p=[1:0]，用截面 X₁ 得 O(−1)→O。写余核，并通过上同调算全局限制。\n解析：在 U₀ 映射是乘 t，商 k[t]/(t)=k 支于 p；在 U₁ 上截面是单位，商为零。故余核为 p 的剩余域层。因 H⁰(O(−1))=H¹(O(−1))=0，长正合列给 H⁰(O)→k 为同构，也可见为常数限制。\n掌握检查：局部验证映射单射和商。若一般理想层的 H¹ 未知，不能直接说全局截面右正合。"
+    },
+    {
+      "type": "证明题",
+      "description": "AG-E12｜题目：比较 X=Spec ℝ[t]/(t²+1) 的闭点个数、ℝ 有理点个数和延到 ℂ 后的闭点个数。\n解析：实系数多项式不可约，商为同构于 ℂ 的域，故一个闭点，剩余域为 ℂ。实有理点需实根，故零个。复基变换后 t²+1=(t−i)(t+i)，两根不同，中国剩余定理给 ℂ×ℂ，有两个闭点。\n掌握检查：一个在实底上的闭点可有非平凡剩余域。区分基变换与简单删除非实点。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "从仿射方程和射影拼接构建可核验计算",
+      "description": "自拟一个有简单根和重根的单参数多项式族，计算两点的纤维环。另用两图写 P¹ 上 O(n) 的过渡和 Čech 差，对至少一个正、一个负 n 计算基。照着规范复核茎、纤维和域扩张。",
+      "deliverable": "带域说明的推导、仿射图与转移表、商环和指数验证脚本，以及哪些结论依赖仿射覆盖的说明。"
+    }
+  ],
+  "completion": {
+    "basic": "完成 AG-E01–E12 至少九题，AG-E01–E03、E06、E08–E11 必须正确。",
+    "proficient": "完成 AG-E01–E12 与项目，能独立核对局部化、变换方向和一条层上同调的长正合列。",
+    "researchReady": "用 AG-E03、E08–E12 的局部化、纤维及上同调计算进入算术几何，并作为 Langlands 相关几何对象的背景。两图计算不替代一般底、导出结构或特征改变下的理论。"
+  }
+}

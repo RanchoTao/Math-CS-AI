@@ -1,0 +1,348 @@
+{
+  "schemaVersion": 2,
+  "slug": "homological-algebra",
+  "title": "同调代数",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用链复形（chain complex）记录核与像如何相接，用同调刻画正合性差在哪里。学完能构造长正合列的连接同态，并由自由分解计算基本的 Ext 与 Tor。",
+  "why": "高级代数拓扑用同调长正合列组织空间对，导出范畴把链复形和拟同构作为出发点，算术几何还会用到导出函子来计算更深的上同调。模论提供核、商、张量积与 Hom，范畴论提供函子和自然性。入门应能算整数乘法的核、像和余核，并核对一个交换方块。本页在交换环上的模中研究基本算法，导出范畴、层上同调与谱序列留给各自的后续内容。先读 [HAL-C] 和 [HAL-M]，完成 HAL-E01–E07；再读 [HAL-E]、[HAL-T]，做 HAL-E08–E12 并逐题对照解析。习题和完成门槛为本项目编写的 draft，各课程另有考核。",
+  "lesson": {
+    "intuition": "如果某个箭头把元素送成零，可以追问它是否由前一个箭头送来。链复形保证所有送来的元素都会送成零，但有时还存在并非由前一步产生的元素。同调把这两类元素的差别留在商模里。将短正合列中的代表元先提升，再求边界，就能把一个复形的同调信息传给前一个复形。自由分解则先把模展开成容易运算的自由模；施加张量积或 Hom 之后，再算留下的核和余核，就能判断相应函子在例子中保留了多少正合性。",
+    "definitions": [
+      {
+        "term": "链复形与同调",
+        "english": "chain complex and homology",
+        "statement": "微分 dₙ:Cₙ→Cₙ₋₁ 且 dₙ₋₁dₙ=0。循环 Zₙ=ker dₙ，边界 Bₙ=im dₙ₊₁，同调 Hₙ=Zₙ/Bₙ。上链复形的微分升一度，仍以核除以上一项的像。",
+        "cite": {
+          "source": "HAL-C",
+          "at": "§12.13 的 chain complexes 与 cochain complexes 定义段落"
+        }
+      },
+      {
+        "term": "链映射与链同伦",
+        "english": "chain map and chain homotopy",
+        "statement": "链映射 f 逐度与微分交换，故诱导同调映射。若 f−g=dₐh+hdᵦ，其中 dₐ 为目标微分、dᵦ 为源微分，h 升一度，则 f 与 g 链同伦，诱导同一个同调映射。",
+        "cite": {
+          "source": "HAL-C",
+          "at": "§12.13 的链同伦公式及 Lemma 12.13.5"
+        }
+      },
+      {
+        "term": "短正合列与连接同态",
+        "english": "short exact sequence and connecting homomorphism",
+        "statement": "0→A→B→C→0 在每个度数短正合。由 c∈Cₙ 的循环提升到 b∈Bₙ，取 db 后拉回 Aₙ₋₁，得到同调长正合列中的 δ:Hₙ(C)→Hₙ₋₁(A)。",
+        "cite": {
+          "source": "HAL-M",
+          "at": "Lecture 9 的连接同态构造及 Theorem 9.1"
+        }
+      },
+      {
+        "term": "投射分解与自由分解",
+        "english": "projective and free resolutions",
+        "statement": "由投射模或自由模组成的增广复形 ⋯→P₁→P₀→M→0 在这些项上正合。计算导出函子时，对 P• 施加函子并在 P₀ 处截断，模 M 用来定义增广。",
+        "cite": {
+          "source": "HAL-E",
+          "at": "§10.71 的 Lemma 10.71.1、Definition 10.71.2 与 Lemma 10.71.4 的投射提升"
+        }
+      },
+      {
+        "term": "Tor 与张量积",
+        "english": "Tor and tensor product",
+        "statement": "对交换环 R，取 M 的自由分解 F•，令 Torᵢᴿ(M,N)=Hᵢ(F•⊗ᴿN)。第零项是 M⊗ᴿN，较高度量张量积的正合性缺失。",
+        "cite": {
+          "source": "HAL-T",
+          "at": "§10.75 开头的 Tor 定义、Lemma 10.75.1 和 Lemma 10.75.2"
+        }
+      },
+      {
+        "term": "Ext 与 Hom",
+        "english": "Ext and Hom",
+        "statement": "以 M 的自由分解 F• 取 Homᴿ(F•,N)，微分由预复合诱导，成为上链复形。Extⁱᴿ(M,N) 取其第 i 上同调，Ext⁰=Hom。该构造在第一个变量上是反变的。",
+        "cite": {
+          "source": "HAL-E",
+          "at": "§10.71 在 Lemma 10.71.4 后的 Ext 定义、Lemma 10.71.5 和 Lemma 10.71.7"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "由逐度短正合列构造连接同态并证明三处正合",
+      "claim": "给定复形的短正合列 0→A →ⁱ B →ᵖ C→0，δ([c])=[a] 由 p(b)=c、i(a)=d_Bb 定义，连接同态与 i、p 的诱导映射组成同调长正合列。",
+      "assumptions": [
+        "工作在交换环 R 的模中，按降度数的微分编号。i、p 是链映射，在每个度上正合。",
+        "c∈Cₙ 可取为循环，复形允许以零补齐缺失的度数。"
+      ],
+      "steps": [
+        "由 pₙ 满射选 b。因 p(d_Bb)=d_Cc=0，正合性给出唯一 a∈Aₙ₋₁ 使 i(a)=d_B b；i(d_Aa)=d_B²b=0，故 a 是循环。",
+        "另一提升写作 b+i(u)。它给出的 a 变为 a+d_Au，同调类相同。若把 c 改成 c+d_Cv，提升 v 为 w 并用 b+d_Bw 作新提升，d_Bb 保持不变。相加的提升可取两个提升之和，故 δ 是模同态。",
+        "在 Hₙ(C) 处，若 δ([c])=0，写 a=d_Au，则 b−i(u) 是映到 c 的循环。反过来，有循环提升时 δ 为零，故 ker δ=im Hₙ(p)。",
+        "在 Hₙ₋₁(A) 处，若 i(a) 是边界，写 i(a)=d_Bb。则 p(b) 是循环且 δ([p(b)])=[a]；反过来 δ 的像在 B 中按构造是边界。",
+        "在 Hₙ(B) 处，若 p(b)=d_Cv，提升 v 为 w。b−d_Bw 是循环并属于 ker p，因而是 i(a)；a 是循环由 i 单射得出。反方向由 p i=0。",
+        "在每个度数重复三处论证，得到完整长列。连接同态降低一度，因为构造中对提升只施加了一次微分。"
+      ],
+      "conclusion": "连接同态的计算顺序是提升、微分、沿注入取唯一原像、取同调类。代表元的改动只带来边界。",
+      "cite": {
+        "source": "HAL-M",
+        "at": "Lecture 9 Theorem 9.1 及其证明的 diagram chase"
+      }
+    },
+    "example": {
+      "title": "一条连接同态显示逐度分裂与链分裂的差别",
+      "problem": "令 B 只有 B₁=B₀=ℤ，d₁=×6。子复形 A 只有 A₀=ℤ，i₀ 是恒等。商复形 C 只有 C₁=ℤ，p₁ 是恒等。求 δ 及 B 的两个同调群。",
+      "steps": [
+        "每度中 i、p 给出短正合列，因为度 0 的 A 复制 B，度 1 的 C 复制 B。H₀(A)=ℤ，H₁(C)=ℤ。",
+        "取 C₁ 中 1 的提升 b=1。它在 B 中的边界是 6，沿 i₀ 拉回仍是 6，故 δ:ℤ→ℤ 为 ×6。",
+        "相应长列是 0→H₁(B)→ℤ →ˣ⁶ ℤ→H₀(B)→0。乘 6 单射、像为 6ℤ。",
+        "因此 H₁(B)=0，H₀(B)=ℤ/6。由于 δ 非零，C→B 没有链映射截面，尽管逐度有截面。"
+      ],
+      "answer": "δ(m)=6m，H₁(B)=0，H₀(B)≅ℤ/6。",
+      "check": "1 在 C 是循环，在 B 的提升却有非零边界。这个差正是连接同态记录的信息。",
+      "cite": {
+        "source": "HAL-M",
+        "at": "Lecture 9 Theorem 9.1；两个非零度和乘数为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "只要 dₙ₋₁dₙ=0，都有 im dₙ₊₁=ker dₙ。",
+        "right": "复形条件只给包含关系；两者相等才在该度正合。",
+        "cite": {
+          "source": "HAL-C",
+          "at": "§12.13 的同调定义和 Definition 12.13.4 的 acyclic"
+        }
+      },
+      {
+        "wrong": "逐度短正合列取同调时，仍在每个度产生短正合列。",
+        "right": "同调给长正合列，δ 一般非零。即便原短列每度分裂，也可能没有复形间的链映射截面。",
+        "cite": {
+          "source": "HAL-M",
+          "at": "Lecture 9 Theorem 9.1 的相邻各度；反例可核对主例"
+        }
+      },
+      {
+        "wrong": "同调上同构就一定存在链同伦逆。",
+        "right": "链同伦等价给拟同构（quasi-isomorphism），反向在一般复形中不成立。例如 ℤ →ˣ² ℤ →mod 2 ℤ/2 是无同调复形，却无收缩同伦，因为右侧商映射没有截面。",
+        "cite": {
+          "source": "HAL-C",
+          "at": "Definition 12.13.2、Definition 12.13.4 与 Lemma 12.13.5"
+        }
+      },
+      {
+        "wrong": "Extⁱ 与 Torᵢ 用同样方向的分解矩阵。",
+        "right": "张量积保留微分方向，取同调；Hom(F•,N) 预复合反转箭头，取上同调。应检查哪一个参数被分解。",
+        "cite": {
+          "source": "HAL-E",
+          "at": "§10.71 的 Hom 上链复形、Ext 定义；张量构造见 [HAL-T] §10.75"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "验证给定小矩阵组成链复形并计算指定度的核、像和同调。",
+    "检验链映射交换条件，给出它在商模上的诱导映射。",
+    "检查给定的链同伦公式并证明两映射在同调上相等。",
+    "从逐度短正合列构造连接同态并用代表元证明长列正合。",
+    "为有限循环群写出自由分解并手算 Tor、Ext 和 Hom。",
+    "比较张量积保留正合性的情形与反例，判断给定短列是否分裂。"
+  ],
+  "coreTopics": [
+    "链复形、循环、边界与同调",
+    "链映射、链同伦与拟同构",
+    "逐度正合与连接同态",
+    "自由分解与投射提升",
+    "Tor 及张量积的正合性",
+    "Ext、Hom 与扩张的分裂",
+    "由链数据进入导出函子"
+  ],
+  "syllabus": [
+    {
+      "title": "复形及同调计算",
+      "topics": [
+        "检验相邻微分复合为零，再分别求循环与边界；整系数的商会保留挠元。",
+        "读 [HAL-C] §12.13 的定义和同调函子，做 HAL-E01、E02。"
+      ]
+    },
+    {
+      "title": "链映射和同伦",
+      "topics": [
+        "链映射把循环和边界分别送到循环与边界。链同伦是升一度的映射族，提供两链映射之差。",
+        "读 [HAL-C] §12.13、Lemma 12.13.5，做 HAL-E04–E06。"
+      ]
+    },
+    {
+      "title": "连接同态和长正合列",
+      "topics": [
+        "对短正合列按提升、微分、取原像计算 δ，逐项核对核等于像。逐度分裂与链分裂需要不同的假设。",
+        "读 [HAL-M] Lecture 9 Theorem 9.1，做主例、HAL-E07、E12。"
+      ]
+    },
+    {
+      "title": "自由分解、张量积和 Tor",
+      "topics": [
+        "增广列正合后，先分解一个模，再张量和取同调。核与余核显示右正合函子在哪一度失去正合性。",
+        "读 [HAL-E] Lemma 10.71.1、[HAL-T] §10.75，做 HAL-E03、E08。"
+      ]
+    },
+    {
+      "title": "Hom、Ext 与扩张",
+      "topics": [
+        "采用 Hom(F•,N) 的上链约定。用同一个循环群分解比较计算，记清 Ext 在分解变量上的反变性。",
+        "读 [HAL-E] §10.71 的 Ext 定义、Lemma 10.71.5 和 [HAL-R] 的 Yoneda Ext 大纲，做 HAL-E09–E11。"
+      ]
+    },
+    {
+      "title": "项目和后续范围",
+      "topics": [
+        "以若干有限例子核对同调群和诱导映射。导出范畴的局部化、拓扑与几何应用由其他节点继续展开。",
+        "对照 [HAL-R] 的复形、分解和导出函子安排，完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[HAL-C] The Stacks Project：Complexes",
+      "institution": "The Stacks Project",
+      "url": "https://stacks.math.columbia.edu/tag/010V",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[HAL-M] 18.905 Algebraic Topology I：The Homology Long Exact Sequence",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-905-algebraic-topology-i-fall-2016/59a5307eef174c76ba863984d5dc452b_MIT18_905F16_lec9.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[HAL-E] The Stacks Project：Ext groups",
+      "institution": "The Stacks Project",
+      "url": "https://stacks.math.columbia.edu/tag/00LO",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[HAL-T] The Stacks Project：Tor groups and flatness",
+      "institution": "The Stacks Project",
+      "url": "https://stacks.math.columbia.edu/tag/00LY",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[HAL-R] Homological Algebra",
+      "institution": "Baptiste Rognerud，教师课程站",
+      "url": "https://webusers.imj-prg.fr/~baptiste.rognerud/homologicalalgebra2023-en.html",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "HAL-C",
+      "sourceType": "教材",
+      "title": "[HAL-C] The Stacks Project：Complexes",
+      "institution": "The Stacks Project",
+      "url": "https://stacks.math.columbia.edu/tag/010V",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "HAL-M",
+      "sourceType": "大学课程",
+      "title": "[HAL-M] 18.905 Algebraic Topology I：The Homology Long Exact Sequence",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-905-algebraic-topology-i-fall-2016/59a5307eef174c76ba863984d5dc452b_MIT18_905F16_lec9.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "HAL-E",
+      "sourceType": "教材",
+      "title": "[HAL-E] The Stacks Project：Ext groups",
+      "institution": "The Stacks Project",
+      "url": "https://stacks.math.columbia.edu/tag/00LO",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "HAL-T",
+      "sourceType": "教材",
+      "title": "[HAL-T] The Stacks Project：Tor groups and flatness",
+      "institution": "The Stacks Project",
+      "url": "https://stacks.math.columbia.edu/tag/00LY",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "HAL-R",
+      "sourceType": "大学课程",
+      "title": "[HAL-R] Homological Algebra",
+      "institution": "Baptiste Rognerud，教师课程站",
+      "url": "https://webusers.imj-prg.fr/~baptiste.rognerud/homologicalalgebra2023-en.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "HAL-E01｜题目：令 C₂=ℤ、C₁=ℤ²、C₀=ℤ，d₂(1)=(−6,3)，d₁(a,b)=2a+4b，其他度为零。验证复形并求各度同调。\n解析：d₁d₂(1)=−12+12=0。d₂ 单射，故 H₂=0。ker d₁=ℤ(−2,1)，im d₂=3ℤ(−2,1)，故 H₁≅ℤ/3。im d₁=2ℤ，故 H₀≅ℤ/2。\n掌握检查：整系数计算中要记子群的指数，不能只用维数。"
+    },
+    {
+      "type": "综合题",
+      "description": "HAL-E02｜题目：在 𝔽₂ 上取 C₂=𝔽₂、C₁=𝔽₂³、C₀=𝔽₂，d₂(1)=(1,1,0)，d₁(x,y,z)=x+y。求 H₂、H₁、H₀ 和 H₁ 的一个代表元。\n解析：d₁d₂=1+1=0。d₂ 单射，d₁ 满射，故 H₂=H₀=0。ker d₁ 由 (1,1,0)、(0,0,1) 生成，除去前者生成的边界，得 H₁≅𝔽₂，取 (0,0,1) 的类。\n掌握检查：全部运算模 2。在有同调的度要给出非边界的循环。"
+    },
+    {
+      "type": "证明题",
+      "description": "HAL-E03｜题目：验证 0→ℤ →ˣ⁴ ℤ→ℤ/4→0 短正合。将每项与 ℤ/2 张量，指出正合性在哪里丢失。\n解析：整数上乘 4 单射，像是模 4 商映射的核。张量后变为 0→ℤ/2 →⁰ ℤ/2 →id ℤ/2→0，因为 (ℤ/4)⊗(ℤ/2)≅ℤ/2 且 4≡0。最左非零项的出箭头核是整个 ℤ/2；后两处仍正合。\n掌握检查：保留商端正合性，检查左端原单射是否还单射。"
+    },
+    {
+      "type": "综合题",
+      "description": "HAL-E04｜题目：从二项复形 ℤ →ˣ⁶ ℤ 到 ℤ →ˣ¹⁰ ℤ，令度 1 映射乘 3、度 0 映射乘 5。验证链映射并求 H₀ 诱导映射、核和像。\n解析：10·3=5·6=30，方块交换。H₀ 诱导映射为 [x]₆↦[5x]₁₀，因 6·5 在 10ℤ 中而良定义。核为 {0,2,4}，像为 {0,5}。\n掌握检查：元素的类用各自的模数。核和像所在的两个群要分别写明。"
+    },
+    {
+      "type": "证明题",
+      "description": "HAL-E05｜题目：在 ℤ →ˣ⁴ ℤ 上取 f 各度乘 9、g 各度乘 1。构造链同伦 h，并核对 H₀ 诱导映射。\n解析：令 h₀:ℤ→ℤ 乘 2，其余 h 为零。度 0 的 dh=4·2=8，度 1 的 hd=2·4=8。两度均等于 f−g，故链同伦。H₀=ℤ/4，两映射模 4 都等于恒等。\n掌握检查：h₀ 从度 0 升到度 1。两度分别核对 dh 与 hd。"
+    },
+    {
+      "type": "证明题",
+      "description": "HAL-E06｜题目：二项复形 ℤ² →id ℤ² 只有度 1 和度 0。求从恒等映射到零的链同伦。再说明由此计算每度同调。\n解析：取 h₀ 为恒等，其他 h 为零；度 0 的 dh=id，度 1 的 hd=id。恒等在同调上与零映射相同，故每度同调为零。也可直接核对 ker id=0、coker id=0。\n掌握检查：要使 dh+hd=id 在两个非零度同时成立。"
+    },
+    {
+      "type": "综合题",
+      "description": "HAL-E07｜题目：把主例中的 B₁、B₀ 改成 ℤ²，d 的矩阵两行为 (2,1)、(0,3)，A 只有 A₀=B₀，C 只有 C₁=B₁。求 δ(2,−1) 及 H₁(B)、H₀(B)。\n解析：提升仍是相同向量，δ=d，故 δ(2,−1)=(3,−3)。矩阵行列式 6，核为零。余核以 e₁、e₂ 生成，关系 2e₁=0、e₁+3e₂=0。消去 e₁ 得 6e₂=0，反过来 e₁↦−3、e₂↦1 给出到 ℤ/6 的逆向验证，故 H₀≅ℤ/6。\n掌握检查：商掉矩阵的列像。行列式只给有限群阶，这里还需验证循环结构。"
+    },
+    {
+      "type": "综合题",
+      "description": "HAL-E08｜题目：用自由分解计算 Torᵢ^ℤ(ℤ/12,ℤ/18) 对所有 i≥0 的结果，并写出度 1 的核元素。\n解析：对第一项用 ℤ →ˣ¹² ℤ 增广到 ℤ/12，张量后乘 12 作用在 ℤ/18。核为 {0,3,6,9,12,15}，是六阶循环群。像为 {0,6,12}，余核也为 ℤ/6。Tor₀、Tor₁ 都同构 ℤ/6，更高项为零。\n掌握检查：写出核在 ℤ/18 中的代表；余核则要模掉像。"
+    },
+    {
+      "type": "综合题",
+      "description": "HAL-E09｜题目：计算 Extⁱ_ℤ(ℤ/8,ℤ/12) 对所有 i≥0 的结果，并写出 Hom 对应的核。\n解析：取第一项的二项自由分解，Hom 到 ℤ/12 后变成 0→ℤ/12 →ˣ⁸ ℤ/12→0 的上链复形。核为 {0,3,6,9}、像为 {0,4,8}，故 Ext⁰=Hom≅ℤ/4，Ext¹ 为余核 ℤ/4，i≥2 为零。\n掌握检查：Hom 中评价 1 把同态识别成目标的元素，矩阵预复合表现为乘 8。"
+    },
+    {
+      "type": "综合题",
+      "description": "HAL-E10｜题目：设 u:ℤ/4→ℤ/6 送 [1]↦[3]。在两个标准二项自由分解上提升 u，再算 Ext¹(u,ℤ)。\n解析：度 0 取乘 3。交换要求 6·a=3·4，度 1 取 a=2。对自由分解使用 Hom(−,ℤ) 后箭头反向，故 Ext¹(u,ℤ):ℤ/6→ℤ/4 是 [x]↦[2x]。例如 [1]↦[2]，核为 {0,2,4}。\n掌握检查：这是第一变量诱导的反变映射。度 1 的提升系数与度 0 不同。"
+    },
+    {
+      "type": "证明题",
+      "description": "HAL-E11｜题目：在短正合列 0→ℤ/3 →ˣ³ ℤ/9 →mod 3 ℤ/3→0 中判断是否分裂。对比 ℤ/3⊕ℤ/3 的投影。\n解析：第一个商映射的截面必须把 [1]₃ 送入 {1,4,7}，且其像被 3 消去。三者在 ℤ/9 中乘 3 都等于 3，故无截面。直和投影有往所选分量的恒等嵌入作为截面，因此分裂。\n掌握检查：检验截面必须同时是群同态且右复合商映射为恒等。"
+    },
+    {
+      "type": "综合题",
+      "description": "HAL-E12｜题目：把主例中 A、B、C 逐度与 ℤ/4 张量。求新连接同态和 H₁(B⊗ℤ/4)、H₀(B⊗ℤ/4)，比较 H₁(B)⊗ℤ/4。\n解析：主例逐度由恒等和零映射组成，张量后仍逐度短正合。提升再求边界给 δ=×6≡×2 在 ℤ/4 上。其核 {0,2}、余核均同构 ℤ/2，所以两个新同调群都是 ℤ/2。原 H₁(B)=0，张量后仍为零，显示这两种顺序在本例结果不同。\n掌握检查：先判断张量后的复形短列是否仍正合，再解释新核的来源。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "用核和余核检查循环群的导出函子",
+      "description": "选至少三对正整数 (m,n)。以自由分解 ℤ →ˣᵐ ℤ 分别推出 Tor₀、Tor₁、Ext⁰、Ext¹ 的公式，再用枚举 ℤ/n 中的核、像和商类验证。另构造一条两项链复形的短正合列，逐度验证复形与正合，并手算连接同态。",
+      "deliverable": "可运行脚本、三组核像和商类的输出、自由分解与增广图，以及一条带连接同态的长列和至少三个连续位置的正合检验。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 HAL-E01–E10 中至少八题，E01、E04、E07、E08、E09 必须正确。逐度标清箭头和核、像。",
+    "proficient": "完成 HAL-E01–E12 和项目；换一组循环群模数，复算 Tor 与 Ext 并验证第一个变量的映射方向。",
+    "researchReady": "能从 HAL-E05、E07、E10、E12 出发衔接导出范畴、代数拓扑长正合列或算术几何的同调语言。后续应用还需要相应的范畴、拓扑或代数几何背景。"
+  }
+}
