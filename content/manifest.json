@@ -137,6 +137,12 @@
       "title": "能量模型",
       "aliases": [],
       "path": "./content/pages/energy-based-models.json"
+    },
+    {
+      "slug": "normalizing-flows",
+      "title": "Normalizing Flow",
+      "aliases": [],
+      "path": "./content/pages/normalizing-flows.json"
     }
   ]
 }

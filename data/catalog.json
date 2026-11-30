@@ -5178,7 +5178,7 @@
    "cluster": "a-generative",
    "stage": 5,
    "type": "course",
-   "summary": "Normalizing Flow的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用可逆变换把易采样的基分布变成复杂分布。学完能从雅可比推导精确连续密度，构造并测试耦合层，比较自回归流的生成与密度代价。",
    "prerequisites": [
     "generative-models",
     "multivariable-calculus"
