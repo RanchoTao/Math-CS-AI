@@ -6,40 +6,55 @@
   "tier": "标准页",
   "status": "draft",
   "kind": "course",
-  "summary": "先确定输入规模、计费操作和分析的情形，再用渐近界说明时间与空间怎样增长。练习数循环次数、展开递推，并用总量与势能分析一串代价不均的操作。",
-  "why": "算法设计与分析会用渐近界比较同一问题的不同解法。本页只讲怎样规定成本模型、证明上下界、计算时间与辅助空间，以及均摊一串操作的成本。算法思维和递归与分治思维帮助构造算法和拆解问题，数据结构会比较具体表示，计算复杂性继续研究问题类别和归约。入门前先证明对所有正整数 n 都有 n≤n²，再写出从 1 开始每次乘 2 的前五项并求和。正文用自然语言写操作规则，Python 用来复核小输入。先读 [CA1]，做渐近界与计数题，再用 [CA3] 练习序列成本，最后对照解析。习题和完成门槛是本项目编写的草稿（draft），并非任何学校的作业或评分标准。",
+  "summary": "先确定输入规模、计入哪些操作、分析哪种情形，再用渐近界说明时间和空间怎样随规模增长。练习数循环的执行次数、展开递推式，并用总量法和势能法分析一串代价时高时低的操作。",
+  "why": "后面的算法设计与分析要用渐近界比较同一问题的不同解法。本页只讲怎样规定成本模型、怎样证明上界和下界、怎样计算时间和额外空间，以及怎样把一串操作的总成本均摊到每一次；构造算法和拆解问题由算法思维、递归与分治负责，具体表示的比较留给数据结构，问题的难度分类和归约留给计算复杂性。开始前，试着证明对所有正整数 n 都有 n≤n²，再写出从 1 开始每次乘 2 的前五项并求和。正文用自然语言描述操作规则，Python 只用来在小输入上复核。建议先读 [CA1]，做渐近界和计数的题，再用 [CA3] 练习一串操作的成本，最后对照解析。习题与完成门槛是本项目编写的草稿，不是任何学校的作业或评分标准。",
   "lesson": {
-    "intuition": "两个人整理编号卡，一人把每张卡读一次，另一人把每张卡和它后面的所有卡都比一次。十张卡以内，第二个人可能因手边有更方便的工具而先做完。卡片越来越多后，需要再比较多少次才说明两种做法的差别。也有些操作平时很便宜，偶尔却要搬动一摞卡。只给这次大搬运计时，会漏掉它之前已经完成的许多小动作。分析时，可以给新增的每张卡同时记下一笔未来搬动预算。这样既能说出某次操作有多贵，也能算清做完整段工作一共花多少。",
+    "intuition": "两个人整理同一摞编号卡：一个人把每张卡读一遍，另一个人把每张卡和它后面的所有卡都比较一遍。卡片不到十张时，第二个人也许因为手边工具顺手，反而先做完。但卡片一多，差距就显现了：第一个人的工作量和卡片数成正比，第二个人的工作量大约和卡片数的平方成正比，卡片多十倍，他就要多做大约一百倍的比较。渐近分析关心的正是这种“规模变大以后谁增长得快”。还有一类情况：某个操作平时很便宜，偶尔却要把整摞卡搬一遍。如果只盯着那一次大搬运计时，会误以为这个操作很贵，而忽略了它之前已经完成的许多便宜操作。均摊分析的做法是，每放进一张新卡，就顺手预存一笔“将来搬动它的费用”。这样既能说清某一次操作最贵是多少，也能算清做完整段工作总共花了多少。",
     "definitions": [
       {
         "term": "输入规模与单位成本模型",
         "english": "input size and unit-cost model",
         "statement": "输入规模 n 是分析所用的输入量，例如列表长度或整数的表示位数。单位成本模型给指定的基本动作记固定成本，例如访问一个能用一个机器字表示的表项、比较两个机器字。分析时写清输入表示、可用操作及所数动作。",
-        "cite": { "source": "CA1", "at": "Recitation 1 第 2–4 页 Efficiency、Asymptotic Notation、Model of Computation" }
+        "cite": {
+          "source": "CA1",
+          "at": "Recitation 1 第 2–4 页 Efficiency、Asymptotic Notation、Model of Computation"
+        }
       },
       {
         "term": "渐近上界、下界与紧界",
         "english": "asymptotic upper, lower and tight bounds",
         "statement": "对最终非负的 f 与 g，f∈O(g) 表示存在 c>0、n₀，使所有 n≥n₀ 都有 f(n)≤c·g(n)。f∈Ω(g) 表示存在 c>0、n₀，使所有 n≥n₀ 都有 f(n)≥c·g(n)。两个界可用不同常数，同时成立时记 f∈Θ(g)。",
-        "cite": { "source": "CA1", "at": "Recitation 1 第 3 页 Asymptotic Notation 的 O、Ω、Θ 三条定义" }
+        "cite": {
+          "source": "CA1",
+          "at": "Recitation 1 第 3 页 Asymptotic Notation 的 O、Ω、Θ 三条定义"
+        }
       },
       {
         "term": "最优、最坏与平均情形",
         "english": "best, worst and average cases",
         "statement": "固定同一算法和输入规模 n，在所有合法输入中取成本最小值或最大值，得到最优或最坏成本。平均成本还须规定同规模输入的分布，把各成本按所给权重相加。先确定哪一项成本，再求它的渐近界。",
-        "cite": { "source": "CA2", "at": "Discussion 07 §1 Asymptotics Summary 的 contains 情形；平均情形如何依赖分布见 [CA3] 开头比较" }
+        "cite": {
+          "source": "CA2",
+          "at": "Discussion 07 §1 Asymptotics Summary 的 contains 情形；平均情形如何依赖分布见 [CA3] 开头比较"
+        }
       },
       {
         "term": "峰值辅助空间",
         "english": "peak auxiliary space",
         "statement": "本页的辅助空间按任一时刻额外占用的存储峰值计。原始输入与指定输出不计，临时副本和仍在执行的调用记录（call frame）都要计。一次执行中先释放后再分配的空间无须相加，除非两份同时存在。",
-        "cite": { "source": "CA7", "at": "第 6 讲 Space Complexity 的同时存在调用记录；Recursion on Arrays 的 array view 段" }
+        "cite": {
+          "source": "CA7",
+          "at": "第 6 讲 Space Complexity 的同时存在调用记录；Recursion on Arrays 的 array view 段"
+        }
       },
       {
         "term": "摊还成本与势能",
         "english": "amortized cost and potential",
         "statement": "摊还分析给从指定初始状态开始的一串合法操作计总成本，不依赖输入的随机分布。给状态一个非负势能 Φ，从状态 s 到 s′ 的实际成本为 c 时，定义该步的摊还成本为 c+Φ(s′)−Φ(s)。若初始 Φ 为零，各步摊还成本之和是实际总成本的上界。",
-        "cite": { "source": "CA3", "at": "More Amortized Analysis 开头、Potential Functions (Physicist’s Method) 小节的定义与非负条件" }
+        "cite": {
+          "source": "CA3",
+          "at": "More Amortized Analysis 开头、Potential Functions (Physicist’s Method) 小节的定义与非负条件"
+        }
       }
     ],
     "derivation": {
@@ -58,7 +73,10 @@
         "实际总成本至少 E+D，每项最多摊还 3。对非空操作序列，把上下界除以 E+D，得到常数级的每项摊还成本。"
       ],
       "conclusion": "末尾尚未从第 1 摞搬走的 I 张各保留 2 的势能。它解释实际成本为何可能低于摊还总数。触发搬运的一次取卡仍可能随卡数线性增长。",
-      "cite": { "source": "CA3", "at": "Queue 小节的双栈规则与 Potential Functions 小节的 Φ=2×第 1 栈长度；本页展开为任意有限前缀的精确等式" }
+      "cite": {
+        "source": "CA3",
+        "at": "Queue 小节的双栈规则与 Potential Functions 小节的 Φ=2×第 1 栈长度；本页展开为任意有限前缀的精确等式"
+      }
     },
     "example": {
       "title": "把两次集中搬运还原成八步成本",
@@ -71,28 +89,43 @@
       ],
       "answer": "依序取出 a、b、c、d。实际成本为 [1,1,5,1,1,1,5,1]，总计 16，平均每次 2。",
       "check": "逐步记下每摞的顶。每次跨摞应同时计一次弹出和一次推入，最后返回卡片时另计一次弹出。",
-      "cite": { "source": "CA3", "at": "Queue 与 Potential Functions 两小节；字母、操作次序与中间状态为本项目原创" }
+      "cite": {
+        "source": "CA3",
+        "at": "Queue 与 Potential Functions 两小节；字母、操作次序与中间状态为本项目原创"
+      }
     },
     "misconceptions": [
       {
         "wrong": "O 代表最坏情形，Ω 代表最优情形。",
         "right": "O 与 Ω 分别表示指定函数的界。最坏情形函数同样可以给下界，最优情形函数也可以给上界。",
-        "cite": { "source": "CA2", "at": "Discussion 07 §1 Asymptotic Notation Recap 的最优和最坏 contains 示例" }
+        "cite": {
+          "source": "CA2",
+          "at": "Discussion 07 §1 Asymptotic Notation Recap 的最优和最坏 contains 示例"
+        }
       },
       {
         "wrong": "一条路径只有对数层，整个递归工作也只要对数时间。",
         "right": "如果每个调用又分出多个子调用，要数每层的全部工作。路径深度可帮助估计同时存在的调用空间。",
-        "cite": { "source": "CA4", "at": "Problem Session 2 第 1 题 (a) 的层数与逐层节点总计" }
+        "cite": {
+          "source": "CA4",
+          "at": "Problem Session 2 第 1 题 (a) 的层数与逐层节点总计"
+        }
       },
       {
         "wrong": "摊还常数就表示每次操作都有常数上界。",
         "right": "若先放入 k 张后首次取卡，那次单独就花 2k+1。把前面 k 次放入一起计，整段是 3k+1。",
-        "cite": { "source": "CA3", "at": "Queue 小节的单次最坏和序列成本对比" }
+        "cite": {
+          "source": "CA3",
+          "at": "Queue 小节的单次最坏和序列成本对比"
+        }
       },
       {
         "wrong": "做了一次线性扫描，所以这个问题的任何解法都不能更快。",
         "right": "这只分析了一个算法。证明问题下界要约束模型允许的全部算法，并说明输入是否已排序、能否随机访问或已有索引。",
-        "cite": { "source": "CA1", "at": "Recitation 1 第 1 页 Algorithms 的问题与算法区分及第 3 页已排序数组的次线性访问示例" }
+        "cite": {
+          "source": "CA1",
+          "at": "Recitation 1 第 1 页 Algorithms 的问题与算法区分及第 3 页已排序数组的次线性访问示例"
+        }
       }
     ]
   },
@@ -174,26 +207,98 @@
     }
   ],
   "resources": [
-    { "type": "讲义", "title": "[CA1] MIT 6.006 春季 2020 Recitation 1：渐近记号与计算模型", "institution": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/c6d8f06c6f11e3342633dec85498f551_MIT6_006S20_r01.pdf", "verification": "已核验" },
-    { "type": "讲义", "title": "[CA2] UC Berkeley CS 61B 春季 2026 Discussion 07：Asymptotics II", "institution": "UC Berkeley", "url": "https://sp26.datastructur.es/assets/discussions/cs61b-sp26-disc07.pdf", "verification": "已核验" },
-    { "type": "讲义", "title": "[CA3] Cornell CS 3110：More Amortized Analysis", "institution": "Cornell University", "url": "https://www.cs.cornell.edu/courses/cs3110/2008fa/recitations/rec23.html", "verification": "已核验" },
-    { "type": "讲义", "title": "[CA4] MIT 6.006 春季 2020 Problem Session 2：递推第一题", "institution": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/82d7668dde8dcfe0ae2d89cfeeeb9adc_MIT6_006s20_prob2sol.pdf", "verification": "已核验" },
-    { "type": "主教材", "title": "[CA5] Cornell CS 3110 开放教材 §9.2：Amortized Analysis", "institution": "Cornell University", "url": "https://cs3110.github.io/textbook/chapters/ds/amortized.html", "verification": "已核验" },
-    { "type": "讲义", "title": "[CA7] Cornell CS 2110 春季 2026 第 6 讲：Recursion", "institution": "Cornell University", "url": "https://www.cs.cornell.edu/courses/cs2110/2026sp/lectures/lec06/", "verification": "已核验" }
+    {
+      "type": "讲义",
+      "title": "[CA1] MIT 6.006 春季 2020 Recitation 1：渐近记号与计算模型",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/c6d8f06c6f11e3342633dec85498f551_MIT6_006S20_r01.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CA2] UC Berkeley CS 61B 春季 2026 Discussion 07：Asymptotics II",
+      "institution": "UC Berkeley",
+      "url": "https://sp26.datastructur.es/assets/discussions/cs61b-sp26-disc07.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CA3] Cornell CS 3110：More Amortized Analysis",
+      "institution": "Cornell University",
+      "url": "https://www.cs.cornell.edu/courses/cs3110/2008fa/recitations/rec23.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CA4] MIT 6.006 春季 2020 Problem Session 2：递推第一题",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/82d7668dde8dcfe0ae2d89cfeeeb9adc_MIT6_006s20_prob2sol.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[CA5] Cornell CS 3110 开放教材 §9.2：Amortized Analysis",
+      "institution": "Cornell University",
+      "url": "https://cs3110.github.io/textbook/chapters/ds/amortized.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CA7] Cornell CS 2110 春季 2026 第 6 讲：Recursion",
+      "institution": "Cornell University",
+      "url": "https://www.cs.cornell.edu/courses/cs2110/2026sp/lectures/lec06/",
+      "verification": "已核验"
+    }
   ],
   "exercises": [
-    { "type": "证明题", "description": "CA-E01｜题目：T(n)=7n²+3n+9。给出常数和起点证明 T∈Θ(n²)，再判定 T∈O(n³) 与 T∈Ω(n³)。\n解析：n≥1 时有 n≤n² 且 1≤n²，所以 7n²≤T(n)≤19n²，可取起点 1。又有 n²≤n³，故 T∈O(n³)。若 T∈Ω(n³)，存在 c>0 使充分大 n 有 c·n³≤19n²，即 c·n≤19，取足够大的 n 即违背，因此下界不成立。\n掌握检查：为紧界给出双边常数。一个松上界正确，并不说明同阶下界正确。" },
-    { "type": "编程题", "description": "CA-E02｜题目：对 i=1 至 n，每个 i 记 i+2 个记号。写出总记号数和 n=7 的结果，再用 Python 计数。可用 range(1,n+1) 依次产生 1 至 n，sum 对列出的数求和。\n解析：每个 i 贡献 i+2，总数为 n(n+1)/2+2n=n(n+5)/2。n=7 时得 42，可运行 print(sum(i+2 for i in range(1,8)))。逐个生成记号的时间是 Θ(n²)，逐项相加的复核程序数的是这些动作。\n掌握检查：第 1 批有 3 个记号，第 7 批有 9 个。把这两批和所有中间批都计入。" },
-    { "type": "综合题", "description": "CA-E03｜题目：给定正整数 m，从 i=1 开始，只要 i≤m 就记一步并把 i 乘 3。计 m=80 与 81 的步数。若比较和乘法在规定表示下单位计费，求按 m 数值和按其二进制位数 ℓ 计的增长阶。\n解析：m=80 时 i 依次为 1、3、9、27，共 4 步。m=81 时再包含 81，共 5 步。总步数为 ⌊log₃m⌋+1，故为 Θ(log(m+1))。对正整数的二进制表示，2^(ℓ−1)≤m<2^ℓ，所以步数为 Θ(ℓ)。这一换算只统计比较或乘法次数。\n掌握检查：循环会处理恰等于上界的一步。若整数跨多个机器字，也要重新说明每次算术操作的代价。" },
-    { "type": "综合题", "description": "CA-E04｜题目：依序对 [8,14,21,28,35,42] 比较目标，相等即停，没找到则扫完。求找 8、找 35 和找不到时的比较数。以 1/4 权重找不到，其余 3/4 均分给六个成功位置，求平均比较数及推广到 n 项时的式子。\n解析：三项的比较数为 1、5、6。成功组平均 (1+6)/2=7/2，失败需 6。加权求和为 (3/4)×(7/2)+(1/4)×6=33/8。推广得 (3/4)×(n+1)/2+(1/4)×n=(5n+3)/8。此模型最优为 1、最坏为 n。\n掌握检查：成功位置的平均数只占总权重的 3/4。若给不成功事件另一权重，答案也会变化。" },
-    { "type": "证明题", "description": "CA-E05｜题目：给 n 个无序的 0 或 1，只能逐个按位置读取，要判断是否含 1。证明任何总正确的确定性算法在某个输入至少读 n 次。给出 n=5 时两个会让提前停止出错的候选输入。\n解析：让读到的值一直为 0。若在读完整个输入前就返回，某个位置还未查。全零输入和只在这个位置放 1 的输入产生相同读值，却要求不同答案。若 n=5 且第 4 个未读，可用 [0,0,0,0,0] 与 [0,0,0,1,0]。因此全零时至少读 n 次。顺序逐读给 n 的上界，问题的最坏读数为 Θ(n)。\n掌握检查：算法可自选读取顺序。把 1 放在一个实际未读的位置，仍会产生相同答复。" },
-    { "type": "综合题", "description": "CA-E06｜题目：过程从 n=32 开始，每个调用保留 3 个存储单元，n>1 时调用一次 n/2，父调用保留到子调用返回。方案甲只传原表的边界，乙每次额外复制 n/2 项并由父调用持有。求两方案的峰值辅助空间并写一般的 n=2ᵏ 时的阶。\n解析：调用规模依次 32、16、8、4、2、1，最深有 6 个活跃调用，甲峰值 18 单元。乙的五份副本仍在，大小相加 16+8+4+2+1=31，合计 49。一般甲用 3(k+1) 是 Θ(log n)，乙加的副本共 n−1，故 Θ(n)。\n掌握检查：计入 n=1 的调用记录，也排除原始输入本身。副本是同时存在的，因此要相加。" },
-    { "type": "证明题", "description": "CA-E07｜题目：只取 n=2ᵏ。一个过程在 n>1 时做 2 个动作并产生 3 个规模 n/2 的子调用，n=1 做 2 个动作。写递推式、总成本、n=8 的成本和渐近紧界。\n解析：T(1)=2，T(n)=3T(n/2)+2。深度 i 有 3ⁱ 个节点，各花 2，包括叶层 i=k。总数为 2(1+3+…+3ᵏ)=3^(k+1)−1。n=8 时 k=3，得 80。由于 3ᵏ=n^(log₂3)，总成本为 Θ(n^(log₂3))。\n掌握检查：先核对叶层是 27 个节点且各算 2。只数深度 3 会漏掉大部分动作。" },
-    { "type": "综合题", "description": "CA-E08｜题目：T(1)=4，T(n)=T(n/2)+n，其中 n 为 2 的幂。逐层展开，求精确式、n=16 的结果与增长阶。\n解析：每层只有一个子调用，因此成本为 n+n/2+…+2+4。除基底外的等比和为 2n−2，再加 4 得 2n+2，n=16 为 34。因首层已有 n 且总量至多 4n，紧界 Θ(n)。\n掌握检查：通常的每层规模和包含 1，但这里基底明确花 4，要停在 2 再单独加 4。" },
-    { "type": "综合题", "description": "CA-E09｜题目：空队列依次执行 放 h、放 i、取、放 j、取。写每步成本、两次取值、终点势能和摊还总成本。\n解析：先两次各花 1，取 h 要搬两张再弹出，花 5。放 j 花 1，随后直接取 i 花 1。实际共 9。j 在第 1 摞，终点势能 2，故摊还总成本 9+2=11，也等于 3×3+2。\n掌握检查：最后还没把 j 搬到第 2 摞。只看本段实际工作，未来的两个移动动作还没有发生。" },
-    { "type": "证明题", "description": "CA-E10｜题目：四位二进制计数器从 5 加到 13，每次加 1，计位翻转。列出八步代价。再证明从全零开始、做 m≥1 次且不溢出时总翻转少于 2m。\n解析：按低位连续进位，八步代价依次为 [2,1,4,1,2,1,3,1]，共 15。全零起步时，最低位每步翻转，编号 j 的位每 2ʲ 步翻转一次，编号从 0 起。总数为各 ⌊m/2ʲ⌋ 之和，上界为 m 乘有限等比和 1+1/2+…，严格小于 2m。\n掌握检查：7→8 使 0111 变成 1000，四位全变。第二问的全零初态参与了计数规则，不能套到任意起点。" },
-    { "type": "综合题", "description": "CA-E11｜题目：空表容量为 2，只在装满准备继续追加时增容。策略甲每次加 2，乙每次翻倍。各追加 9 项，列出每次复制项数和最终容量，再比较追加 n 项时总复制阶。\n解析：甲复制 2、4、6、8，共 20，容量 10；乙复制 2、4、8，共 14，容量 16。一般甲扩 k=⌈(n−2)/2⌉ 次时，复制 2+4+…+2k=k(k+1)，从而为 Θ(n²)。乙的复制项组成倍增，几何和小于 2n，且最后一次复制的旧容量至少 n/2（n>2），故 Θ(n)。\n掌握检查：旧容量等于复制项数，因为扩容前已装满。有无扩容取决于第几次追加，当前容量 8 的表存下第 8 项仍无需扩容。" },
-    { "type": "实验题", "description": "CA-E12｜题目：两种正确实现使用同一计费模型，A(n)=30n+120，B(n)=n²+320。先算 n=9、15、21 的成本，再找出全部正整数中 B 严格便宜的范围。可用 Python 枚举 1 至 25 交叉核对。\n解析：这三处 (A,B) 分别为 (390,401)、(570,545)、(750,761)。差 B−A=(n−10)(n−20)，在整数 11 至 19 为负，10、20 持平，其余为正。因此 A 的增长阶更小，但某些小输入用 B 的计费动作更少。\n掌握检查：枚举区间内要得到 11 到 19 连续九项。更大的 n 为何不会再变便宜，要用差的符号说明。" }
+    {
+      "type": "证明题",
+      "description": "CA-E01｜题目：T(n)=7n²+3n+9。给出常数和起点证明 T∈Θ(n²)，再判定 T∈O(n³) 与 T∈Ω(n³)。\n解析：n≥1 时有 n≤n² 且 1≤n²，所以 7n²≤T(n)≤19n²，可取起点 1。又有 n²≤n³，故 T∈O(n³)。若 T∈Ω(n³)，存在 c>0 使充分大 n 有 c·n³≤19n²，即 c·n≤19，取足够大的 n 即违背，因此下界不成立。\n掌握检查：为紧界给出双边常数。一个松上界正确，并不说明同阶下界正确。"
+    },
+    {
+      "type": "编程题",
+      "description": "CA-E02｜题目：对 i=1 至 n，每个 i 记 i+2 个记号。写出总记号数和 n=7 的结果，再用 Python 计数。可用 range(1,n+1) 依次产生 1 至 n，sum 对列出的数求和。\n解析：每个 i 贡献 i+2，总数为 n(n+1)/2+2n=n(n+5)/2。n=7 时得 42，可运行 print(sum(i+2 for i in range(1,8)))。逐个生成记号的时间是 Θ(n²)，逐项相加的复核程序数的是这些动作。\n掌握检查：第 1 批有 3 个记号，第 7 批有 9 个。把这两批和所有中间批都计入。"
+    },
+    {
+      "type": "综合题",
+      "description": "CA-E03｜题目：给定正整数 m，从 i=1 开始，只要 i≤m 就记一步并把 i 乘 3。计 m=80 与 81 的步数。若比较和乘法在规定表示下单位计费，求按 m 数值和按其二进制位数 ℓ 计的增长阶。\n解析：m=80 时 i 依次为 1、3、9、27，共 4 步。m=81 时再包含 81，共 5 步。总步数为 ⌊log₃m⌋+1，故为 Θ(log(m+1))。对正整数的二进制表示，2^(ℓ−1)≤m<2^ℓ，所以步数为 Θ(ℓ)。这一换算只统计比较或乘法次数。\n掌握检查：循环会处理恰等于上界的一步。若整数跨多个机器字，也要重新说明每次算术操作的代价。"
+    },
+    {
+      "type": "综合题",
+      "description": "CA-E04｜题目：依序对 [8,14,21,28,35,42] 比较目标，相等即停，没找到则扫完。求找 8、找 35 和找不到时的比较数。以 1/4 权重找不到，其余 3/4 均分给六个成功位置，求平均比较数及推广到 n 项时的式子。\n解析：三项的比较数为 1、5、6。成功组平均 (1+6)/2=7/2，失败需 6。加权求和为 (3/4)×(7/2)+(1/4)×6=33/8。推广得 (3/4)×(n+1)/2+(1/4)×n=(5n+3)/8。此模型最优为 1、最坏为 n。\n掌握检查：成功位置的平均数只占总权重的 3/4。若给不成功事件另一权重，答案也会变化。"
+    },
+    {
+      "type": "证明题",
+      "description": "CA-E05｜题目：给 n 个无序的 0 或 1，只能逐个按位置读取，要判断是否含 1。证明任何总正确的确定性算法在某个输入至少读 n 次。给出 n=5 时两个会让提前停止出错的候选输入。\n解析：让读到的值一直为 0。若在读完整个输入前就返回，某个位置还未查。全零输入和只在这个位置放 1 的输入产生相同读值，却要求不同答案。若 n=5 且第 4 个未读，可用 [0,0,0,0,0] 与 [0,0,0,1,0]。因此全零时至少读 n 次。顺序逐读给 n 的上界，问题的最坏读数为 Θ(n)。\n掌握检查：算法可自选读取顺序。把 1 放在一个实际未读的位置，仍会产生相同答复。"
+    },
+    {
+      "type": "综合题",
+      "description": "CA-E06｜题目：过程从 n=32 开始，每个调用保留 3 个存储单元，n>1 时调用一次 n/2，父调用保留到子调用返回。方案甲只传原表的边界，乙每次额外复制 n/2 项并由父调用持有。求两方案的峰值辅助空间并写一般的 n=2ᵏ 时的阶。\n解析：调用规模依次 32、16、8、4、2、1，最深有 6 个活跃调用，甲峰值 18 单元。乙的五份副本仍在，大小相加 16+8+4+2+1=31，合计 49。一般甲用 3(k+1) 是 Θ(log n)，乙加的副本共 n−1，故 Θ(n)。\n掌握检查：计入 n=1 的调用记录，也排除原始输入本身。副本是同时存在的，因此要相加。"
+    },
+    {
+      "type": "证明题",
+      "description": "CA-E07｜题目：只取 n=2ᵏ。一个过程在 n>1 时做 2 个动作并产生 3 个规模 n/2 的子调用，n=1 做 2 个动作。写递推式、总成本、n=8 的成本和渐近紧界。\n解析：T(1)=2，T(n)=3T(n/2)+2。深度 i 有 3ⁱ 个节点，各花 2，包括叶层 i=k。总数为 2(1+3+…+3ᵏ)=3^(k+1)−1。n=8 时 k=3，得 80。由于 3ᵏ=n^(log₂3)，总成本为 Θ(n^(log₂3))。\n掌握检查：先核对叶层是 27 个节点且各算 2。只数深度 3 会漏掉大部分动作。"
+    },
+    {
+      "type": "综合题",
+      "description": "CA-E08｜题目：T(1)=4，T(n)=T(n/2)+n，其中 n 为 2 的幂。逐层展开，求精确式、n=16 的结果与增长阶。\n解析：每层只有一个子调用，因此成本为 n+n/2+…+2+4。除基底外的等比和为 2n−2，再加 4 得 2n+2，n=16 为 34。因首层已有 n 且总量至多 4n，紧界 Θ(n)。\n掌握检查：通常的每层规模和包含 1，但这里基底明确花 4，要停在 2 再单独加 4。"
+    },
+    {
+      "type": "综合题",
+      "description": "CA-E09｜题目：空队列依次执行 放 h、放 i、取、放 j、取。写每步成本、两次取值、终点势能和摊还总成本。\n解析：先两次各花 1，取 h 要搬两张再弹出，花 5。放 j 花 1，随后直接取 i 花 1。实际共 9。j 在第 1 摞，终点势能 2，故摊还总成本 9+2=11，也等于 3×3+2。\n掌握检查：最后还没把 j 搬到第 2 摞。只看本段实际工作，未来的两个移动动作还没有发生。"
+    },
+    {
+      "type": "证明题",
+      "description": "CA-E10｜题目：四位二进制计数器从 5 加到 13，每次加 1，计位翻转。列出八步代价。再证明从全零开始、做 m≥1 次且不溢出时总翻转少于 2m。\n解析：按低位连续进位，八步代价依次为 [2,1,4,1,2,1,3,1]，共 15。全零起步时，最低位每步翻转，编号 j 的位每 2ʲ 步翻转一次，编号从 0 起。总数为各 ⌊m/2ʲ⌋ 之和，上界为 m 乘有限等比和 1+1/2+…，严格小于 2m。\n掌握检查：7→8 使 0111 变成 1000，四位全变。第二问的全零初态参与了计数规则，不能套到任意起点。"
+    },
+    {
+      "type": "综合题",
+      "description": "CA-E11｜题目：空表容量为 2，只在装满准备继续追加时增容。策略甲每次加 2，乙每次翻倍。各追加 9 项，列出每次复制项数和最终容量，再比较追加 n 项时总复制阶。\n解析：甲复制 2、4、6、8，共 20，容量 10；乙复制 2、4、8，共 14，容量 16。一般甲扩 k=⌈(n−2)/2⌉ 次时，复制 2+4+…+2k=k(k+1)，从而为 Θ(n²)。乙的复制项组成倍增，几何和小于 2n，且最后一次复制的旧容量至少 n/2（n>2），故 Θ(n)。\n掌握检查：旧容量等于复制项数，因为扩容前已装满。有无扩容取决于第几次追加，当前容量 8 的表存下第 8 项仍无需扩容。"
+    },
+    {
+      "type": "实验题",
+      "description": "CA-E12｜题目：两种正确实现使用同一计费模型，A(n)=30n+120，B(n)=n²+320。先算 n=9、15、21 的成本，再找出全部正整数中 B 严格便宜的范围。可用 Python 枚举 1 至 25 交叉核对。\n解析：这三处 (A,B) 分别为 (390,401)、(570,545)、(750,761)。差 B−A=(n−10)(n−20)，在整数 11 至 19 为负，10、20 持平，其余为正。因此 A 的增长阶更小，但某些小输入用 B 的计费动作更少。\n掌握检查：枚举区间内要得到 11 到 19 连续九项。更大的 n 为何不会再变便宜，要用差的符号说明。"
+    }
   ],
   "projects": [
     {
@@ -208,12 +313,68 @@
     "researchReady": "用 CA-E05 的未读位置法证明另一读取模型下的小问题界，用 CA-E07 与 CA-E11 分析两个新过程并检查初始状态。满足其他前置后可继续算法设计与分析。本页的时空分析不直接给出问题的复杂性类别。"
   },
   "sources": [
-    { "id": "CA1", "sourceType": "大学课程", "title": "[CA1] MIT 6.006 春季 2020 Recitation 1", "institution": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/c6d8f06c6f11e3342633dec85498f551_MIT6_006S20_r01.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "CA2", "sourceType": "大学课程", "title": "[CA2] UC Berkeley CS 61B 春季 2026 Discussion 07：Asymptotics II", "institution": "UC Berkeley", "url": "https://sp26.datastructur.es/assets/discussions/cs61b-sp26-disc07.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "CA3", "sourceType": "大学课程", "title": "[CA3] Cornell CS 3110：More Amortized Analysis，正文题头 Recitation 17", "institution": "Cornell University", "url": "https://www.cs.cornell.edu/courses/cs3110/2008fa/recitations/rec23.html", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "CA4", "sourceType": "大学课程", "title": "[CA4] MIT 6.006 春季 2020 Problem Session 2 Solutions", "institution": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/82d7668dde8dcfe0ae2d89cfeeeb9adc_MIT6_006s20_prob2sol.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "CA5", "sourceType": "教材", "title": "[CA5] Cornell《OCaml Programming》§9.2 Amortized Analysis", "institution": "Cornell University", "url": "https://cs3110.github.io/textbook/chapters/ds/amortized.html", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "CA6", "sourceType": "大学课程", "title": "[CA6] UC Berkeley CS 61B 春季 2026 教材 §11.6 Summary", "institution": "UC Berkeley", "url": "https://cs61b-2.gitbook.io/cs61b-textbook-spring-2026/11.-asymptotics-i/11.6-summary", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "CA7", "sourceType": "大学课程", "title": "[CA7] Cornell CS 2110 春季 2026 第 6 讲 Recursion", "institution": "Cornell University", "url": "https://www.cs.cornell.edu/courses/cs2110/2026sp/lectures/lec06/", "verification": "已核验", "checkedAt": "2026-11-30" }
+    {
+      "id": "CA1",
+      "sourceType": "大学课程",
+      "title": "[CA1] MIT 6.006 春季 2020 Recitation 1",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/c6d8f06c6f11e3342633dec85498f551_MIT6_006S20_r01.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CA2",
+      "sourceType": "大学课程",
+      "title": "[CA2] UC Berkeley CS 61B 春季 2026 Discussion 07：Asymptotics II",
+      "institution": "UC Berkeley",
+      "url": "https://sp26.datastructur.es/assets/discussions/cs61b-sp26-disc07.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CA3",
+      "sourceType": "大学课程",
+      "title": "[CA3] Cornell CS 3110：More Amortized Analysis，正文题头 Recitation 17",
+      "institution": "Cornell University",
+      "url": "https://www.cs.cornell.edu/courses/cs3110/2008fa/recitations/rec23.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CA4",
+      "sourceType": "大学课程",
+      "title": "[CA4] MIT 6.006 春季 2020 Problem Session 2 Solutions",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/82d7668dde8dcfe0ae2d89cfeeeb9adc_MIT6_006s20_prob2sol.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CA5",
+      "sourceType": "教材",
+      "title": "[CA5] Cornell《OCaml Programming》§9.2 Amortized Analysis",
+      "institution": "Cornell University",
+      "url": "https://cs3110.github.io/textbook/chapters/ds/amortized.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CA6",
+      "sourceType": "大学课程",
+      "title": "[CA6] UC Berkeley CS 61B 春季 2026 教材 §11.6 Summary",
+      "institution": "UC Berkeley",
+      "url": "https://cs61b-2.gitbook.io/cs61b-textbook-spring-2026/11.-asymptotics-i/11.6-summary",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CA7",
+      "sourceType": "大学课程",
+      "title": "[CA7] Cornell CS 2110 春季 2026 第 6 讲 Recursion",
+      "institution": "Cornell University",
+      "url": "https://www.cs.cornell.edu/courses/cs2110/2026sp/lectures/lec06/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
   ]
 }

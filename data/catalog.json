@@ -402,7 +402,7 @@
    "cluster": "m-analysis",
    "stage": 2,
    "type": "course",
-   "summary": "从一元函数的极限（limit）出发，用导数（derivative）刻画局部变化，用定积分（definite integral）计算累积量。练习核对求导与积分规则的适用条件，并用级数（series）判别收敛、估计简单近似的误差。",
+   "summary": "从一元函数的极限出发，用导数刻画局部的变化快慢，用定积分计算累积量。学完能核对求导和积分法则各自的适用条件，用级数判别收敛，并估计简单近似的误差。",
    "prerequisites": [
     "elementary-algebra",
     "trigonometry"
@@ -2043,7 +2043,7 @@
    "cluster": "c-foundations",
    "stage": 2,
    "type": "course",
-   "summary": "先确定输入规模、计费操作和分析的情形，再用渐近界说明时间与空间怎样增长。练习数循环次数、展开递推，并用总量与势能分析一串代价不均的操作。",
+   "summary": "先确定输入规模、计入哪些操作、分析哪种情形，再用渐近界说明时间和空间怎样随规模增长。练习数循环的执行次数、展开递推式，并用总量法和势能法分析一串代价时高时低的操作。",
    "prerequisites": [
     "proof-methods",
     "sequences-recursion"
@@ -2624,7 +2624,7 @@
    "cluster": "c-architecture",
    "stage": 2,
    "type": "course",
-   "summary": "沿程序计数器、寄存器、运算部件和存储器追踪一条指令。用时钟周期、访存轨迹与设备寄存器解释单周期处理器、五级流水线、缓存和输入输出的基本工作方式。",
+   "summary": "沿着程序计数器、寄存器、运算部件和存储器追踪一条指令怎样执行。用时钟周期、访存记录和设备寄存器解释单周期处理器、五级流水线、缓存和输入输出的基本工作方式。",
    "prerequisites": [
     "digital-logic",
     "programming-fundamentals"
@@ -3959,7 +3959,7 @@
    "cluster": "a-classic",
    "stage": 2,
    "type": "course",
-   "summary": "把目标写成可检查的状态条件，找出一串合法动作，并用明确给出的事实和命题规则推出结论。学完能建模、手算并实现小型确定性任务。",
+   "summary": "把目标写成能检查的状态条件，找出一串合法的动作去达成它，并用明确列出的事实和命题规则推出结论。学完能为小型的确定性任务建模、手算并编程实现。",
    "prerequisites": [
     "logic-basics"
    ],
@@ -4164,7 +4164,7 @@
    "cluster": "a-classic",
    "stage": 2,
    "type": "course",
-   "summary": "在没有标签的数据中，按选定的距离和成簇规则寻找有用的分组。学完能推导 K 均值的更新，手算层次与密度聚类，并用参数和数据尺度的对照实验检验分组。",
+   "summary": "在没有标签的数据里，按选定的距离和成簇规则找出有用的分组。学完能推导 K 均值的更新公式，手算层次聚类和密度聚类，并用改变参数、改变数据尺度的对照实验检验分组是否可靠。",
    "prerequisites": [
     "machine-learning",
     "linear-algebra"
