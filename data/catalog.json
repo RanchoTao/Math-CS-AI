@@ -1447,7 +1447,7 @@
    "cluster": "m-probability",
    "stage": 5,
    "type": "course",
-   "summary": "遍历理论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究保测动力系统的长时间统计。学完能判别简单系统的遍历性，用 Birkhoff 定理识别时间平均的极限，并计算典型分割的熵率。",
    "prerequisites": [
     "measure-theory",
     "dynamical-systems",
