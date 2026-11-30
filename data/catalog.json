@@ -1633,7 +1633,7 @@
    "cluster": "m-number-comb",
    "stage": 3,
    "type": "course",
-   "summary": "用有限图表达对象之间的关系，证明路径、连通分量、树、匹配和染色的性质。学完能给出可行构造，也能找出割点、邻集瓶颈和染色下界来证明限制。",
+   "summary": "用有限图表示对象之间的关系，证明路径、连通分量、树、匹配和染色的性质。学完既能给出可行的构造，也能找出割点、邻居集合的瓶颈和染色的下界，来证明某件事做不到。",
    "prerequisites": [
     "discrete-structures",
     "proof-methods"
@@ -2485,7 +2485,7 @@
    "cluster": "c-systems",
    "stage": 3,
    "type": "course",
-   "summary": "追踪数据库如何把表中的行放进页、用索引定位记录、选择连接执行计划，并用事务和日志保护并发更新。通过手算页读次数和运行小型模拟器验证这些机制。",
+   "summary": "追踪数据库怎样把表里的行存进页，怎样用索引找到记录，怎样为连接选择执行计划，又怎样用事务和日志保护并发的更新。通过手算读了多少页、运行小型模拟器来验证这些机制。",
    "prerequisites": [
     "data-structures",
     "programming-fundamentals"
@@ -3208,7 +3208,7 @@
    "cluster": "c-data",
    "stage": 3,
    "type": "course",
-   "summary": "把数据和读图任务转成可核对的图表编码。学完能计算位置与面积，检查分母和比例尺，实现联动过滤，并区分观察到的差异与统计推断。",
+   "summary": "把数据和读图任务变成能够核对的图表编码。学完能计算位置和面积，检查分母和坐标比例尺，实现多个视图之间的联动过滤，并分清“图上看到的差异”和“统计上成立的推断”。",
    "prerequisites": [
     "mathematical-statistics",
     "hci"
@@ -4062,7 +4062,7 @@
    "cluster": "a-classic",
    "stage": 3,
    "type": "course",
-   "summary": "把轮流行动的对弈写成博弈树，用极小极大搜索和 α–β 剪枝求最优动作，再用蒙特卡洛树搜索分配有限模拟预算。学完能区分精确根值、截深估计和样本均值。",
+   "summary": "把轮流行动的对弈写成博弈树，用极小极大搜索和 α–β 剪枝求出最优动作，再用蒙特卡洛树搜索分配有限的模拟次数。学完能分清三种结果：精确的根节点值、截断深度后的估计值，以及模拟得到的样本平均。",
    "prerequisites": [
     "search-ai",
     "probability"
@@ -4184,7 +4184,7 @@
    "cluster": "a-classic",
    "stage": 3,
    "type": "course",
-   "summary": "用主成分分析（principal component analysis）计算最小平方重构，用因子分析（factor analysis）区分共享变化与各维特有噪声。比较基于邻域的非线性嵌入，并用重构误差与邻居保留率检验结果。",
+   "summary": "用主成分分析求平方误差最小的重构，用因子分析把各维度共享的变化和每一维特有的噪声分开。比较几种基于邻域的非线性嵌入，并用重构误差和邻居保留率检验降维结果。",
    "prerequisites": [
     "linear-algebra",
     "machine-learning"

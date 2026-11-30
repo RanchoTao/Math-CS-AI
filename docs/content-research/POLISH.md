@@ -24,3 +24,4 @@
 | 10 | 2026-12-01 | abstract-algebra-1, abstract-algebra-2, ai-evaluation, algorithm-design, api-design |
 | 11 | 2026-12-01 | automata-formal-languages, combinatorics, compilers, complex-analysis, computer-graphics |
 | 12 | 2026-12-01 | computer-networks, constraint-satisfaction, convolutional-networks, cybersecurity-foundations, data-mining |
+| 13 | 2026-12-01 | data-visualization, database-systems, dimensionality-reduction, game-playing, graph-theory |

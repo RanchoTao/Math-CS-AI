@@ -6,40 +6,55 @@
   "tier": "标准页",
   "status": "draft",
   "kind": "course",
-  "summary": "用有限图表达对象之间的关系，证明路径、连通分量、树、匹配和染色的性质。学完能给出可行构造，也能找出割点、邻集瓶颈和染色下界来证明限制。",
-  "why": "极值组合与组合优化分别问给定约束下图能有多大、能否选出最好的边集。计算社会科学、概率图模型和图神经网络也需要明确邻接、局部结构和路径。本页从离散结构中已有的集合与关系出发，专门证明有限简单无向图的性质。通用搜索实现、加权优化、概率依赖语义和消息传递由相关节点展开。开始前，应能列出三元素集合的全部二元子集，并用反证法说明两组互异的选取不可能从同一个单元素集合取出。先读 [GT1] §11.8–11.10，完成连通与树的题，再用 [GT2] §2.5、§2.7 和 [GT3] 做匹配与染色，逐条对照构造和反例。习题和完成门槛是本项目编写的草稿（draft），并非任何学校的作业或评分标准。",
+  "summary": "用有限图表示对象之间的关系，证明路径、连通分量、树、匹配和染色的性质。学完既能给出可行的构造，也能找出割点、邻居集合的瓶颈和染色的下界，来证明某件事做不到。",
+  "why": "后面的极值组合问“在给定约束下图最多能有多大”，组合优化问“能不能选出最好的边集”，计算社会科学、概率图模型和图神经网络也都要用到邻接、局部结构和路径。本页从离散结构已经讲过的集合与关系出发，专门证明有限简单无向图的性质；搜索的一般实现、带权的优化、概率依赖的含义和消息传递由相关节点展开。开始前，你应该能列出三元素集合的全部二元子集，并能用反证法说明两组不同的选取不可能都从同一个单元素集合里取出。建议先读 [GT1] §11.8–11.10，完成连通和树的题；再用 [GT2] §2.5、§2.7 和 [GT3] 做匹配和染色的题，逐条对照构造和反例。习题与完成门槛是本项目编写的草稿，不是任何学校的作业或评分标准。",
   "lesson": {
-    "intuition": "给活动室安排展台时，可以先画点，再用线连上能够直接走到的两处。沿着线走得到两处能否互通，删掉一条线则可以看还有没有绕路。安排物料时画另一张图，一边是活动室，一边是工具，线表示可供给关系。如果好几间活动室都只能用同一两件工具，它们就可能无从各分一件，即便每间活动室都单独看得到候选。安排场次时还可画第三张图，线表示两项活动不能同时进行，颜色就是场次。三张图里的线各有不同含义，证明时要明确究竟是在找一条路、挑互不冲突的边，还是给相邻点分不同颜色。",
+    "intuition": "给几间活动室安排展台，可以先把每间活动室画成一个点，能直接走通的两间之间连一条线。沿着线走，就能判断任意两间是否互通；删掉一条线，再看还有没有别的路绕过去，这是连通性和割点。安排物料时画另一张图：一边是活动室，另一边是工具，连线表示“这件工具能供给这间活动室”。如果有好几间活动室都只能用同样的一两件工具，那么即使每间单独看都有候选，它们也不可能各分到一件，这就是匹配里的邻居集合瓶颈（霍尔条件）。排场次时还可以画第三张图：连线表示两个活动不能同时进行，颜色代表场次，相邻的点必须涂不同的颜色，这就是图染色。三张图里的线含义各不相同，所以写证明时，第一步要说清楚自己是在找一条路，在挑一组互不冲突的边，还是在给相邻的点分配不同的颜色。",
     "definitions": [
       {
         "term": "有限简单无向图与诱导子图",
         "english": "finite simple undirected graph and induced subgraph",
         "statement": "图 G=(V,E) 由有限顶点集 V 和边集 E 构成，每条边是 V 的二元素子集。无向意味着端点无顺序，简单意味着无自环、无重复边。度数 deg(v) 数以 v 为端点的边。由 U⊆V 诱导的子图保留 U 和原图中两端都在 U 的全部边。",
-        "cite": { "source": "GT2", "at": "Levin 4e §2.1 Problems and Definitions 的图、邻接、度及诱导子图讨论。" }
+        "cite": {
+          "source": "GT2",
+          "at": "Levin 4e §2.1 Problems and Definitions 的图、邻接、度及诱导子图讨论。"
+        }
       },
       {
         "term": "路径、圈与连通分量",
         "english": "path, cycle, and connected component",
         "statement": "路径是相邻点依次相连、顶点不重复的序列，长度为所用边数。圈至少有三条边，首末点同一且除此之外顶点不重复。每对点之间都有路径的图称连通。连通分量是由相互可达的极大顶点集合诱导出的子图。",
-        "cite": { "source": "GT1", "at": "MIT 6.042J 教材 §11.8 Simple Walks，§11.9 Definitions 11.9.1–11.9.2" }
+        "cite": {
+          "source": "GT1",
+          "at": "MIT 6.042J 教材 §11.8 Simple Walks，§11.9 Definitions 11.9.1–11.9.2"
+        }
       },
       {
         "term": "树与生成树",
         "english": "tree and spanning tree",
         "statement": "树是非空、连通且无圈的图。森林（forest）无圈，可以有多个连通分量。连通图的生成树包含原图的全部顶点，只保留原图中足以构成一棵树的边。",
-        "cite": { "source": "GT2", "at": "Levin 4e Definitions 2.2.1、2.2.6，Theorem 2.2.7" }
+        "cite": {
+          "source": "GT2",
+          "at": "Levin 4e Definitions 2.2.1、2.2.6，Theorem 2.2.7"
+        }
       },
       {
         "term": "二部图和匹配",
         "english": "bipartite graph and matching",
         "statement": "二部图的顶点分成不相交的两部 L、R，所有边跨部。匹配是一组端点两两不交的边。覆盖某一部是指该部每个点都在匹配边上，完美匹配覆盖全图。极大匹配无法直接再加边，最大匹配则在所有匹配中边数最多。",
-        "cite": { "source": "GT1", "at": "MIT 6.042J 教材 §11.5、Definition 11.5.3。极大定义见 [GT4] Maximal matching，最大匹配见 [GT3] §14.2。" }
+        "cite": {
+          "source": "GT1",
+          "at": "MIT 6.042J 教材 §11.5、Definition 11.5.3。极大定义见 [GT4] Maximal matching，最大匹配见 [GT3] §14.2。"
+        }
       },
       {
         "term": "正常点染色与色数",
         "english": "proper vertex coloring and chromatic number",
         "statement": "正常点染色给每个顶点一种颜色，每条边两端颜色不同。非空图的色数 χ(G) 是可用的最少颜色数。每种颜色的点组成独立集，即其中任两点都不相邻。",
-        "cite": { "source": "GT2", "at": "Levin 4e §2.5 Coloring 的点染色、chromatic number 定义与 Theorem 2.5.4" }
+        "cite": {
+          "source": "GT2",
+          "at": "Levin 4e §2.5 Coloring 的点染色、chromatic number 定义与 Theorem 2.5.4"
+        }
       }
     ],
     "derivation": {
@@ -57,7 +72,10 @@
         "现在专门选 r∈N(S) 删除。删除后的 N(S) 恰少一个点，并因存在覆盖匹配至少有 |S| 个点。因此 |N(S)|−1≥|S|。"
       ],
       "conclusion": "取到 |N(S)|=|S| 的任何非空子集都是一种单点失效证据。从这个邻集中删一个点，S 就再也不能全部匹配。",
-      "cite": { "source": "GT1", "at": "MIT 6.042J 教材 Theorem 11.5.4 Hall’s Theorem。删一个右点的余量判据由本页推导。[GT3] Theorem 14.7 给另一出处。" }
+      "cite": {
+        "source": "GT1",
+        "at": "MIT 6.042J 教材 Theorem 11.5.4 Hall’s Theorem。删一个右点的余量判据由本页推导。[GT3] Theorem 14.7 给另一出处。"
+      }
     },
     "example": {
       "title": "给三项展示配工具并预留替换项",
@@ -69,28 +87,43 @@
       ],
       "answer": "任何单件工具下线后仍能重新匹配左部。列出的四组各自用了三个不同工具，并且都避开下线项。",
       "check": "检查任一组的每项是否在该展示允许的邻集中，再确认三个编号互异。只检查各自有候选工具会漏掉合用瓶颈。",
-      "cite": { "source": "GT3", "at": "Keller 与 Trotter Applied Combinatorics，Theorem 14.7 Hall’s Theorem 的邻集判据。工具实例为本项目编写。" }
+      "cite": {
+        "source": "GT3",
+        "at": "Keller 与 Trotter Applied Combinatorics，Theorem 14.7 Hall’s Theorem 的邻集判据。工具实例为本项目编写。"
+      }
     },
     "misconceptions": [
       {
         "wrong": "一条边在图中画得很窄，或某点度数高，就说明删它一定会断开。",
         "right": "桥（bridge）由删边后的可达性决定，边若在一个圈上就能绕行。割点（cut vertex）看删点连同其关联边后分量是否增多。GT-E02 的图有割点但无桥。",
-        "cite": { "source": "GT1", "at": "MIT 6.042J 教材 §11.9 Definition 11.9.5 与 Lemma 11.9.6" }
+        "cite": {
+          "source": "GT1",
+          "at": "MIT 6.042J 教材 §11.9 Definition 11.9.5 与 Lemma 11.9.6"
+        }
       },
       {
         "wrong": "一组匹配已经加不进任何一条边，因此它必是最大匹配。",
         "right": "长一条的替换可能涉及同时删边与加边。GT-E05 的极大匹配有两条边，沿增广路替换可得到三条。",
-        "cite": { "source": "GT4", "at": "Cornell CS 5220 Maximal matching 的无法再加边定义。增广示意见 [GT3] Figure 14.6 前段。" }
+        "cite": {
+          "source": "GT4",
+          "at": "Cornell CS 5220 Maximal matching 的无法再加边定义。增广示意见 [GT3] Figure 14.6 前段。"
+        }
       },
       {
         "wrong": "每个左顶点至少有一个候选，便能为所有左顶点各选不同的右点。",
         "right": "Hall 定理须检查每个左部子集的邻集总量。GT-E06 中三个左顶点只能共享两个候选，单个检查都通过也没有覆盖匹配。",
-        "cite": { "source": "GT1", "at": "MIT 6.042J 教材 Theorem 11.5.4 与 bottleneck 定义" }
+        "cite": {
+          "source": "GT1",
+          "at": "MIT 6.042J 教材 Theorem 11.5.4 与 bottleneck 定义"
+        }
       },
       {
         "wrong": "贪心按某个顺序用了三种颜色，所以图的色数就是三。",
         "right": "合法三染色给上界，还需证明两色不可能。改变贪心顺序可能降到两色，GT-E09 可以逐点核对。",
-        "cite": { "source": "GT2", "at": "Levin 4e §2.5 的色数、团下界 Theorem 2.5.4 与上界讨论" }
+        "cite": {
+          "source": "GT2",
+          "at": "Levin 4e §2.5 的色数、团下界 Theorem 2.5.4 与上界讨论"
+        }
       }
     ]
   },
@@ -165,23 +198,75 @@
     }
   ],
   "resources": [
-    { "type": "主教材", "title": "[GT1] MIT 6.042J Mathematics for Computer Science：第 11 章", "institution": "MIT", "url": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/mit6_042js15_textbook.pdf", "verification": "已核验" },
-    { "type": "主教材", "title": "[GT2] Levin，Discrete Mathematics: An Open Introduction 4e：第 2 章", "url": "https://discrete.openmathbooks.org/pdfs/dmoi4.pdf", "verification": "已核验" },
-    { "type": "进阶教材", "title": "[GT3] Keller 与 Trotter，Applied Combinatorics：Matchings in Bipartite Graphs", "url": "https://www.appliedcombinatorics.org/book/s_flowapplications_bip-match.html", "verification": "已核验" }
+    {
+      "type": "主教材",
+      "title": "[GT1] MIT 6.042J Mathematics for Computer Science：第 11 章",
+      "institution": "MIT",
+      "url": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/mit6_042js15_textbook.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[GT2] Levin，Discrete Mathematics: An Open Introduction 4e：第 2 章",
+      "url": "https://discrete.openmathbooks.org/pdfs/dmoi4.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "进阶教材",
+      "title": "[GT3] Keller 与 Trotter，Applied Combinatorics：Matchings in Bipartite Graphs",
+      "url": "https://www.appliedcombinatorics.org/book/s_flowapplications_bip-match.html",
+      "verification": "已核验"
+    }
   ],
   "exercises": [
-    { "type": "基础题", "description": "GT-E01｜题目：G 有顶点 a、b、c、d、e、f，边为 ab、ac、ad、bc、cd、ce、ef。求各点度数、度数和，并写出 {a,c,e,f} 诱导的边集。\n解析：按 a 至 f 的顺序计端点，度数为 3、2、4、2、2、1，总和 14。原图 7 条边，每条被数了两次。诱导子图只保留两端都在集合里的 ac、ce、ef，构成长度 3 的路径。\n掌握检查：原图的 ad 因 d 不在选定顶点内而删除。诱导子图的边由点集确定，不能任意漏掉内部边。" },
-    { "type": "证明题", "description": "GT-E02｜题目：另一张图由圈 a-b-c-a 与 c-d-e-f-c 共用顶点 c 而成。找全部桥、割点，并列出删除割点后的分量。\n解析：第一圈三条边、第二圈四条边，七边都在圈上，删任一边仍有另一条圈内路径，故无桥。删 c 后，ab 成一分量，路径 d-e-f 成另一分量。删其他任一点时，所在的圈去掉一点后成为仍含 c 的路径，另一圈也还接着 c，所以只有 c 是割点。\n掌握检查：证无桥要覆盖每一条边，证唯一割点还要说明删其他点为什么不断开。" },
-    { "type": "综合题", "description": "GT-E03｜题目：从 GT-E01 图选 T={ab,ac,ad,ce,ef}。证明 T 是生成树，比较 b 到 e 的距离。若向 T 加入 bc，写出新圈并删一条不同的边恢复生成树。\n解析：T 覆盖六点且都有路进 a-c 主干，共五边，故是树。T 中唯一的 b-a-c-e 长 3；G 中 b-c-e 长 2，直接边 be 不存在，所以 G 的距离为 2。加入 bc 时，T 内 b 到 c 的唯一旧路 b-a-c 与它组成三边圈。删 ac 仍可经 a-b-c 互达，恢复六点五边的连通树。\n掌握检查：添加边以唯一旧路闭成圈。要恢复生成树，应从这个圈中删边。" },
-    { "type": "证明题", "description": "GT-E04｜题目：六边圈 a-b-c-d-e-f-a 外接边 cg、gh。给出二染色。若再加边 he，说明是否还能二染色，并写出一个可自查的证据。\n解析：原图一部可取 {a,c,e,h}，另一部为 {b,d,f,g}，每条边均跨两部。加 he 后出现 c-d-e-h-g-c，长度 5。沿此圈若交替用两色，回到 c 前的邻点就必须与 c 同色，矛盾。故加边后不存在任何二染色。\n掌握检查：某种旧染色不再适用不构成证明，无二染色由明确的奇圈保证。" },
-    { "type": "综合题", "description": "GT-E05｜题目：二部边集为 ap、aq、bp、br、cq。匹配 M={aq,br} 是否极大、是否最大？给一条增广路及最大匹配。\n解析：M 未匹配的左点是 c，右点是 p，却没有 cp 边，所以 M 极大。路 c-q-a-p 依次走非匹配 cq、匹配 aq、非匹配 ap。交换后得到 {cq,ap,br}，三条边互不争端点，并覆盖左部三个顶点，因此已最大。原匹配只有两边，故非最大。\n掌握检查：增广路的两端必须未匹配，且应同时移除 aq。否则 a 或 q 会变成重复端点。" },
-    { "type": "证明题", "description": "GT-E06｜题目：四个左点 a、b、c、d 的邻集分别是 {p}、{p,q}、{q}、{r,s}。找一个违反 Hall 条件的集合，并证明最大匹配的边数。\n解析：S={a,b,c} 的邻集为 {p,q}，只含两点，小于 |S|=3，故无法覆盖左部。任何匹配在 S 上至多选两边，向 d 至多选一边，总上界三。{ap,cq,dr} 是三边匹配，达到上界，所以最大大小为三。\n掌握检查：得出一个三边匹配只能证下界。还应引用共享候选的 S 给上界。" },
-    { "type": "综合题", "description": "GT-E07｜题目：正文工具例取消 a 与工具 2 的连边。保留全部工具时枚举覆盖左部的匹配。现在只有一件工具下线，哪种下线会令完整分配失败？\n解析：a 只能取 1，(b,c) 可取 (2,3)、(2,4)、(3,4)，所以有三种覆盖匹配。令 S={a}，|N(S)|=1，等于 |S|，没有余量。工具 1 下线时 a 无法分配。工具 2、3、4 下线时分别可用 (1,3,4)、(1,2,4)、(1,2,3)，故只有 1 下线会失败。\n掌握检查：原图通过 Hall 普通条件仍可能没有单点余量。明确哪一条件被改动破坏。" },
-    { "type": "证明题", "description": "GT-E08｜题目：取五边圈 a-b-c-d-e-a，加中心 o 连到圈上每个点，再加只连接 o 的叶 f。计算色数、最大度和团数，给出着色与下界。\n解析：圈为奇圈，至少用三色。o 与圈上每点相邻，要用一种圈上没用的颜色，故全图至少四色。按 a、b、c、d、e、o、f 着色为 1、2、1、2、3、4、1，四色可行。o 有六个邻居，Δ=6。圈内最多两点互邻，f 又没有第二个邻居，所以最大团是由 o 和圈上一条边构成的三点团。\n掌握检查：三点团只给三色下界。本题更强的四色下界来自五边圈再接一个全邻接点。" },
-    { "type": "编程题", "description": "GT-E09｜题目：图的顶点为 a₁、a₂、a₃、b₁、b₂、b₃、h。每个 aᵢ 与下标不同的 bⱼ 相邻，h 只连 a₃。实现按给定顺序分配最小可用正整数的贪心染色。比较两序 a₁,b₁,a₂,b₂,a₃,b₃,h 和 a₁,a₂,a₃,b₁,b₂,b₃,h。\n解析：程序依次收集已着色邻居的颜色，从 1 向上试到没被使用的颜色。第一序按访问顺序得到 1、1、2、2、3、3、1，共三色。第二序得到 1、1、1、2、2、2、2，共两色。第二序的一色对应 a 侧，另一色对应 b 侧和 h。图有边所以至少两色，χ=2。\n掌握检查：未访问邻居不参与当前冲突集合。末尾的 h 必须与 a₃ 异色，所以两序里的 h 颜色不同。" },
-    { "type": "综合题", "description": "GT-E10｜题目：图有三角形 ab、bc、ca，并加长为 3 的路径 c-d-e-a。用编号 1、2、3 给顶点正常染色，颜色编号有区别。计算所有三染色的数量。\n解析：三角形各点用不同颜色，有 3×2×1=6 种。固定一种三角形着色后，d 可以取 a 色或 b 色。若取 a 色，e 的两个邻居 d、a 同色，e 有两个选择。若取 b 色，e 只能取剩下的 c 色。每种三角形着色拓展出 2+1=3 种，合计 18 种。\n掌握检查：颜色整体置换后也计作另一份着色。此处 18 不应再除以颜色排列数。" },
-    { "type": "综合题", "description": "GT-E11｜题目：为 GT-E02 的两圈共点图写一条欧拉回路。再删除 ab，求剩余图中奇度点并给一条走完每边一次的开迹。\n解析：原图的 c 度为 4，其余都为 2，c-a-b-c-d-e-f-c 走了全部 7 条边各一次。删 ab 后 a、b 度各减 1，成为仅有的两个奇度点。a-c-d-e-f-c-b 逐一走完剩下的 6 条边，从 a 起步，在 b 结束。\n掌握检查：c 可以出现多次。核对顶点序列的相邻两项所形成的无向边没有重复，且与原边集或剩余边集相等。" },
-    { "type": "证明题", "description": "GT-E12｜题目：一个森林有三个分量，分别是孤立点 0、路径 1-2-3 和以 4 为中心连到 5 至 9 的星形。算原边数，说明至少加几条边才能连通，并给一组加边得到树。再加边 2-9 会出现什么圈？\n解析：原边数为 0+2+5=7，也等于 10−3。每加一边至多使分量数减少 1，所以至少要两条。加 0-1、3-4 恰连接三个分量，得到十点九边的树。树中 2 到 9 的唯一路为 2-3-4-9，加入 2-9 恰闭成 2-3-4-9-2 的四边圈。\n掌握检查：用两条边最多能合并三个分量。在已经连通的树里再加非原边，会与树中的唯一旧路径组成一个圈。" }
+    {
+      "type": "基础题",
+      "description": "GT-E01｜题目：G 有顶点 a、b、c、d、e、f，边为 ab、ac、ad、bc、cd、ce、ef。求各点度数、度数和，并写出 {a,c,e,f} 诱导的边集。\n解析：按 a 至 f 的顺序计端点，度数为 3、2、4、2、2、1，总和 14。原图 7 条边，每条被数了两次。诱导子图只保留两端都在集合里的 ac、ce、ef，构成长度 3 的路径。\n掌握检查：原图的 ad 因 d 不在选定顶点内而删除。诱导子图的边由点集确定，不能任意漏掉内部边。"
+    },
+    {
+      "type": "证明题",
+      "description": "GT-E02｜题目：另一张图由圈 a-b-c-a 与 c-d-e-f-c 共用顶点 c 而成。找全部桥、割点，并列出删除割点后的分量。\n解析：第一圈三条边、第二圈四条边，七边都在圈上，删任一边仍有另一条圈内路径，故无桥。删 c 后，ab 成一分量，路径 d-e-f 成另一分量。删其他任一点时，所在的圈去掉一点后成为仍含 c 的路径，另一圈也还接着 c，所以只有 c 是割点。\n掌握检查：证无桥要覆盖每一条边，证唯一割点还要说明删其他点为什么不断开。"
+    },
+    {
+      "type": "综合题",
+      "description": "GT-E03｜题目：从 GT-E01 图选 T={ab,ac,ad,ce,ef}。证明 T 是生成树，比较 b 到 e 的距离。若向 T 加入 bc，写出新圈并删一条不同的边恢复生成树。\n解析：T 覆盖六点且都有路进 a-c 主干，共五边，故是树。T 中唯一的 b-a-c-e 长 3；G 中 b-c-e 长 2，直接边 be 不存在，所以 G 的距离为 2。加入 bc 时，T 内 b 到 c 的唯一旧路 b-a-c 与它组成三边圈。删 ac 仍可经 a-b-c 互达，恢复六点五边的连通树。\n掌握检查：添加边以唯一旧路闭成圈。要恢复生成树，应从这个圈中删边。"
+    },
+    {
+      "type": "证明题",
+      "description": "GT-E04｜题目：六边圈 a-b-c-d-e-f-a 外接边 cg、gh。给出二染色。若再加边 he，说明是否还能二染色，并写出一个可自查的证据。\n解析：原图一部可取 {a,c,e,h}，另一部为 {b,d,f,g}，每条边均跨两部。加 he 后出现 c-d-e-h-g-c，长度 5。沿此圈若交替用两色，回到 c 前的邻点就必须与 c 同色，矛盾。故加边后不存在任何二染色。\n掌握检查：某种旧染色不再适用不构成证明，无二染色由明确的奇圈保证。"
+    },
+    {
+      "type": "综合题",
+      "description": "GT-E05｜题目：二部边集为 ap、aq、bp、br、cq。匹配 M={aq,br} 是否极大、是否最大？给一条增广路及最大匹配。\n解析：M 未匹配的左点是 c，右点是 p，却没有 cp 边，所以 M 极大。路 c-q-a-p 依次走非匹配 cq、匹配 aq、非匹配 ap。交换后得到 {cq,ap,br}，三条边互不争端点，并覆盖左部三个顶点，因此已最大。原匹配只有两边，故非最大。\n掌握检查：增广路的两端必须未匹配，且应同时移除 aq。否则 a 或 q 会变成重复端点。"
+    },
+    {
+      "type": "证明题",
+      "description": "GT-E06｜题目：四个左点 a、b、c、d 的邻集分别是 {p}、{p,q}、{q}、{r,s}。找一个违反 Hall 条件的集合，并证明最大匹配的边数。\n解析：S={a,b,c} 的邻集为 {p,q}，只含两点，小于 |S|=3，故无法覆盖左部。任何匹配在 S 上至多选两边，向 d 至多选一边，总上界三。{ap,cq,dr} 是三边匹配，达到上界，所以最大大小为三。\n掌握检查：得出一个三边匹配只能证下界。还应引用共享候选的 S 给上界。"
+    },
+    {
+      "type": "综合题",
+      "description": "GT-E07｜题目：正文工具例取消 a 与工具 2 的连边。保留全部工具时枚举覆盖左部的匹配。现在只有一件工具下线，哪种下线会令完整分配失败？\n解析：a 只能取 1，(b,c) 可取 (2,3)、(2,4)、(3,4)，所以有三种覆盖匹配。令 S={a}，|N(S)|=1，等于 |S|，没有余量。工具 1 下线时 a 无法分配。工具 2、3、4 下线时分别可用 (1,3,4)、(1,2,4)、(1,2,3)，故只有 1 下线会失败。\n掌握检查：原图通过 Hall 普通条件仍可能没有单点余量。明确哪一条件被改动破坏。"
+    },
+    {
+      "type": "证明题",
+      "description": "GT-E08｜题目：取五边圈 a-b-c-d-e-a，加中心 o 连到圈上每个点，再加只连接 o 的叶 f。计算色数、最大度和团数，给出着色与下界。\n解析：圈为奇圈，至少用三色。o 与圈上每点相邻，要用一种圈上没用的颜色，故全图至少四色。按 a、b、c、d、e、o、f 着色为 1、2、1、2、3、4、1，四色可行。o 有六个邻居，Δ=6。圈内最多两点互邻，f 又没有第二个邻居，所以最大团是由 o 和圈上一条边构成的三点团。\n掌握检查：三点团只给三色下界。本题更强的四色下界来自五边圈再接一个全邻接点。"
+    },
+    {
+      "type": "编程题",
+      "description": "GT-E09｜题目：图的顶点为 a₁、a₂、a₃、b₁、b₂、b₃、h。每个 aᵢ 与下标不同的 bⱼ 相邻，h 只连 a₃。实现按给定顺序分配最小可用正整数的贪心染色。比较两序 a₁,b₁,a₂,b₂,a₃,b₃,h 和 a₁,a₂,a₃,b₁,b₂,b₃,h。\n解析：程序依次收集已着色邻居的颜色，从 1 向上试到没被使用的颜色。第一序按访问顺序得到 1、1、2、2、3、3、1，共三色。第二序得到 1、1、1、2、2、2、2，共两色。第二序的一色对应 a 侧，另一色对应 b 侧和 h。图有边所以至少两色，χ=2。\n掌握检查：未访问邻居不参与当前冲突集合。末尾的 h 必须与 a₃ 异色，所以两序里的 h 颜色不同。"
+    },
+    {
+      "type": "综合题",
+      "description": "GT-E10｜题目：图有三角形 ab、bc、ca，并加长为 3 的路径 c-d-e-a。用编号 1、2、3 给顶点正常染色，颜色编号有区别。计算所有三染色的数量。\n解析：三角形各点用不同颜色，有 3×2×1=6 种。固定一种三角形着色后，d 可以取 a 色或 b 色。若取 a 色，e 的两个邻居 d、a 同色，e 有两个选择。若取 b 色，e 只能取剩下的 c 色。每种三角形着色拓展出 2+1=3 种，合计 18 种。\n掌握检查：颜色整体置换后也计作另一份着色。此处 18 不应再除以颜色排列数。"
+    },
+    {
+      "type": "综合题",
+      "description": "GT-E11｜题目：为 GT-E02 的两圈共点图写一条欧拉回路。再删除 ab，求剩余图中奇度点并给一条走完每边一次的开迹。\n解析：原图的 c 度为 4，其余都为 2，c-a-b-c-d-e-f-c 走了全部 7 条边各一次。删 ab 后 a、b 度各减 1，成为仅有的两个奇度点。a-c-d-e-f-c-b 逐一走完剩下的 6 条边，从 a 起步，在 b 结束。\n掌握检查：c 可以出现多次。核对顶点序列的相邻两项所形成的无向边没有重复，且与原边集或剩余边集相等。"
+    },
+    {
+      "type": "证明题",
+      "description": "GT-E12｜题目：一个森林有三个分量，分别是孤立点 0、路径 1-2-3 和以 4 为中心连到 5 至 9 的星形。算原边数，说明至少加几条边才能连通，并给一组加边得到树。再加边 2-9 会出现什么圈？\n解析：原边数为 0+2+5=7，也等于 10−3。每加一边至多使分量数减少 1，所以至少要两条。加 0-1、3-4 恰连接三个分量，得到十点九边的树。树中 2 到 9 的唯一路为 2-3-4-9，加入 2-9 恰闭成 2-3-4-9-2 的四边圈。\n掌握检查：用两条边最多能合并三个分量。在已经连通的树里再加非原边，会与树中的唯一旧路径组成一个圈。"
+    }
   ],
   "projects": [
     {
@@ -196,9 +281,39 @@
     "researchReady": "在自拟图上复现 GT-E05、GT-E07、GT-E08 的增广、余量与色数上下界论证。可进入极值组合、组合优化以及建模所需的概率图模型和图神经网络。一般图优化的复杂度与统计依赖要在后续专题单独验证。"
   },
   "sources": [
-    { "id": "GT1", "sourceType": "大学课程", "title": "[GT1] Lehman、Leighton、Meyer，MIT 6.042J Mathematics for Computer Science（2015）第 11 章", "institution": "MIT", "url": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/mit6_042js15_textbook.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "GT2", "sourceType": "教材", "title": "[GT2] Oscar Levin，Discrete Mathematics: An Open Introduction 4e 第 2 章 Graph Theory", "url": "https://discrete.openmathbooks.org/pdfs/dmoi4.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "GT3", "sourceType": "教材", "title": "[GT3] Keller、Trotter，Applied Combinatorics §14.2：Matchings in Bipartite Graphs", "url": "https://www.appliedcombinatorics.org/book/s_flowapplications_bip-match.html", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "GT4", "sourceType": "大学课程", "title": "[GT4] Cornell CS 5220：Maximal matching", "institution": "Cornell University", "url": "https://www.cs.cornell.edu/courses/cs5220/2024fa/slides/18-partition.html", "verification": "已核验", "checkedAt": "2026-11-30" }
+    {
+      "id": "GT1",
+      "sourceType": "大学课程",
+      "title": "[GT1] Lehman、Leighton、Meyer，MIT 6.042J Mathematics for Computer Science（2015）第 11 章",
+      "institution": "MIT",
+      "url": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/mit6_042js15_textbook.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "GT2",
+      "sourceType": "教材",
+      "title": "[GT2] Oscar Levin，Discrete Mathematics: An Open Introduction 4e 第 2 章 Graph Theory",
+      "url": "https://discrete.openmathbooks.org/pdfs/dmoi4.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "GT3",
+      "sourceType": "教材",
+      "title": "[GT3] Keller、Trotter，Applied Combinatorics §14.2：Matchings in Bipartite Graphs",
+      "url": "https://www.appliedcombinatorics.org/book/s_flowapplications_bip-match.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "GT4",
+      "sourceType": "大学课程",
+      "title": "[GT4] Cornell CS 5220：Maximal matching",
+      "institution": "Cornell University",
+      "url": "https://www.cs.cornell.edu/courses/cs5220/2024fa/slides/18-partition.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
   ]
 }
