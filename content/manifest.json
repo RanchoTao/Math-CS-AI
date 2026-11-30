@@ -158,6 +158,12 @@
       "title": "程序语义",
       "aliases": [],
       "path": "./content/pages/program-semantics.json"
+    },
+    {
+      "slug": "static-analysis",
+      "title": "静态程序分析",
+      "aliases": [],
+      "path": "./content/pages/static-analysis.json"
     }
   ]
 }
