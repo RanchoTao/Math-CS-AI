@@ -665,7 +665,7 @@
    "cluster": "m-analysis",
    "stage": 6,
    "type": "course",
-   "summary": "非线性泛函分析的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究无限维空间中非线性方程的解与泛函临界点。学完能检查压缩、紧性、单调性和极小极大法的假设，并区分存在、唯一、稳定和逼近误差。",
    "prerequisites": [
     "functional-analysis",
     "calculus-of-variations"

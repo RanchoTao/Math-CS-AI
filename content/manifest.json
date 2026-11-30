@@ -167,6 +167,12 @@
       "title": "偏微分方程",
       "aliases": [],
       "path": "./content/pages/pde.json"
+    },
+    {
+      "slug": "nonlinear-analysis",
+      "title": "非线性泛函分析",
+      "aliases": [],
+      "path": "./content/pages/nonlinear-analysis.json"
     }
   ]
 }
