@@ -125,6 +125,12 @@
       "title": "生成模型",
       "aliases": [],
       "path": "./content/pages/generative-models.json"
+    },
+    {
+      "slug": "diffusion-models",
+      "title": "扩散模型",
+      "aliases": [],
+      "path": "./content/pages/diffusion-models.json"
     }
   ]
 }

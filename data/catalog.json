@@ -5218,7 +5218,7 @@
    "cluster": "a-generative",
    "stage": 5,
    "type": "course",
-   "summary": "扩散模型的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把数据逐步加噪，再训练时间条件去噪器，从噪声采样得到新样本。学完能推导离散扩散的高斯后验，编写训练和采样步骤，并检查条件引导的影响。",
    "prerequisites": [
     "generative-models",
     "stochastic-processes",
