@@ -1327,7 +1327,7 @@
    "cluster": "m-probability",
    "stage": 5,
    "type": "course",
-   "summary": "Brownian 运动的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究具有独立高斯增量的连续时间过程及其路径性质。学完能计算联合分布与首次命中概率，验证二次变差，并推导转移半群的生成元。",
    "prerequisites": [
     "rigorous-probability",
     "stochastic-processes"

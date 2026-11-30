@@ -137,6 +137,12 @@
       "title": "随机过程",
       "aliases": [],
       "path": "./content/pages/stochastic-processes.json"
+    },
+    {
+      "slug": "brownian-motion",
+      "title": "Brownian 运动",
+      "aliases": [],
+      "path": "./content/pages/brownian-motion.json"
     }
   ]
 }

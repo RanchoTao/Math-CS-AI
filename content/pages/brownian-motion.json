@@ -1,0 +1,321 @@
+{
+  "schemaVersion": 2,
+  "slug": "brownian-motion",
+  "title": "Brownian 运动",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "研究具有独立高斯增量的连续时间过程及其路径性质。学完能计算联合分布与首次命中概率，验证二次变差，并推导转移半群的生成元。",
+  "why": "Brownian 运动（Brownian motion）把随机过程的有限维分布、路径事件和转移算子连在一起。后续随机积分与 Itô 公式使用其二次变差。本页限于一维标准过程、首达、平方增量和半群，随机积分的构造和随机微分方程在各自节点展开。入门先自检能否用条件期望处理独立增量，能否用切比雪夫不等式与 Borel–Cantelli 引理证明给定序列的几乎处处收敛。先顺着讲义读定义与正态增量，再按 BM-E01–E08 核对分布和路径，最后读半群资料做 BM-E09–E12。习题和完成门槛是本项目编写的 draft，各来源另有自己的考核要求。",
+  "lesson": {
+    "intuition": "把一条路径分成若干相同长度的小段，每段的位移叠加成总位移。对 Brownian 运动，时间越短，典型位移越小，但只按时间平方根缩小。于是每过一半时间，位移的典型大小会乘以约 0.707。连续观察时，路径可能先越过水位再回到线下，所以只看终点会漏掉一部分命中。换一种读法，在多个时刻重复计算小步长内某个光滑函数的平均变化，可用该函数的曲率预测变化速度。分布、整条路径的事件和转移算子解决的是同一过程的不同问题。",
+    "definitions": [
+      {
+        "term": "标准 Brownian 运动",
+        "english": "standard Brownian motion",
+        "statement": "B₀=0，路径以概率一连续。任意固定有限划分的互不交叠时间增量独立，Bₜ−Bₛ∼N(0,t−s)（0≤s<t），正态记号的第二参数为方差。",
+        "cite": {
+          "source": "BM-M",
+          "at": "第 1 章 Definition 1.1 中取起点 0"
+        }
+      },
+      {
+        "term": "自然滤过与停止时",
+        "english": "natural filtration and stopping time",
+        "statement": "自然滤过由不晚于 t 的观测 Bᵤ 生成。对滤过 ℱₜ，随机时刻 τ 是停止时当且仅当每个事件 {τ≤t} 都属于 ℱₜ。连续路径对固定正水平的首次命中满足此条件。",
+        "cite": {
+          "source": "BM-M",
+          "at": "第 2 章 §2 的停止时定义与强 Markov 性前的首达讨论"
+        }
+      },
+      {
+        "term": "强 Markov 性",
+        "english": "strong Markov property",
+        "statement": "在几乎处处有限的停止时 τ 之后，从 B_τ 重新计零的增量过程是标准 Brownian 运动，并独立于该停止时已有的信息。书中使用右连续滤过版本。",
+        "cite": {
+          "source": "BM-M",
+          "at": "第 2 章 Theorem 2.14 的强 Markov 性"
+        }
+      },
+      {
+        "term": "沿给定划分的二次变差",
+        "english": "quadratic variation along a partition sequence",
+        "statement": "对固定区间 [0,T] 与划分 π，先求 Q_π=Σ(B_{tᵢ}−B_{tᵢ₋₁})²。对确定性网格逐渐变细，Q_π 在均方收敛到 T。本页在二进等距网格进一步验证几乎处处收敛。",
+        "cite": {
+          "source": "BM-M",
+          "at": "第 1 章 Theorem 1.35 与紧接其后的 Remark 1.36"
+        }
+      },
+      {
+        "term": "转移半群与生成元",
+        "english": "transition semigroup and infinitesimal generator",
+        "statement": "Pₜf(x)=E[f(x+Bₜ)]。独立平稳增量给 PₛPₜ=Pₛ₊ₜ。生成元 Af 是 (Pₕf−f)/h 在 h↓0 的极限，需指定函数和收敛意义。对这里的有界光滑测试函数，Af=f″/2，且极限可以在全空间一致。",
+        "cite": {
+          "source": "BM-V",
+          "at": "§2.2 的转移核、半群与生成元 Taylor 展开"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从独立高斯增量导出 1/2 倍二阶导",
+      "claim": "令 f 及其前三阶导数连续有界。标准 Brownian 运动的 Pₜf(x)=E[f(x+Bₜ)] 构成半群，(Pₕf(x)−f(x))/h 一致收敛到 f″(x)/2。",
+      "assumptions": [
+        "用标准过程 B₀=0，时长 h 的增量和 √h Z 同分布，Z∼N(0,1)。",
+        "使用测试函数的三阶 Taylor 余项与高斯绝对三阶矩有限性。"
+      ],
+      "steps": [
+        "从固定时刻 s 看未来 h 时间，Bₛ₊ₕ=Bₛ+U，其中 U 独立于过去、分布与 Bₕ 相同。于是 E[f(x+Bₛ₊ₕ) | ℱₛ]=Pₕf(x+Bₛ)。",
+        "再取期望得到 Pₛ₊ₕf=Pₛ(Pₕf)。当 h=0，B₀=0 对应恒等算子，所以这族转移满足半群关系。",
+        "把 f(x+√h Z) 在 x 展开，线性项为 √h Z f′(x)，二次项为 hZ²f″(x)/2。余项绝对值至多 ‖f‴‖∞h^(3/2)|Z|³/6。",
+        "取期望时，E[Z]=0、E[Z²]=1，得到 Pₕf(x)−f(x)=hf″(x)/2+E[余项]。",
+        "除以 h 后余项至多是 (‖f‴‖∞E|Z|³/6)√h。它与 x 无关且趋于零，因此极限在 x 上一致，生成元为 Af=f″/2。"
+      ],
+      "conclusion": "生成元刻画光滑函数的短时平均变化。在相同方差约定下，半群给出热方程 ∂ₜu=(1/2)∂ₓₓu 的高斯卷积解。此处先在测试函数上推导。",
+      "cite": {
+        "source": "BM-V",
+        "at": "§2.2 Brownian Motion as a Markov Process 中半群、Taylor 一二次项与热方程"
+      }
+    },
+    "example": {
+      "title": "余弦在短时高斯平移下如何变化",
+      "problem": "取 f(x)=cos x，给出 P₁⁄₄f(π/3) 和 Af(π/3)，用两个不同方法核对生成元。",
+      "steps": [
+        "用加法公式分成 cos x E[cos Bₜ]−sin x E[sin Bₜ]。高斯关于 0 对称，正弦期望为零。",
+        "N(0,t) 的特征函数在频率 1 的值为 exp(−t/2)，所以 Pₜf(x)=exp(−t/2)cos x。代 t=1/4 与 cos(π/3)=1/2，得 exp(−1/8)/2。",
+        "直接取 t=0 的右导数，得到 Af(π/3)=−cos(π/3)/2=−1/4。",
+        "再从 f″=−cos x 代入 Af=f″/2，在同一点也得到 −1/4。"
+      ],
+      "answer": "P₁⁄₄f(π/3)=exp(−1/8)/2≈0.44124845，Af(π/3)=−1/4。",
+      "check": "先确认 t 是正态增量的方差。再检查生成元是短时差商的极限，负号与余弦在该点的曲率一致。",
+      "cite": {
+        "source": "BM-V",
+        "at": "§2.2 的高斯转移核与生成元，余弦取值为本页例子"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "不同时刻的 Bₛ、Bₜ 彼此独立。",
+        "right": "独立的是互不交叠的时间增量。若 0<s<t，Bₜ=Bₛ+(Bₜ−Bₛ)，共享的 Bₛ 使协方差为 s。",
+        "cite": {
+          "source": "BM-G",
+          "at": "Lecture 6 §4 的共同高斯性和 covariance min(s,t)"
+        }
+      },
+      {
+        "wrong": "路径连续，所以在每个时刻可用通常导数表示瞬时速度。",
+        "right": "以概率一，Brownian 路径在每个时刻都不可微。固定时长 h 的位移标准差为 √h，差商标准差反而随 h 缩小而增大。",
+        "cite": {
+          "source": "BM-M",
+          "at": "第 1 章 §3 Nondifferentiability of Brownian motion 与 1.1 的增量方差"
+        }
+      },
+      {
+        "wrong": "在 [0,t] 达到正水平与最终留在水平之上是同一个事件。",
+        "right": "路径可先命中后回落。首次命中后的反射把终点回到水平下方的路径配到终点位于水平上方的路径，从而得到两倍正态尾。",
+        "cite": {
+          "source": "BM-M",
+          "at": "第 2 章 Theorems 2.16、2.18"
+        }
+      },
+      {
+        "wrong": "平方增量和的极限等于任意划分中平方增量和的上确界。",
+        "right": "本页计算确定性细网格上的收敛。允许根据路径选取划分改变了问题，固定网格的概率界不能直接适用。",
+        "cite": {
+          "source": "BM-M",
+          "at": "第 1 章 Theorem 1.35、Remark 1.36 与 §3 末尾关于 arbitrary partitions 的说明"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "用起点和独立高斯增量算出三时刻的均值、协方差矩阵及条件分布。",
+    "检查一个增量变换是否保留标准 Brownian 运动的定义，并说明路径连续性何时使用。",
+    "在固定水平的首达问题中使用强 Markov 性和反射，区分整段最大值事件与终点事件。",
+    "推导非等距划分二次变差的期望与方差，给出二进细分几乎处处收敛的证明。",
+    "从高斯转移核推导半群和生成元，复算一个光滑测试函数上的短时变化。"
+  ],
+  "coreTopics": [
+    "独立正态增量与高斯过程",
+    "路径连续性、尺度与不可微",
+    "自然滤过、Markov 性与停止时",
+    "反射原理与首次命中",
+    "平方增量与二次变差",
+    "高斯转移核、热半群与生成元",
+    "固定终点下的高斯条件过程"
+  ],
+  "syllabus": [
+    {
+      "title": "过程定义与有限维分布",
+      "topics": [
+        "路径连续性约束时间上的联合行为，离散观测可从独立增量累加。协方差为 min(s,t)。",
+        "读 [BM-M] Definition 1.1 和 [BM-G] §3–4，做 BM-E01–E03。"
+      ]
+    },
+    {
+      "title": "缩放和路径粗糙性",
+      "topics": [
+        "按时间 c² 缩放时，空间需除以 c 才保留增量方差。连续路径不保证常规可微，时间差商的典型尺度是 1/√h。",
+        "读 [BM-M] Lemma 1.7、第 1 章 §2–3，做 BM-E04。"
+      ]
+    },
+    {
+      "title": "停止时与反射",
+      "topics": [
+        "给未来不可见的规则定义首达时，使用命中后的新增量实现反射。固定时刻最大值是整段的事件。",
+        "读 [BM-M] Theorems 2.14、2.16、2.18 与 [BM-R] 的反射原理，做 BM-E05、E06。"
+      ]
+    },
+    {
+      "title": "二次变差",
+      "topics": [
+        "按预定网格计算平方和。用高斯四阶矩求均方误差，对二进网格再用可求和界得到几乎处处收敛。",
+        "读 [BM-M] 第 1 章 Theorem 1.35，做 BM-E07、E08 和 BM-E12。"
+      ]
+    },
+    {
+      "title": "转移半群、生成元与热方程",
+      "topics": [
+        "按高斯核做卷积可组合不同时长的演化。用 Taylor 展开可从局部的方差读出 1/2 的系数。",
+        "读 [BM-V] §2.2，重做主例及 BM-E09、E10。"
+      ]
+    },
+    {
+      "title": "固定终点的条件律与节点边界",
+      "topics": [
+        "利用高斯条件分布计算区间中点的均值和方差。二次变差和转移算子供随机积分节点继续使用。",
+        "读 [BM-G] §4 的联合高斯分布和时间平移，做 BM-E11 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[BM-M] Brownian Motion · Chapters 1–2",
+      "institution": "Peter Mörters、Yuval Peres",
+      "url": "https://www.stat.berkeley.edu/~aldous/205B/bmbook.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[BM-G] MIT 15.070J · Lecture 6: Intro brownian motion",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/15-070j-advanced-stochastic-processes-fall-2013/6774cb366bae388320c0c8a251ee8daf_MIT15_070JF13_Lec6.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[BM-R] MIT 15.070J · Lecture 7: Brownian motion",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/15-070j-advanced-stochastic-processes-fall-2013/aca1518a09539a09ddd37428ab0d0268_MIT15_070JF13_Lec7.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[BM-V] Stochastic Processes · Brownian Motion as a Markov Process",
+      "institution": "S. R. S. Varadhan，New York University",
+      "url": "https://math.nyu.edu/faculty/varadhan/fall06/Stochastic1.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "BM-M",
+      "sourceType": "教材",
+      "title": "[BM-M] Brownian Motion · Chapters 1–2",
+      "institution": "Peter Mörters、Yuval Peres",
+      "url": "https://www.stat.berkeley.edu/~aldous/205B/bmbook.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "BM-G",
+      "sourceType": "教师讲义",
+      "title": "[BM-G] MIT 15.070J · Lecture 6: Intro brownian motion",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/15-070j-advanced-stochastic-processes-fall-2013/6774cb366bae388320c0c8a251ee8daf_MIT15_070JF13_Lec6.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "BM-R",
+      "sourceType": "教师讲义",
+      "title": "[BM-R] MIT 15.070J · Lecture 7: Brownian motion",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/15-070j-advanced-stochastic-processes-fall-2013/aca1518a09539a09ddd37428ab0d0268_MIT15_070JF13_Lec7.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "BM-V",
+      "sourceType": "教师讲义",
+      "title": "[BM-V] Stochastic Processes · Brownian Motion as a Markov Process",
+      "institution": "S. R. S. Varadhan，New York University",
+      "url": "https://math.nyu.edu/faculty/varadhan/fall06/Stochastic1.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "BM-E01｜题目：写出 (B₁⁄₂,B₂,B₃) 的均值和协方差矩阵，并说明如何用三个独立正态变量产生这一向量。\n解析：三个正态增量的方差依次为 1/2、3/2、1，均值为零。把它们分别累加成三个坐标，得到均值 (0,0,0)，协方差矩阵三行分别为 (1/2,1/2,1/2)、(1/2,2,2)、(1/2,2,3)。\n掌握检查：能从共用增量的方差写出 min(s,t)，并找到方差 3/2 对应的时间差。"
+    },
+    {
+      "type": "综合题",
+      "description": "BM-E02｜题目：取 X=B₄−B₁、Y=B₅−B₃。给出方差、协方差与相关系数。\n解析：把两个增量分解成 [1,3]、[3,4]、[4,5] 上的三段独立位移，方差分别为 2、1、1。X 含前两段，Y 含后两段，所以 Var(X)=3、Var(Y)=2，共用段使 Cov(X,Y)=1，相关系数 1/√6。\n掌握检查：能标明重叠区间长度出现在哪一项，并解释共用端点不增加方差。"
+    },
+    {
+      "type": "基础题",
+      "description": "BM-E03｜题目：在 P(B₃∈· | B₁=x) 的连续条件分布中取 x=−2。求该条件律与 B₃>0 的概率。\n解析：B₃=B₁+U，U∼N(0,2) 且独立于 B₁。故在取定 B₁=−2 时条件律为 N(−2,2)，越过 0 的概率是 P(U>2)=1−Φ(√2)≈0.07864960。这里用条件分布的自然连续版本，Φ 为标准正态分布函数。\n掌握检查：标准化时能用标准差 √2 并选择正尾。"
+    },
+    {
+      "type": "证明题",
+      "description": "BM-E04｜题目：定义 Yₜ=(B_{9t+2}−B₂)/3。逐项证明它是标准 Brownian 运动，并计算 Var(Y₁⁄₂)。\n解析：Y₀=0，路径连续来自原过程。任意递增时刻的新增量来自相应的不相交区间，再乘常数 1/3，因此依然独立。增量的旧方差为 9(t−s)，乘 1/3 后方差为 (1/9)·9(t−s)=t−s，均值仍为零，所以满足定义。Y₁⁄₂ 的方差为 1/2。\n掌握检查：能说明先去掉哪个时间的起点值，并将空间缩放因子平方后再作用于方差。"
+    },
+    {
+      "type": "综合题",
+      "description": "BM-E05｜题目：设 τ₂ 为 B 首次到达 2 的时间。证明它是停止时，求 P(τ₂≤4)，并与 P(B₄≥2) 比较。\n解析：连续性给 {τ₂≤t}={sup_{s≤t} Bₛ≥2}，上确界可用稠密可数时间和终点计算，所以事件属于 ℱₜ。命中后的反射令 B₄<2 的命中路径与 B₄>2 的路径等概率对应。终点等于 2 的概率为零。因 B₄∼N(0,4)，P(τ₂≤4)=2(1−Φ(1))≈0.31731051，终点概率约 0.15865525。\n掌握检查：能写出停止事件的可测性依据，并用连续性说明终点超过水平的路径必已命中。"
+    },
+    {
+      "type": "证明题",
+      "description": "BM-E06｜题目：设 M₁=max_{0≤s≤1}Bₛ。求 P(M₁≥1 且 B₁≤1/5)，写明反射后的终点事件。\n解析：在首次到达 1 后反射，反射终点为 2−B₁。原终点 B₁≤1/5 对应反射终点至少 9/5。凡终点至少 9/5 的连续路径已经经过 1，所以这是可逆对应。概率等于 P(B₁≥9/5)=1−Φ(9/5)≈0.03593032。\n掌握检查：能解释为什么反射终点门槛是 9/5，并保留联合事件中的命中条件。"
+    },
+    {
+      "type": "综合题",
+      "description": "BM-E07｜题目：在 [0,1] 的划分 (0,1/4,1/2,1) 上，由高斯四阶矩计算平方增量和 Q 的期望与方差。\n解析：对长度 d 的增量，E[(ΔB)²]=d，E[(ΔB)⁴]=3d²，平方的方差是 2d²。各段独立，故 E[Q]=1，Var(Q)=2[(1/4)²+(1/4)²+(1/2)²]=3/4。\n掌握检查：能说明为何方差相加，以及为何较长的区间在方差中按平方计。"
+    },
+    {
+      "type": "证明题",
+      "description": "BM-E08｜题目：将 [0,T] 均分为 2ⁿ 段。求平方增量和 Qₙ 的方差，并证明 Qₙ 几乎处处收敛到 T。\n解析：每段长度 T/2ⁿ，故 Var(Qₙ)=2T²/2ⁿ。由 E[Qₙ]=T，切比雪夫给 P(|Qₙ−T|>ε)≤2T²/(ε²2ⁿ)。按 n 求和有限，第一 Borel–Cantelli 引理说明对固定 ε 只有有限次超差。对 ε=1/k 的可数集合求交，得到几乎处处收敛。不同 n 的 Qₙ 可以相关。\n掌握检查：先写出均方误差，再明确对所有精度有一个共同的概率一事件。"
+    },
+    {
+      "type": "综合题",
+      "description": "BM-E09｜题目：对频率 k=3、初始位置 0、时长 1/4，求 P₁⁄₄f(0)，其中 f(x)=cos(3x)。给出生成元作用于整条 f 的公式。\n解析：高斯特征函数在频率 3 处为 exp(−9t/2)，因此 Pₜf(x)=exp(−9t/2)cos(3x)，所问取值为 exp(−9/8)≈0.32465247。右导数和二阶微分都给 Af(x)=−(9/2)cos(3x)。\n掌握检查：频率先平方再乘时间。可从主例的频率 1 推到本题，并核对 t=0 时恢复 f。"
+    },
+    {
+      "type": "证明题",
+      "description": "BM-E10｜题目：考虑 Xₜ=2Bₜ。推导它的生成元，并用 f(x)=cos(2x) 算在 x=π/3 的生成元值。\n解析：增量有均值零、方差 4h，二阶 Taylor 的主项是 (4h/2)f″(x)，除以 h 得 A_Xf=2f″。余项与主推导同阶，只多空间尺度的三次幂。这里 f″=−4cos(2x)，A_Xf(π/3)=−8cos(2π/3)=4。\n掌握检查：检查是空间缩放使方差变四倍，并验证该点余弦为负。"
+    },
+    {
+      "type": "综合题",
+      "description": "BM-E11｜题目：给定终点 B₄=2，求 B₁ 的条件均值及方差。构造一个与 B₄ 独立的中心化残差。\n解析：Cov(B₁,B₄)=1、Var(B₄)=4。设 R=B₁−B₄/4，则 Cov(R,B₄)=0。二者联合高斯，所以独立。Var(R)=1−1/4=3/4。用 B₁=R+B₄/4 取终点 2，得到 N(1/2,3/4)。\n掌握检查：能用残差和终点的零协方差验证独立，并使用联合高斯这一前提。"
+    },
+    {
+      "type": "实验题",
+      "description": "BM-E12｜题目：用固定随机种子对 [0,1] 生成至少 4000 条路径在 128 段网格上的高斯位移，按块聚合出 8、32 段。分别输出各尺度 Q 的样本均值、方差和理论值。\n解析：每个细段用独立 N(0,1/128)，相邻块分别合并 16、4、1 段后再平方。三个尺度的期望均为 1，理论方差依次为 1/4、1/16、1/64。复算脚本用种子 2718，逐尺度检查均值距 1 小于 0.025，样本方差与理论方差之比位于 0.85 到 1.15。理论值按格计算，样本值会随种子变化。\n掌握检查：聚合时先把位移相加再平方，并区分理论期望、样本均值和单条路径。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "复用同一批路径核对三个尺度",
+      "description": "实现 BM-E12，另记录每条路径在三个尺度上的网格最大值。对同一正阈值报告三个超阈值比例与反射公式的连续上界，说明细网格所新增的判定。",
+      "deliverable": "可运行 Python 脚本、固定种子与样本量、平方和及最大值表格，以及关于离散网格偏差的说明。"
+    }
+  ],
+  "completion": {
+    "basic": "完成 BM-E01–E08 至少 7 题，BM-E01、E05、E07、E08 必须正确。能核验协方差、停止事件和方差界。",
+    "proficient": "完成 BM-E01–E12 和项目。另选一个频率和一个非等距网格，用两种计算分别复核生成元与二次变差。",
+    "researchReady": "对照 BM-E08、E10、E11 解释均方和几乎处处收敛的条件、生成元的一致极限及高斯条件律。达到该门槛可进入随机积分与 Itô 公式，继续学习积分定义及随机微分规则。"
+  }
+}
