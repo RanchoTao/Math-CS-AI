@@ -1,0 +1,427 @@
+{
+  "schemaVersion": 2,
+  "slug": "complex-analysis",
+  "title": "复分析",
+  "aliases": [
+    "复变函数",
+    "Complex Analysis"
+  ],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "从复导数（complex derivative）的方向无关性出发，学习怎样用曲线积分恢复全纯函数（holomorphic function）及其泰勒系数（Taylor coefficient）。学完能判别孤立奇点（isolated singularity）、用留数（residue）计算围道积分和一类实反常积分，并验证上半平面与单位圆盘之间的共形映射（conformal map）。",
+  "why": "复分析把函数在一条曲线上的值与曲线内部的函数、导数和奇点联在一起。解析数论用留数提取系数，复几何用局部全纯坐标描述对象。这里研究一个复变量，处理圆盘、圆环、简单围道与显式共形映射。更广泛的边界值问题、复流形和模形式留给相应节点。开始前先写出项为 (1/2)ⁿ 的级数从第 3 次幂起的尾和，并试着把 ∫₀¹(t+i t²) dt 拆成两个实积分。先读 [CXH1] 和 [CXB1]，做 CX-E01–E03，再按教材定位阅读柯西公式、级数和留数，做 CX-E04–E12，最后逐题对照解析中的条件与计算。习题和完成门槛是本项目编写的 draft，与学校作业和评分标准无关。",
+  "lesson": {
+    "intuition": "在实轴上求导时，增量沿着同一条直线从两侧趋近零。复数可以从整个平面靠近那个点，每个方向的变化都必须由同一个复数乘法描述。这个条件一旦在整个小圆盘里成立，就能用沿圆周的一次积分取回圆盘内任一点的值，还能改动积分里的权重来取出各阶系数。若圆盘内有个不能全纯延拓的点，环绕它的小圆会留下可计算的积分贡献。学会先画路径、标出方向与奇点，再选公式，会比从被积表达式硬算更容易看清答案来自哪里。",
+    "definitions": [
+      {
+        "term": "复可微与全纯",
+        "english": "complex differentiability and holomorphicity",
+        "statement": "设 U 是复平面中的开集，a∈U。若 (f(a+h)−f(a))/h 在非零复增量 h 趋于 0 时收敛到同一个有限复数，就称 f 在 a 复可微。若 f 在 U 的每一点都复可微，就称 f 在 U 上全纯。全平面上的全纯函数叫整函数（entire function）。",
+        "cite": {
+          "source": "CXH1",
+          "at": "§3.1 式 (3.1.1)、定义 3.1.4 和 3.1.5"
+        }
+      },
+      {
+        "term": "复曲线积分",
+        "english": "complex contour integral",
+        "statement": "若 γ 是分段连续可微的有向路径，由 z=γ(t)、a≤t≤b 参数化，且 f 在路径上连续，则 ∫γ f(z) dz 定义为 ∫ₐᵇ f(γ(t))γ′(t) dt，分段相加。对复值函数的实参数积分分别积实部与虚部，反向参数化会使结果变号。",
+        "cite": {
+          "source": "CXB1",
+          "at": "第 10 讲 PDF 第 1 页，开头复微分分解、圆周参数式与幂函数积分"
+        }
+      },
+      {
+        "term": "孤立奇点与留数",
+        "english": "isolated singularity and residue",
+        "statement": "若 f 在去心盘 0<|z−a|<r 上全纯，却未在 a 定义或未在 a 的邻域全纯，则 a 是 f 的孤立奇点。f 在该去心盘的洛朗级数（Laurent series）中，(z−a)⁻¹ 的系数称为 f 在 a 的留数，记作 Res(f,a)。",
+        "cite": {
+          "source": "CXB3",
+          "at": "第 21 讲 PDF 第 1 页，留数定义与小圆积分公式"
+        }
+      },
+      {
+        "term": "保向共形",
+        "english": "orientation-preserving conformality",
+        "statement": "在一点经过的正则有向曲线有非零切向量。若映射保持这些曲线切线之间的有向夹角，就在该点保向共形。对全纯映射，f′(a)≠0 时，所有切向量同时旋转 arg f′(a) 并伸缩 |f′(a)|。要得到两个区域的共形等价，还需在指定区域上给出全纯的双向互逆映射。",
+        "cite": {
+          "source": "CXH4",
+          "at": "§9.1 定理 9.1.2 和式 (9.1.2)–(9.1.3)，局部角度与方向"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从柯西积分公式到泰勒系数和截断界",
+      "claim": "设 Γ 是圆 |ζ−a|=r 的逆时针边界，M=maxΓ |f|。在 |z−a|<r 内，f 的泰勒系数 aₙ 满足 |aₙ|≤M/rⁿ。令 ρ=|z−a|/r，截断到 n=N 的误差至多 Mρᴺ⁺¹/(1−ρ)。",
+      "assumptions": [
+        "r>0，f 在包含闭圆盘 |z−a|≤r 的开集上全纯。",
+        "用圆周形式的柯西积分公式（Cauchy integral formula）。复曲线积分按实参数积分定义，可用绝对值估计 |∫Γ h dz|≤2πr maxΓ|h|。 系数界也可对照 [CXM4] Topic 4 §4.6.2 定理 4.15。"
+      ],
+      "steps": [
+        "固定圆内一点 z。由柯西积分公式，f(z)=(1/(2πi))∮Γ f(ζ)/(ζ−z) dζ。",
+        "令 q=(z−a)/(ζ−a)。在整个 Γ 上 |q|=ρ<1，且 1/(ζ−z)=(1/(ζ−a))/(1−q)。",
+        "用有限等比和写出 1/(1−q)=Σₙ₌₀ᴺ qⁿ+qᴺ⁺¹/(1−q)。所以积分核的误差在整个 Γ 上不超过 ρᴺ⁺¹/[r(1−ρ)]。",
+        "逐项积分有限和，得到部分和 Σₙ₌₀ᴺ aₙ(z−a)ⁿ，其中 aₙ=(1/(2πi))∮Γ f(ζ)/(ζ−a)ⁿ⁺¹ dζ。利用曲线长度 2πr，余项模长至多 Mρᴺ⁺¹/(1−ρ)。",
+        "N 趋于无穷时余项界趋于 0，故这个幂级数收敛到 f(z)。柯西导数公式给出 aₙ=f⁽ⁿ⁾(a)/n!。",
+        "对 aₙ 的积分使用同一个估计。分母模长恒为 rⁿ⁺¹，因此 |aₙ|≤(2πr)M/(2πrⁿ⁺¹)=M/rⁿ。"
+      ],
+      "conclusion": "边界值确定圆内的全部泰勒系数，也确定截断误差的上界。对整函数可以让 r 增大，用 M 随 r 的增长速度排除高阶项。该误差界用于 ρ<1，靠近圆周时需要更多项。",
+      "cite": {
+        "source": "CXM7",
+        "at": "Topic 7 §7.5.1 泰勒定理的证明、式 (7)"
+      }
+    },
+    "example": {
+      "title": "两个围道如何得到不同积分",
+      "problem": "计算 f(z)=(z+2)/[(z−1)²(z+3)] 分别沿 |z|=2 与 |z|=4 逆时针一周的积分。",
+      "steps": [
+        "列出奇点。1 是二阶极点，−3 是简单极点。小圆仅围住 1，大圆同时围住 1 和 −3，两个圆周都避开奇点。",
+        "令 g(z)=(z−1)² f(z)=(z+2)/(z+3)。局部泰勒展开中 g′(1) 就是 f 中 (z−1)⁻¹ 的系数。g′(z)=1/(z+3)²，故 Res(f,1)=1/16。",
+        "令 z 趋于 −3，取 (z+3)f(z) 的极限，得到 (−3+2)/(−3−1)²=−1/16。",
+        "按圈内留数求和并乘 2πi。小圆积分为 2πi·(1/16)=πi/8；大圆两项相消。"
+      ],
+      "answer": "|z|=2 时积分为 πi/8。|z|=4 时积分为 0。",
+      "check": "分别用 z=r(cos t+i sin t)、0≤t≤2π 参数化，计算 f(z)i z 的实积分。逐步增加等距采样点，检查结果分别趋于 πi/8 和 0，或者先做部分分式分解再逐项用圆积分验证。",
+      "cite": {
+        "source": "CXB3",
+        "at": "第 21 讲 PDF 第 2 页留数定理，第 2–3 页简单极点与二阶极点公式"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "在一点验证柯西–黎曼方程，就能断定函数在那一点复可微。",
+        "right": "方程是由两个指定方向的差商推出的必要条件。常用的充分条件还要求邻域内连续的偏导与方程。检查两个方向相等后，仍需验证任意复增量的差商或使用充分条件。",
+        "cite": {
+          "source": "CXH2",
+          "at": "§3.2 定理 3.2.2 后的三条推论、定理 3.2.6"
+        }
+      },
+      {
+        "wrong": "围道上的函数连续，闭路积分就一定是零。",
+        "right": "柯西–古尔萨定理还要求沿闭路及其内部全纯。1/z 在单位圆上连续，逆时针积分是 2πi，因为原点在圆内。",
+        "cite": {
+          "source": "CXH3",
+          "at": "§6.3 Cauchy–Goursat 定理 6.3.6 与推论 6.3.15"
+        }
+      },
+      {
+        "wrong": "在某点留数为零，那个奇点就可以补上。",
+        "right": "留数只取负一次幂系数。1/z² 在 0 的留数为零，负二次项仍使 0 成为二阶极点。",
+        "cite": {
+          "source": "CXB2",
+          "at": "第 20 讲 PDF 第 1–2 页，负幂项分类与极点阶数"
+        }
+      },
+      {
+        "wrong": "全纯函数的导数处处非零，所以它在给定区域上有全纯逆。",
+        "right": "非零导数给出局部共形。区域间的全纯逆还要求映射在整个指定区域上一一对应。例如指数函数在全平面导数处处非零，却有非零周期。",
+        "cite": {
+          "source": "CXB4",
+          "at": "第 25 讲 PDF 第 1–2 页，半平面示例和扇形中的单射条件"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "沿两个复增量方向计算差商，或验证柯西–黎曼方程的充分条件，判断简单函数在给定点与开集上的复可微性。",
+    "按路径参数化计算分段曲线积分，检查方向、奇点和围道内部条件，再选择柯西–古尔萨定理或柯西积分公式。",
+    "把柯西积分核改写为有限几何和，证明泰勒展开及其误差界，并用系数估计限制整函数的增长。",
+    "在指定圆环内展开有理函数，按洛朗主部区分可去奇点、极点与本性奇点，并计算局部留数。",
+    "用简单极点极限或高阶极点导数计算留数，给出围道积分以及一类有理函数反常积分的值。",
+    "用非零导数检验局部保向共形，构造并验证上半平面和单位圆盘之间的显式双向映射。"
+  ],
+  "coreTopics": [
+    "复差商与全纯性",
+    "柯西–黎曼方程",
+    "复曲线积分与围道方向",
+    "柯西–古尔萨定理",
+    "柯西积分与导数公式",
+    "泰勒展开与柯西估计",
+    "洛朗级数与孤立奇点",
+    "留数与实反常积分",
+    "局部保向共形与圆盘映射"
+  ],
+  "syllabus": [
+    {
+      "title": "复导数与柯西–黎曼方程",
+      "topics": [
+        "写 z=x+iy、f=u+iv。固定 y 对 x 求一元导数得到 uₓ 或 vₓ，固定 x 对 y 求导得到 uᵧ 或 vᵧ，复差商沿水平、竖直方向应给出 uₓ=vᵧ、uᵧ=−vₓ。",
+        "一点复可微与开集全纯是不同断言。若四个偏导在开集内连续且满足两式，可将增量拆成水平、竖直两段，用一元中值定理控制余项，得到复可微。",
+        "阅读 [CXH1] §3.1 式 (3.1.1) 与 [CXH2] §3.2 定理 3.2.2、3.2.6，完成 CX-E01、CX-E02。"
+      ]
+    },
+    {
+      "title": "曲线积分与柯西–古尔萨定理",
+      "topics": [
+        "在参数 t 上分别积分实部和虚部，并用 |∫γ f dz|≤(路径长)·maxγ|f| 估计。逆时针为简单围道的正向，反向会使积分变号。",
+        "若 f 在简单闭围道及其内部的邻域全纯，则 ∮ f dz=0。古尔萨细分论证用小围道内部公共边的抵消，以及复可微给出的一阶近似。两个嵌套同向围道要能变形到同一积分，之间的区域也需全纯。",
+        "阅读 [CXB1] 第 10 讲 PDF 第 1–2 页的参数化与估计、[CXB5] 第 12 讲的矩形细分证明，以及 [CXH3] §6.3 定理 6.3.6、6.3.12，完成 CX-E03。"
+      ]
+    },
+    {
+      "title": "柯西积分与各阶导数公式",
+      "topics": [
+        "对在闭盘的邻域全纯的 f、盘内点 z 及正向圆周 Γ，有 f⁽ⁿ⁾(z)=(n!/(2πi))∮Γ f(ζ)/(ζ−z)ⁿ⁺¹ dζ，n=0 时取函数值。",
+        "先定位分母的零点。公式允许积分核在 z 奇异，分子 f 仍须在围道内及围道上全纯并且 z 在内侧。",
+        "阅读 [CXM4] Topic 4 §4.2、4.3 的式 (2)、(3)，完成 CX-E04。"
+      ]
+    },
+    {
+      "title": "泰勒展开与增长约束",
+      "topics": [
+        "把积分核改写成等比和，得 aₙ=f⁽ⁿ⁾(a)/n! 与 |aₙ|≤M/rⁿ。整函数有界时令 r 趋于无穷，正阶系数全部为零，这给出刘维尔定理（Liouville’s theorem）。",
+        "泰勒展开的中心与半径决定哪些点可以代入。圆周上的收敛需要单独判断，圆外不使用该级数。",
+        "阅读 [CXM7] Topic 7 §7.5.1 式 (7) 与 [CXM4] Topic 4 §4.6.2–4.6.3 的系数估计和刘维尔定理，完成 CX-E05、CX-E12。"
+      ]
+    },
+    {
+      "title": "洛朗展开与孤立奇点",
+      "topics": [
+        "在指定圆环内把函数写成关于 z−a 的正、负幂级数。去心盘里负幂全零对应可去奇点；有限个非零负幂对应极点；无穷多个非零负幂对应本性奇点。",
+        "同中心不同圆环可以有不同的展开。分类点 a 时使用内半径为零的圆环，极点阶数取主部最低幂的相反数。",
+        "阅读 [CXM7] Topic 7 §7.7 定理 7.19 和 [CXB2] 第 20 讲 PDF 第 1–2 页，完成 CX-E06、CX-E07。"
+      ]
+    },
+    {
+      "title": "留数定理与实反常积分",
+      "topics": [
+        "对逆时针简单闭围道，圈内孤立奇点的留数和乘以 2πi 就是积分，要求围道上无奇点。二阶极点处可先乘 (z−a)² 消掉极点，求延拓函数在 a 的一阶导数。",
+        "把实轴积分补成半圆围道时，单独验证该弧积分趋于 0。实轴上有奇点的情形要重新给出积分含义和围道。",
+        "阅读 [CXB3] 第 21 讲 PDF 第 1–3 页和 [CXM9] Topic 9 例 9.3，完成主例和 CX-E08、CX-E09。"
+      ]
+    },
+    {
+      "title": "共形与上半平面到圆盘",
+      "topics": [
+        "局部共形可用 f′(a)≠0 检查，导数给出同一处所有切线的旋转与伸缩。构造两个区域的全纯双射时，用正向映射验证像落在目标区域，再用逆式验证取遍目标区域。",
+        "导数为零时，首个非零泰勒项的次数会影响局部夹角。分式线性变换（Möbius transformation）的分母零点必须在指定定义域外。",
+        "阅读 [CXH4] §9.1 定理 9.1.2、9.1.5 和 [CXB4] 第 25 讲 PDF 第 1 页半平面示例，完成 CX-E10、CX-E11。"
+      ]
+    },
+    {
+      "title": "综合练习与节点边界",
+      "topics": [
+        "遇到新问题，先写函数的全纯区域和曲线方向。求内点值用柯西公式，区分圆环用幂级数，遇到有限个孤立奇点再用留数。",
+        "本节的映射限于显式平面模型。黎曼映射定理的证明、黎曼曲面的整体几何、调和分析及解析数论的专题另行学习。",
+        "重看 [CXB3] 第 21 讲留数定理和 [CXM4] Topic 4 §4.6.2 的系数估计，做完 CX-E08、CX-E12 后完成围道数值项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[CXH1] Complex Analysis：复可微与全纯",
+      "author": "Russell W. Howell、John H. Mathews",
+      "url": "https://complexanalysis.org/web/sec_diff-analytic.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CXM7] MIT 18.04：泰勒与洛朗级数",
+      "author": "Jeremy Orloff",
+      "institution": "麻省理工学院",
+      "url": "https://ocw.mit.edu/courses/18-04-complex-variables-with-applications-spring-2018/dff6a0c70eefb1e23bb87f8524361801_MIT18_04S18_topic7.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[CXH3] Complex Analysis：柯西–古尔萨定理",
+      "author": "Russell W. Howell、John H. Mathews",
+      "url": "https://complexanalysis.org/web/sec_cauchy-goursat.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CXB1] Berkeley 复分析第 10 讲：复曲线积分",
+      "author": "Avi Zeff",
+      "institution": "加州大学伯克利分校",
+      "url": "https://math.berkeley.edu/~avizeff/complex_analysis_F25/lecture_10.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CXB3] Berkeley 复分析第 21 讲：留数定理",
+      "author": "Avi Zeff",
+      "institution": "加州大学伯克利分校",
+      "url": "https://math.berkeley.edu/~avizeff/complex_analysis_F25/lecture_21.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CXB4] Berkeley 复分析第 25 讲：到圆盘的共形映射",
+      "author": "Avi Zeff",
+      "institution": "加州大学伯克利分校",
+      "url": "https://math.berkeley.edu/~avizeff/complex_analysis_F25/lecture_25.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "CX-E01｜题目：令 F(z)=z²+2 z̄，a=1+i。沿 h=t 和 h=it（实数 t→0）求复差商的极限，判断 F 是否在 a 复可微。\n解析：差商为 2a+h+2 h̄/h。实增量的共轭比是 1，差商趋于 4+2i；纯虚增量的共轭比为 −1，差商趋于 2i。两个极限不同，所以 F 在 a 处不存在复导数。\n掌握检查：对纯虚增量先算 (it)̄/(it)=−1。两条路径的极限不同已足够否定复可微。"
+    },
+    {
+      "type": "基础题",
+      "description": "CX-E02｜题目：设 u(x,y)=x²−y²+2x 是整函数 f=u+iv 的实部，且 v(0,0)=3。求 v 和 f′(1+i)。\n解析：柯西–黎曼方程给出 vᵧ=uₓ=2x+2 与 vₓ=−uᵧ=2y。固定 x 对 y 积分得 v=(2x+2)y+c(x)；另一个方程给出 c′(x)=0，初值得 c=3。于是 f(z)=z²+2z+3i，它是整函数，f′(1+i)=2(1+i)+2=4+2i。\n掌握检查：对得到的 v 分别求两个偏导并检查初值；仅对 y 积分还不能确定 c(x)。"
+    },
+    {
+      "type": "基础题",
+      "description": "CX-E03｜题目：计算 ∫ z̄ dz 从 0 到 2+i 的两条路径积分。路径 A 是直线段，路径 B 先沿实轴到 2，再竖直到 2+i。\n解析：路径 A 取 z=t(2+i)，0≤t≤1，被积式是 (2−i)(2+i)t dt=5t dt，故得 5/2。路径 B 第一段 z=t，0≤t≤2，积分为 2；第二段 z=2+it，0≤t≤1，积分为 ∫₀¹(2i+t) dt=2i+1/2。故路径 B 的总积分为 5/2+2i，两者相差 2i。\n掌握检查：竖直线段 dz=i dt，非 dt；核对两条路径端点相同且结果不同。"
+    },
+    {
+      "type": "基础题",
+      "description": "CX-E04｜题目：求 ∮ (z³+2z)/(z−1)³ dz，先沿 |z−1|=2 逆时针，再改成顺时针。\n解析：分子 f(z)=z³+2z 在闭盘的邻域全纯。柯西导数公式给出逆时针积分 2πi·f″(1)/2!，而 f″(1)=6，故为 6πi。调转路径只改变积分符号，顺时针为 −6πi。\n掌握检查：分母三次幂对应二阶导数，还要除以 2!。"
+    },
+    {
+      "type": "基础题",
+      "description": "CX-E05｜题目：把 1/(3−z) 在 a=1 展到三次项，给出收敛半径并计算 z=3/2 时截断到二次的误差。\n解析：令 w=z−1，1/(3−z)=(1/2)/(1−w/2)，按等比和得 1/2+w/4+w²/8+w³/16+⋯；当 |w|<2 收敛，|w|≥2 时项不趋零，所以半径是 2。w=1/2 时二次和是 1/2+1/8+1/32=21/32，真值 2/3，误差 1/96。若在 r=1 的圆周用主推导的界，则 M=1、ρ=1/2、N=2，得到上界 1/4。\n掌握检查：误差要用真值减去二次部分和。误差界由选定圆周决定，可以比真实误差宽松。"
+    },
+    {
+      "type": "综合题",
+      "description": "CX-E06｜题目：在中心 a=1 的两个区域 0<|z−1|<2 和 |z−1|>2 展开 1/[(z−1)(z−3)]，各写前三项并指出哪个负一次系数是中心处留数。\n解析：令 w=z−1。内环写为 −1/[2w(1−w/2)]，得 −1/(2w)−1/4−w/8−⋯，其中 |w/2|<1。外环写为 1/[w²(1−2/w)]，得 w⁻²+2w⁻³+4w⁻⁴+⋯，其中 |2/w|<1。内环贴近中心，留数为 −1/2；外环的负一次系数为 0，经过外环内一圈同时围住 z=1 和 3。\n掌握检查：两次展开都检查等比公比的模小于 1，用去心盘的系数写局部留数。"
+    },
+    {
+      "type": "综合题",
+      "description": "CX-E07｜题目：分别判定 sin(2z)/z、(eᶻ−1−z)/z⁴、z²e^(1/z) 在 0 的孤立奇点类型，给出可去者的延拓值或其余两者的留数。\n解析：第一项用 sin(2z) 的级数除以 z，得到 2−8z²/3!+⋯，故可去且补为 2。第二项去掉指数的常数和一次项再除以 z⁴，主部是 1/(2z²)+1/(6z)，故是二阶极点，留数 1/6。第三项由 Σₙ₌₀∞ z^(2−n)/n! 给出无穷多个负幂，故为本性奇点；n=3 时指数为 −1，留数 1/6。\n掌握检查：找出负幂个数和最低负幂后再分类。相同的留数可以来自不同类型的奇点。"
+    },
+    {
+      "type": "综合题",
+      "description": "CX-E08｜题目：令 f(z)=(2z+1)/[z(z−2)]。求 |z|=1 顺时针与 |z|=3 逆时针的积分，并判断 |z−1|=1 能否直接使用留数定理。\n解析：简单极点在 0 和 2，乘相应线性因子后代值得留数 −1/2 与 5/2。半径 1 的圆仅围住 0 且方向为负，积分 −2πi·(−1/2)=πi。半径 3 的圆围住两点且方向为正，积分 2πi·2=4πi。以 1 为圆心、半径 1 时两个极点都在圆周上，普通曲线积分在此未定义，不能用此定理。\n掌握检查：先画两个极点，给每条圆周标方向。路径正好经过极点时，不能把它计作半个留数。"
+    },
+    {
+      "type": "综合题",
+      "description": "CX-E09｜题目：用上半平面的半圆围道计算 ∫₋∞^∞ (2x²+1)/(x²+4)² dx。给出围道方向、弧积分估计与所用留数。\n解析：取从 −R 到 R 的实线段和从 R 到 −R 的上半圆弧，R>2。弧上 |(2z²+1)/(z²+4)²|≤(2R²+1)/(R²−4)²，乘弧长 πR 后趋于 0。唯一内侧极点是 2i；把 (z−2i)² 乘进去得 g(z)=(2z²+1)/(z+2i)²。g′(2i)=8i/(4i)²+14/(4i)³=−i/2+7i/32=−9i/32，故实积分等于 2πi·(−9i/32)=9π/16。\n掌握检查：实被积函数处处非负，可检查结果应为正实数。也可代入 x=2 tan θ，把积分化为 ∫₋π/2^π/2 (8 sin²θ+cos²θ)/8 dθ。"
+    },
+    {
+      "type": "证明题",
+      "description": "CX-E10｜题目：证明 w=(z−2i)/(z+2i) 把上半平面全纯双射到单位圆盘，求 2i 和 2+2i 的像，并算出在 2i 的导数。\n解析：若 Im z>0，则 |z+2i|²−|z−2i|²=8 Im z>0，故 |w|<1，正向分母非零。解得 z=2i(1+w)/(1−w)，当 |w|<1 分母非零，且 Im z=2(1−|w|²)/|1−w|²>0。两式互逆且全纯。像依次为 0、1/5−2i/5；导数是 4i/(z+2i)²，在 2i 处等于 −i/4。\n掌握检查：既验证正向映射的值域，也验证逆式对整个单位圆盘成立。把 z=2+2i 代入逆式回代核对。"
+    },
+    {
+      "type": "证明题",
+      "description": "CX-E11｜题目：对 F(z)=z³，比较从 0 出发、辐角为 0 和 π/6 的两条射线在映射前后的夹角。再计算在 z=1 处，起始切向量为 1 和 i 的两条曲线的像切向量与夹角。\n解析：在 0 写 z=r(cos θ+i sin θ)，立方将半径变成 r³，辐角变成 3θ。所以夹角由 π/6 变为 π/2，F′(0)=0，原点不保角。在 1 有 F′(1)=3，像曲线的切向量是 3 和 3i，夹角仍为 π/2。\n掌握检查：检查是在同一点比较两条曲线。全纯性成立于两点，但导数是否为零要分别判断。"
+    },
+    {
+      "type": "证明题",
+      "description": "CX-E12｜题目：设 f 是整函数，对所有 z 有 |f(z)|≤5+2|z|，且 f(0)=3、f(1)=4+i。证明 f 唯一并求 f(2i)。\n解析：围绕 0 的任意半径 r 圆上满足 M≤5+2r，所以 |aₙ|≤(5+2r)/rⁿ。若 n≥2，令 r→∞，得 aₙ=0。于是 f(z)=a₀+a₁z，由两点定出 a₀=3、a₁=1+i。代回有 |3+(1+i)z|≤3+√2|z|≤5+2|z|，确实满足假设，且 f(2i)=1+2i。\n掌握检查：同一个系数估计对任意 r 有效，才能令 r 变大排除二阶及以上；一次项的上界不会趋于零。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "改变圆周半径，预测积分的跳变",
+      "description": "用 Python 对主例函数在 r=1/2、2、4 三条正向圆周上做数值积分。各用一组选定的采样数逐步加密，记录复数结果，并用手算留数解释每处差异；另设 r=1 和 r=3，将遇到正好位于路径上的奇点记为不适用，给出原因。",
+      "deliverable": "一个可运行的 Python 脚本、一张带理论值和绝对误差的五行表，以及标出顺逆时针与两处极点的围道草图。"
+    }
+  ],
+  "completion": {
+    "basic": "闭卷独立完成 CX-E01–CX-E12 至少 9 题，且 CX-E01、CX-E04、CX-E07、CX-E08 必须正确。每道积分题写出方向、奇点位置和应用条件，作答后对照解析核算。",
+    "proficient": "重新解出 CX-E01–CX-E12 全部题目，完成围道数值项目和两道未见练习。另取主例的逆时针圆 |z|=5/2 与逆时针圆 |z+3|=1/2，分别给出手算、程序结果和绝对误差。",
+    "researchReady": "在 CX-E05、CX-E09、CX-E10、CX-E12 的书面解答中逐一交代收敛域、半圆估计、逆式取值域和增长界，然后可阅读调和分析、解析数论、复几何与模形式各节点的简报。进入这些节点仍需满足各自的图谱先修，这组题只检验入门复分析。"
+  },
+  "sources": [
+    {
+      "id": "CXM4",
+      "sourceType": "教师讲义",
+      "title": "MIT 18.04，2018 春季，Topic 4：Cauchy’s integral formula",
+      "institution": "麻省理工学院",
+      "url": "https://ocw.mit.edu/courses/18-04-complex-variables-with-applications-spring-2018/b1a90df19f643b974555bbbb93138a48_MIT18_04S18_topic4.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CXM7",
+      "sourceType": "教师讲义",
+      "title": "MIT 18.04，2018 春季，Topic 7：Taylor and Laurent series",
+      "institution": "麻省理工学院",
+      "url": "https://ocw.mit.edu/courses/18-04-complex-variables-with-applications-spring-2018/dff6a0c70eefb1e23bb87f8524361801_MIT18_04S18_topic7.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CXM9",
+      "sourceType": "教师讲义",
+      "title": "MIT 18.04，2018 春季，Topic 9：Definite integrals using the residue theorem",
+      "institution": "麻省理工学院",
+      "url": "https://ocw.mit.edu/courses/18-04-complex-variables-with-applications-spring-2018/f69bc227ae476839819fb18e5b283072_MIT18_04S18_topic9.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CXH1",
+      "sourceType": "教材",
+      "title": "Complex Analysis，§3.1 Differentiable and Analytic Functions",
+      "url": "https://complexanalysis.org/web/sec_diff-analytic.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CXH2",
+      "sourceType": "教材",
+      "title": "Complex Analysis，§3.2 The Cauchy-Riemann Equations",
+      "url": "https://complexanalysis.org/web/sec_cauchy-riemann.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CXH3",
+      "sourceType": "教材",
+      "title": "Complex Analysis，§6.3 The Cauchy-Goursat Theorem",
+      "url": "https://complexanalysis.org/web/sec_cauchy-goursat.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CXH4",
+      "sourceType": "教材",
+      "title": "Complex Analysis，§9.1 Basic Properties of Conformal Mappings",
+      "url": "https://complexanalysis.org/web/sec_conformal-mappings.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CXB1",
+      "sourceType": "教师讲义",
+      "title": "Berkeley Math 185，Complex analysis，第 10 讲",
+      "institution": "加州大学伯克利分校",
+      "url": "https://math.berkeley.edu/~avizeff/complex_analysis_F25/lecture_10.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CXB2",
+      "sourceType": "教师讲义",
+      "title": "Berkeley Math 185，Complex analysis，第 20 讲",
+      "institution": "加州大学伯克利分校",
+      "url": "https://math.berkeley.edu/~avizeff/complex_analysis_F25/lecture_20.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CXB3",
+      "sourceType": "教师讲义",
+      "title": "Berkeley Math 185，Complex analysis，第 21 讲",
+      "institution": "加州大学伯克利分校",
+      "url": "https://math.berkeley.edu/~avizeff/complex_analysis_F25/lecture_21.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CXB4",
+      "sourceType": "教师讲义",
+      "title": "Berkeley Math 185，Complex analysis，第 25 讲",
+      "institution": "加州大学伯克利分校",
+      "url": "https://math.berkeley.edu/~avizeff/complex_analysis_F25/lecture_25.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CXB5",
+      "sourceType": "教师讲义",
+      "title": "Berkeley Math 185，Complex analysis，第 12 讲",
+      "institution": "加州大学伯克利分校",
+      "url": "https://math.berkeley.edu/~avizeff/complex_analysis_F25/lecture_12.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}

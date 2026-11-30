@@ -1,0 +1,381 @@
+{
+  "schemaVersion": 2,
+  "slug": "pde",
+  "title": "偏微分方程",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用偏导数表达平衡、扩散和传播。学完能按主部辨认典型方程，构造初值或边值问题的显式解，并用能量、极值原理和弱形式检查存在性、唯一性与稳定性。",
+  "why": "实分析 II、测度与积分和泛函分析提供换序、弱导数与希尔伯特空间工具。入门前应能做分部积分并说明 L² 内积的意义。本页处理线性原型和一阶输运，给出弱解入口；微局部分析研究更细的奇性传播，几何分析处理几何结构，物理仿真、计算物理和科学机器学习各自使用偏微分方程作模型及基准。先读 [PD-C]、[PD-T] 做分类与特征线，再读 [PD-S]、[PD-W]、[PD-R] 构造显式解，最后按 [PD-H] 复核能量和弱解。习题与完成门槛是本项目编写的 draft，各课程另有考核。",
+  "lesson": {
+    "intuition": "一根杆上的温度、振动弦的位移，以及一片区域里的静态电势，都是随位置变化的函数。热方程用弯曲程度调节温度变化，高频起伏会迅速变小；波方程让位移和速度相互交换，扰动按有限速度传播；拉普拉斯方程描述没有源的平衡，内部大小受边界控制。给出方程之后还得给合适的数据。有时只知道解或一阶导数可积，便把高阶导数转移到平滑测试函数上，仍可精确说明方程何时成立。",
+    "definitions": [
+      {
+        "term": "二阶主部与类型",
+        "english": "principal part and equation type",
+        "statement": "对两变量线性二阶标量方程，把最高阶系数写作 A uₓₓ+2B uₓᵧ+C uᵧᵧ。B²−AC 的符号区分椭圆、双曲与一个特征方向退化的情形，原型抛物方程还要看退化方向上的一阶演化项。",
+        "cite": {
+          "source": "PD-C",
+          "at": "Class Meeting 15，Definition 3.0.1 与 Theorem 3.1 的主矩阵条件"
+        }
+      },
+      {
+        "term": "特征线",
+        "english": "characteristic curve",
+        "statement": "对 uₜ+c uₓ=0，路径 x(t)=x₀+ct 使 d u(x(t),t)/dt=uₜ+c uₓ=0。沿该线回溯到初始或流入边界可决定值。",
+        "cite": {
+          "source": "PD-T",
+          "at": "§1 Transport Equations，Proposition 1.0.1 与常系数解"
+        }
+      },
+      {
+        "term": "初值与边值",
+        "english": "initial conditions and boundary conditions",
+        "statement": "初值约束某个起始时刻的状态。Dirichlet 边界给 u 的值，Neumann 边界给法向导数；波方程的二阶时间演化通常还需初始速度。",
+        "cite": {
+          "source": "PD-H",
+          "at": "§2 开头的 Dirichlet 与 Neumann 问题；波初值见 [PD-W] §7.1"
+        }
+      },
+      {
+        "term": "拉普拉斯、热与波原型",
+        "english": "Laplace, heat and wave equations",
+        "statement": "令 Δu 为各空间纯二阶导数之和。Δu=0 描述无源平衡，uₜ=κΔu 描述 κ>0 的扩散，uₜₜ=c²Δu 描述速度 c>0 的波动。",
+        "cite": {
+          "source": "PD-S",
+          "at": "Lecture 1 的 Laplace Equation、§4 The Heat Equation、§8 The Wave Equation"
+        }
+      },
+      {
+        "term": "空间模态与分离变量",
+        "english": "spatial modes and separation of variables",
+        "statement": "在齐次边界下，若 −Δφ=λφ，热方程的单模态时间因子为 exp(−κλt)。波方程的时间因子满足 T″+c²λT=0。",
+        "cite": {
+          "source": "PD-S",
+          "at": "Lecture 1 §4 的 separated variable solutions；波能量见 [PD-W] §7.1"
+        }
+      },
+      {
+        "term": "极值原理",
+        "english": "maximum principle",
+        "statement": "有界区域内的调和函数若在闭包连续，最大与最小可在边界取得。对两个同边值解作差，可以用这个结论证明 Dirichlet 解唯一。",
+        "cite": {
+          "source": "PD-H",
+          "at": "§2.3.1 The weak maximum principle，Theorems 2.17–2.18"
+        }
+      },
+      {
+        "term": "弱 Dirichlet 解",
+        "english": "weak Dirichlet solution",
+        "statement": "对 −Δu=f 和零 Dirichlet 边界，在 H¹₀(Ω) 求 u，使对所有 v∈H¹₀(Ω) 有 ∫Ω∇u·∇v=∫Ωf v。用一阶弱导数表达二阶方程。",
+        "cite": {
+          "source": "PD-H",
+          "at": "§4.1 Weak formulation of the Dirichlet problem、§4.5"
+        }
+      },
+      {
+        "term": "适定性与能量",
+        "english": "well-posedness and energy",
+        "statement": "适定问题在指定解和数据空间要求存在、唯一、对数据连续依赖。能量法用方程乘解或其时间导数再积分，可证明耗散、有界或守恒。",
+        "cite": {
+          "source": "PD-H",
+          "at": "§5.1 关于反向连续依赖的讨论与 §6.6 的能量估计；波能量见 [PD-W] §7.1"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "零 Dirichlet Poisson 问题的弱解与能量界",
+      "claim": "设 Ω 为有界 Lipschitz 区域，f∈L²(Ω)。−Δu=f、u|∂Ω=0 有唯一 H¹₀(Ω) 弱解，且 ∥∇u∥₂≤C_P∥f∥₂，其中 C_P 是区域的 Poincaré 常数。",
+      "assumptions": [
+        "H¹₀(Ω) 是紧支撑光滑函数在 H¹ 中的闭包。它满足 ∥v∥₂≤C_P∥∇v∥₂。",
+        "采用实函数内积。弱边界条件由选用 H¹₀ 空间编码，估计中的常数不依赖 f。"
+      ],
+      "steps": [
+        "先假设 u 光滑。把 −Δu=f 乘测试函数 v 后积分，分部积分给 ∫∇u·∇v=∫fv。v 的零边界迹消去边界积分。",
+        "令 a(u,v)=∫∇u·∇v，ℓ(v)=∫fv。用 ∥∇v∥₂ 作 H¹₀ 的等价范数时，a 连续，且 a(v,v)=∥∇v∥₂²，满足强制性。",
+        "Cauchy–Schwarz 与 Poincaré 给 |ℓ(v)|≤C_P∥f∥₂∥∇v∥₂，故 ℓ 是连续线性泛函。Lax–Milgram 定理给出唯一解。",
+        "在弱等式中取 v=u，有 ∥∇u∥₂²=ℓ(u)≤C_P∥f∥₂∥∇u∥₂。若梯度非零可以约掉一项，零梯度时结论也成立。",
+        "对不同数据的解作差并重用同一估计，得到数据到解在此能量范数中的连续依赖。逐点二阶导数是否存在需另证正则性。"
+      ],
+      "conclusion": "得到弱解的存在、唯一与连续依赖。估计来自方程的对称结构和零边界条件。",
+      "cite": {
+        "source": "PD-H",
+        "at": "§4.1、§4.5 的 Dirichlet 论证及 §4.7 Theorem 4.20"
+      }
+    },
+    "example": {
+      "title": "求出并检验一个一维 Poisson 解",
+      "problem": "在 (0,1) 上求 −u″=6x，且 u(0)=u(1)=0。给 u(1/2)，复核能量恒等式 ∫₀¹|u′|²=∫₀¹6x u。",
+      "steps": [
+        "两次积分给 u=−x³+Ax+B。边值 u(0)=0 给 B=0，u(1)=0 给 A=1，所以 u=x−x³。",
+        "在 x=1/2 时，u=1/2−1/8=3/8。由 u′=1−3x² 得 ∫|u′|²=1−2+9/5=4/5。",
+        "右侧积分为 ∫₀¹(6x²−6x⁴)dx=2−6/5=4/5。两边相同，也可由上一节取 v=u 得到。"
+      ],
+      "answer": "u=x−x³，u(1/2)=3/8，两侧能量均为 4/5。",
+      "check": "先查正负号，再逐一查两端边界。能量等式只验一个测试函数，弱解要求对所有可行测试函数成立。",
+      "cite": {
+        "source": "PD-H",
+        "at": "§4.1 的弱式和 §4.5 的能量论证；一维右端与取值为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "只看混合导数的系数便能决定二阶方程的类型。",
+        "right": "写出完整的主系数矩阵。两变量判别式还含 A、C 的乘积；变量系数甚至会在不同区域得到不同类型。",
+        "cite": {
+          "source": "PD-C",
+          "at": "Definition 3.0.1、Theorem 3.1"
+        }
+      },
+      {
+        "wrong": "波方程在给定初始位移后，总能唯一决定未来。",
+        "right": "时间方向为二阶时还需规定初速度。位移相同而初速度不同，可得到不同解。",
+        "cite": {
+          "source": "PD-W",
+          "at": "§7.1 The wave equation 的初边值问题"
+        }
+      },
+      {
+        "wrong": "把热过程的时间方向反过来，得到同样稳定的求解。",
+        "right": "正向热流压低高频，反演要放大这些分量。小的终值误差可造成大的回推误差。",
+        "cite": {
+          "source": "PD-H",
+          "at": "§5.1 的 backward heat equation 与 Example 5.6"
+        }
+      },
+      {
+        "wrong": "弱解只是任取几个测试函数检查积分近似相等。",
+        "right": "弱等式要求对指定空间内全部测试函数成立。使用测试函数避免直接要求二阶经典导数；有限元等近似再选择有限试验空间。",
+        "cite": {
+          "source": "PD-H",
+          "at": "§4.1 Weak formulation of the Dirichlet problem"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "在两变量二阶方程中计算主部矩阵和判别式，标出类型变化的位置。",
+    "沿一阶特征线回溯并检查初值、流入边界与相容性。",
+    "为一维热、波及矩形平衡问题构造有限模态解并代回验证。",
+    "用分部积分推导热耗散和波能量守恒。",
+    "应用极值原理和弱能量估计，证明指定 Dirichlet 问题的唯一性。",
+    "用 Neumann 相容性与反向热流反例判断存在性或连续依赖的失败。"
+  ],
+  "coreTopics": [
+    "主部与二阶分类",
+    "初值与边界条件",
+    "输运与特征线",
+    "热方程的模态及耗散",
+    "波方程与有限传播",
+    "Laplace 与 Poisson 问题",
+    "Sobolev 弱解与能量",
+    "反向问题与适定性"
+  ],
+  "syllabus": [
+    {
+      "title": "方程类型与数据",
+      "topics": [
+        "从最高阶项写出主系数矩阵，区分平衡、扩散和传播三种原型。为每种问题注明初值与边界的作用。",
+        "读 [PD-C] Definition 3.0.1、Theorem 3.1 与 [PD-S] Lecture 1，做 PDE-E01。"
+      ]
+    },
+    {
+      "title": "特征线和流入边界",
+      "topics": [
+        "追溯 uₜ+cuₓ=0 的直特征。半直线问题只在流入处给边值，并检查初边数据在交点是否相容。",
+        "读 [PD-T] §1，做 PDE-E02、E03。"
+      ]
+    },
+    {
+      "title": "热方程及耗散",
+      "topics": [
+        "分离变量得到正弦模态的指数衰减。乘以 u 并积分得能量估计，检查高频为何会在反向放大。",
+        "读 [PD-S] Lecture 1 §4 与 [PD-H] §5.1、§6.6 的能量计算，做 PDE-E04、E05、E12。"
+      ]
+    },
+    {
+      "title": "波方程及有限传播",
+      "topics": [
+        "在全线上由两条特征得到 d’Alembert 解。固定端点下动能、势能可互换，合适条件下总能守恒。",
+        "读 [PD-W] §7.1，做 PDE-E06、E07。"
+      ]
+    },
+    {
+      "title": "平衡方程、边值和极值",
+      "topics": [
+        "用正弦与双曲函数分离矩形 Dirichlet 问题。对有界区域应用极值原理，Neumann 问题另查相容性和差常数。",
+        "读 [PD-R] §12.3 的矩形 Dirichlet 公式及 [PD-H] §2.3、§2.5，做 PDE-E08–E10。"
+      ]
+    },
+    {
+      "title": "弱形式和应用衔接",
+      "topics": [
+        "通过测试函数把二阶方程转化为一阶能量等式。读懂弱解存在性和误差估计后，再进入数值仿真、几何分析及奇性传播的专门问题。",
+        "读 [PD-H] §4.1、§4.5、§4.7，做主例、PDE-E11 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[PD-H] Notes on Partial Differential Equations：椭圆与热方程",
+      "institution": "John K. Hunter，UC Davis",
+      "url": "https://math.ucdavis.edu/~hunter/pdes/pde_notes.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[PD-W] Notes on Partial Differential Equations：Chapter 7 Hyperbolic Equations",
+      "institution": "John K. Hunter，UC Davis",
+      "url": "https://www.math.ucdavis.edu/~hunter/pdes/ch7.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[PD-S] Lectures on PDE",
+      "institution": "Leon Simon，Stanford University",
+      "url": "https://math.stanford.edu/~lms/lecs-on-pde.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[PD-C] 18.152 Class Meeting 15：Classification of Second Order Equations",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-152-introduction-to-partial-differential-equations-fall-2011/99308a127797b9626b2d9216af24b52e_MIT18_152F11_lec_15.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[PD-T] 18.152 Class Meeting 24：Transport Equations and Burger’s Equation",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-152-introduction-to-partial-differential-equations-fall-2011/29c6f7ee914a1d804899781f9f604f49_MIT18_152F11_lec_24.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "进阶教材",
+      "title": "[PD-R] Elementary Differential Equations with Boundary Value Problems：§12.3",
+      "institution": "William F. Trench",
+      "url": "https://math.libretexts.org/Bookshelves/Differential_Equations/Elementary_Differential_Equations_with_Boundary_Value_Problems_(Trench)/12:_Fourier_Solutions_of_Partial_Differential_Equations/12.03:_Laplace%27s_Equation_in_Rectangular_Coordinates",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "PD-H",
+      "sourceType": "教师讲义",
+      "title": "[PD-H] Notes on Partial Differential Equations：椭圆与热方程",
+      "institution": "John K. Hunter，UC Davis",
+      "url": "https://math.ucdavis.edu/~hunter/pdes/pde_notes.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PD-W",
+      "sourceType": "教师讲义",
+      "title": "[PD-W] Notes on Partial Differential Equations：Chapter 7 Hyperbolic Equations",
+      "institution": "John K. Hunter，UC Davis",
+      "url": "https://www.math.ucdavis.edu/~hunter/pdes/ch7.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PD-S",
+      "sourceType": "教师讲义",
+      "title": "[PD-S] Lectures on PDE",
+      "institution": "Leon Simon，Stanford University",
+      "url": "https://math.stanford.edu/~lms/lecs-on-pde.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PD-C",
+      "sourceType": "大学课程",
+      "title": "[PD-C] 18.152 Class Meeting 15：Classification of Second Order Equations",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-152-introduction-to-partial-differential-equations-fall-2011/99308a127797b9626b2d9216af24b52e_MIT18_152F11_lec_15.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PD-T",
+      "sourceType": "大学课程",
+      "title": "[PD-T] 18.152 Class Meeting 24：Transport Equations and Burger’s Equation",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-152-introduction-to-partial-differential-equations-fall-2011/29c6f7ee914a1d804899781f9f604f49_MIT18_152F11_lec_24.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PD-R",
+      "sourceType": "教材",
+      "title": "[PD-R] Elementary Differential Equations with Boundary Value Problems：§12.3",
+      "institution": "William F. Trench",
+      "url": "https://math.libretexts.org/Bookshelves/Differential_Equations/Elementary_Differential_Equations_with_Boundary_Value_Problems_(Trench)/12:_Fourier_Solutions_of_Partial_Differential_Equations/12.03:_Laplace%27s_Equation_in_Rectangular_Coordinates",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "PDE-E01｜题目：对 2uₓₓ+4uₓᵧ+2uᵧᵧ+uₓ=0 和 uₓₓ−2uᵧᵧ=0 求判别式。对 y uₓₓ+uᵧᵧ=0 按 y 的符号分类。\n解析：第一式 A、B、C 均为 2，B²−AC=0，主部秩 1；还要查低阶项，不能仅凭秩断言它是标准热模型。第二式为 0−1·(−2)=2，双曲。第三式为 −y，y>0 椭圆，y<0 双曲，y=0 主部退化。\n掌握检查：混合项是 2B。变量系数的分类必须标明在哪个点或区域。"
+    },
+    {
+      "type": "综合题",
+      "description": "PDE-E02｜题目：在全实线上解 uₜ+3uₓ=0、u(x,0)=x²−x。算 u(4,1)、u(1,1)，并代回方程。\n解析：回到 t=0 的坐标为 x−3t，所以 u=(x−3t)²−(x−3t)。两个回溯点是 1、−2，值为 0、6。令 ξ=x−3t，则 uₜ=−3(2ξ−1)、uₓ=2ξ−1，相加带系数后为零。\n掌握检查：符号由正速度的特征线向右运行决定。回看初值须减少 3t。"
+    },
+    {
+      "type": "综合题",
+      "description": "PDE-E03｜题目：在 x,t≥0 设 uₜ+2uₓ=0，u(x,0)=x，u(0,t)=t。给解、求 u(3,1)、u(1,2)，并检查拼接线上的连续性和经典可微性。\n解析：若 x≥2t，特征先到 t=0，得 x−2t。若 x≤2t，先到 x=0，此时时间 t−x/2，取该边值。两点分别给 1、3/2。x=2t 时两公式都为 0，解连续；两侧 uₓ 为 1、−1/2，因此它在分界线上不可微。\n掌握检查：初边值在原点都为 0，只保证这条分界的值匹配。本例的一阶导数相容条件没有满足。"
+    },
+    {
+      "type": "综合题",
+      "description": "PDE-E04｜题目：0<x<π，uₜ=2uₓₓ，两端为零，初值 3sin x−sin 3x。写有限模态解，并求 x=π/2、t=(ln 2)/2 的值。\n解析：n 模态衰减为 exp(−2n²t)，所以解为 3exp(−2t)sin x−exp(−18t)sin 3x。给定 t 时两因子是 1/2、1/512，sin x=1、sin 3x=−1，故值 3/2+1/512=769/512。\n掌握检查：空间二阶导数产生 n²。保留每个模态的初始符号再代入三角值。"
+    },
+    {
+      "type": "证明题",
+      "description": "PDE-E05｜题目：在 (0,π) 的零边界热方程 uₜ=κuₓₓ 中，证明 E(t)=½∫u² 满足 E′=−κ∫uₓ²。若 u=2exp(−4κt)sin 2x，求 κt=(ln 2)/8 时的能量。\n解析：对 E 求导得 ∫u uₜ=κ∫u uₓₓ，分部积分时端点 u 为零，得所述负项。给定模态的 ∫sin²(2x)=π/2，E=π exp(−8κt)。代入得到 π/2。若两个解同初边值，对差做同样估计，初能为零且非增，故差为零。\n掌握检查：能量里的时间因子来自振幅的平方。说明积分里的边界项为何消失。"
+    },
+    {
+      "type": "综合题",
+      "description": "PDE-E06｜题目：在全实线上解 uₜₜ=4uₓₓ，初位移 cos x、初速度 3。求 u(0,π/4)，并给出 (x,t)=(1,2) 在初始线的依赖区间。\n解析：d’Alembert 式的位移部分为 [cos(x−2t)+cos(x+2t)]/2=cos x cos(2t)，速度部分为 (1/4)∫从 x−2t 到 x+2t 的 3 dy=3t。指定点取值 3π/4。第二点的依赖区间为 [1−4,1+4]=[−3,5]。\n掌握检查：速度积分系数是 1/(2c)，位移沿两端传播，不能漏任一贡献。"
+    },
+    {
+      "type": "证明题",
+      "description": "PDE-E07｜题目：在 (0,π) 固定端点波方程中，uₜₜ=uₓₓ。证明动能与势能之和 E=½∫(uₜ²+uₓ²) 守恒。对 u=cos(2t)sin(2x) 算 t=0 和 π/4 的两部分。\n解析：求导得到 ∫(uₜ uₓₓ+uₓ uₓₜ)=[uₜuₓ]₀^π。固定边界使端点 uₜ=0，故 E 不变。模态的动能为 π sin²(2t)，势能为 π cos²(2t)。在 0 和 π/4 分别是 (0,π) 与 (π,0)，总能均为 π。\n掌握检查：固定边界下消失的是 uₜ；uₓ 在边界可以非零。"
+    },
+    {
+      "type": "综合题",
+      "description": "PDE-E08｜题目：矩形 0<x<π、0<y<1 内求 Δu=0，上侧 u(x,1)=sin 2x，另三侧为零。求 u(π/4,1/2)。\n解析：取 u=sin(2x)Y(y)，得到 Y″−4Y=0。Y(0)=0 去掉偶部分，Y(1)=1 归一化，得 u=sin(2x)sinh(2y)/sinh 2。在给定点为 sinh 1/sinh 2=1/(2cosh 1)≈0.324027。边值和方程均满足，极值原理给唯一。\n掌握检查：空间模态一个方向为正弦，另一方向需补偿相反符号的二阶导数。"
+    },
+    {
+      "type": "证明题",
+      "description": "PDE-E09｜题目：在单位圆盘上 u=2+x²−y²。验证调和，求边界最小、最大值与中心值。若 v 也是调和且闭包连续，具有同样边值，证明 v=u。\n解析：Δu=2−2=0。圆周上 x²+y²=1，有 −1≤x²−y²≤1，两端可在坐标轴取得，边界值在 [1,3]，中心为 2。w=v−u 调和、边界为零，对 w 与 −w 应用极值原理得 w≤0、−w≤0，从而 w=0。\n掌握检查：同时控制差的上下界。最大值原理只比较最大值时，可对负函数再用一遍。"
+    },
+    {
+      "type": "证明题",
+      "description": "PDE-E10｜题目：在 (0,1) 上求 −u″=f，且 u′(0)=u′(1)=0。证明 f=1 不可解。取 f=2x−1，求积分平均值为零的解及两端值。\n解析：积分给 ∫₀¹f=−u′(1)+u′(0)=0，所以 f=1 不合适。第二个右端积分为零。由 u′=−x²+x、u=−x³/3+x²/2+C，均值为 1/12+C，故 C=−1/12。两端值 −1/12、1/12。没有平均值约束时可任加常数。\n掌握检查：首先查右端积分。Neumann 条件限制导数，附加平均值才固定常数。"
+    },
+    {
+      "type": "证明题",
+      "description": "PDE-E11｜题目：令 u=1−|x| 在 (−1,1)，证明其分布意义的 −u″=2δ₀，其中 δ₀ 为原点点质量。用 v(x)=1−x² 复核 ∫u′v′。\n解析：u 在零点两侧连续，弱一阶导数分别为 1、−1。对零端点的平滑 v，∫u′v′=∫₋₁⁰v′−∫₀¹v′=2v(0)，正是 2δ₀ 的作用；这也适用于 v=1−x²。此时积分值 2。点质量不能视作一个普通 L² 密度。\n掌握检查：梯度跳变在二阶分布导数里产生点质量。检查负号和两侧端点的贡献。"
+    },
+    {
+      "type": "证明题",
+      "description": "PDE-E12｜题目：零边界热方程在 (0,π) 上 κ=1。令初值 fₙ(x)=sin(nx)，到 T=1。比较初、终 L² 范数，证明从终值回推初值在 L² 不连续。给 n=1、3 两模态的扰动放大倍数。\n解析：初值范数固定 √(π/2)，终值范数为 exp(−n²)√(π/2)→0。如果反演在零连续，这些终值趋零时初值范数也应趋零，却没有。n=1、3 的逆系数为 exp(1)≈2.718 和 exp(9)≈8103.084。反例使用可逆回的终值序列。\n掌握检查：结论是连续依赖失败。即使给定可达终值时能够唯一恢复，也可能不稳定。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "用解析模态为三个原型建立可核验基线",
+      "description": "选一个有限正弦和作为热与波方程的初值，固定边界并为波给出速度，再构造一个矩形 Laplace 边值。逐项推导解并核对方程和数据，画各模态系数或写精确公式，验证热耗散、波守恒和椭圆极值。最后对终值加入一个高频模态，比较固定范数下的回推放大。",
+      "deliverable": "推导、可运行数值复核、模态或能量图、初边值和方程残差表、反演敏感性说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 PDE-E01–E12 中至少九题，PDE-E03、E05、E09、E11 必须正确，逐项验证方程与相应数据。",
+    "proficient": "完成 PDE-E01–E12 和项目，另用热或波的零数据能量证明唯一性，并给一种不同边界下的处理。",
+    "researchReady": "能用 PDE-E05、E07、E11、E12 判断解空间、边界和稳定性，可进入物理仿真、计算物理、科学机器学习，并为微局部分析及几何分析准备原型。有限模态算例不能代替一般正则性、奇性结构或数值收敛证明。"
+  }
+}

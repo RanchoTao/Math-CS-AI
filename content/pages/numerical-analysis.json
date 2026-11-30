@@ -1,0 +1,346 @@
+{
+  "schemaVersion": 2,
+  "slug": "numerical-analysis",
+  "title": "数值分析",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "区分输入敏感性、算法稳定性（stability）与近似误差。实现二分和 Newton 迭代，计算插值、求积与有限差分，并用明确假设核对误差界。",
+  "why": "科学计算与数值线性代数需要区分模型数据变动和算法失准，模拟、渲染及科学机器学习也依赖可解释的离散误差。本页限于标量求根、简单插值与求积、有限差分和浮点例子。大规模线性系统、微分方程离散化与随机算法交给后续。开始前，能用介值定理在符号相反的连续函数端点之间判断有零点，且能解两个未知数的线性方程。先读误差定义与二分，再完成 NA-E 题，最后用精确分数与浮点两种方式检查相同算例。习题和完成门槛是本项目编写的 draft，与所引课程的作业和评分标准各自独立。",
+  "lesson": {
+    "intuition": "如果只知道一段公路的左端在山谷此侧，右端在另一侧，而且车一直沿着连续的道路走，那么某处一定经过界线。每次调查中点，知道中点在哪一侧后，只保留仍夹着界线的半段。这样即使没有一条公式立刻给到位置，也知道自己已经把界线围得多紧。若测量仪器本身会抖，或输入的两端记录有误，单凭反复切半就不能解决数据问题。数值计算中也要分开这两件事：先问理想数据下算法靠什么越来越准，再问有限精度或略有改动的数据会使最后答案改变多少。",
+    "definitions": [
+      {
+        "term": "绝对误差与相对误差",
+        "english": "absolute and relative error",
+        "statement": "真值 x、近似值 x̂ 的绝对误差为 |x̂−x|。当 x≠0，相对误差为 |x̂−x|/|x|。",
+        "cite": {
+          "source": "NA-C",
+          "at": "Problems and conditioning 中绝对和相对变化的定义段落"
+        }
+      },
+      {
+        "term": "条件数",
+        "english": "condition number",
+        "statement": "标量可微计算 y=f(x) 在 x、f(x) 均非零时，常用的相对条件数为 |x f′(x)/f(x)|，描述非常小的相对输入扰动可能被放大多少。",
+        "cite": {
+          "source": "NA-C",
+          "at": "Problems and conditioning，式 (1.2.6)"
+        }
+      },
+      {
+        "term": "数值稳定性",
+        "english": "numerical stability",
+        "statement": "评估有限精度算法是否引入超出问题本身敏感性可解释的误差。实际比较要固定输入、误差尺度与可用参考值。",
+        "cite": {
+          "source": "NA-S",
+          "at": "Stability 开头对问题条件与算法误差的区分"
+        }
+      },
+      {
+        "term": "二分法",
+        "english": "bisection method",
+        "statement": "对连续函数与端点异号的区间，检验中点。若中点非零，保留它与符号相反的端点组成的半区间。",
+        "cite": {
+          "source": "NA-W",
+          "at": "Bisection Method 的逐轮 procedure 与 Absolute Error"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "二分法的区间和中点误差",
+      "claim": "初始区间 [a₀,b₀] 上 f 连续且端点异号。若 n 次二分都未命中零点，最终区间包含至少一个根，宽为 (b₀−a₀)/2ⁿ，中点到该区间内任一根的误差不超过 (b₀−a₀)/2ⁿ⁺¹。",
+      "assumptions": [
+        "每轮中点按精确实数算。若遇到 f(m)=0，直接返回该根。",
+        "每一轮保留与中点符号相反的端点，不改变反号条件。"
+      ],
+      "steps": [
+        "初始区间上连续且端点异号，介值定理保证至少一个零点。",
+        "对任一未结束的区间，计算中点 m=(a+b)/2。m 有一个明确符号，与端点之一相反。",
+        "保留 m 到反号端点的那一半。连续性和反号再次保证新半区间里有根。",
+        "新宽度是旧宽度的一半，重复 n 次，宽度为 (b₀−a₀)/2ⁿ。",
+        "新中点距两个端点都是半宽。该区间中的根离中点不可能更远，故绝对误差有给定上界。"
+      ],
+      "conclusion": "即使根的具体值未知，区间宽度也能给位置误差上界。根不唯一时，论证保证当前保留区间里的一根。",
+      "cite": {
+        "source": "NA-W",
+        "at": "Absolute Error 小节的 Theorem"
+      }
+    },
+    "example": {
+      "title": "四次二分围住三次方程的根",
+      "problem": "对 f(x)=x³+x−3，以 [1,2] 为起点，保留四次半区间后取新中点，并给误差界。",
+      "steps": [
+        "f(1)=−1、f(2)=7。首中点 3/2 函数值为 15/8>0，保留 [1,3/2]。",
+        "第二中点 5/4 的值为 13/64>0，保留 [1,5/4]。",
+        "第三中点 9/8 的值为 −231/512<0，保留 [9/8,5/4]。",
+        "第四中点 19/16 的值为 −565/4096<0，保留 [19/16,5/4]。宽为 1/16，最后中点为 39/32。"
+      ],
+      "answer": "近似 39/32=1.21875，区间保证绝对误差不超过 1/32。此题 f′(x)=3x²+1>0，区间内的根唯一。",
+      "check": "核对区间左右函数值仍反号，且 39/32 与两端都相距 1/32。不要把第四次被检验的 19/16 当成新中点。",
+      "cite": {
+        "source": "NA-W",
+        "at": "Bisection Method 的逐轮规则和 Absolute Error 定理"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "计算出来不对，说明输入问题一定病态。",
+        "right": "先看数学输入会怎样改变理想输出，再检查算法放大的额外舍入。相消可以使本来不敏感的问题也出现明显损失。",
+        "cite": {
+          "source": "NA-S",
+          "at": "Stability 开头与 Example 1.4.1"
+        }
+      },
+      {
+        "wrong": "相对误差可以直接用来评价所有真值。",
+        "right": "真值为零时用绝对误差或事先定好的尺度，因为相对误差的分母不能取零。",
+        "cite": {
+          "source": "NA-C",
+          "at": "Problems and conditioning 中 relative error 的定义"
+        }
+      },
+      {
+        "wrong": "函数值很接近零，就能断言近似点离根很近。",
+        "right": "还需知道函数值怎样随位置变化。若函数在一大片区域本来就小，小残差无法给位置界；二分可以直接从区间得到界。",
+        "cite": {
+          "source": "NA-W",
+          "at": "Absolute Error 小节的区间宽度保证"
+        }
+      },
+      {
+        "wrong": "Newton 法每次都比二分快，任意初值都行。",
+        "right": "Newton 使用当地切线，斜率为零时更新未定义，初值远时可跳出目标范围。二分只在反号连续前提下保持区间。",
+        "cite": {
+          "source": "NA-N",
+          "at": "Newton’s method 的更新式和局部收敛讨论"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "计算绝对误差与相对误差，并从指定扰动估计结果敏感程度。",
+    "构造浮点消去的例子，与等价代数式及高精度值交叉复核。",
+    "证明二分的区间不变性质，按准确计数给出位置误差。",
+    "执行 Newton 更新并检查导数、残差和迭代结果的区别。",
+    "从节点构造插值多项式，比较梯形和 Simpson 求积的误差。",
+    "用固定步长执行有限差分与收敛实验，区分截断和舍入影响。"
+  ],
+  "coreTopics": [
+    "前向误差与残差",
+    "条件与稳定性",
+    "浮点消去",
+    "二分和误差界",
+    "Newton 迭代",
+    "多项式插值",
+    "复合求积",
+    "有限差分"
+  ],
+  "syllabus": [
+    {
+      "title": "误差与尺度",
+      "topics": [
+        "选择绝对误差或非零真值下的相对误差。剩余方程值和到真解的距离是不同量，需要敏感性或区间联系。",
+        "阅读 [NA-C] Problems and conditioning 与 [NA-W] Absolute Error，做 NA-E01、E03、E04。"
+      ]
+    },
+    {
+      "title": "有限精度和稳定性",
+      "topics": [
+        "一步浮点运算将结果舍入到有限集合，近似相等的大数作差可能丢掉有效信息。改写后要用相同输入及高精度值核验。",
+        "阅读 [NA-S] Stability 的首例，做 NA-E02。"
+      ]
+    },
+    {
+      "title": "非线性方程",
+      "topics": [
+        "二分保留异号区间，能给位置误差上界。Newton 取切线交点 xₙ₊₁=xₙ−f(xₙ)/f′(xₙ)，速度依赖根和起点附近性质。",
+        "阅读 [NA-W] 与 [NA-N]，做 NA-E05、E06、E12。"
+      ]
+    },
+    {
+      "title": "插值与外推",
+      "topics": [
+        "给定不同结点，指定次数的插值多项式可通过解系数或基函数构造。结点严格匹配，仍需要额外条件估计点间误差。",
+        "阅读 [NA-M] Syllabus 中的 interpolation 主题，做 NA-E07、E08。"
+      ]
+    },
+    {
+      "title": "求积及收敛检查",
+      "topics": [
+        "梯形法积分分段线性近似。Simpson 法在等距的两个子区间上积分二次插值，对本页的二次例可精确。",
+        "阅读 [NA-I] Definition 5.6.2、Truncation error 与阶说明，做 NA-E09、E10。"
+      ]
+    },
+    {
+      "title": "有限差分与边界",
+      "topics": [
+        "用相邻取值近似导数，比较截断项和有限精度。后续的大型数值方法继续使用相同的误差与稳定性问题。",
+        "回读 [NA-M] 数值方法范围及 [NA-S] 相消讨论，做 NA-E11、E12。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[NA-W] Patrick Walls · Mathematical Python · Bisection Method",
+      "institution": "课程作者",
+      "url": "https://patrickwalls.github.io/mathematicalpython/root-finding/bisection/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[NA-M] MIT 18.330 · Introduction to Numerical Analysis · Syllabus",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-330-introduction-to-numerical-analysis-spring-2012/pages/syllabus/",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[NA-C] Fundamentals of Numerical Computation · Problems and conditioning",
+      "institution": "教材作者",
+      "url": "https://fncbook.com/conditioning/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[NA-S] Fundamentals of Numerical Computation · Stability",
+      "institution": "教材作者",
+      "url": "https://fncbook.com/stability/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[NA-N] Fundamentals of Numerical Computation · Newton’s method",
+      "institution": "教材作者",
+      "url": "https://fncbook.com/newton/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[NA-I] Fundamentals of Numerical Computation · Numerical integration",
+      "institution": "教材作者",
+      "url": "https://fncbook.com/integration/",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "NA-E01｜题目：真值为 16，计算得到 15.6。求绝对误差和相对误差。如果真值是 0，改用什么？\n解析：误差为 |15.6−16|=0.4，相对误差 0.4/16=1/40=2.5%。真值为零时报告绝对误差，或在事前说明用另一个尺度。\n掌握检查：分母是 |真值|，先确认它非零。"
+    },
+    {
+      "type": "实验题",
+      "description": "NA-E02｜题目：在 IEEE 754 双精度舍入到最近值中，令 a=10⁻¹⁶，比较直接算 √(1+a)−1 与有理化后的 a/(√(1+a)+1)。用更高精度作对照。\n解析：双精度中 1+a 舍入成 1，直接结果是 0。有理化表达式没有近数相减，双精度得约 5×10⁻¹⁷。高精度核对这确实接近真值。\n掌握检查：两式数学等价，浮点逐步操作可能舍入到不同结果。"
+    },
+    {
+      "type": "综合题",
+      "description": "NA-E03｜题目：计算 f(x)=1/(x−1) 在 x=2 和 x=2.01 的值，比较相对输入和输出变化，并给 x=2 的相对条件数。\n解析：f(2)=1、f(2.01)=100/101。相对输入变动 1/200，相对输出变动的绝对值为 1/101，两者比为 200/101。f′(x)=−1/(x−1)²，所以 x=2 时条件数是 2。\n掌握检查：有限变动之比接近 2，条件数来自无穷小扰动，二者含义不同。"
+    },
+    {
+      "type": "证明题",
+      "description": "NA-E04｜题目：f(x)=10⁻⁶(x−3)。有人用 x̂=0，并以 |f(x̂)| 很小为由称位置准确。计算残差、位置误差和二者的倍率。\n解析：根为 3，带符号残差 −3×10⁻⁶，绝对位置误差 3。位置误差等于残差绝对值除以 10⁻⁶，倍率 10⁶，可见小残差对应不小的位置误差。\n掌握检查：残差的度量单位和输入位置不同。"
+    },
+    {
+      "type": "编程题",
+      "description": "NA-E05｜题目：用二分法在 [2,3] 求 x²−5 的正根。三次收缩后给最终区间、其中点和误差界。\n解析：中点 5/2 与 9/4 的平方都大于 5，边界依次收成 [2,5/2]、[2,9/4]。第三个中点 17/8 的平方小于 5，保留 [17/8,9/4]。中点 35/16，误差 ≤1/16。\n掌握检查：区分第三次检验点和三次收缩后的中点。"
+    },
+    {
+      "type": "综合题",
+      "description": "NA-E06｜题目：对 f(x)=x²−5，从 x₀=2 做两次 Newton 更新，给两个近似和第二个近似的残差。\n解析：迭代写成 xₙ₊₁=(xₙ+5/xₙ)/2。第一次 (2+5/2)/2=9/4，第二次 (9/4+20/9)/2=161/72。代回平方减 5 得 1/5184。\n掌握检查：每一步用当前值作分母。残差 1/5184 不直接等于位置误差。"
+    },
+    {
+      "type": "综合题",
+      "description": "NA-E07｜题目：求通过 (−1,3)、(0,1)、(2,9) 的至多二次多项式，再算 x=1 处。\n解析：写 P(x)=ax²+bx+c。由 x=0 得 c=1，另外 a−b=2、4a+2b=8。解得 a=2、b=0，因此 P(x)=2x²+1，P(1)=3。\n掌握检查：用全部三个结点回代，不能仅核验 P(1)。"
+    },
+    {
+      "type": "证明题",
+      "description": "NA-E08｜题目：在 NA-E07 的 P 上加 (x+1)x(x−2)，得到 Q。比较两者在三个结点及 x=1 处的值。\n解析：新项在 −1、0、2 都为零，所以节点值同为 3、1、9。在 x=1，新项是 (2)(1)(−1)=−2，Q(1)=1，P(1)=3。二次插值的唯一性没有限制真实函数必须是二次。\n掌握检查：先核对结点确无变化，再说明哪条假设允许中间值不同。"
+    },
+    {
+      "type": "综合题",
+      "description": "NA-E09｜题目：对 f(x)=x² 在 [0,2] 以两段等宽区间做复合梯形，再做一次 Simpson。分别求近似与绝对误差。\n解析：网格 0、1、2 的函数值为 0、1、4。梯形值 3，Simpson 值 (0+4·1+4)/3=8/3。真值由代原函数得 8/3，绝对误差分别 1/3 和 0。\n掌握检查：梯形的内点权为 1、端点各半。Simpson 用权 1、4、1 和因子 h/3。"
+    },
+    {
+      "type": "实验题",
+      "description": "NA-E10｜题目：对 f(x)=x³ 在 [0,1]，设等距复合梯形 Tₙ。算 n=2、4 的结果、误差和误差变小的倍数。\n解析：真值 1/4。T₂=5/16，T₄=17/64，绝对误差分别 1/16、1/64，减半步长使误差变成四分之一。一次观测只属于这个函数和网格。\n掌握检查：固定同一积分区间和真值，报告误差之比而非两个近似值之比。"
+    },
+    {
+      "type": "综合题",
+      "description": "NA-E11｜题目：用前向差分和中心差分估计 f(x)=x² 在 x=1 的导数，步长 h=1/10、1/100。精确算出四个结果。\n解析：前向差商 ((1+h)²−1)/h=2+h，得到 21/10、201/100。中心差商 ((1+h)²−(1−h)²)/(2h)=2，两次都给 2。有限精度下很小的 h 还可能触发相消。\n掌握检查：中心差分跨两步，分母是 2h。"
+    },
+    {
+      "type": "实验题",
+      "description": "NA-E12｜题目：用 f(x)=x³−0.001 对照二分和 Newton。二分从 [−1,1] 开始，Newton 取 x₀=0。二分做八次收缩的最坏中点误差是多少？Newton 首步会怎样？\n解析：二分端点反号，八次后宽度 2/2⁸=1/128，中点误差最多 1/256。Newton 初值 f(0) 非零，但导数为零，更新不能执行。重做比较时记录初值、失败原因、迭代次数、残差和有保证的误差界。\n掌握检查：即使算法没返回近似，也要把失败计入实验。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "带区间证书的标量求根对照",
+      "description": "实现用分数算二分和可报告失败的 Newton。对主例和 NA-E05、E12 记录区间、中点、残差和导数，保证二分误差界的迭代定义一致。另用 NA-E02 对比双精度及高精度。",
+      "deliverable": "可运行脚本、算例和误差表、一次失败或相消的定位、以及重复实验的输入与停止条件。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 NA-E01–E12 至少 9 题，NA-E02、E05、E06、E09、E12 必须正确。",
+    "proficient": "完成 NA-E01–E12 与项目，另加一个端点恰是零点的检查和一种小残差但位置偏差明显的输入。",
+    "researchReady": "用新的函数重做 NA-E03、E10、E12 的敏感性与收敛检查，可在达到其他先修后进入数值线性代数或科学计算。本页标量例题不能给任意离散问题的误差保证。"
+  },
+  "sources": [
+    {
+      "id": "NA-W",
+      "sourceType": "教师讲义",
+      "title": "[NA-W] Patrick Walls · Mathematical Python · Bisection Method",
+      "institution": "课程作者",
+      "url": "https://patrickwalls.github.io/mathematicalpython/root-finding/bisection/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NA-M",
+      "sourceType": "大学课程",
+      "title": "[NA-M] MIT 18.330 · Introduction to Numerical Analysis · Syllabus",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-330-introduction-to-numerical-analysis-spring-2012/pages/syllabus/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NA-C",
+      "sourceType": "教材",
+      "title": "[NA-C] Fundamentals of Numerical Computation · Problems and conditioning",
+      "institution": "教材作者",
+      "url": "https://fncbook.com/conditioning/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NA-S",
+      "sourceType": "教材",
+      "title": "[NA-S] Fundamentals of Numerical Computation · Stability",
+      "institution": "教材作者",
+      "url": "https://fncbook.com/stability/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NA-N",
+      "sourceType": "教材",
+      "title": "[NA-N] Fundamentals of Numerical Computation · Newton’s method",
+      "institution": "教材作者",
+      "url": "https://fncbook.com/newton/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NA-I",
+      "sourceType": "教材",
+      "title": "[NA-I] Fundamentals of Numerical Computation · Numerical integration",
+      "institution": "教材作者",
+      "url": "https://fncbook.com/integration/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}

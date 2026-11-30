@@ -69,7 +69,9 @@ test('existing authored pages still render without requiring new fields', async 
 });
 
 test('an uncovered node keeps the metadata fallback and its own prerequisites', async () => {
-  const { html } = await render('multivariable-calculus');
+  const { html } = await render('multivariable-calculus', {
+    './content/manifest.json': { pages: [] },
+  });
   assert.match(html, /这一页还没有正文/);
   assert.match(html, /该节点已经拥有可访问页面/);
   assert.match(html, /<span class="tier ">基础页<\/span>/);

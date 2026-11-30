@@ -1,0 +1,323 @@
+{
+  "schemaVersion": 2,
+  "slug": "measure-theory",
+  "title": "测度与积分",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把长度和加权点数放进同一套测度与积分定义。学完能从集合的可测性构造积分，核对极限与积分交换的条件，并用反例识别质量逃逸。",
+  "why": "在泛函分析中，积分给出 L¹ 这样的函数空间，在调和分析和偏微分方程中，极限操作常需要先检查积分。在测度概率论里，同一套定义表达事件与期望。本页处理 σ-代数、Lebesgue 测度、积分和收敛工具，以及两种交换积分的入门定理。条件期望与函数空间的完备性由后续节点展开。开始前应能用补集改写可数交，并求等比级数的部分和与极限。先读抽象定义和现成测度，再做 MI-E01–E10，最后核对双重积分和反例。习题和完成门槛为本项目编写的 draft，所引课程各自制定作业与评分办法。",
+  "lesson": {
+    "intuition": "想同时统计一段河道的长度和一批带权样本的总权重，先要说明哪些子集可量，再规定互不重叠的组怎样相加。计算函数总量时，可先把数值分成层，对每一层的原像测量，再累加高度乘大小。某些点每次的读数都在变，却只发生在总体大小为零的位置，因而不会改变积分。困难出现在越来越窄、越来越高的峰，或者一路向远处移动的有限质量。固定一个位置来看，它们最后都消失，积分却可能保持不变。逐点读数与总量是两回事，收敛定理给出什么时候可以把这两步交换。",
+    "definitions": [
+      {
+        "term": "σ-代数",
+        "english": "sigma-algebra",
+        "statement": "X 的子集族 Σ，含空集，对相对 X 取补以及可数并封闭。Σ 的元素称为可测集；X 自身与可数交也在 Σ 中。",
+        "cite": {
+          "source": "MI-T",
+          "at": "§2 Definition 3 与紧随其后的 De Morgan 说明"
+        }
+      },
+      {
+        "term": "测度与零集",
+        "english": "measure and null set",
+        "statement": "测度 μ:Σ→[0,∞] 满足 μ(∅)=0，且对可数两两不交的可测集，合并后的测度等于各测度之和。可测集 N 在 μ(N)=0 时称零集。某性质在一个零集之外成立，称几乎处处成立（almost everywhere）。",
+        "cite": {
+          "source": "MI-T",
+          "at": "§3 Definition 7；§4 Exercise 34 中零集与几乎处处等同的用法"
+        }
+      },
+      {
+        "term": "可测函数",
+        "english": "measurable function",
+        "statement": "实值函数 f 对每个实数 a 的上水平集 {x:f(x)>a} 都在 Σ 时，称 f 可测。等价地，每个 Borel 集的原像可测；这些半直线生成 ℝ 的 Borel σ-代数。",
+        "cite": {
+          "source": "MI-A",
+          "at": "§2B 的 2.35 measurable function 与 2.39 condition for measurable function"
+        }
+      },
+      {
+        "term": "简单函数与非负积分",
+        "english": "simple function and nonnegative integral",
+        "statement": "有限个非负层值 c_j 配两两不交的可测水平集 E_j，简单函数 s=∑ c_j·1_Ej 的积分为 ∑ c_jμ(E_j)，约定 0·∞=0。非负可测 f 的积分是在 0≤s≤f 的所有有限值可测简单函数积分中取上确界。",
+        "cite": {
+          "source": "MI-T",
+          "at": "§4 的 simple integral 定义与 Definition 11 式 (1)"
+        }
+      },
+      {
+        "term": "绝对可积",
+        "english": "absolute integrability",
+        "statement": "实值可测 f 若 ∫|f|dμ<∞，则 f 绝对可积。把 f 写成 f⁺−f⁻，其中 f⁺=max(f,0)、f⁻=max(−f,0)，积分定义为两个有限非负积分的差。",
+        "cite": {
+          "source": "MI-T",
+          "at": "§4 Definition 13 的 L¹ 范数与积分定义"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从 Fatou 引理得到实值控制收敛定理",
+      "claim": "若实值可测 fₙ 几乎处处趋于可测 f，且被同一个可积 g 绝对控制，则 ∫fₙdμ→∫fdμ。",
+      "assumptions": [
+        "在 (X,Σ,μ) 上，存在非负可测 g，∫g dμ<∞，对每个 n 有 |fₙ|≤g 几乎处处。",
+        "使用 Fatou 引理：对非负可测 hₙ，∫liminf hₙ dμ≤liminf∫hₙ dμ。"
+      ],
+      "steps": [
+        "把逐个控制失效的零集、收敛失效的零集和 g 无限大的零集取可数并。在该并集上同时将 fₙ、f、g 置零，积分保持，可在其余点逐点比较。",
+        "极限也满足 |f|≤g，因此 fₙ、f 全部绝对可积。g+fₙ 与 g−fₙ 是非负可测函数，且分别趋于 g+f 与 g−f。",
+        "对 g+fₙ 用 Fatou 得 ∫(g+f)dμ≤liminf∫(g+fₙ)dμ。两边减去有限的 ∫g dμ，得 ∫fdμ≤liminf∫fₙdμ。",
+        "对 g−fₙ 用 Fatou 得 ∫(g−f)dμ≤liminf∫(g−fₙ)dμ。减去 ∫g dμ 并乘 −1，得到 limsup∫fₙdμ≤∫fdμ。这里负号将 liminf 变成 limsup。",
+        "liminf≤limsup。两条夹逼不等式给出相同的有限值，故积分收敛。"
+      ],
+      "conclusion": "控制函数的积分有限，保证两次消去同一常数都合法。只知道每个 fₙ 单独可积，推导无法完成。",
+      "cite": {
+        "source": "MI-T",
+        "at": "§5 Corollary 16 与 Theorem 17 对 G+fₙ、G−fₙ 的 Fatou 证明"
+      }
+    },
+    "example": {
+      "title": "计算在越来越窄区间内交替扰动的积分",
+      "problem": "在 [0,1] 上取 Lebesgue 测度，令 fₙ(x)=x+(−1)ⁿ·n·x²·1_(0,1/n)(x)，n≥1。找控制函数，算各积分及其极限。",
+      "steps": [
+        "对 x>0，n 足够大时 x≥1/n，扰动项为零。x=0 时扰动也为零，逐点极限 f(x)=x。",
+        "扰动区间内 n·x²≤x，区间外扰动为零。故 |fₙ|≤2x 且 ∫₀¹2x dx=1，可用控制收敛。",
+        "分开算基项 1/2 和扰动项 (−1)ⁿ·n∫₀^(1/n) x² dx=(−1)ⁿ/(3n²)，所以 ∫fₙdx=1/2+(−1)ⁿ/(3n²)。",
+        "积分极限是 1/2，与先取逐点极限再积分一致。扰动有交替符号，直接检查 n=1、2、3 的积分就能看出序列并非单调递增。"
+      ],
+      "answer": "共同控制函数 g(x)=2x，积分为 1/2+(−1)ⁿ/(3n²)，极限 1/2。",
+      "check": "控制要同一函数对所有 n 成立。不能把会随 n 增长的系数单独拿作控制函数。",
+      "cite": {
+        "source": "MI-M5",
+        "at": "Lecture 5 的 Dominated convergence，Theorem 0.3"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "外测度给每个子集一个数，所以它已经是全体子集上的测度。",
+        "right": "计量覆盖的外测度一般只具次可加性。对一般不交集合不能直接拆为两个长度。限制到可测集后才得到可数可加的 Lebesgue 测度。",
+        "cite": {
+          "source": "MI-A",
+          "at": "§2A 的 2.18 nonadditivity 与 §2D 的 2.69 Lebesgue measure"
+        }
+      },
+      {
+        "wrong": "每点都趋于零，积分也自动趋于零。",
+        "right": "极限前的积分质量可能集中在缩小区间或越来越远的区间。需要检查单调、可积控制等条件。",
+        "cite": {
+          "source": "MI-T",
+          "at": "§5 收敛定理前的三种逃逸模型与 Theorem 17 后的反例说明"
+        }
+      },
+      {
+        "wrong": "Fatou 引理断言积分和下极限总相等。",
+        "right": "在非负可测条件下，它给出 ∫liminf fₙ≤liminf∫fₙ，允许严格不等。要得到等式，须另外核对适合的收敛定理。",
+        "cite": {
+          "source": "MI-M4",
+          "at": "Lecture 4 的 Fatou’s Lemma，Lemma 0.5"
+        }
+      },
+      {
+        "wrong": "每条切片积分都存在，就可以任意交换两个积分。",
+        "right": "非负可测时可用 Tonelli；若允许负值，Fubini 要核对绝对积分有限。在 σ-有限条件下两者给出可交换的具体范畴。",
+        "cite": {
+          "source": "MI-A",
+          "at": "§5B 的 5.28 Tonelli 与 5.32 Fubini"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给定有限生成集，求 σ-代数的原子和全部可测集合数量。",
+    "由区间和可数点集的质量推导指定实数子集的 Lebesgue 测度。",
+    "用半直线上水平集证明函数及可数上确界可测。",
+    "在有限分区与加权可数空间上计算简单函数及其正负部积分。",
+    "逐项核对单调收敛、Fatou 引理和控制收敛的前提，计算或证明极限。",
+    "在积测度上分别写两阶积分，给出非负与绝对可积的判断或反例。"
+  ],
+  "coreTopics": [
+    "σ-代数与可数可加性",
+    "外测度与 Lebesgue 测度",
+    "可测函数",
+    "非负积分与正负部",
+    "零集与几乎处处",
+    "三条收敛定理",
+    "L¹ 收敛入门",
+    "Tonelli 与 Fubini"
+  ],
+  "syllabus": [
+    {
+      "title": "可测集合与测度",
+      "topics": [
+        "由生成集取补和可数并，得到观测允许的集合族。测度赋予非负值，对可数不交分解求和。",
+        "读 [MI-T] §2–3 的 Definition 3、7，做 MI-E01、E02。"
+      ]
+    },
+    {
+      "title": "外测度、Borel 集与零集",
+      "topics": [
+        "外测度用可数区间覆盖定义，限制到 Borel 集后才用可数可加性。Lebesgue 可测集还包括 Borel 零集的任意子集。",
+        "读 [MI-A] §2A 的 2.2、2.4、2.14 与 §2D 的 2.69 及 Lebesgue Measurable Sets，做 MI-E03。"
+      ]
+    },
+    {
+      "title": "从可测函数到积分",
+      "topics": [
+        "用水平集检查可测性。由下方简单函数积分的上确界定义非负积分，再以正负部表示绝对可积函数的积分。",
+        "读 [MI-A] §2B 的 2.35 与 [MI-T] §4 Definition 11、13，做 MI-E04、E05。"
+      ]
+    },
+    {
+      "title": "单调收敛与 Fatou",
+      "topics": [
+        "非负递增列可把极限移到积分外。一般非负列经由尾部下确界给 Fatou 的单向不等式。",
+        "读 [MI-M4] Theorem 0.2 与 Lemma 0.5，做 MI-E06、E07。"
+      ]
+    },
+    {
+      "title": "控制收敛与 L¹",
+      "topics": [
+        "以共同非负可积函数控制 |fₙ|，在几乎处处收敛下比较总量。利用 |fₙ−f|≤2g，还能证明绝对差的积分趋零。",
+        "读 [MI-T] Theorem 17 及 [MI-M5] Theorem 0.3、Sets of measure zero，做 MI-E08–E10。"
+      ]
+    },
+    {
+      "title": "积测度和后续节点",
+      "topics": [
+        "在 σ-有限的两空间上，非负函数用 Tonelli，绝对可积函数用 Fubini。完整的积测度构造、函数空间完备性和条件期望可在后续深入。",
+        "读 [MI-A] §5B 的 5.28、5.32，做 MI-E11、E12。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[MI-T] Tao · UCLA 245A Notes 3: Integration on abstract measure spaces",
+      "institution": "Terence Tao",
+      "url": "https://terrytao.wordpress.com/2010/09/25/245a-notes-3-integration-on-abstract-measure-spaces-and-the-convergence-theorems/",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[MI-A] Axler · Measure, Integration & Real Analysis",
+      "institution": "Sheldon Axler",
+      "url": "https://measure.axler.net/MIRA.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[MI-M4] MIT 18.125 · Lecture 4: Monotone convergence and Fatou",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-125-measure-and-integration-fall-2003/af37db10b124af92deea8ec0dbc5dfda_18125_lec4.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[MI-M5] MIT 18.125 · Lecture 5: Dominated convergence",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-125-measure-and-integration-fall-2003/1473498db368e7a3194855b6935cc616_18125_lec5.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "MI-T",
+      "sourceType": "教师讲义",
+      "title": "[MI-T] Tao · UCLA 245A Notes 3: Integration on abstract measure spaces",
+      "institution": "Terence Tao",
+      "url": "https://terrytao.wordpress.com/2010/09/25/245a-notes-3-integration-on-abstract-measure-spaces-and-the-convergence-theorems/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MI-A",
+      "sourceType": "教材",
+      "title": "[MI-A] Axler · Measure, Integration & Real Analysis",
+      "institution": "Sheldon Axler",
+      "url": "https://measure.axler.net/MIRA.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MI-M4",
+      "sourceType": "大学课程",
+      "title": "[MI-M4] MIT 18.125 · Lecture 4: Monotone convergence and Fatou",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-125-measure-and-integration-fall-2003/af37db10b124af92deea8ec0dbc5dfda_18125_lec4.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MI-M5",
+      "sourceType": "大学课程",
+      "title": "[MI-M5] MIT 18.125 · Lecture 5: Dominated convergence",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-125-measure-and-integration-fall-2003/1473498db368e7a3194855b6935cc616_18125_lec5.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "证明题",
+      "description": "MI-E01｜题目：在 X={a,b,c,d,e} 上用 E={a,b,c}、F={b,c,d} 生成 σ-代数。列原子，给集合数，判断 {a,c} 可测吗。\n解析：四种进出 E、F 的型分别得到 E∩F={b,c}、E∩Fᶜ={a}、Eᶜ∩F={d}、Eᶜ∩Fᶜ={e}。这些交必须可测。其任意并组成封闭的 σ-代数，又包含 E、F，所以恰是生成结果，共 2⁴=16 个集合。{a,c} 拆开了原子 {b,c}，不可测。\n掌握检查：先用两个生成集的真假组合分块。把每个单点当原子会多算。"
+    },
+    {
+      "type": "基础题",
+      "description": "MI-E02｜题目：在正整数的全部子集上定义 μ(A)=∑_{k∈A}2⁻ᵏ。说明可数可加，并求偶数、奇数和 k≥5 的测度。\n解析：对两两不交的 A_j，每个整数最多出现于一个 A_j，非负项可按组重排，得可数可加。偶数的权重为 1/4+1/16+…=1/3。总量是 1，奇数为 2/3。k≥5 的和是 (1/32)/(1−1/2)=1/16。\n掌握检查：尾项从 k=5 开始，第一项是 1/32。非负性允许对任意可数分组求和。"
+    },
+    {
+      "type": "证明题",
+      "description": "MI-E03｜题目：在 [0,1] 上，D 为所有分母可取 2ⁿ 的点。设 A=([0,1/3]∪[2/3,1])∖D，B=A∪(D∩(1/3,2/3))。求 λ(A)、λ(B) 和 ∫|1_A−1_B|dλ，并解释 D 的稠密性是否影响答案。\n解析：每个 n 的点集有限，可数并 D 可测，且由单点测度为零得 λ(D)=0。两段区间长度合计 2/3，删除或再加入 D 的子集不改测度，故 λ(A)=λ(B)=2/3。A、B 只在可数集上有差异，指示差的积分为 0。D 在任意小区间都有点，稠密与零测度可同时成立。\n掌握检查：相等的是积分和几乎处处的值。A 与 B 仍是不同集合，例如 1/2 在 B 中。"
+    },
+    {
+      "type": "基础题",
+      "description": "MI-E04｜题目：在 [0,1] 上令 f 在 [0,1/4] 上为 −1、在 (1/4,3/4] 为 2、在 (3/4,1] 为 4。给出 {f>1}，计算正部、负部积分及 ∫f、∫|f|。\n解析：上水平集为 (1/4,1]，测度 3/4。正部积为 2·(1/2)+4·(1/4)=2，负部积为 1/4，故有符号积分为 7/4，绝对积分为 9/4。\n掌握检查：负部 f⁻ 的数值非负，有符号积分才做差。"
+    },
+    {
+      "type": "证明题",
+      "description": "MI-E05｜题目：证明可测函数列的逐点上确界可测。对 n≥1、x∈[0,1]，令 fₙ(x)=(1−1/n)·1_(0,1/n](x)，求 supₙ fₙ(1/4) 及 {supₙ fₙ>1/2}。\n解析：一般情形有 {supₙ fₙ>a}=⋃ₙ{fₙ>a}，右侧为可数并。x=1/4 可用的最大索引为 4，给值 3/4。系数严格大于 1/2 需要 n≥3，这些支撑的并是 (0,1/3]。x=0 时全取 0。\n掌握检查：阈值用严格大于。f₂ 的系数等于 1/2，需要排除。"
+    },
+    {
+      "type": "证明题",
+      "description": "MI-E06｜题目：对 [0,1] 上的 fₙ=∑_{k=1}^n 3⁻ᵏ·1_(0,2⁻ᵏ)(x)，写 ∫fₙ，证明极限积分为有限数并求其值。\n解析：各增项非负，部分和单调，极限可测。第 k 项的积分为 3⁻ᵏ·2⁻ᵏ=6⁻ᵏ，故 ∫fₙ=(1−6⁻ⁿ)/5。由单调收敛 ∫lim fₙ=1/5。每项支撑有包含关系，线性仍可逐项积分。\n掌握检查：需要的是函数列单调，计算中不用把重叠区间当作互不相交。"
+    },
+    {
+      "type": "证明题",
+      "description": "MI-E07｜题目：在 [0,1] 上取 hₙ=2n·1_(1/n,2/n](x)，n≥2。求逐点下极限及每个积分，并按正确方向核验 Fatou。\n解析：对固定 x>0，最终 2/n<x；x=0 从未落入。下极限恒为 0。支撑长 1/n，积分每次为 2。Fatou 给 0≤2，是严格不等，不能换成等号。\n掌握检查：检查支撑是另一个随 n 缩小的区间；非负但并非逐点单调递增。"
+    },
+    {
+      "type": "基础题",
+      "description": "MI-E08｜题目：在 [0,1] 上 fₙ(x)=(−1)ⁿ(1−x)ⁿ，n≥1。指出不收敛点、控制函数，并算积分及极限。\n解析：在 x=0 交替正负，其余点趋于 0。单点的测度为零，因此几乎处处趋于 0。共同控制函数为 1，积分为 1。逐项算得 (−1)ⁿ/(n+1)，由控制收敛和直接计算都得到极限 0。\n掌握检查：允许零集上的不收敛；单个界 1 可积依赖当前空间有限。"
+    },
+    {
+      "type": "证明题",
+      "description": "MI-E09｜题目：在 [0,∞) 上取 fₙ(x)=max(1−|x−3n|,0)，n≥1。说明逐点极限、单项积分以及为什么没有共同的可积控制函数。\n解析：非零集合是互不相交的区间 (3n−1,3n+1)，每点至多被一个峰覆盖，逐点趋于 0。每项面积是底长 2、高 1 的三角形面积 1。若 g 同时控制所有 fₙ，则在前 m 个支撑区间分别有 ∫g≥各峰面积 1，加总给 ∫g≥m。m 任意，所以 ∫g=∞，与可积冲突。\n掌握检查：各项共用常数上界 1，但在无限长度区间该常数的积分无限。"
+    },
+    {
+      "type": "综合题",
+      "description": "MI-E10｜题目：在 [0,1] 上比较 uₙ=x·1_[0,1/n] 与 vₙ=n²x·1_[0,1/n]。写逐点极限和两列 L¹ 距离到该极限，给与控制收敛相容的解释。\n解析：两列在 x=0 都取 0，在其余固定点最终为 0。uₙ 的 L¹ 距离是 1/(2n²)，可用 x 控制，趋于 0。vₙ 的 L¹ 距离是 n²/(2n²)=1/2；若有共同可积控制，控制收敛将迫使这些积分趋于 0，因此不存在这样的控制。\n掌握检查：只改变缩放而保持支撑相同，仍可改变 L¹ 极限。写出实际积分。"
+    },
+    {
+      "type": "证明题",
+      "description": "MI-E11｜题目：令 a_{m,n}=1 在 m=n，−1 在 m=n+2，其他为 0，m,n 从 1 起。分别算先对 n 求和、先对 m 求和，并比较截断到 M=N 与 M=N+2 的总和（N≥2）。\n解析：固定 m，前两行各一项 +1，后面有一正一负，所以先逐行求和得 2。每列都有一正一负，先逐列得 0。截断 M=N 时正项 N、负项 N−2，差 2。M=N+2 时正负项都 N，差 0。绝对值和发散，原数组又有负值，两种交换定理均无适用前提。\n掌握检查：每条切片的和存在仍不足以交换；有限矩形的取法也会影响极限。"
+    },
+    {
+      "type": "综合题",
+      "description": "MI-E12｜题目：用两个积分顺序计算单位方形上 f(x,y)=4xy·1_{0<x<y<1} 的积分，注明交换所用定理。\n解析：函数非负可测，两个区间的测度有限，可用 Tonelli。先对 y 在 (x,1) 积分，得 2x(1−x²)，再对 x 得 1/2。先对 x 在 (0,y) 积分，得 2y³，再对 y 也得 1/2。\n掌握检查：两次积分的内层边界不同。若以 0 到 1 积分每个内层，会遗漏三角区域限制。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "三种函数列的质量账本",
+      "description": "自行构造非负递增列、符号交替但有可积控制的列，以及逐点收敛但缺少共同可积控制的列。计算逐点或几乎处处极限和积分序列，并逐个写出可用定理的条件。至少一列由不同步长截断，展示单纯网格取点为何可能漏掉移动的峰。",
+      "deliverable": "三份函数定义和条件核查、精确积分推导、可运行的有理数对照程序、网格截断与精确答案的对比记录。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 MI-E01–E12 中至少 9 题，MI-E01、E04、E06、E07、E08、E11 必须正确，并复述主推导两条 Fatou 不等式各自的方向。",
+    "proficient": "完成 MI-E01–E12 及项目，给一份未见有符号函数列证明或反驳存在共同可积控制，并写出积分极限。",
+    "researchReady": "修改数据后复做 MI-E03、E08、E10、E11，为换积分和极限分别列清假设。满足各节点其它前置后，可进入测度概率论、泛函分析、调和分析或偏微分方程，继续证明与其各自空间相关的结论。"
+  }
+}

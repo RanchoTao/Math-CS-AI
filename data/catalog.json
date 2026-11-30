@@ -402,7 +402,7 @@
    "cluster": "m-analysis",
    "stage": 2,
    "type": "course",
-   "summary": "微积分的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从一元函数的极限（limit）出发，用导数（derivative）刻画局部变化，用定积分（definite integral）计算累积量。练习核对求导与积分规则的适用条件，并用级数（series）判别收敛、估计简单近似的误差。",
    "prerequisites": [
     "elementary-algebra",
     "trigonometry"
@@ -422,7 +422,7 @@
    "cluster": "m-analysis",
    "stage": 2,
    "type": "course",
-   "summary": "多元微积分的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把一元导数推广为输入增量到输出增量的线性近似（linear approximation），用梯度（gradient）和链式法则（chain rule）分析方向变化与极值。学完能设置多重积分（multiple integral），计算曲线上的功和曲面通量，并用边界与内部积分相互核对。",
    "prerequisites": [
     "calculus",
     "linear-algebra"
@@ -462,7 +462,7 @@
    "cluster": "m-analysis",
    "stage": 3,
    "type": "course",
-   "summary": "实分析 I的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从实数完备性出发，严格证明数列极限、连续性、Riemann 积分与函数列一致收敛的性质。学完能构造误差界，也能用反例检验何时可以交换极限与积分。",
    "prerequisites": [
     "calculus",
     "proof-methods",
@@ -483,7 +483,7 @@
    "cluster": "m-analysis",
    "stage": 3,
    "type": "course",
-   "summary": "实分析 II的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把实数上的极限和连续性推广到度量空间（metric space），用完备、紧致和连通证明整体结论，再用收缩映射（contraction mapping）及隐函数定理分析局部解。学完能检验定理条件、构造反例并给出隐式分支的导数和迭代误差界。",
    "prerequisites": [
     "real-analysis-1",
     "multivariable-calculus"
@@ -503,7 +503,7 @@
    "cluster": "m-analysis",
    "stage": 4,
    "type": "course",
-   "summary": "测度与积分的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把长度和加权点数放进同一套测度与积分定义。学完能从集合的可测性构造积分，核对极限与积分交换的条件，并用反例识别质量逃逸。",
    "prerequisites": [
     "real-analysis-1",
     "set-maps"
@@ -523,7 +523,7 @@
    "cluster": "m-analysis",
    "stage": 3,
    "type": "course",
-   "summary": "复分析的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从复导数（complex derivative）的方向无关性出发，学习怎样用曲线积分恢复全纯函数（holomorphic function）及其泰勒系数（Taylor coefficient）。学完能判别孤立奇点（isolated singularity）、用留数（residue）计算围道积分和一类实反常积分，并验证上半平面与单位圆盘之间的共形映射（conformal map）。",
    "prerequisites": [
     "calculus",
     "real-analysis-1"
@@ -543,7 +543,7 @@
    "cluster": "m-analysis",
    "stage": 5,
    "type": "course",
-   "summary": "泛函分析的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究赋范空间中向量列、连续线性泛函和算子的行为。学完能用完备性选择定理、计算正交投影，并构造区分弱收敛与范数收敛的例子。",
    "prerequisites": [
     "measure-theory",
     "linear-algebra",
@@ -564,7 +564,7 @@
    "cluster": "m-analysis",
    "stage": 5,
    "type": "course",
-   "summary": "调和分析的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用傅里叶分析（Fourier analysis）把周期函数和实线函数拆成频率分量。学完能在时域和频域计算卷积，证明连续函数的 Fejér 平均收敛，并用对称截断和频率乘子分析 Hilbert 变换。",
    "prerequisites": [
     "measure-theory",
     "functional-analysis",
@@ -585,7 +585,7 @@
    "cluster": "m-analysis",
    "stage": 5,
    "type": "course",
-   "summary": "偏微分方程的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用偏导数表达平衡、扩散和传播。学完能按主部辨认典型方程，构造初值或边值问题的显式解，并用能量、极值原理和弱形式检查存在性、唯一性与稳定性。",
    "prerequisites": [
     "real-analysis-2",
     "measure-theory",
@@ -606,7 +606,7 @@
    "cluster": "m-analysis",
    "stage": 5,
    "type": "course",
-   "summary": "分布理论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用作用在光滑测试函数上的线性泛函表示局部可积函数和点源。学完能计算跳跃的分布导数，用卷积构造基本解，并检查何时可做 Fourier 变换。",
    "prerequisites": [
     "functional-analysis",
     "measure-theory"
@@ -626,7 +626,7 @@
    "cluster": "m-analysis",
    "stage": 6,
    "type": "course",
-   "summary": "算子理论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究线性算子的谱、伴随、紧性与定义域。学完能从坐标或乘法模型求预解式，辨认非特征谱点，并核对无界自伴算子的定义域和离散谱条件。",
    "prerequisites": [
     "functional-analysis"
    ],
@@ -645,7 +645,7 @@
    "cluster": "m-analysis",
    "stage": 5,
    "type": "course",
-   "summary": "变分法的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在满足边界或积分约束的函数中寻找使能量最小的候选。学完能推导 Euler–Lagrange 方程和自然边界条件，并用直接法验证极小值的存在。",
    "prerequisites": [
     "real-analysis-2",
     "functional-analysis"
@@ -665,7 +665,7 @@
    "cluster": "m-analysis",
    "stage": 6,
    "type": "course",
-   "summary": "非线性泛函分析的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究无限维空间中非线性方程的解与泛函临界点。学完能检查压缩、紧性、单调性和极小极大法的假设，并区分存在、唯一、稳定和逼近误差。",
    "prerequisites": [
     "functional-analysis",
     "calculus-of-variations"
@@ -3635,7 +3635,7 @@
    "cluster": "m-analysis",
    "stage": 3,
    "type": "course",
-   "summary": "数值分析的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "区分输入敏感性、算法稳定性（stability）与近似误差。实现二分和 Newton 迭代，计算插值、求积与有限差分，并用明确假设核对误差界。",
    "prerequisites": [
     "calculus",
     "linear-algebra",

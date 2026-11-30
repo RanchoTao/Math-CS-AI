@@ -1,0 +1,330 @@
+{
+  "schemaVersion": 2,
+  "slug": "nonlinear-analysis",
+  "title": "非线性泛函分析",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "研究无限维空间中非线性方程的解与泛函临界点。学完能检查压缩、紧性、单调性和极小极大法的假设，并区分存在、唯一、稳定和逼近误差。",
+  "why": "泛函分析提供 Banach 空间、对偶和弱收敛，变分法提供第一变分和极小化。开始前应能用上确界范数估计一个积分映射，并能写出平方范数泛函沿给定方向的导数。本页把压缩与紧不动点、微分、单调不等式和鞍点组织成选法；同群算子理论主要研究线性谱，偏微分方程另研究具体模型与正则性。先读 [NLA-O] 做主例和 NLA-E01–E10，再用 [NLA-E]、[NLA-Y] 对照 NLA-E11、E12，逐题核对解析。习题和门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "同样是解方程 F(u)=0，可以把它写成 u=T(u)，也可以寻找一个能量的临界点。若 T 把任意两候选的距离缩小，反复更新会靠近唯一解。若只知道 T 的输出集中在一个相对紧的集合，可以得到存在性，但迭代速度和唯一性需要别的证据。带约束的极小点还可能落在边界，此时只允许向可行方向检验导数。",
+    "definitions": [
+      {
+        "term": "压缩映射",
+        "english": "contraction mapping",
+        "statement": "对同一度量空间的自映射 T，存在 0≤q<1 使 d(Tu,Tv)≤q d(u,v)。完备性使迭代的 Cauchy 极限留在域内。",
+        "cite": {
+          "source": "NLA-O",
+          "at": "§1.1.1 Banach’s Fixed point theorem 与 §1.1.2 的积分形式和误差估计"
+        }
+      },
+      {
+        "term": "紧映射与 Schauder 不动点",
+        "english": "compact map and Schauder fixed point",
+        "statement": "Banach 空间中非空闭凸集的连续自映射，若像相对紧，则有不动点。它可以有多个不动点。",
+        "cite": {
+          "source": "NLA-O",
+          "at": "§1.3.1 Theorems 1.15、1.17 的 Schauder 假设"
+        }
+      },
+      {
+        "term": "Fréchet 导数",
+        "english": "Fréchet derivative",
+        "statement": "有界线性映射 A 满足 F(u+h)−F(u)−Ah=o(‖h‖)，其中余项界对 h 趋零的所有方向有效。",
+        "cite": {
+          "source": "NLA-O",
+          "at": "§3.1 Differentiation in Banach spaces"
+        }
+      },
+      {
+        "term": "单调算子与强单调",
+        "english": "monotone operator and strong monotonicity",
+        "statement": "A:X→X* 若配对 ⟨A(u)−A(v),u−v⟩≥0 则单调；若可由 m‖u−v‖² 从下方控制且 m>0 则强单调。",
+        "cite": {
+          "source": "NLA-O",
+          "at": "§3.2 Definition 8、§3.3 的 Theorems 3.3、3.5；强单调术语另见 [NLA-I] 课程正文"
+        }
+      },
+      {
+        "term": "强制性与弱下半连续",
+        "english": "coercivity and weak lower semicontinuity",
+        "statement": "能量 J 在 ‖u‖ 趋无穷时趋于 +∞，称强制。弱下半连续指 uₙ⇀u 时 J(u)≤liminf J(uₙ)；直接法借此保留极限的最优性。",
+        "cite": {
+          "source": "NLA-E",
+          "at": "Lecture Notes 表的 10.10 和 17.10 条目"
+        }
+      },
+      {
+        "term": "Palais–Smale 条件与临界值",
+        "english": "Palais–Smale condition and critical value",
+        "statement": "对 C¹ 泛函，若能量有界且导数范数趋零的序列总有强收敛子列，就满足全局 (PS)。临界值是某个导数为零处的泛函值。",
+        "cite": {
+          "source": "NLA-Y",
+          "at": "§4.5.1 Palais–Smale 与 §4.5.2 Theorem 4.24"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从步间距离得到压缩迭代的误差",
+      "claim": "若 T 在完备非空空间上以 q<1 压缩，uₙ₊₁=T(uₙ)，则有唯一不动点 u*。先验界为 d(uₙ,u*)≤qⁿd(u₁,u₀)/(1−q)，后验界（n≥1）为 q d(uₙ,uₙ₋₁)/(1−q)。",
+      "assumptions": [
+        "T 把所选空间映回自身，误差都用声明的同一度量。"
+      ],
+      "steps": [
+        "由压缩逐次得 d(uₖ₊₁,uₖ)≤qᵏd(u₁,u₀)，对 k≥0 成立。",
+        "三角不等式把两个远期点的距离控制在几何级数尾，因此序列 Cauchy。",
+        "完备性给 u*，T 的 Lipschitz 连续性给 Tu*=u*。若同有 v*，有 d(u*,v*)≤q d(u*,v*)，故只能等于零。",
+        "将从 uₙ 到 uₘ 的尾和取 m→∞，先验界是 Σₖ≥ₙqᵏd(u₁,u₀)。",
+        "从最新步出发，第一段未来步界是 q d(uₙ,uₙ₋₁)，其后再乘 q 累加，得后验界。用残差 d(u,Tu) 也可直接得到 d(u,u*)≤d(u,Tu)/(1−q)。"
+      ],
+      "conclusion": "在合适的闭域中先建立自映射与统一压缩，再用误差界决定终止。较小残差的含义依赖 q。",
+      "cite": {
+        "source": "NLA-O",
+        "at": "§1.1.1 Banach’s Fixed point theorem 与 §1.1.2 的积分形式和误差估计"
+      }
+    },
+    "example": {
+      "title": "连续函数空间中的平方积分迭代",
+      "problem": "在 C([0,1]) 的上确界范数下，取闭域 K={u∣1≤u(t)≤3/2}，令 Tu(t)=1+(1/5)∫₀ᵗu(s)²ds。证明唯一性，取 u₀≡1 算 u₂(1) 和先验误差界。",
+      "steps": [
+        "对 u∈K 有 1≤Tu≤1+9/20=29/20<3/2。由 |u²−v²|≤3‖u−v‖∞ 得 q=3/5。",
+        "K 在 Banach 空间中闭，完备。迭代 u₁=1+t/5，再积分得 u₂=1+t/5+t²/25+t³/375。",
+        "u₂(1)=466/375，且 ‖u₁−u₀‖∞=1/5。先验界 (3/5)²(1/5)/(1−3/5)=9/50。",
+        "另由 u′=u²/5、u(0)=1 得 u*(t)=1/(1−t/5)，属于 K。t=1 的绝对误差为 5/4−466/375=11/1500。"
+      ],
+      "answer": "在 K 有唯一解，u₂(1)=466/375，先验上界 9/50，t=1 的实际误差 11/1500。",
+      "check": "误差上界是整条函数的上确界估计，末点的实际误差仅作为独立验算。",
+      "cite": {
+        "source": "NLA-O",
+        "at": "§1.1.1 Banach’s Fixed point theorem 与 §1.1.2 的积分形式和误差估计；算子和系数为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "只要有 Lipschitz 界就可使用 Banach 不动点。",
+        "right": "界要严格小于 1，还要有在所选完备域上的自映射。",
+        "cite": {
+          "source": "NLA-O",
+          "at": "§1.1.1 Banach’s Fixed point theorem 与 §1.1.2 的积分形式和误差估计"
+        }
+      },
+      {
+        "wrong": "闭有界集在任意 Banach 空间都紧。",
+        "right": "无限维情形要核对紧性或像的相对紧性；常靠嵌入或等度连续。",
+        "cite": {
+          "source": "NLA-O",
+          "at": "§1.3.1 Theorems 1.15、1.17 的 Schauder 假设"
+        }
+      },
+      {
+        "wrong": "严格单调自动给统一的逆映射 Lipschitz 常数。",
+        "right": "严格单调给注入；稳定常数需要更强的量化界。",
+        "cite": {
+          "source": "NLA-I",
+          "at": "课程正文 Monotone、strictly monotone、strongly monotone"
+        }
+      },
+      {
+        "wrong": "很小的导数已给无约束全局极小点。",
+        "right": "临界点可为极大、鞍点或极小；用能量几何和紧性再辨别。",
+        "cite": {
+          "source": "NLA-Y",
+          "at": "§4.5.1 Palais–Smale 与 §4.5.2 Theorem 4.24"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "在函数空间中证明一个积分映射自映、压缩及固定点唯一。",
+    "给定两次迭代计算先验与后验误差，并找到完备性反例。",
+    "核对 Schauder 的闭凸与像相对紧条件，举例说明多解。",
+    "用余项估计证明一个 Fréchet 导数，并用局部隐函数公式求初始斜率。",
+    "证明单调性与稳定性，分开验收算子方程和变分不等式。",
+    "比较直接法与山路极小极大，在一个能量地形上证明临界值。"
+  ],
+  "coreTopics": [
+    "Banach 压缩迭代及误差",
+    "Brouwer 与 Schauder",
+    "Banach 空间微分与隐函数",
+    "对偶配对、单调性、稳定性",
+    "变分不等式、强制性",
+    "直接法与弱下半连续",
+    "Palais–Smale 与山路水平"
+  ],
+  "syllabus": [
+    {
+      "title": "压缩不动点与积分方程",
+      "topics": [
+        "检查变量域和同一范数下的收缩，再推导误差。完备性保证极限能进入方程。",
+        "读 [NLA-O] §1.1.1–§1.1.2，做主例、NLA-E01–E03。"
+      ]
+    },
+    {
+      "title": "从 Brouwer 到 Schauder",
+      "topics": [
+        "有限维闭有界与无限维紧性区分开，核对像相对紧和凸性。不动点存在后仍需检查数目。",
+        "读 [NLA-O] §1.2.1、§1.3.1，做 NLA-E04、E05。"
+      ]
+    },
+    {
+      "title": "线性近似与局部解支",
+      "topics": [
+        "用一致余项辨认 Fréchet 近似；隐函数用偏导算子的局部可逆性。退化点要另行分析。",
+        "读 [NLA-O] §3.1、[NLA-E] Lecture Notes 的 24.10，做 NLA-E06、E07。"
+      ]
+    },
+    {
+      "title": "单调性与变分不等式",
+      "topics": [
+        "把问题写成 X 与 X* 的配对。半连续性（hemicontinuity）在此检查固定测试方向时沿线段的配对；有界性和强制性另行验证。",
+        "读 [NLA-O] §3.2–§3.3 的 Definition 8 及 Theorems 3.3、3.5，[NLA-I] 课程正文，做 NLA-E08–E10。"
+      ]
+    },
+    {
+      "title": "直接法的弱极限",
+      "topics": [
+        "强制性控制极小化列，反身性与可行集的弱闭性保证有可行极限，弱下半连续保留极小值。",
+        "读 [NLA-E] Lecture Notes 的 10.10 和 17.10，做 NLA-E11。"
+      ]
+    },
+    {
+      "title": "临界点和山路水平",
+      "topics": [
+        "在低能端点之间计算路径最大值的下确界，用 (PS) 从近临界列得到临界点。复杂分歧和特定方程正则性留给深入课程。",
+        "读 [NLA-Y] §4.5.1–§4.5.2、[NLA-E] 14.11、21.11，做 NLA-E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[NLA-O] Fixed Point Methods for Nonlinear PDEs · HT 2022",
+      "institution": "Andrea Mondino，University of Oxford",
+      "url": "https://courses.maths.ox.ac.uk/pluginfile.php/22783/mod_resource/content/1/lecture-notes-2022.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[NLA-E] Nonlinear Analysis and Perturbation Methods · Autumn 2024",
+      "institution": "Marco Badran，ETH Zürich",
+      "url": "https://metaphor.ethz.ch/x/2024/hs/401-4355-74L/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[NLA-I] Nonlinear Functional Analysis · MA7L020",
+      "institution": "IIT Bhubaneswar",
+      "url": "https://www.iitbbs.ac.in/cur/msc/MA7L020.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[NLA-Y] Introduction to Variational Methods in Partial Differential Equations and Applications",
+      "institution": "Baisheng Yan，Michigan State University",
+      "url": "https://users.math.msu.edu/users/yanb/yan-lecture.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "NLA-O",
+      "sourceType": "教师讲义",
+      "title": "[NLA-O] Fixed Point Methods for Nonlinear PDEs · HT 2022",
+      "institution": "Andrea Mondino，University of Oxford",
+      "url": "https://courses.maths.ox.ac.uk/pluginfile.php/22783/mod_resource/content/1/lecture-notes-2022.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "NLA-E",
+      "sourceType": "大学课程",
+      "title": "[NLA-E] Nonlinear Analysis and Perturbation Methods · Autumn 2024",
+      "institution": "Marco Badran，ETH Zürich",
+      "url": "https://metaphor.ethz.ch/x/2024/hs/401-4355-74L/",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "NLA-I",
+      "sourceType": "大学课程",
+      "title": "[NLA-I] Nonlinear Functional Analysis · MA7L020",
+      "institution": "IIT Bhubaneswar",
+      "url": "https://www.iitbbs.ac.in/cur/msc/MA7L020.html",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "NLA-Y",
+      "sourceType": "教师讲义",
+      "title": "[NLA-Y] Introduction to Variational Methods in Partial Differential Equations and Applications",
+      "institution": "Baisheng Yan，Michigan State University",
+      "url": "https://users.math.msu.edu/users/yanb/yan-lecture.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "证明题",
+      "description": "NLA-E01｜题目：设 T(x)=(x²+2)/8，域 [−1,1]，起点 0。证明自映与压缩，算两次迭代和先验误差界。\n解析：值域在 [1/4,3/8]；|Tx−Ty|=|x−y||x+y|/8≤|x−y|/4。两步得 1/4、33/128；q=1/4 得先验界 (1/4)²(1/4)/(1−1/4)=1/48。\n掌握检查：证明须涵盖任意 x,y。误差界用初次实际距离和剩余的几何级数。"
+    },
+    {
+      "type": "基础题",
+      "description": "NLA-E02｜题目：主例用 u₂−u₁ 计算后验上界，并与先验上界比较。\n解析：差为 t²/25+t³/375，在 [0,1] 的最大值是 16/375。乘 q/(1−q)=3/2 得 8/125，小于 9/50。\n掌握检查：最新差是 u₂−u₁，后验公式要乘 q。如果改用 u₂ 的残差，则用 1/(1−q)。"
+    },
+    {
+      "type": "证明题",
+      "description": "NLA-E03｜题目：在普通距离的 (0,1) 上令 T(x)=x/2，由起点 5/8 迭代三步。证明压缩与自映并解释无不动点。\n解析：系数 1/2，开区间映入自身。三步得 5/64，极限 0 不在域内；方程 x=x/2 只允许 0。该 Cauchy 列说明域不完备。\n掌握检查：不动点定理的极限先在完备域出现，随后才可用连续性验证。"
+    },
+    {
+      "type": "证明题",
+      "description": "NLA-E04｜题目：在 [0,1] 取 T(x)=x²。验证 Schauder 条件，算不动点，并用 x=1、y=3/4 排除压缩。\n解析：非空闭凸域，T 连续自映且像为 [0,1]，故有解。方程 x²=x 给 0、1。所给两点的距比是 x+y=7/4，超过 1。\n掌握检查：多解不违反 Schauder。要证明压缩失败，可以用任意一对超过上限的点。"
+    },
+    {
+      "type": "证明题",
+      "description": "NLA-E05｜题目：对 ℓ² 的闭单位球取恒等映射。令 vₙ=(3/5)e₂ₙ+(4/5)e₂ₙ₊₁，算范数和两不同项的距离，证明像不相对紧。\n解析：每个范数的平方是 9/25+16/25=1。两不同支撑无重叠，距离平方 2。故任意子列都不能强 Cauchy，不能由有界性推出像相对紧。\n掌握检查：反例不否定该映射有不动点，只说明上述紧性定理的假设未满足。"
+    },
+    {
+      "type": "证明题",
+      "description": "NLA-E06｜题目：在 C([0,1]) 上 F(u)=u³。给 Fréchet 导数和一致余项界，并算常值 u=2、h=1/10 的实际余项。\n解析：线性项 A(h)=3u²h，余项 3uh²+h³，范数界 3‖u‖∞‖h‖∞²+‖h‖∞³，除 ‖h‖∞ 后趋零。给定余项 3·2/100+1/1000=61/1000。\n掌握检查：乘算子在固定 u 上是有界线性的。证明不局限于某个方向或逐点极限。"
+    },
+    {
+      "type": "证明题",
+      "description": "NLA-E07｜题目：F(t,x)=x³+x−2−t=0 经过 (0,1)，算局部解 x(t) 的导数。再比较 (0,0) 附近 x³−t=0 的可微性。\n解析：前者 Fₓ=3+1=4、Fₜ=−1，隐函数定理给唯一的局部 C¹ 支，斜率 1/4。后者 Fₓ(0,0)=0，解为实立方根；在 0 的差商 |t|⁻²ᐟ³ 发散，没有有限导数。\n掌握检查：偏导可逆是假设，退化处仍可能有唯一连续解。"
+    },
+    {
+      "type": "证明题",
+      "description": "NLA-E08｜题目：对 A(x)=x³+x，证明以 m=1 强单调。对 f=10、g=2 的方程解算实际变化率并给一般稳定界。\n解析：(A(x)−A(y))(x−y)=(x−y)²(1+x²+xy+y²)≥(x−y)²。故 |x−y|≤|f−g|。题设解 2、1，因单调唯一，实际率 |2−1|/|10−2|=1/8。\n掌握检查：界是全局上界，无需在每对输入相等。存在性还可从 A 的连续性和两端极限给出。"
+    },
+    {
+      "type": "证明题",
+      "description": "NLA-E09｜题目：证明 B(x)=x³ 严格单调但在全 ℝ 上不以二次型强单调。取 x=1/2、1/4、1/8，y=0 比较配对除以平方距离。\n解析：立方严格递增。该比就是 x²，依次 1/4、1/16、1/64，趋零的序列说明无法取统一正下界。\n掌握检查：用任意小的正 x 反驳统一下界。不能因某两点有正下界就推出强单调。"
+    },
+    {
+      "type": "基础题",
+      "description": "NLA-E10｜题目：在 M=[0,∞) 上解 (2u−b)(v−u)≥0 对所有 v≥0，分别取 b=−3、4。\n解析：若 u>0，选 u 两侧可行点知 2u=b；若 u=0，只需 −b≥0。故 b=−3 时解 0，b=4 时解 2。带约束解是 max(0,b/2)。\n掌握检查：边界只检验可行方向。第一种情形 u=0 并不解 2u=b。"
+    },
+    {
+      "type": "证明题",
+      "description": "NLA-E11｜题目：在实 ℓ² 上令 J(u)=‖u‖²−2u₁+3，用直接法列条件并用完成平方给解。算 J(e₁)、J(e₂)。\n解析：‖u‖² 主导线性项，J 强制；范数平方弱下半连续、线性项弱连续。反身性给有界极小化列的弱收敛子列且全空间可行，弱下半连续给极小。完成平方 J=‖u−e₁‖²+2，唯一极小点 e₁；J(e₁)=2、J(e₂)=4。\n掌握检查：此处弱收敛足够，不能把有界直接当成强紧。完成平方同时给唯一和误差。"
+    },
+    {
+      "type": "证明题",
+      "description": "NLA-E12｜题目：F(x,y)=(x²−1)²+y²。端点 (−1,0)、(1,0)，用所有连续路径的最高点求山路值，并验证它对应的临界点及 (PS)。\n解析：任意路径经过 x=0，其能量至少 1。取 y=0 的直线路径，最高值恰 1。在 (0,0) 梯度为零，沿 x 局部下降、沿 y 升高。F 强制，在有限维能量有界给有界列，故可取强收敛子列，满足 (PS)。\n掌握检查：最小化的是整个路径的最高能量。临界点 (0,0) 不是全局极小点。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "证明并复算一个非线性积分算子",
+      "description": "自拟有多项式非线性和定量系数的积分方程。先证明域内自映及压缩，或说明为何只能使用紧性证明存在。用有限多项式或离散积分快速验证三步，并列先验、后验和离散误差。",
+      "deliverable": "假设与证明、可运行迭代脚本、预期及观测误差表、域与终止说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 NLA-E01–E12 至少九题，NLA-E01–E04、E06、E08、E10 正确。",
+    "proficient": "完成 NLA-E01–E12 与项目，换一个系数重新验证域与收敛，说明失败时缺哪个假设。",
+    "researchReady": "以 NLA-E06–E12 的证明进入具体偏微分方程或几何分析，分别标出存在、唯一、正则及临界值结论的假设。有限网格的差值只验证离散计算。"
+  }
+}

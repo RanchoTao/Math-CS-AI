@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 2,
+  "slug": "harmonic-analysis",
+  "title": "调和分析",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用傅里叶分析（Fourier analysis）把周期函数和实线函数拆成频率分量。学完能在时域和频域计算卷积，证明连续函数的 Fejér 平均收敛，并用对称截断和频率乘子分析 Hilbert 变换。",
+  "why": "微局部分析要进一步区分奇性的发生位置和方向，傅里叶变换是进入该问题的工具。Langlands 纲领涉及更广义的调和分析，本页提供经典情形的起点。测度论和泛函分析分别提供积分工具及 L² 正交分解，复分析有助于理解调和共轭。入门应能对 L¹ 积分使用 Fubini 定理，并在内积空间求一个向量对正交系的投影。本页处理圆周和实线上的基本算子，证明局限在明确给出的函数空间和假设。先读 [HA-MO] 与 [HA-MIT] 并完成 HA-E01–E05，再读实线和 Hilbert 变换资料，做 HA-E06–E12 后逐题对照解析。习题和完成门槛为本项目编写的 draft，各课程另有考核。",
+  "lesson": {
+    "intuition": "一段周期波形可以从低频到高频逐项拼回去。保留低频听起来容易，但突然切掉全部高频会产生有正有负的积分核，平均结果可能越过原信号的取值范围。用多个截断的平均让权重平滑降到零，可以同时得到非负性和局部集中性。到实线上，频率变成连续变量，正交分解变成傅里叶变换的等距性。奇异积分还会碰到在零附近很大的核，需要利用两侧符号相反产生的抵消。",
+    "definitions": [
+      {
+        "term": "傅里叶系数与正交频率",
+        "english": "Fourier coefficients and orthogonal frequencies",
+        "statement": "在圆周 𝕋=ℝ/ℤ 上以总质量 1 的 Lebesgue 测度积分。eₖ(x)=exp(2πikx)，系数 f̂(k)=∫₀¹ f(x)exp(−2πikx) dx，L² 中这些指数构成正交归一基。",
+        "cite": {
+          "source": "HA-FT",
+          "at": "§2 The Fourier transform on compact abelian groups 的 Fourier 基和展开"
+        }
+      },
+      {
+        "term": "卷积",
+        "english": "convolution",
+        "statement": "把 g(y) 当成平移量 y 的权重，定义 (f∗g)(x)=∫ f(x−y)g(y) dy。圆周用一周期，实线用全实线。对 L¹ 函数，卷积的傅里叶变换为两傅里叶变换逐点相乘。",
+        "cite": {
+          "source": "HA-FT",
+          "at": "§1 的卷积定义与 Exercise 14 的式 (5)"
+        }
+      },
+      {
+        "term": "Fejér 核",
+        "english": "Fejér kernel",
+        "statement": "令 Dⱼ=Σ_{|k|≤j} eₖ，F_N=(D₀+⋯+D_{N−1})/N。它非负、积分为 1，且远离整数的质量趋零。本文的 N 是平均项数。",
+        "cite": {
+          "source": "HA-MO",
+          "at": "Lecture 8 §8.1 的核构造与 Lemma 8.1.3，讲义用 n+1 项"
+        }
+      },
+      {
+        "term": "实线傅里叶变换与 Plancherel 定理",
+        "english": "Fourier transform on the line and Plancherel theorem",
+        "statement": "对 f∈L¹(ℝ)，f̂(ξ)=∫ℝ f(x)exp(−2πixξ) dx。在 L² 上由稠密子空间延拓为酉算子，保持平方范数。两个定义在 L¹∩L² 上一致。",
+        "cite": {
+          "source": "HA-FT",
+          "at": "§3 的式 (8)、Theorem 43 与 Exercise 44"
+        }
+      },
+      {
+        "term": "柯西主值",
+        "english": "Cauchy principal value",
+        "statement": "Hilbert 积分在 y=0 附近删去对称区间 (−ε,ε)，取 ε 向零的极限。f 光滑时，常数项乘 1/y 的对称积分相消，可单独估计剩余项。",
+        "cite": {
+          "source": "HA-SI",
+          "at": "§1 式 (1) 与其后关于 x 附近奇性抵消的解释"
+        }
+      },
+      {
+        "term": "Hilbert 变换的傅里叶乘子",
+        "english": "Fourier multiplier of the Hilbert transform",
+        "statement": "在实线上，Hilbert 变换 H 的乘子为 −i sgn(ξ)，可用 Plancherel 收到 L²。圆周三角多项式的对应乘子为 −i sgn(k)，约定 sgn(0)=0。",
+        "cite": {
+          "source": "HA-SI",
+          "at": "§1 Proposition 4，式 (3)；圆周版本另见 [HA-K] §2.1"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从部分和的平均推出 Fejér 核",
+      "claim": "取 f∈C(𝕋)，令 σ_N=N⁻¹Σ_{j=0}^{N−1}Sⱼf。其频率权重是 max(0,1−|k|/N)，而 σ_N 一致收敛到 f。",
+      "assumptions": [
+        "圆周 𝕋 用 dx 表示总质量为 1 的测度。",
+        "Sⱼ 保留 −j 至 j 的频率，N≥1 且为整数。"
+      ],
+      "steps": [
+        "频率 k 在 j≥|k| 的部分和里各出现一次。若 |k|<N，共出现 N−|k| 次，故平均给出权重 1−|k|/N。",
+        "展开 |Σ_{j=0}^{N−1}eⱼ(t)|²，频率 k 对应 j−ℓ=k，同样有 N−|k| 对。因此 F_N(t)=N⁻¹|Σeⱼ(t)|²，且 σ_N=F_N∗f。",
+        "由平方表示知 F_N≥0。积分只保留频率零的系数，故 ∫F_N=1。几何级数给 t∉ℤ 时 F_N(t)=N⁻¹(sin(Nπt)/sin(πt))²。",
+        "令 0<δ<1/2，圆周距离 dist(t,ℤ)≥δ 时 F_N≤1/(N sin²(πδ))。远处质量随 N 增大趋零。",
+        "写 σ_N(x)−f(x)=∫F_N(t)[f(x−t)−f(x)] dt。近处由一致连续性控制为预选的任意正误差，远处由 2‖f‖∞ 乘远处质量控制。两个估计均与 x 无关。"
+      ],
+      "conclusion": "频率按 |k| 线性衰减，同时每个新取值都是平移信号的非负加权平均。连续性给出全圆周上的一致收敛。",
+      "cite": {
+        "source": "HA-MO",
+        "at": "§8.1 的频率计数、平方公式和 Lemma 8.1.3；连续函数的一致收敛参见 [HA-MIT] Lemma 1"
+      }
+    },
+    "example": {
+      "title": "保留三种频率并计算平均前后的能量",
+      "problem": "取 f(x)=2+4cos(2πx)−2sin(4πx)+6cos(6πx)，计算 σ₄f、在 x=0 的值及前后 L² 范数平方。",
+      "steps": [
+        "常数项保留，三个正频率及其负频率分别乘 3/4、1/2、1/4。",
+        "因此 σ₄f(x)=2+3cos(2πx)−sin(4πx)+(3/2)cos(6πx)。在 x=0，f(0)=2+4+6=12，σ₄f(0)=2+3+3/2=13/2。",
+        "正弦和余弦在一周期上的平方积分都是 1/2，且不同频率正交。原范数平方为 4+(16+4+36)/2=32。",
+        "平均后范数平方为 4+(9+1+9/4)/2=81/8。"
+      ],
+      "answer": "σ₄f(x)=2+3cos(2πx)−sin(4πx)+(3/2)cos(6πx)，原点值 12→13/2，范数平方 32→81/8。",
+      "check": "正负频率都用 |k|；实正弦或余弦的平方积分为 1/2。",
+      "cite": {
+        "source": "HA-MO",
+        "at": "§8.1 的 Fejér 核系数；本例信号和数值为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "部分和等于用概率权重对信号平均。",
+        "right": "Dirichlet 核有负值，积分为一并不足以使它成为非负权重。Fejér 核满足两项条件。",
+        "cite": {
+          "source": "HA-MO",
+          "at": "§8.1 的 Dirichlet 核定义和 Lemma 8.1.3"
+        }
+      },
+      {
+        "wrong": "L² 范数收敛自动意味着一致收敛。",
+        "right": "一致收敛需要控制所有点。连续函数的 Fejér 平均可用一致连续性和近似恒等核推出一致收敛。",
+        "cite": {
+          "source": "HA-MIT",
+          "at": "Approximate Identity Lemma 1 的分域估计"
+        }
+      },
+      {
+        "wrong": "L² 傅里叶变换总能当作绝对收敛的积分逐点计算。",
+        "right": "L¹ 的积分公式与 L² 的酉延拓各有定义域。L¹∩L² 上两者相同。",
+        "cite": {
+          "source": "HA-FT",
+          "at": "§3 Theorem 43 与 Exercise 44"
+        }
+      },
+      {
+        "wrong": "主值是零点左右两个广义积分的和。",
+        "right": "主值同时删去左右等长小区间。各侧积分可以分别发散，而合并后有极限。",
+        "cite": {
+          "source": "HA-SI",
+          "at": "§1 式 (1) 及对称截断后的局部解释"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "按总质量 1 的圆周约定计算三角多项式的复系数和平方范数。",
+    "用平移积分和频域乘法两种方式计算给定周期或实线卷积。",
+    "从部分和权重推导 Fejér 核的平方表示并给出一致收敛证明。",
+    "求实线上区间函数、高斯以及其平移缩放的变换，核对零频值。",
+    "在有限频率上计算 Hilbert 乘子结果，并用对称配对求局部主值。",
+    "实现给定三角多项式的 Fejér 平均并独立核对 L² 误差。"
+  ],
+  "coreTopics": [
+    "圆周傅里叶系数与 Parseval 恒等式",
+    "周期卷积与 Dirichlet 核",
+    "Fejér 核与近似恒等",
+    "实线傅里叶变换与平移缩放",
+    "Plancherel 等距与实线卷积",
+    "主值与 Hilbert 乘子",
+    "频率截断的误差验证"
+  ],
+  "syllabus": [
+    {
+      "title": "圆周上的频率和投影",
+      "topics": [
+        "把 k∈ℤ 对应到 eₖ，用 ∫₀¹ eₖēⱼ=δₖⱼ 求投影系数。有限展开可由正交性直接计算范数。",
+        "读 [HA-FT] §2，做 HA-E01、E02。"
+      ]
+    },
+    {
+      "title": "卷积和部分和",
+      "topics": [
+        "把圆周卷积化为逐频率相乘。部分和是用 Dirichlet 核卷积，核的正负号决定它能否解释成取值的凸组合。",
+        "读 [HA-FT] Exercise 14 的式 (5) 和 [HA-MO] §8.1，做 HA-E03、E05。"
+      ]
+    },
+    {
+      "title": "Fejér 平均和连续函数",
+      "topics": [
+        "用 N 个部分和得到三角权重与非负核。近处误差由连续性管控，远处误差由核的尾部质量管控。",
+        "读 [HA-MO] §8.1 与 [HA-MIT] Lemma 1，做 HA-E04、E12 和主例。"
+      ]
+    },
+    {
+      "title": "实线上的傅里叶变换",
+      "topics": [
+        "使用角频率 2πξ 的积分约定，分别检查平移相位和缩放的尺度因子。逆变换在指数中使用相反符号。",
+        "读 [HA-FT] §3 式 (8)、(11)，做 HA-E06、E07。"
+      ]
+    },
+    {
+      "title": "实线卷积和能量",
+      "topics": [
+        "卷积通过 Fubini 交换积分变为频域乘积。Plancherel 定理连接两边的 L² 范数；积分定义仍要检查可积性。",
+        "读 [HA-FT] 式 (5)、Exercise 41、Theorem 43，做 HA-E08、E09。"
+      ]
+    },
+    {
+      "title": "主值、乘子与节点边界",
+      "topics": [
+        "用对称配对消去局部常数项，比较实线和圆周上的 Hilbert 乘子。一般奇异积分的 Lᵖ 有界性、波前集和非交换的频率分解留待后续学习。",
+        "读 [HA-SI] §1 式 (1)、Proposition 4 和 [HA-K] §2.1，做 HA-E10、E11。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[HA-MO] Lecture Notes in Harmonic Analysis",
+      "institution": "Charles Moore，缅因大学教师站托管",
+      "url": "https://bpb-us-w2.wpmucdn.com/faculty.umaine.edu/dist/1/19/files/2022/08/harmonicanalysis.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[HA-MIT] 18.103 Fourier Analysis：Fourier Series, part 2",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-103-fourier-analysis-fall-2013/103cd3a958675d9b5c4e405ad8ea77fd_MIT18_103F13_fseries2.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[HA-FT] 245C, Notes 2: The Fourier transform",
+      "institution": "Terence Tao，University of California, Los Angeles",
+      "url": "https://terrytao.wordpress.com/2009/04/06/the-fourier-transform/",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[HA-SI] 247A, Notes 3: Singular integral operators",
+      "institution": "Terence Tao，University of California, Los Angeles",
+      "url": "https://terrytao.wordpress.com/2026/10/27/247a-notes-3-singular-integral-operators/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[HA-K] Explorations in Harmonic Analysis",
+      "institution": "Steven G. Krantz，Washington University in St. Louis",
+      "url": "https://www.math.wustl.edu/~sk/books/harmonic.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "HA-MO",
+      "sourceType": "教师讲义",
+      "title": "[HA-MO] Lecture Notes in Harmonic Analysis",
+      "institution": "Charles Moore，缅因大学教师站托管",
+      "url": "https://bpb-us-w2.wpmucdn.com/faculty.umaine.edu/dist/1/19/files/2022/08/harmonicanalysis.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "HA-MIT",
+      "sourceType": "大学课程",
+      "title": "[HA-MIT] 18.103 Fourier Analysis：Fourier Series, part 2",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-103-fourier-analysis-fall-2013/103cd3a958675d9b5c4e405ad8ea77fd_MIT18_103F13_fseries2.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "HA-FT",
+      "sourceType": "教师讲义",
+      "title": "[HA-FT] 245C, Notes 2: The Fourier transform",
+      "institution": "Terence Tao，University of California, Los Angeles",
+      "url": "https://terrytao.wordpress.com/2009/04/06/the-fourier-transform/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "HA-SI",
+      "sourceType": "教师讲义",
+      "title": "[HA-SI] 247A, Notes 3: Singular integral operators",
+      "institution": "Terence Tao，University of California, Los Angeles",
+      "url": "https://terrytao.wordpress.com/2026/10/27/247a-notes-3-singular-integral-operators/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "HA-K",
+      "sourceType": "教材",
+      "title": "[HA-K] Explorations in Harmonic Analysis",
+      "institution": "Steven G. Krantz，Washington University in St. Louis",
+      "url": "https://www.math.wustl.edu/~sk/books/harmonic.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "HA-E01｜题目：设 f(x)=1+2cos(2πx)+3sin(4πx)。写所有非零的 f̂(k)，算 ‖f‖₂²。\n解析：按欧拉公式展开，f̂(0)=1，f̂(±1)=1，f̂(2)=−3i/2，f̂(−2)=3i/2。平方范数为 1+2+2·9/4=15/2。\n掌握检查：实函数的正负频率系数互为共轭。"
+    },
+    {
+      "type": "证明题",
+      "description": "HA-E02｜题目：证明 e₃ 与 e₋₂ 在一个周期上正交，再算 ∫₀^{1/4}e₁(x) dx。\n解析：内积的被积函数为 e₃·ē₋₂=e₅，积分是 [exp(10πix)/(10πi)]₀¹=0。短区间积分是 (i−1)/(2πi)=(1+i)/(2π)。\n掌握检查：正交计算有复共轭，且利用了完整周期。"
+    },
+    {
+      "type": "综合题",
+      "description": "HA-E03｜题目：在圆周上令 f(x)=2+4cos(2πx)，g(x)=3+2cos(2πx)。求 f∗g，并对照 x=0 的点乘。\n解析：常数系数的乘积为 6，频率 ±1 的乘积各为 2。重建得 f∗g=6+4cos(2πx)。在 x=0，卷积等于 10，点乘等于 6·5=30。\n掌握检查：频域卷积公式先乘傅里叶系数，最后再重建。"
+    },
+    {
+      "type": "综合题",
+      "description": "HA-E04｜题目：计算 F₄ 在 0、1/4 和 1/8 的值，以及在一周期的积分。\n解析：零点的四个指数同相，平方后除以 4 得 4。t=1/4 时分子 sin(π)=0，核为 0。t=1/8 时核为 1/[4sin²(π/8)]=1+√2/2。积分只留下常数系数 1。\n掌握检查：t=0 要用平方和公式或连续延拓。"
+    },
+    {
+      "type": "证明题",
+      "description": "HA-E05｜题目：给出 D₁(t) 在 t=1/2 的值及其积分，证明其 L¹ 范数大于 1。\n解析：D₁=1+2cos(2πt)，在 1/2 为 −1，积分为 1。它在 (1/3,2/3) 为负，故 ∫|D₁|=∫D₁+2∫_{D₁<0}|D₁|>1。\n掌握检查：积分与绝对值积分不同，负值出现在正长度区间。"
+    },
+    {
+      "type": "基础题",
+      "description": "HA-E06｜题目：求 f=𝟙_{[−1,1]} 的实线傅里叶变换，给出 ξ=0、1/4、1/2 的值。\n解析：ξ≠0 时积分指数得 sin(2πξ)/(πξ)。在 ξ=0 直接积分得 2；在 1/4 和 1/2 代入，分别得 4/π 和 0。\n掌握检查：检查 ξ→0 的极限等于区间长度。"
+    },
+    {
+      "type": "综合题",
+      "description": "HA-E07｜题目：对上一题的 f 定义 g(x)=f(2(x−3))，求支持区间、变换及 ĝ(1/2)。\n解析：换元 u=2(x−3)，dx=du/2，x=3+u/2。支集为 [5/2,7/2]，ĝ(ξ)=(1/2)exp(−6πiξ)f̂(ξ/2)。在 ξ=1/2 相位为 −1，所以 ĝ(1/2)=−2/π。\n掌握检查：平移调相，缩放同时改变频率输入和外部系数。"
+    },
+    {
+      "type": "综合题",
+      "description": "HA-E08｜题目：令 f=𝟙_{[−1,1]}，求实线 f∗f 在 0、1/2、5/2 的值和总积分，并核对频域零点。\n解析：积分给出 [−1,1] 与 [x−1,x+1] 的交长，故 f∗f=(2−|x|)₊，三个点分别为 2、3/2、0。三角形面积为 4，与 f̂(0)²=4 一致；在 ξ=1/2 因 f̂=0，卷积变换也为 0。\n掌握检查：先求交长，处理 |x|≥2 的区间。"
+    },
+    {
+      "type": "综合题",
+      "description": "HA-E09｜题目：设 g(x)=exp(−4πx²)。求其变换、ĝ(0)，并分别积分两边的模平方。\n解析：从 h(x)=exp(−πx²) 的自变换开始，g=h(2x)，故 ĝ(ξ)=(1/2)exp(−πξ²/4)，ĝ(0)=1/2。∫exp(−8πx²)dx=1/√8。频域积分为 (1/4)∫exp(−πξ²/2)dξ=√2/4=1/√8。\n掌握检查：频域求能量时前置系数和指数都应平方。"
+    },
+    {
+      "type": "综合题",
+      "description": "HA-E10｜题目：圆周上用 −i sgn(k) 乘 f̂(k)。给 f=2+3cos(2πx)−4sin(4πx)，求 Hf、均值及 ‖Hf‖₂²。\n解析：k=0 被清除；正频率乘 −i，负频率乘 i。因而 cos→sin，sin→−cos，Hf=3sin(2πx)+4cos(4πx)。均值为 0，范数平方为 (9+16)/2=25/2。\n掌握检查：k=0 不保能量，非零频率保持系数模长。"
+    },
+    {
+      "type": "证明题",
+      "description": "HA-E11｜题目：设 f(z)=1+z+2z² 在 |z|≤1，考察局部积分 I(ε)=π⁻¹∫_{ε<|y|<1}f(−y)/y dy。求 I(1/4) 和 ε↓0 的极限。\n解析：被积函数是 1/y−1+2y。在两段对称区间上 1/y 与 2y 都抵消，剩余常数给 I(ε)=−2(1−ε)/π。I(1/4)=−3/(2π)，极限是 −2/π。\n掌握检查：该结果只来自 |y|<1 的局部贡献。分开取左右极限会失去奇项抵消。"
+    },
+    {
+      "type": "编程题",
+      "description": "HA-E12｜题目：设 f(x)=sin(2πx)+cos(6πx)。实现 N=2、4、8 的 Fejér 平均，输出 ‖σ_Nf−f‖₂²，并用独立频率公式复核。\n解析：可按 σ_N=F_N∗f 对等距样点求和。保留的频率权重 w_k=max(0,1−|k|/N)，按正交性，误差平方为 [(1−w₁)²+(1−w₃)²]/2，依次是 5/8、5/16、5/64。取至少 32 个等距样点时，离散和能精确积分这里的三角多项式，误差只剩浮点舍入。\n掌握检查：用平方范数比较，且 N=2 时频率 3 被滤掉。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "用两个独立方法核对周期滤波",
+      "description": "构造包含至少三个频率和一个常数分量的信号。分别用核卷积与频率加权实现 Fejér 平均，选三个 N。比较两实现的逐点误差、输入输出能量、均值和取值范围，同时用相同最高频率的部分和对照。用一个含角点的连续周期函数补做有限样点实验，注明观测到的最大误差只取自网格。",
+      "deliverable": "可复跑脚本、信号与归一化约定、逐个 N 的误差及能量表，以及核质量与频率重建的断言。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 HA-E01–E10 中至少八题，其中 E03、E04、E07、E10 必须正确。用 E05 说明积分为一和非负的区别。",
+    "proficient": "完成 HA-E01–E12 和项目。对另一个三角多项式，只用定义和一个周期的离散和复算其滤波能量并与 Parseval 对照。",
+    "researchReady": "能从 HA-E09、E11 出发分别说明 L² 酉延拓和主值抵消，具备继续学习微局部分析中傅里叶工具的起点。进入 Langlands 纲领还需其余前置，本页只验证经典圆周与实线的计算和基础收敛。"
+  }
+}
