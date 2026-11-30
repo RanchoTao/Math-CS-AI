@@ -154,6 +154,12 @@
       "title": "随机算法",
       "aliases": [],
       "path": "./content/pages/randomized-algorithms.json"
+    },
+    {
+      "slug": "approximation-algorithms",
+      "title": "近似算法",
+      "aliases": [],
+      "path": "./content/pages/approximation-algorithms.json"
     }
   ]
 }

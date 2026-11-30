@@ -2222,7 +2222,7 @@
    "cluster": "c-theory",
    "stage": 5,
    "type": "course",
-   "summary": "近似算法的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "给计算困难的离散优化问题找可行解，同时证明它离最优值至多差多少。学完能用匹配和线性规划界定最优值，验证覆盖问题的确定性或随机舍入，并用缩放动态规划建立背包近似保证。",
    "prerequisites": [
     "advanced-algorithms",
     "optimization"
