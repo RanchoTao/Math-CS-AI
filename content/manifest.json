@@ -151,6 +151,12 @@
       "title": "同态加密",
       "aliases": [],
       "path": "./content/pages/homomorphic-encryption.json"
+    },
+    {
+      "slug": "post-quantum-cryptography",
+      "title": "后量子密码",
+      "aliases": [],
+      "path": "./content/pages/post-quantum-cryptography.json"
     }
   ]
 }

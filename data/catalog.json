@@ -3594,7 +3594,7 @@
    "cluster": "c-security",
    "stage": 6,
    "type": "frontier",
-   "summary": "后量子密码的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究在量子计算威胁模型下使用的经典密钥建立和数字签名。学完能核对格密码的含噪关系、区分标准接口及参数成本，并制定可复核的迁移评估。",
    "prerequisites": [
     "cryptography",
     "quantum-computing",
