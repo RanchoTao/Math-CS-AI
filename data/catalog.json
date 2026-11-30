@@ -6036,7 +6036,7 @@
    "cluster": "a-safety",
    "stage": 5,
    "type": "course",
-   "summary": "隐私机器学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "分析一条记录或一个用户如何影响模型训练和发布，并用裁剪、随机扰动和隐私会计限制这种影响。学完能手算差分隐私随机梯度更新，核查联邦训练的保护单位，并独立报告效用损失和审计证据。",
    "prerequisites": [
     "privacy-computing",
     "machine-learning"

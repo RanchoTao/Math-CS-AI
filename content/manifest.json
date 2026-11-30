@@ -124,6 +124,12 @@
       "title": "可解释性",
       "aliases": [],
       "path": "./content/pages/interpretability.json"
+    },
+    {
+      "slug": "privacy-ml",
+      "title": "隐私机器学习",
+      "aliases": [],
+      "path": "./content/pages/privacy-ml.json"
     }
   ]
 }
