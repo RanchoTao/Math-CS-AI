@@ -3737,7 +3737,7 @@
    "cluster": "c-scientific",
    "stage": 5,
    "type": "course",
-   "summary": "计算物理的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用离散时间或网格模拟粒子运动、扩散和不同尺度的物理过程。学完能检验稳定性、守恒量与收敛，并比较细步和粗粒化结果。",
    "prerequisites": [
     "scientific-computing",
     "pde"
