@@ -145,6 +145,12 @@
       "title": "可信执行与硬件安全",
       "aliases": [],
       "path": "./content/pages/trusted-computing.json"
+    },
+    {
+      "slug": "homomorphic-encryption",
+      "title": "同态加密",
+      "aliases": [],
+      "path": "./content/pages/homomorphic-encryption.json"
     }
   ]
 }

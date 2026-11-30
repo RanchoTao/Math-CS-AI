@@ -3554,7 +3554,7 @@
    "cluster": "c-security",
    "stage": 6,
    "type": "course",
-   "summary": "同态加密的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "让评估方在密文上计算，而解密结果对应允许的明文运算。学完能验证部分同态的模运算、比较精确与近似方案，并为小型聚合核对层级、精度和输出权限。",
    "prerequisites": [
     "cryptography",
     "abstract-algebra-2"
