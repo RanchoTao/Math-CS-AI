@@ -5097,7 +5097,7 @@
    "cluster": "a-decision",
    "stage": 6,
    "type": "frontier",
-   "summary": "具身智能的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究智能体怎样把视觉和语言目标转成受环境约束的动作，并用反馈修正后续决策。学完能复算部分可观察模型的信念、实现闭环仿真与成功判定，并设计仿真到目标域的迁移和在线适应对照。",
    "prerequisites": [
     "robotics",
     "reinforcement-learning",

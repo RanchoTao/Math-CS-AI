@@ -161,6 +161,12 @@
       "title": "机器人学",
       "aliases": [],
       "path": "./content/pages/robotics.json"
+    },
+    {
+      "slug": "embodied-ai",
+      "title": "具身智能",
+      "aliases": [],
+      "path": "./content/pages/embodied-ai.json"
     }
   ]
 }
