@@ -1,0 +1,314 @@
+{
+  "schemaVersion": 2,
+  "slug": "geometric-analysis",
+  "title": "几何分析",
+  "aliases": [],
+  "kind": "frontier",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "用曲率、变分和偏微分方程解释流形上的谱、极小曲面与曲率流。学完能从一个几何能量写出方程，从 Bochner 恒等式推导谱下界，并比较两类圆球流。",
+  "why": "偏微分方程的弱形式与最大值原理、微分几何的曲率和变分法的临界点共同用于这个节点。开始前先写出能量积分的固定边界一阶变分，再区分 Ricci 曲率和平均曲率。本页聚焦能算清楚的谱估计、极小图形与曲率流模型，非线性泛函分析另研究一般存在性工具。先读 [GA-C] §2–3、[GA-B] 后做 GA-E01–E08，再读 [GA-C] §6–7 与 [GA-T] 做 E09–E12，最后检查符号、边界和时间范围。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "选一条曲率信息，找到含有它的微分恒等式，然后在积分或最大值点上删去某些项。几何分析常用这三步把局部约束变成整体结论。譬如 Ricci 曲率的正下界能限制第一非零频率，曲面的法向变分则控制面积的下降方向。",
+    "definitions": [
+      {
+        "term": "Laplace–Beltrami 算子",
+        "english": "Laplace–Beltrami operator",
+        "statement": "采用 Δu=div_g∇u，特征方程写成 −Δu=λu。",
+        "cite": {
+          "source": "GA-C",
+          "at": "§3 式 (3.1)、Theorem 3.4 的特征函数约定"
+        }
+      },
+      {
+        "term": "Bochner 恒等式",
+        "english": "Bochner identity",
+        "statement": "½Δ|∇u|²=|Hess u|²+⟨∇u,∇Δu⟩+Ric(∇u,∇u)。",
+        "cite": {
+          "source": "GA-C",
+          "at": "§3 式 (3.1)"
+        }
+      },
+      {
+        "term": "曲率维数不等式",
+        "english": "curvature-dimension inequality",
+        "statement": "Ric≥ρg 时，½Δ|∇u|²−⟨∇u,∇Δu⟩≥(Δu)²/n+ρ|∇u|²。",
+        "cite": {
+          "source": "GA-B",
+          "at": "Lecture 13，Γ₂ 与曲率维数不等式定理"
+        }
+      },
+      {
+        "term": "极小曲面",
+        "english": "minimal surface",
+        "statement": "对紧支撑法向变分面积的一阶导数为零。依选取法向来记号，等价于平均曲率为零。",
+        "cite": {
+          "source": "GA-C",
+          "at": "§2 式 (2.2)–(2.3)"
+        }
+      },
+      {
+        "term": "稳定性",
+        "english": "stability",
+        "statement": "极小曲面对所有容许法向变分面积的二阶导数非负。",
+        "cite": {
+          "source": "GA-C",
+          "at": "§2 式 (2.4)–(2.5)"
+        }
+      },
+      {
+        "term": "几何流",
+        "english": "geometric flow",
+        "statement": "平均曲率流令嵌入沿平均曲率向量演化。Ricci 流令固定流形的度量服从 ∂ₜg=−2Ric(g)。",
+        "cite": {
+          "source": "GA-C",
+          "at": "§6 式 (6.1)、§7 式 (7.1)"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "正 Ricci 下的第一非零特征值",
+      "claim": "闭连通 n 维流形 n≥2，若 Ric≥(n−1)κg 且 κ>0，则 −Δ 的第一非零特征值 λ₁≥nκ。",
+      "assumptions": [
+        "闭指紧且无边界。使用 Δ=div_g∇，令 −Δu=λu，λ>0。",
+        "积分内积和 Hess 的范数都以同一度量 g 定义。"
+      ],
+      "steps": [
+        "分部积分给 ∫|∇u|²=λ∫u²，且 ½∫Δ|∇u|²=0。",
+        "在 Bochner 恒等式中用 ∇Δu=−λ∇u 和给定 Ric 下界。",
+        "对 Hess 的 n 个特征值用平方和不小于迹平方除以 n，故 |Hess u|²≥(Δu)²/n。",
+        "积分得 0≥[λ²/n+((n−1)κ−λ)λ]∫u²。",
+        "方括号等于 λ(n−1)(κ−λ/n)。由 λ>0 和非零 u 得 λ≥nκ。"
+      ],
+      "conclusion": "曲率作为点态假设，借无边界分部积分变成全局谱下界。",
+      "cite": {
+        "source": "GA-C",
+        "at": "§3 Theorem 3.4 与式 (3.13)–(3.15)，原文取 κ=1"
+      }
+    },
+    "example": {
+      "title": "半径 2 的三维圆球",
+      "problem": "对半径 R=2 的圆球 S³，取截面曲率 κ=1/4，求谱下界并验证坐标函数达到。",
+      "steps": [
+        "Ric=(3−1)κg=½g，定理给 λ₁≥3/4。",
+        "限制线性坐标 u 到 S³，Hess u=−u g/R²，这是由球面的法向分量得到的内蕴 Hess。",
+        "取迹得 −Δu=(3/4)u。该非零特征值达到下界。"
+      ],
+      "answer": "第一非零特征值为 3/4。",
+      "check": "缩放 R 时特征值按 R⁻² 缩放，κ 是截面下界参数。",
+      "cite": {
+        "source": "GA-C",
+        "at": "§3 Theorem 3.4、Remark 3.5，半径和坐标复核为本站构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "Δ=div∇ 的第一非零特征值是正数。",
+        "right": "本页用 −Δ 的非负谱。积分 ∫uΔu=−∫|∇u|² 固定符号。",
+        "cite": {
+          "source": "GA-C",
+          "at": "§3 式 (3.13)"
+        }
+      },
+      {
+        "wrong": "法曲率的平方和等于平均曲率的平方。",
+        "right": "两主曲率为 k₁、k₂ 时，|A|²=k₁²+k₂²，H²=(k₁+k₂)²。",
+        "cite": {
+          "source": "GA-C",
+          "at": "§2 式 (2.4) 后的主曲率说明"
+        }
+      },
+      {
+        "wrong": "面积临界点自动是全局最小。",
+        "right": "H=0 只刻画驻点。要进一步检查二阶变分及实际的竞争者。",
+        "cite": {
+          "source": "GA-C",
+          "at": "§2 式 (2.2)–(2.5)"
+        }
+      },
+      {
+        "wrong": "圆球的平均曲率流和 Ricci 流收缩率相同。",
+        "right": "前者以超曲面维数 n 决定半径平方变化率。后者由固定流形上的 Ricci 张量决定。",
+        "cite": {
+          "source": "GA-T",
+          "at": "§1.2.1 Einstein manifolds"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "从度量和体积形式计算 Laplace–Beltrami 算子并核对谱符号。",
+    "用 Bochner 恒等式与积分证明正 Ricci 情形的谱界。",
+    "从图形面积的变分推导极小图方程及弱形式。",
+    "用二阶变分检验指定容许方向的稳定性。",
+    "从给定初始半径求圆球两种曲率流的灭绝时刻。",
+    "判断一个局部估计是否满足整体存在性论证所需的条件。"
+  ],
+  "coreTopics": [
+    "Laplace–Beltrami 算子",
+    "Bochner 公式",
+    "曲率维数与谱估计",
+    "极小图方程",
+    "二阶变分",
+    "平均曲率流",
+    "Ricci 流"
+  ],
+  "syllabus": [
+    {
+      "title": "度量与几何微分算子",
+      "topics": [
+        "Δ 的表达由度量和体积元决定。在紧无边界情形，−Δ 半正定。",
+        "阅读 [GA-C] §3 式 (3.1)、(3.13) 与 [GA-B] Lecture 13，完成 GA-E01、E02。"
+      ]
+    },
+    {
+      "title": "Bochner 恒等式和谱下界",
+      "topics": [
+        "在 Ric 下界下把 Hess 的平方与迹联系，积分时显式注明边界。",
+        "阅读 [GA-C] §3 Theorem 3.4 与 [GA-B] 的曲率维数不等式，复算主例和 GA-E03、E04。"
+      ]
+    },
+    {
+      "title": "极小曲面和弱方程",
+      "topics": [
+        "图形面积对 u 的一阶变分给 div(∇u/√(1+|∇u|²))=0。边界需要与容许变分一起写出。",
+        "阅读 [GA-C] §2 式 (2.2)–(2.8)，完成 GA-E05–E07。"
+      ]
+    },
+    {
+      "title": "稳定性与局部控制",
+      "topics": [
+        "对欧氏空间的极小曲面，二阶型为 ∫(|∇φ|²−|A|²φ²)。区分单个方向和所有方向。",
+        "阅读 [GA-C] §2 式 (2.4)–(2.5)，完成 GA-E08。"
+      ]
+    },
+    {
+      "title": "平均曲率流与 Ricci 流",
+      "topics": [
+        "一个演化嵌入，一个演化内在度量。圆对称性将相应 PDE 化成可直接求解的 ODE。",
+        "阅读 [GA-C] §6 Example 6.1、§7 式 (7.1) 和 [GA-T] §1.1、§1.2.1，完成 GA-E09、E10。"
+      ]
+    },
+    {
+      "title": "曲率放大与边界",
+      "topics": [
+        "Ricci 流标量曲率有反应项 2|Ric|²。模型的有限时退化提示应检查先验估计和解的延拓条件。",
+        "阅读 [GA-C] §7 式 (7.2)、[GA-T] §1.1 的奇性讨论，完成 GA-E11、E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[GA-C] An excursion into geometric analysis",
+      "institution": "Tobias H. Colding、William P. Minicozzi II",
+      "url": "https://arxiv.org/pdf/math/0309021",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[GA-B] Lecture 13. The Bochner’s formula",
+      "institution": "Fabrice Baudoin",
+      "url": "https://fabricebaudoin.blog/2013/09/10/lecture-13-the-bochners-formula/",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[GA-T] Lectures on the Ricci Flow：Introduction",
+      "institution": "Peter Topping，Cambridge University Press",
+      "url": "https://assets.cambridge.org/97805216/89472/excerpt/9780521689472_excerpt.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "GA-C",
+      "sourceType": "其他",
+      "title": "[GA-C] An excursion into geometric analysis",
+      "institution": "Tobias H. Colding、William P. Minicozzi II",
+      "url": "https://arxiv.org/pdf/math/0309021",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "GA-B",
+      "sourceType": "教师讲义",
+      "title": "[GA-B] Lecture 13. The Bochner’s formula",
+      "institution": "Fabrice Baudoin",
+      "url": "https://fabricebaudoin.blog/2013/09/10/lecture-13-the-bochners-formula/",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "GA-T",
+      "sourceType": "教材",
+      "title": "[GA-T] Lectures on the Ricci Flow：Introduction",
+      "institution": "Peter Topping，Cambridge University Press",
+      "url": "https://assets.cambridge.org/97805216/89472/excerpt/9780521689472_excerpt.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "GA-E01｜题目：在平坦坐标上给 g=4 dx²+9 dy²，求 Δ(x²+3y²)。\n解析：常系数体积密度使 Δ=¼∂ₓₓ+⅑∂ᵧᵧ，代入得 2/4+6/9=7/6。\n掌握检查：逆度量系数进入主部，体积密度为常数。"
+    },
+    {
+      "type": "证明题",
+      "description": "GA-E02｜题目：闭连通流形上若 Δu=0，证明实值 u 为常数。\n解析：把 u 乘到方程上并分部积分，无边界项给 0=−∫|∇u|²，故 ∇u 恒零。连通性使各局部常数为同一个值。\n掌握检查：用紧性消去边界项，再用连通性得到全局常数。"
+    },
+    {
+      "type": "综合题",
+      "description": "GA-E03｜题目：欧氏二维令 u=x²−y²，在 (1,2) 计算 Bochner 式两边。\n解析：Δu=0，Hess=diag(2,−2)，平方范数为 8，Ric=0。|∇u|²=4x²+4y²，半个 Laplacian 为 8。\n掌握检查：Δu 和 Δ|∇u|² 是不同函数。"
+    },
+    {
+      "type": "综合题",
+      "description": "GA-E04｜题目：五维闭流形满足 Ric≥8g，按本页命题求谱下界。若用半径 1/√2 的圆球作模型，坐标特征值是多少？\n解析：五维有 n−1=4，取 κ=2，得 λ₁≥10。圆球坐标特征值 nκ=10。\n掌握检查：先将 Ric 下界换成 κ，再代入谱式。"
+    },
+    {
+      "type": "证明题",
+      "description": "GA-E05｜题目：对 u∈C²(Ω) 的图形面积和紧支撑 φ，推导一阶变分。\n解析：面积密度是 √(1+|∇u|²)。对 u+εφ 求 ε 导数，得 ∫⟨∇u,∇φ⟩/√(1+|∇u|²)。分部积分化成 −∫φ div(∇u/√(1+|∇u|²))。由测试函数任意，驻点满足极小图方程。\n掌握检查：紧支撑保证边界项消失。"
+    },
+    {
+      "type": "综合题",
+      "description": "GA-E06｜题目：求图 u=2x−3y 在面积为 5 的平面底域上的面积和极小图判据。\n解析：梯度为 (2,−3)，范数平方 13。密度为 √14，面积 5√14。梯度常量，归一化后散度为零。\n掌握检查：不能把底域面积误作图形面积。"
+    },
+    {
+      "type": "综合题",
+      "description": "GA-E07｜题目：对图 u=x²，求原点处 div(∇u/√(1+|∇u|²)) 并判定驻点条件。\n解析：只有 x 分量，求导得 2/(1+4x²)^(3/2)，原点值为 2，故任何含原点的开邻域上都不满足极小面方程。\n掌握检查：在原点 ∇u=0 仍可有非零二阶项。"
+    },
+    {
+      "type": "综合题",
+      "description": "GA-E08｜题目：单位正方形平面上取 φ=sin(πx)sin(2πy)，它在边界为零。按固定边界二阶变分计算其能量。\n解析：A=0，二阶型只剩梯度能。两项积分依次为 π²/4、4π²/4，故为 5π²/4。\n掌握检查：各方向的频率平方分别进入，固定边界许可该光滑测试函数。"
+    },
+    {
+      "type": "综合题",
+      "description": "GA-E09｜题目：半径 3 的二维圆球在 ℝ³ 中按平均曲率流缩小。求 t=1 时的半径平方和灭绝时刻。\n解析：r′=−2/r，故 r²=9−4t。t=1 处为 5，灭绝在 9/4。\n掌握检查：平均曲率取两主曲率之和，不取平均值。"
+    },
+    {
+      "type": "综合题",
+      "description": "GA-E10｜题目：同一个半径 3 的二维圆球改按未归一化 Ricci 流演化。求 t=1 的半径平方并比较灭绝时间。\n解析：写 g=r²g_unit，二维 Ric(g)=g_unit，故 (r²)′=−2。t=1 为 7，灭绝在 9/2，是 E09 的两倍。\n掌握检查：这里比较的是同初值、不同方程的半径平方。"
+    },
+    {
+      "type": "综合题",
+      "description": "GA-E11｜题目：二维 Ricci 流圆球在 E10 的 t=1 时，复算 R 及 ∂ₜR，并和 ∂ₜR=ΔR+2|Ric|² 核对。\n解析：R=2/(9−2t)，t=1 得 R=2/7，导数 4/49。空间上 R 常数故 ΔR=0。Ric 的两个特征值都为 1/7，故 2|Ric|²=4/49。\n掌握检查：使用当前度量算张量特征值和范数。"
+    },
+    {
+      "type": "研究型问题",
+      "description": "GA-E12｜题目：区别「闭流形上的 Ricci 流有光滑短时解」和「任意初值有全局光滑解」，用 E10 的模型作判定。\n解析：短时定理只给一个正的时间区间。E10 的度量因子在 9/2 归零且 R 发散，无法延拓为正定光滑度量，因此它反驳任意初值全局光滑。\n掌握检查：指出结论失效的时间以及度量或曲率证据。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "圆球几何流和谱的参数扫描",
+      "description": "在不同维数与初始半径下生成两类圆球流，输出半径平方、正定时间和曲率。把谱下界与坐标模态对照，并用解析解检查数值结果。",
+      "deliverable": "可运行计算、维数和半径参数表、收缩曲线、谱核对及接近灭绝时的误差说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 GA-E01–E12 至少九题，GA-E03、E05、E08–E10 正确。",
+    "proficient": "完成 GA-E01–E12 和项目，换一个维数复核谱和两类流的缩放。",
+    "researchReady": "通过 GA-E03–E12 的估计、变分和时间范围分析开始阅读曲率流奇性与极小曲面正则性。对称模型只能检验相应不变量和尺度。"
+  }
+}

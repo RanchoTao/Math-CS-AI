@@ -179,6 +179,12 @@
       "title": "算子理论",
       "aliases": [],
       "path": "./content/pages/operator-theory.json"
+    },
+    {
+      "slug": "geometric-analysis",
+      "title": "几何分析",
+      "aliases": [],
+      "path": "./content/pages/geometric-analysis.json"
     }
   ]
 }
