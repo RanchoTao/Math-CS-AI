@@ -64,3 +64,4 @@
 | 50 | 2026-12-01 | generalization-theory, geometric-group-theory, geometric-measure-theory, geometric-topology, hardware-software-codesign |
 | 51 | 2026-12-01 | homomorphic-encryption, instruction-tuning, large-language-models, memory-systems-ai, meta-learning |
 | 52 | 2026-12-01 | model-parallelism, model-theory, multi-agent-rl, multi-agent-systems, multimodal-foundation-models |
+| 53 | 2026-12-01 | neuro-symbolic-ai, nonlinear-analysis, operator-theory, post-quantum-cryptography, preference-optimization |

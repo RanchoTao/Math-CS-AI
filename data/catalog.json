@@ -626,7 +626,7 @@
    "cluster": "m-analysis",
    "stage": 6,
    "type": "course",
-   "summary": "研究线性算子的谱、伴随、紧性与定义域。学完能从坐标或乘法模型求预解式，辨认非特征谱点，并核对无界自伴算子的定义域和离散谱条件。",
+   "summary": "研究线性算子的谱、伴随、紧性和定义域。学完能借助坐标表示或乘法算子模型求出预解式，辨认出不是特征值的谱点，并核对无界自伴算子的定义域和谱离散的条件。",
    "prerequisites": [
     "functional-analysis"
    ],
@@ -665,7 +665,7 @@
    "cluster": "m-analysis",
    "stage": 6,
    "type": "course",
-   "summary": "研究无限维空间中非线性方程的解与泛函临界点。学完能检查压缩、紧性、单调性和极小极大法的假设，并区分存在、唯一、稳定和逼近误差。",
+   "summary": "研究无穷维空间里非线性方程的解和泛函的临界点。学完能检查压缩映射、紧性、单调性和极小极大方法各自需要的假设，并分清解的存在性、唯一性、稳定性和逼近误差这几个不同的问题。",
    "prerequisites": [
     "functional-analysis",
     "calculus-of-variations"
@@ -3594,7 +3594,7 @@
    "cluster": "c-security",
    "stage": 6,
    "type": "frontier",
-   "summary": "研究在量子计算威胁模型下使用的经典密钥建立和数字签名。学完能核对格密码的含噪关系、区分标准接口及参数成本，并制定可复核的迁移评估。",
+   "summary": "研究在量子计算的威胁模型下仍然可以使用的经典密钥建立和数字签名方案。学完能核对格密码中带噪声的关系式，分清各个标准接口和它们的参数成本，并制定一份可以复核的迁移评估方案。",
    "prerequisites": [
     "cryptography",
     "quantum-computing",
@@ -5321,7 +5321,7 @@
    "cluster": "a-generative",
    "stage": 6,
    "type": "course",
-   "summary": "把同一提示下的回答比较转成可训练的信号。学完能推导带参考策略的直接偏好损失，实现稳定的单批计算，并用留出提示识别长度偏好和奖励失配。",
+   "summary": "把对同一个提示下两个回答的比较，转化成可以用来训练的信号。学完能推导带参考策略的直接偏好优化损失，实现数值稳定的单批次计算，并用留出的提示识别对回答长度的偏好和奖励的失配。",
    "prerequisites": [
     "instruction-tuning",
     "reinforcement-learning"
@@ -5567,7 +5567,7 @@
    "cluster": "a-agents",
    "stage": 6,
    "type": "course",
-   "summary": "把神经网络的感知或候选分数与规则、可执行程序和形式检查连接起来。学完能复算可微查询，区分概率与软真值，并设计组合留出与分部误差评测。",
+   "summary": "把神经网络给出的感知结果或候选分数，和规则、可执行程序以及形式检查连接起来。学完能重算可微分的查询，分清概率和软真值，并设计组合泛化的留出评测和按模块拆分误差的评测。",
    "prerequisites": [
     "knowledge-representation",
     "deep-learning",
