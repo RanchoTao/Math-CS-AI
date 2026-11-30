@@ -136,6 +136,12 @@
       "title": "鲁棒机器学习",
       "aliases": [],
       "path": "./content/pages/robustness.json"
+    },
+    {
+      "slug": "scientific-ml",
+      "title": "科学机器学习",
+      "aliases": [],
+      "path": "./content/pages/scientific-ml.json"
     }
   ]
 }

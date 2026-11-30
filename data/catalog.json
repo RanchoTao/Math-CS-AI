@@ -6098,7 +6098,7 @@
    "cluster": "a-safety",
    "stage": 5,
    "type": "course",
-   "summary": "科学机器学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用已知物理关系、模拟程序和函数数据来构造学习问题。学完能写 PINN 的残差与边界损失，区分单个解和解算子，并检查可微仿真的梯度、离散误差和跨网格验证。",
    "prerequisites": [
     "deep-learning",
     "numerical-analysis",
