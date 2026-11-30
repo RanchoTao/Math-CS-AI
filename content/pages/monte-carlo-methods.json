@@ -1,0 +1,356 @@
+{
+  "schemaVersion": 2,
+  "slug": "monte-carlo-methods",
+  "title": "Monte Carlo 与 MCMC",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用随机样本估计积分和后验期望。学完能比较独立采样、马尔可夫链和粒子更新，构造小型采样器，并分别检查波动、混合和权重退化。",
+  "why": "贝叶斯后验常只有未归一化密度，数值分析则要求区分近似值和可报告的误差。入门前应能从联合概率表算条件概率，并为独立样本均值推导方差。本页从简单蒙特卡罗到有限状态采样及序贯粒子更新，连续高维采样器和粒子平滑的推导留待选学。先读 [MC-O]、[MC-I] 并做 MC-E01–E05，再用 [MC-L] 手算接受率；最后按 [MC-S]、[MC-D] 完成诊断与粒子题并对照解析。习题与完成门槛是本项目编写的 draft，各来源另有考核。",
+  "lesson": {
+    "intuition": "后验均值可以看成按后验的可能性，对不同参数给出的结果做加权平均。能直接采样时，可用每次抽到的参数近似这个平均；只能在当前位置附近试探时，就要设计一条长期访问频率合适的链，拒绝时也记下当前位置。若数据逐步到达，每一时刻的目标都可能改变，于是用一群带权粒子携带当前信息，下一条观测会改变这些粒子的权重。它们的误差来源不同，比较时要先问样本是怎么来的。",
+    "definitions": [
+      {
+        "term": "独立蒙特卡罗",
+        "english": "independent Monte Carlo",
+        "statement": "从 p 独立同分布抽取 Xᵢ，以 μ̂=Σf(Xᵢ)/n 估计 Eₚ[f]。若方差 σ² 有限，则 Var(μ̂)=σ²/n，标准误为 σ/√n。",
+        "cite": {
+          "source": "MC-O",
+          "at": "§2.1 Accuracy of simple Monte Carlo，式 (2.1)、(2.5)"
+        }
+      },
+      {
+        "term": "重要性采样",
+        "english": "importance sampling",
+        "statement": "从 q 抽样，用 f(X)p(X)/q(X) 的均值估计 Eₚ[f]。要求 q 在 f·p 非零的集合上有覆盖，还要检查加权变量的二阶矩。",
+        "cite": {
+          "source": "MC-I",
+          "at": "§9.1 Basic importance sampling"
+        }
+      },
+      {
+        "term": "拒绝采样",
+        "english": "rejection sampling",
+        "statement": "如果 p、q 都归一化且 p≤Mq，提议 X∼q 后按 p(X)/(Mq(X)) 接受。单次接受概率为 1/M，接受条件下分布为 p。",
+        "cite": {
+          "source": "MC-I",
+          "at": "§9.5 Importance sampling versus acceptance-rejection"
+        }
+      },
+      {
+        "term": "平稳分布与细致平衡",
+        "english": "stationary distribution and detailed balance",
+        "statement": "令 P_{ij} 是一步转移概率。平稳分布满足 πP=π；细致平衡逐对要求 πᵢP_{ij}=πⱼP_{ji}，因此推出平稳性。",
+        "cite": {
+          "source": "MC-L",
+          "at": "§1.5 Stationary Distributions、§1.6 Reversibility and Time Reversals"
+        }
+      },
+      {
+        "term": "梅特罗波利斯–黑斯廷斯与吉布斯更新",
+        "english": "Metropolis–Hastings and Gibbs updates",
+        "statement": "MH 用目标权重和正反提议的比率决定是否移动。吉布斯更新固定其他坐标，从被更新坐标的完整条件分布重抽。在联合分布下做一次这样的更新保持联合分布。",
+        "cite": {
+          "source": "MC-L",
+          "at": "§3.2.2 General base chain、§3.3 Glauber Dynamics"
+        }
+      },
+      {
+        "term": "链的有效样本量",
+        "english": "effective sample size for a chain",
+        "statement": "对给定统计量，自相关和可求和的平稳情形下，长期方差膨胀由 τ=1+2Σₖ₌₁∞ρₖ 表示，链的均值有效样本量近似为 n/τ。",
+        "cite": {
+          "source": "MC-S",
+          "at": "Effective Sample Size 中的 Definition of effective sample size"
+        }
+      },
+      {
+        "term": "序贯蒙特卡罗与粒子权重",
+        "english": "sequential Monte Carlo and particle weights",
+        "statement": "用加权粒子近似随观测变化的过滤分布。用状态转移作提议时，传播后把旧权乘以观测似然并归一化；重采样按相对权重择取祖先并恢复等权。",
+        "cite": {
+          "source": "MC-D",
+          "at": "§3.3 Sequential Importance Sampling、§3.4 Resampling、§3.5 A Generic Sequential Monte Carlo Algorithm"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "由对称流量构造 MH 接受式",
+      "claim": "在有限状态集上，取 πᵢ=wᵢ/Σₖwₖ。用提议矩阵 Q 和接受概率 α(i,j)=min(1,wⱼQ_{ji}/(wᵢQ_{ij})) 构造 P，可使 π 满足细致平衡。",
+      "assumptions": [
+        "目标权重每项严格为正，Q 的每行是一个概率分布。",
+        "仅对 i≠j 且 Q_{ij}>0 计算接受率；未提议到的转移为零，拒绝或自提议时留在原状态。"
+      ],
+      "steps": [
+        "对不同状态 i、j，一步转移 P_{ij}=Q_{ij}α(i,j)。对角线设为 1−Σ_{j≠i}P_{ij}，所以每行和为 1。",
+        "令 Z=Σₖwₖ。把接受式代入得到 πᵢP_{ij}=min(wᵢQ_{ij},wⱼQ_{ji})/Z。任一方向提议率为零时，两边流量都是零。",
+        "交换 i、j 不改变最小值，故每对状态的双向流量相等。对角项自动相等。",
+        "固定 j 对 i 求和，ΣᵢπᵢP_{ij}=πⱼΣᵢP_{ji}=πⱼ。Z 只出现在证明中，实际接受步骤无需计算它。",
+        "若还需要从任意起点收敛，应另外检查 P 的不可约性和非周期性。拒绝留下的对角项可用于这项检查。"
+      ],
+      "conclusion": "正反提议率共同决定实际移动概率。检查概率矩阵和平稳性之后，还可用状态连通性和返回周期判断有限链能否从任意状态趋于 π。",
+      "cite": {
+        "source": "MC-L",
+        "at": "§3.2.2 General base chain，式 (3.4)–(3.5)，及 §1.6"
+      }
+    },
+    "example": {
+      "title": "手算不对称三状态 MH 链",
+      "problem": "令 A、B、C 权重为 (1,2,3)，Q 的三行为 (0,3/4,1/4)、(1/2,0,1/2)、(1/4,3/4,0)。求实际转移、平稳分布及 f(A)=0、f(B)=1、f(C)=2 时的平稳期望。",
+      "steps": [
+        "A→B 的接受率为 min(1,(2·1/2)/(1·3/4))=1，B→A 为 3/4。因此两条实际边为 3/4 和 3/8。",
+        "A→C、C→A 的接受率为 1、1/3，B→C、C→B 的接受率为 1、4/9。实际边分别为 1/4、1/12 和 1/2、1/3。",
+        "把各行剩余质量给本状态。P 三行为 (0,3/4,1/4)、(3/8,1/8,1/2)、(1/12,1/3,7/12)。π=(1/6,1/3,1/2)，三对双向流量分别为 1/8、1/24、1/6。",
+        "三状态互通，B 有自环，所以是有限不可约、非周期链。Eπ[f]=0·1/6+1·1/3+2·1/2=4/3。"
+      ],
+      "answer": "转移矩阵见上，平稳分布为 (1/6,1/3,1/2)，平稳期望为 4/3。",
+      "check": "用 πᵢ 乘实际转移 P_{ij} 来查细致平衡。C 行拒绝后留下的概率也要计入行和。",
+      "cite": {
+        "source": "MC-L",
+        "at": "§3.2.2 General base chain，式 (3.4)–(3.5)；三状态数据为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "重要性权重对每次样本都存在，所以估计量一定可靠。",
+        "right": "先检查 q 对 f·p 的覆盖。覆盖充足后也要检查加权变量方差，极少出现的大权重可以主导结果。",
+        "cite": {
+          "source": "MC-I",
+          "at": "§9.1 Basic importance sampling、§9.3 Importance sampling diagnostics"
+        }
+      },
+      {
+        "wrong": "任意平稳分布都能从任意初态迭代得到。",
+        "right": "当 P 可约或具有周期时，迭代可能停在某一集合或振荡。有限不可约且非周期时才可直接应用该收敛定理。",
+        "cite": {
+          "source": "MC-L",
+          "at": "§1.3 Irreducibility and Aperiodicity、§4.3 The Convergence Theorem"
+        }
+      },
+      {
+        "wrong": "四百个链状态自然等于四百个独立抽样。",
+        "right": "均值的精度取决于给定统计量的自相关。查看多链行为，并报告和统计量对应的蒙特卡罗标准误。",
+        "cite": {
+          "source": "MC-S",
+          "at": "Effective Sample Size 下的 Definition of effective sample size 及 Estimation of MCMC standard error"
+        }
+      },
+      {
+        "wrong": "粒子重采样后等权，等权粒子就相互独立。",
+        "right": "多个后代可能共用一个祖先。等权说明当前权重的离散度，不能用来排除祖先或状态的重复。",
+        "cite": {
+          "source": "MC-D",
+          "at": "§3.4 Resampling、§3.5 A Generic Sequential Monte Carlo Algorithm"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "在给定抽样分布和被积函数时，计算独立样本均值及其标准误。",
+    "推导有限状态重要性加权和拒绝采样，定位覆盖失败与方差膨胀。",
+    "核对有限链平稳性，构造反例区分平稳与从任意初态收敛。",
+    "为不对称提议实现 MH 矩阵，复核接受、拒绝和双向流量。",
+    "从二维联合表构造吉布斯扫描，计算给定起点的一轮结果。",
+    "比较链自相关诊断与粒子权重诊断，设计有精确基线的小型复现实验。"
+  ],
+  "coreTopics": [
+    "独立抽样与均值误差",
+    "重要性权重及支撑集",
+    "拒绝采样",
+    "平稳性、细致平衡和收敛",
+    "MH 与吉布斯采样",
+    "链间诊断及自相关",
+    "序贯重要性与粒子重采样"
+  ],
+  "syllabus": [
+    {
+      "title": "独立抽样与积分误差",
+      "topics": [
+        "从积分写出期望，再用独立样本均值估计。区分给定一次运行的误差与多次运行的标准误 σ/√n。",
+        "读 [MC-O] §2.1–2.2，做 MC-E01、E02。"
+      ]
+    },
+    {
+      "title": "改变采样分布",
+      "topics": [
+        "通过比率 p/q 恢复目标积分，用 Mq 包住 p 则可做拒绝采样。比较权重集中、支撑集缺失和低接受率的影响。",
+        "读 [MC-I] §9.1、§9.3、§9.5，做 MC-E03–E05。"
+      ]
+    },
+    {
+      "title": "有限链与 Metropolis–Hastings",
+      "topics": [
+        "先由转移矩阵检查行和、平稳性和细致平衡，再从不对称提议求 α。把拒绝的质量留给对角线。",
+        "读 [MC-L] §1.3、§1.5–1.6、§3.2.2、§4.3，做主例与 MC-E06–E08。"
+      ]
+    },
+    {
+      "title": "吉布斯扫描",
+      "topics": [
+        "固定其他坐标，从完整条件分布抽一个新值。逐个核对坐标更新的平稳性，固定顺序扫描的复合转移仍保持目标。",
+        "读 [MC-L] §3.3 的单位置条件更新，做 MC-E09。"
+      ]
+    },
+    {
+      "title": "链的误差与诊断",
+      "topics": [
+        "用多链行为发现链间差异，用自相关考察估计量的长期方差。总体均值接近真值时仍可能有链停在不同区域。",
+        "读 [MC-S] Potential Scale Reduction、Effective Sample Size，做 MC-E10、E11。"
+      ]
+    },
+    {
+      "title": "序贯蒙特卡罗与边界",
+      "topics": [
+        "在转移模型给出的新粒子上乘观测似然，算归一化权重和重采样结果。权重 ESS 衡量当前权重的离散程度，样本链 ESS 从时间自相关估计。",
+        "读 [MC-D] §3.3–3.5 和 §3.5 后的权重诊断段，做 MC-E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[MC-O] Monte Carlo Theory, Methods and Examples：第 2 章",
+      "institution": "Art B. Owen",
+      "url": "https://artowen.su.domains/mc/Ch-intro.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[MC-I] Monte Carlo Theory, Methods and Examples：第 9 章",
+      "institution": "Art B. Owen",
+      "url": "https://artowen.su.domains/mc/Ch-var-is.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[MC-L] Markov Chains and Mixing Times",
+      "institution": "David A. Levin、Yuval Peres；Elizabeth L. Wilmer 参与",
+      "url": "https://pages.uoregon.edu/dlevin/MARKOV/markovmixing.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[MC-S] Stan Reference Manual 2.36：Posterior Analysis",
+      "institution": "Stan 项目",
+      "url": "https://mc-stan.org/docs/2_36/reference-manual/analysis.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MC-D] A Tutorial on Particle Filtering and Smoothing: Fifteen Years Later",
+      "institution": "Arnaud Doucet、Adam M. Johansen",
+      "url": "https://www.stats.ox.ac.uk/~doucet/doucet_johansen_tutorialPF.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "MC-O",
+      "sourceType": "教材",
+      "title": "[MC-O] Monte Carlo Theory, Methods and Examples：第 2 章",
+      "institution": "Art B. Owen",
+      "url": "https://artowen.su.domains/mc/Ch-intro.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MC-I",
+      "sourceType": "教材",
+      "title": "[MC-I] Monte Carlo Theory, Methods and Examples：第 9 章",
+      "institution": "Art B. Owen",
+      "url": "https://artowen.su.domains/mc/Ch-var-is.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MC-L",
+      "sourceType": "教材",
+      "title": "[MC-L] Markov Chains and Mixing Times",
+      "institution": "David A. Levin、Yuval Peres；Elizabeth L. Wilmer 参与",
+      "url": "https://pages.uoregon.edu/dlevin/MARKOV/markovmixing.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MC-S",
+      "sourceType": "其他",
+      "title": "[MC-S] Stan Reference Manual 2.36：Posterior Analysis",
+      "institution": "Stan 项目",
+      "url": "https://mc-stan.org/docs/2_36/reference-manual/analysis.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MC-D",
+      "sourceType": "其他",
+      "title": "[MC-D] A Tutorial on Particle Filtering and Smoothing: Fifteen Years Later",
+      "institution": "Arnaud Doucet、Adam M. Johansen",
+      "url": "https://www.stats.ox.ac.uk/~doucet/doucet_johansen_tutorialPF.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "MC-E01｜题目：从 Bernoulli(1/5) 独立抽 100 次，用样本均值估计成功概率。求期望、方差、标准误，并求使标准误减半的样本数。\n解析：单次均值 1/5，方差 (1/5)(4/5)=4/25。样本均值期望仍为 1/5，方差 4/(25·100)=1/625，标准误 1/25。标准误随 1/√n 缩放，减半需要把样本数扩大到 400。\n掌握检查：方差除以 n，标准误除以 √n；不要把一次的偏差写成 1/25。"
+    },
+    {
+      "type": "综合题",
+      "description": "MC-E02｜题目：设 U 在 [0,1] 上均匀，令 f(U)=U²。算目标、单次方差，以及给定一批 (1/4,1/2,3/4) 的估计和绝对误差。\n解析：∫₀¹u²du=1/3，∫₀¹u⁴du=1/5，故方差 1/5−1/9=4/45。给定三项的平方分别为 1/16、1/4、9/16，均值为 7/24，与 1/3 的绝对差为 1/24。\n掌握检查：把 f 逐点施加后平均；把原样本均值平方会得到不同估计。"
+    },
+    {
+      "type": "综合题",
+      "description": "MC-E03｜题目：目标 p=(1/4,3/4)，提议 q=(1/2,1/2)，f=(0,2)。比较重要性采样和直接采样单次变量的均值及方差。\n解析：p/q=(1/2,3/2)，赋权后变量为 (0,3)，按 q 平均得 3/2，二阶矩 9/2，方差 9/4。直接采样的 f 按 p 平均也是 3/2，二阶矩 3，方差 3/4。这一提议使同样样本数下方差变为三倍。\n掌握检查：赋权后的变量用 q 计算期望和方差，直接采样的变量用 p。"
+    },
+    {
+      "type": "证明题",
+      "description": "MC-E04｜题目：p=(1/2,1/2)，f=(0,1)。用 q₀=(1,0) 和 q₁=(9/10,1/10) 分别抽样，分析重要性估计能否恢复目标，并算 q₁ 下单次变量方差。\n解析：目标为 1/2。q₀ 永远抽到第一状态，赋权观测全是零，第二状态的贡献完全丢失。q₁ 覆盖两态，赋权值为 (0,5)，均值 1/2，二阶矩 25/10，方差 25/10−1/4=9/4。\n掌握检查：增加 q₀ 的样本量仍无法观测第二状态。修复覆盖之后仍要评估方差。"
+    },
+    {
+      "type": "综合题",
+      "description": "MC-E05｜题目：p=(1/5,4/5)，q=(1/2,1/2)。求可用的最小拒绝采样常数 M、各态接受概率及总体接受率，核对接受样本的分布。\n解析：目标和提议的比率为 2/5、8/5，故 M=8/5。按各自比率除以 M 得接受概率 1/4、1。两种状态的被接受概率质量为 1/8、1/2，和为 5/8。除以这个总接受率得 (1/5,4/5)。\n掌握检查：分清提议后按状态计算的接受率和跨状态的总体接受率。"
+    },
+    {
+      "type": "编程题",
+      "description": "MC-E06｜题目：用 Python 实现给定 w、Q 返回 MH 转移矩阵的函数。用主例核对所有行和、双向流量和三行精确结果。模拟从 C 提议 B 时均匀数为 2/5 和 1/2 的决定。\n解析：遍历每个 i 和 j≠i，先跳过 Q_{ij}=0 的情况，再令 P_{ij}=min(Q_{ij},wⱼQ_{ji}/wᵢ)，最后让 P_{ii}=1−Σ_{j≠i}P_{ij}。应返回主例的三行，A–B、A–C、B–C 的流量分别为 1/8、1/24、1/6。C→B 接受率 4/9，2/5 时移到 B，1/2 时留在 C。\n掌握检查：对角线包含所有未离开的质量。Q 的某条边为零时也应通过测试。"
+    },
+    {
+      "type": "综合题",
+      "description": "MC-E07｜题目：两态提议每次尝试跳到对面，w=(1,4)。求 P、平稳分布，以及从 A 开始两步后在 B 的概率。\n解析：A→B 接受率 1，B→A 只接受 1/4，故 P 为 (0,1)、(1/4,3/4)，平稳分布为 (1/5,4/5)。第一步必达 B，第二步留在 B 的概率为 3/4。\n掌握检查：从指定初态迭代得到有限步边际，和长期平稳概率分别计算。"
+    },
+    {
+      "type": "证明题",
+      "description": "MC-E08｜题目：两态链取均匀目标。比较恒等矩阵和每步必交换两态的矩阵，写从 A 出发后前三步处于 B 的概率，并说明各自的收敛障碍。\n解析：两个矩阵的列和与行和都为 1，均匀分布都平稳。恒等链的 B 概率为 (0,0,0)，A 和 B 不相通。交换链的 B 概率为 (1,0,1)，回到 A 的步数都是偶数，周期为 2。两者从 A 出发的边际都不趋于均匀。\n掌握检查：交换链的时间访问频率仍可趋于均匀；题目问每个时刻的边际。"
+    },
+    {
+      "type": "证明题",
+      "description": "MC-E09｜题目：二维二元联合质量依 (0,0)、(0,1)、(1,0)、(1,1) 排列为 (1,3,2,2)/8。从 (0,0) 开始依次按条件抽 X、Y，算 P(X=1,Y=1) 和 P(Y=1)。证明保持一个坐标、更新另一个会保持联合分布。\n解析：先按原 Y=0 抽 X，P(X=1)=2/3。随后 X=0、1 时抽 Y=1 的概率分别为 3/4、1/2。故 P(X=1,Y=1)=1/3，P(Y=1)=(1/3)(3/4)+(2/3)(1/2)=7/12。若旧联合分布为 π，更新 X 后的新联合质量为 Σₓπ(x,y)π(x′|y)=π(y)π(x′|y)=π(x′,y)。更新 Y 同理，依次应用可保持 π。\n掌握检查：第二次更新必须读取刚抽到的 X。一轮的给定初态分布与 π 分开计算。"
+    },
+    {
+      "type": "证明题",
+      "description": "MC-E10｜题目：两态链每步以 4/5 留在原态，令 f 在两态取 −1 和 1。平稳启动时求 f 的滞后相关、积分自相关时间，以及 400 个样本的渐近 ESS 和蒙特卡罗标准误。\n解析：平稳分布均匀，故 f 均值 0、方差 1。E[f(Xₜ₊₁)|Xₜ]=(4/5−1/5)f(Xₜ)=(3/5)f(Xₜ)，迭代得到 ρₖ=(3/5)ᵏ。τ=1+2·((3/5)/(1−3/5))=4。有效样本量约 100，标准误约 √(4/400)=0.1；同数独立样本的标准误为 0.05。\n掌握检查：这里使用平稳链的长期方差。少量样本的实际方差还含有限长度项。"
+    },
+    {
+      "type": "实验题",
+      "description": "MC-E11｜题目：两条短轨迹为 (−2,−1,−2,−1) 与 (2,1,2,1)。求分链均值和合并均值，用未拆链、未秩化的 R̂²=((n−1)W/n+B/n)/W 核对差异，其中 B 为 n 乘链均值的样本方差，W 为链内样本方差均值。设计下一轮检查。\n解析：两链均值为 −3/2、3/2，合并为 0。各链方差 1/3，故 W=1/3；B=4·(9/4+9/4)=18，方差组合为 19/4，R̂²=57/4，R̂≈3.775。下一轮从分散位置多次独立运行，画轨迹、检查链内跨区移动及链间差异，并把统计量与可算基线比较。\n掌握检查：同一个合并均值可能掩盖完全分离的轨迹。这是课堂用的基础 R̂；实际可辅以拆链、秩化和尾部诊断。"
+    },
+    {
+      "type": "编程题",
+      "description": "MC-E12｜题目：过滤时四个等权粒子已传播到 (0,0,1,1)，观测似然分别为 g(y|0)=1/4、g(y|1)=3/4。算新权重、状态 1 的加权概率和权重 ESS。实现系统重采样，起点 u=1/16，输出祖先和新状态。\n解析：未归一化权重是 (1,1,3,3)/16，和 1/2，归一化得 (1,1,3,3)/8。后两粒子权重和为 3/4，ESS=1/(1²+1²+3²+3²)·64=16/5。采样点为 (1,5,9,13)/16，用累计权重 (2,4,10,16)/16 找首个累计严格大于该点的位置。祖先编号从 1 开始为 (1,3,3,4)，状态为 (0,1,1,1)，新权重均为 1/4。\n掌握检查：重采样前用归一化权重求期望。重采样后仍可有重复状态和祖先。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "用精确有限模型检查采样误差",
+      "description": "实现主例 MH 和二状态过滤器。对前者枚举目标，比较两个起点下多条链在不同长度的均值、轨迹和有效样本量。对后者用矩阵预测与贝叶斯更新获得精确结果，再重复运行不同粒子数的过滤器，在统一观测序列上记录绝对误差和重采样前的权重 ESS。",
+      "deliverable": "可直接运行的 Python 代码、种子和参数、精确基线、轨迹与误差表、对链混合及粒子退化的结论。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 MC-E01–E12 中至少九题，MC-E03、E06、E09、E12 必须正确。能逐步解释一个拒绝事件和一轮权重更新。",
+    "proficient": "完成 MC-E01–E12 和项目，另构造一个链间均值相近但混合缓慢的算例，并说明观察哪些统计量。",
+    "researchReady": "能用 MC-E06、E10–E12 为一个新目标构建可判定的基线，区分链误差和粒子退化，可继续阅读高维采样与平滑方法。该实验不能保证未知目标的收敛速度或全局覆盖。"
+  }
+}

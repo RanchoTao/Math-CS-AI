@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 2,
+  "slug": "information-theoretic-learning",
+  "title": "信息论学习视角",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用互信息（mutual information）、预测损失和编码长度分析表示与学习算法。学完能区分压缩率、标签相关信息与模型描述代价，推导信息瓶颈目标，并核对有限样本中的估计偏差。",
+  "why": "表示学习希望保留可预测目标的线索，过度追随训练样本中的偶然性则可能影响泛化。本页用信息论的熵、条件概率和 KL 散度给出可计算的定义，用统计学习理论的经验风险和总体风险界定泛化差。入门应能从二元分布算条件熵，并区分给定预测器在训练样本和新样本上的平均损失。深度学习泛化理论处理更广泛的假设与机制，变分推断处理后验近似，本页集中在有限离散表示和编码代价。先读 [IL-CE]、[IL-MI] 完成 IL-E01–E05，再读 [IL-IB]、[IL-D]、[IL-G]，做其余练习并对照解析。习题和完成门槛为本项目编写的 draft，各课程另有考核。",
+  "lesson": {
+    "intuition": "一份带标签的记录可能包含用于预测的字段，也可能有许多与标签无关的细节。压缩表示时，要分别追问保留了多少输入信息，和还剩多少标签信息。同样的压缩大小可能保留了完全不同的东西。给样本编码也需要两笔账：让接收者知道模型，再用模型解释剩余的数据。若训练样本同时用于挑选表示并评估其效果，偶然相关也会被当作预测信号。因此需要声明概率模型、编码规则，并用独立样本复核。",
+    "definitions": [
+      {
+        "term": "交叉熵与相对熵",
+        "english": "cross-entropy and relative entropy",
+        "statement": "用 q 为真分布 p 编码的理想平均长度是 CE(p,q)=−Σᵧp(y)log q(y)。它等于 H(p)+D_KL(p‖q)，后项非负；若 q 在 p 正概率处为零，代价为无穷。",
+        "cite": {
+          "source": "IL-CE",
+          "at": "§37.1.2.1–37.1.2.3，式 (37.1.4) 与 (37.1.5)"
+        }
+      },
+      {
+        "term": "互信息与条件互信息",
+        "english": "mutual and conditional mutual information",
+        "statement": "I(X;Y)=H(Y)−H(Y|X)，也等于 D_KL(p(X,Y)‖p(X)p(Y))。I(X;Y|T)=H(Y|T)−H(Y|X,T)，衡量给定 T 后 X 还能提供多少关于 Y 的信息。",
+        "cite": {
+          "source": "IL-MI",
+          "at": "§37.6.1.2、§37.6.2.1 的定义与链式法则"
+        }
+      },
+      {
+        "term": "数据处理不等式",
+        "english": "data-processing inequality",
+        "statement": "若从 X 通过只使用 X 的编码器得到 T，即 Y→X→T，则 I(T;Y)≤I(X;Y)。是否留住全部标签信息取决于 I(X;Y|T) 是否为零。",
+        "cite": {
+          "source": "IL-MI",
+          "at": "§37.6.2.1–37.6.2.2 的链式法则和 Markov 等号条件"
+        }
+      },
+      {
+        "term": "信息瓶颈",
+        "english": "information bottleneck",
+        "statement": "在给定 p(X,Y) 和允许的编码器 p(T|X) 下，比较 I(X;T) 与 I(T;Y)。常用目标最小化 I(X;T)−βI(T;Y)，β≥0。",
+        "cite": {
+          "source": "IL-IB",
+          "at": "式 (15) 的目标及其前后的压缩与相关信息解释"
+        }
+      },
+      {
+        "term": "两段最小描述长度",
+        "english": "two-part minimum description length",
+        "statement": "选使 L(M)+L(D|M) 最短的模型 M。第一段说明模型，第二段以它编码数据 D。作为可解码码，有限候选的码长需兼容前缀等约束；−log₂ p_M(D) 是理想数据码长。",
+        "cite": {
+          "source": "IL-D",
+          "at": "§2.2.2 Kraft Inequality、§2.4 Crude MDL 与 §2.4.1"
+        }
+      },
+      {
+        "term": "输入输出信息量与期望泛化差",
+        "english": "input–output mutual information and expected generalization gap",
+        "statement": "对 n 个独立同分布样本 S、学习输出 W，且固定 w 的单样本损失一致为 σ-次高斯时，|E[R(W)−R̂_S(W)]|≤√(2σ²I(S;W)/n)。此式的互信息以奈特计。",
+        "cite": {
+          "source": "IL-G",
+          "at": "Theorem 1、其前的样本与输出分布设定及其后的期望范围说明"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "把表示丢失的标签信息写成条件分布的 KL 距离",
+      "claim": "对有限离散分布且满足 Y→X→T，I(X;Y)−I(T;Y)=E_{X,T} D_KL(p(Y|X)‖p(Y|T))，从而瓶颈目标可写成压缩率加预测失真。",
+      "assumptions": [
+        "联合分布为 p(x,y)p(t|x)，只在正质量的 (x,t) 上取条件期望。",
+        "每个信息量使用同一种对数底。β≥0，p(Y|T) 是编码器诱导的真实后验。"
+      ],
+      "steps": [
+        "由条件独立，p(y|x,t)=p(y|x)。所以 H(Y|X,T)=H(Y|X)，且 H(Y|T)−H(Y|X)=I(X;Y|T)。",
+        "展开互信息差，I(X;Y)−I(T;Y)=H(Y|T)−H(Y|X)。用同一联合分布写成 E[log p(Y|X)−log p(Y|T)]。",
+        "先固定 (x,t) 对 y 取平均。因为此时 y 服从 p(Y|x)，内层正是 D_KL(p(Y|x)‖p(Y|t))。",
+        "KL 非负，所以压缩不能提高关于 Y 的互信息。等号要求所有有正质量的 (x,t) 上两个标签条件分布一致。",
+        "令 Δ 为上述期望 KL，则 I(X;T)−βI(T;Y)=I(X;T)+βΔ−βI(X;Y)。最后一项与编码器无关，因此优化时可等价比较前两项。"
+      ],
+      "conclusion": "表示应去掉对标签条件分布没有影响的输入细节。是否能这样压缩取决于具体的联合分布和候选编码器。",
+      "cite": {
+        "source": "IL-IB",
+        "at": "式 (15) 和 Effective distortion 讨论中的条件 KL；互信息差的展开见 [IL-MI] §37.6.2.1"
+      }
+    },
+    "example": {
+      "title": "区分有用位与无关位",
+      "problem": "A、B 为独立公平位，X=(A,B)。令 Y=A⊕N，独立翻转位 N 取 1 的概率为 1/4。比较 T 取常量、A、B、X 四种编码的率 I(X;T)、相关信息及 β=6 的目标。",
+      "steps": [
+        "Y 仍为公平位，H(Y)=1 bit。已知 A 后 Y 的不确定性是 h₂(1/4)，其中 h₂ 为二元熵函数。",
+        "T=A 或 T=X 时相关信息均为 j=1−h₂(1/4)≈0.188722 bit。B 与 Y 独立，常量也不给 Y 信息，二者相关信息为 0。",
+        "四个编码都是 X 的确定函数，其率等于输出熵，按常量、A、B、X 顺序分别是 (0,1,1,2) bit。",
+        "目标按同序是 (0,1−6j,1,2−6j)，约为 (0,−0.132331,1,0.867669)。这四个候选中保留 A 最优。"
+      ],
+      "answer": "压缩率 (0,1,1,2) bit，相关信息 (0,j,0,j) bit，β=6 时选 A。目标值近似为 (0,−0.132331,1,0.867669)。",
+      "check": "选 A 与选 B 的输出熵相同。明确两者保留的标签信息不同，且这里只比较给定四个候选。",
+      "cite": {
+        "source": "IL-IB",
+        "at": "式 (15)；两个公平位和翻转模型为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "交叉熵始终等于模型的概率误差。",
+        "right": "交叉熵包含真实条件分布的熵底。比较同一分布上的两个预测器时，差额反映它们与真实分布的 KL 代价差。",
+        "cite": {
+          "source": "IL-CE",
+          "at": "§37.1.2.3 与 §37.1.3.1 的条件熵下界"
+        }
+      },
+      {
+        "wrong": "同样大小的表示保留的标签信息必然相同。",
+        "right": "I(X;T) 描述编码保留的输入信息，I(T;Y) 描述对标签的统计相关性。两者分别计量。",
+        "cite": {
+          "source": "IL-IB",
+          "at": "式 (15) 区分压缩项与相关信息项"
+        }
+      },
+      {
+        "wrong": "最小描述长度只需给训练数据编码最短。",
+        "right": "两段版本还计模型的码长。比较前先说明模型选择规则、可解码的码表和数据代价。",
+        "cite": {
+          "source": "IL-D",
+          "at": "§2.4 Crude MDL 的 L(H)+L(D|H)"
+        }
+      },
+      {
+        "wrong": "参数与样本的互信息界可以直接保证每次训练的测试损失。",
+        "right": "Theorem 1 约束期望风险差在取期望后的绝对值。逐次波动、高概率保证和分布变化要另行分析。",
+        "cite": {
+          "source": "IL-G",
+          "at": "Theorem 1 及其后区分期望误差和绝对泛化误差的段落"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给定有限分布计算熵、交叉熵和 KL，识别支持集导致的无穷损失。",
+    "从联合概率表计算互信息和条件互信息，核对数据处理不等式。",
+    "由 Markov 条件推导瓶颈目标的预测失真形式并对比给定表示。",
+    "给定码表检查 Kraft 约束，比较两个模型的两段描述长度。",
+    "在明确的独立样本和损失假设下，计算一个期望泛化差与其信息论界。",
+    "实现离散互信息估计，设计独立测试对照稀疏数据与分布变化的影响。"
+  ],
+  "coreTopics": [
+    "交叉熵、条件熵与 KL",
+    "互信息、条件互信息与 Markov 条件",
+    "数据处理与标签充分性",
+    "信息瓶颈与表示压缩",
+    "前缀码与两段最小描述长度",
+    "输入输出互信息与期望泛化",
+    "独立评估及经验估计偏差"
+  ],
+  "syllabus": [
+    {
+      "title": "从概率预测到账面损失",
+      "topics": [
+        "离散分布之下，理想编码损失等于交叉熵。减去条件熵可得到预测器引入的额外损失，注意支持集与单位。",
+        "读 [IL-CE] §37.1.2.1–37.1.3.1，做 IL-E01、E04。"
+      ]
+    },
+    {
+      "title": "条件相关与数据处理",
+      "topics": [
+        "用联合概率表求边缘和条件概率，核对 I(X;Y) 的两种表达。在 Y→X→T 条件下用链式法则证明标签信息递减。",
+        "读 [IL-MI] §37.6.1.2、§37.6.2.1–37.6.2.2，做 IL-E02、E03、E12。"
+      ]
+    },
+    {
+      "title": "信息瓶颈与表示失真",
+      "topics": [
+        "以 I(X;T) 衡量率，以 I(T;Y) 衡量标签相关性，用后验的 KL 衡量丢失。β 改变两个代价的相对权重。",
+        "读 [IL-IB] 式 (15) 和 effective distortion 段落，做主例与 IL-E05。"
+      ]
+    },
+    {
+      "title": "最小描述长度与编码预算",
+      "topics": [
+        "比较模型标记及给定模型的数据代价。区分可解码的实际整数码长与理想负对数概率。",
+        "读 [IL-D] §2.2.2、§2.4 和 §2.4.1，做 IL-E06–E08。"
+      ]
+    },
+    {
+      "title": "训练选择、泛化与有限样本",
+      "topics": [
+        "数据中的偶然相关会影响依赖估计。对 i.i.d. 样本用输入输出信息量界定一个期望风险差，明确条件和单位。",
+        "读 [IL-G] Theorem 1 和 [IL-MI] §37.6.1.2，做 IL-E09、E10。"
+      ]
+    },
+    {
+      "title": "独立实验与后续范围",
+      "topics": [
+        "在独立样本上报告预测损失、编码代价和经验互信息。高维互信息估计、深层网络的泛化机制及因果解释需要其他节点的方法。",
+        "复读 [IL-CE] §37.1.3.1，做 IL-E11 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[IL-CE] Dive into Deep Learning：Entropy, Cross-Entropy, and KL Divergence",
+      "institution": "Dive into Deep Learning 作者团队",
+      "url": "https://d2l.ai/chapter_mdl-information-theory/mdl-information-theory.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[IL-MI] Dive into Deep Learning：Mutual Information",
+      "institution": "Dive into Deep Learning 作者团队",
+      "url": "https://d2l.ai/chapter_mdl-information-theory/mdl-mutual-information.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[IL-IB] The Information Bottleneck Method",
+      "institution": "Naftali Tishby、Fernando C. Pereira、William Bialek",
+      "url": "https://arxiv.org/pdf/physics/0004057",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[IL-D] A Tutorial Introduction to the Minimum Description Length Principle",
+      "institution": "Peter D. Grünwald",
+      "url": "https://arxiv.org/pdf/math/0406077",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[IL-G] Information-theoretic Analysis of Generalization Capability of Learning Algorithms",
+      "institution": "Aolin Xu、Maxim Raginsky，NeurIPS 2017",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2017/file/ad71c82b22f4f65b9398f76d8be4c615-Paper.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "IL-CE",
+      "sourceType": "教材",
+      "title": "[IL-CE] Dive into Deep Learning：Entropy, Cross-Entropy, and KL Divergence",
+      "institution": "Dive into Deep Learning 作者团队",
+      "url": "https://d2l.ai/chapter_mdl-information-theory/mdl-information-theory.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "IL-MI",
+      "sourceType": "教材",
+      "title": "[IL-MI] Dive into Deep Learning：Mutual Information",
+      "institution": "Dive into Deep Learning 作者团队",
+      "url": "https://d2l.ai/chapter_mdl-information-theory/mdl-mutual-information.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "IL-IB",
+      "sourceType": "其他",
+      "title": "[IL-IB] The Information Bottleneck Method",
+      "institution": "Naftali Tishby、Fernando C. Pereira、William Bialek",
+      "url": "https://arxiv.org/pdf/physics/0004057",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "IL-D",
+      "sourceType": "教师讲义",
+      "title": "[IL-D] A Tutorial Introduction to the Minimum Description Length Principle",
+      "institution": "Peter D. Grünwald",
+      "url": "https://arxiv.org/pdf/math/0406077",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "IL-G",
+      "sourceType": "其他",
+      "title": "[IL-G] Information-theoretic Analysis of Generalization Capability of Learning Algorithms",
+      "institution": "Aolin Xu、Maxim Raginsky，NeurIPS 2017",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2017/file/ad71c82b22f4f65b9398f76d8be4c615-Paper.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "IL-E01｜题目：有二元真实分布 p(1)=3/4，预测分布 q(1)=1/2。用 bit 计算 H(p)、CE(p,q) 和 D_KL(p‖q)。\n解析：H(p)=h₂(1/4)≈0.811278，q 把两种结果都编码为 1 bit，故 CE=1。两者作差，D_KL=1−h₂(1/4)≈0.188722 bit。\n掌握检查：用 p 做期望、用 q 算惊讶量，并保持两项的对数底一致。"
+    },
+    {
+      "type": "综合题",
+      "description": "IL-E02｜题目：X 为公平位。令 Y=X⊕N₁、T=X⊕N₂，N₁、N₂ 为独立于 X 及彼此的翻转位，概率各是 1/4。计算 I(X;Y)、I(T;Y) 及丢失量。\n解析：Y 与 T 仍均匀，它们不同时两次翻转中恰有一次发生，概率 2·(1/4)·(3/4)=3/8。给定 T，翻转概率也是 3/8，因为 N₂、N₁ 和 T 独立。故互信息分别为 1−h₂(1/4)、1−h₂(3/8)，丢失 h₂(3/8)−h₂(1/4)≈0.143156 bit。\n掌握检查：翻转两次恢复原相对关系，只数出现一次翻转。"
+    },
+    {
+      "type": "证明题",
+      "description": "IL-E03｜题目：独立公平位 A、B，标签 Y=A⊕B。算 I(A;Y)、I(B;Y)、I((A,B);Y) 和 I(A;Y|B)。\n解析：给 A 后 B 仍均匀，Y 仍均匀，故 I(A;Y)=0。对换可得 I(B;Y)=0。给两个位后标签确定，互信息为 H(Y)−0=1 bit。给 B 时 Y 仍均匀，再给 A 时确定，故 I(A;Y|B)=1 bit。\n掌握检查：单个特征都无关联时，联合输入仍可能决定标签。"
+    },
+    {
+      "type": "综合题",
+      "description": "IL-E04｜题目：对三类真实分布 p=(1/2,1/2,0)，分别计算相对于 q=(1/4,1/2,1/4) 和 q′=(1/2,0,1/2) 的 KL 散度，用 bit。\n解析：在 q 下，正质量项分别是 (1/2)log₂2 和 (1/2)log₂1，合计 1/2 bit。q′ 在第二类为零，而 p 给该类正质量，所以相对 q′ 的散度为 +∞。\n掌握检查：跳过 p=0 的项；p>0 且 q=0 的项不能跳过。"
+    },
+    {
+      "type": "综合题",
+      "description": "IL-E05｜题目：X 在 (a,b,c,d) 上均匀，P(Y=1|X) 顺序为 (1/4,1/4,3/4,3/4)。比较编码 T₁ 分组 ab|cd 与 T₂ 分组 ac|bd 的率、最优预测交叉熵和失真。\n解析：两个分组都等概率，故率皆 1 bit。T₁ 每组内的标签条件分布不变，最优交叉熵 h₂(1/4)，失真 0。T₂ 两组的标签概率都为 1/2，最优交叉熵 1 bit，失真 1−h₂(1/4)。\n掌握检查：用组内条件概率的加权平均求预测分布，不把分组编号当成标签。"
+    },
+    {
+      "type": "综合题",
+      "description": "IL-E06｜题目：两候选模型有固定可解码描述，简单模型的模型与数据码长为 (4,18) bit，复杂模型为 (9,12) bit。比较总长，并算复杂模型能比简单模型严格更短的数据长度条件。\n解析：总长分别 22、21 bit，当前选复杂。令其数据码长为 d，要求 9+d<22，即 d<13 bit。如果只允许整数码长，至多为 12 bit。\n掌握检查：模型增加 5 bit 需要数据部分节省超过 5 bit。等长时题设没有给额外选择规则。"
+    },
+    {
+      "type": "综合题",
+      "description": "IL-E07｜题目：用两个 Bernoulli 模型对有序序列 1110 编码。模型参数 1/2 或 3/4，各需 1 bit 标签。比较两段理想长度，以及把数据段分别上取整后的比较。\n解析：序列似然分别为 1/16 和 (3/4)³·(1/4)=27/256。两段长度为 5 与 9−log₂27≈4.245112 bit，理想长度选 3/4。数据段上取整分别 4 与 4，两总长都是 5 bit。\n掌握检查：编码的是有序序列，不乘二项系数。整数与理想长度的选择可以不同。"
+    },
+    {
+      "type": "证明题",
+      "description": "IL-E08｜题目：比较候选码长 (1,2,3) 与 (1,1,2)。用 Kraft 和及一个具体码表解释哪一组可用于前缀码。\n解析：第一组 Kraft 和为 1/2+1/4+1/8=7/8，可取码字 0、10、110，没有一个是另一前缀。第二组 Kraft 和为 1/2+1/2+1/4=5/4>1，不能取成二进制前缀码。\n掌握检查：求 Σ2⁻ˡ。选短码要为其它符号留树叶。"
+    },
+    {
+      "type": "实验题",
+      "description": "IL-E09｜题目：真分布的 X、Y 为独立均匀的四类变量。一份 16 点样本恰好在四个对角格各 4 点，第二份在 16 格各 1 点。算两份的经验互信息和真值，提出避免用第一份同时选择和汇报结果的实验。\n解析：第一份边缘均匀且 Y 可由 X 完全确定，Î=log₂4=2 bit。第二份经验联合表等于边缘乘积，Î=0，真值也为 0。开发集用于选编码参数，在独立且预定的评估集上报告互信息及预测损失，记录稀疏单元与多次抽样变化。\n掌握检查：样本的行列均匀并不代表样本联合独立。读出零格与对角集中。"
+    },
+    {
+      "type": "综合题",
+      "description": "IL-E10｜题目：S 是四个独立公平位，学习器输出 W=S₁，并对新位预测 W。损失为预测错误的指示量。求期望训练、测试损失、期望差、I(S;W)（奈特）及 σ=1/2 时的界。\n解析：训练样本首项损失为 0，另三项各期望 1/2，平均为 3/8。独立测试损失期望 1/2，差为 1/8。W 是 S 的确定函数且均匀，所以 I(S;W)=ln 2。代入界为 √(ln 2/8)≈0.294353。\n掌握检查：界约束先对样本和输出取期望的风险差。论文对数底为 e。"
+    },
+    {
+      "type": "实验题",
+      "description": "IL-E11｜题目：训练分布里 T=Y 且为公平位；测试分布里 T、Y 独立公平。比较互信息和从训练拟定的预测器 q(Y=T|T)=0.9 在两个分布的期望对数损失，测试时与均匀预测对照。\n解析：训练互信息 1 bit、测试 0。训练预测损失是 −log₂0.9≈0.152003 bit。测试时一半匹配一半不匹配，损失 −(log₂0.9+log₂0.1)/2≈1.736966 bit，均匀预测为 1 bit。可以保留两个固定分布的独立样本和预测器来复查。\n掌握检查：训练分布的高关联没有自动转移到测试分布。两个平均分别按各自分布计算。"
+    },
+    {
+      "type": "编程题",
+      "description": "IL-E12｜题目：实现从计数矩阵计算离散互信息。X 的两行与 Y 的三列计数是 (2,1,1)、(0,1,3)。计算原互信息，再合并 Y 的后两列并重算。\n解析：先除总数 8 得联合分布，行和均为 1/2。原 H(Y)=1.5，H(Y|X)=[1.5+h₂(1/4)]/2，故互信息约 0.344361 bit。合并后两行是 (2,2)、(0,4)，H(Y新)=h₂(1/4)，条件熵为 1/2，互信息约 0.311278 bit。可用联合与边缘比值再核对。\n掌握检查：跳过零联合概率。合并是标签端的数据处理，应使互信息下降或持平。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "在离散数据上复查表示与编码代价",
+      "description": "构造有限联合分布，至少包含一个无关字段和两个在某些条件下才有用的字段。比较三种确定或带噪表示，用联合/边缘表和条件熵两法求互信息，计算最优标签交叉熵和两种合法两段码方案。分别从开发分布和独立评估分布取样，报告样本量、估计误差和模型选择是否迁移。",
+      "deliverable": "可运行脚本、两个明确分布、联合频数表与编码规则、每种表示的率和失真、两段码长与独立评估结果。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 IL-E01–E10 中至少八题，E02、E05、E07、E10 必须正确。每一量注明 bit 或奈特。",
+    "proficient": "完成 IL-E01–E12 和项目，针对新样本量重跑经验互信息对照，并说明在固定分布和变化分布下各自观察到了什么。",
+    "researchReady": "能用 IL-E05、E10、E11、E12 开展学习理论或表示压缩的后续实验，检查概率假设和评估协议。若涉及高维连续表示，需重做估计假设和误差核验。"
+  }
+}

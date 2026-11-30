@@ -1,0 +1,346 @@
+{
+  "schemaVersion": 2,
+  "slug": "variational-inference",
+  "title": "变分推断",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "将难算的后验近似写成分布族上的最优化。学完能推导证据下界和坐标更新，复算随机梯度与摊销误差，并用精确小模型识别近似分布的偏差。",
+  "why": "Bayesian 推断定义后验与预测问题，最优化支持坐标上升、梯度和收敛分析。入门前应能从离散联合分布计算后验，并能为单一标量目标写出驻点方程。这里讲证据下界、分布族和推断算法。变分自编码器继续使用摊销后验学习生成模型，Monte Carlo 与 MCMC 节点处理采样机制。先读 [VI-B] 手算均值场更新，再用 [VI-R]、[VI-A]、[VI-K] 复算两类梯度，最后按 [VI-H] 做数据子采样与诊断。习题和完成门槛由本项目编写，处于 draft 状态，各来源另有考核。",
+  "lesson": {
+    "intuition": "先写出观测给定时真正想要的分布，再选择能计算的候选族。可以让几个隐变量在候选分布下彼此独立，或者用一个共享网络一次性给出参数。证据下界用联合模型对候选进行评分，无需先计算证据常数。上升的曲线只证明指定目标改善。若目标后验有联合结构、长尾或多峰，候选族与优化初始值会左右最后得到什么。一个可靠的练习先在能枚举的模型上核对目标、更新和边际误差。",
+    "definitions": [
+      {
+        "term": "变分族与反向 KL",
+        "english": "variational family and reverse KL",
+        "statement": "从候选族 Q 选 q 逼近目标后验 p(z∣x)，本页以 KL(q∥p) 为目标。期望按 q 加权，支持域和参数化都影响结果。",
+        "cite": {
+          "source": "VI-B",
+          "at": "§2.2 The evidence lower bound，式 (12)–(14)"
+        }
+      },
+      {
+        "term": "证据下界",
+        "english": "evidence lower bound",
+        "statement": "ℒ(q)=E_q[ln p(x,z)−ln q(z)]。对固定模型和数据，ln p(x)−ℒ(q)=KL(q∥p(z∣x))。",
+        "cite": {
+          "source": "VI-B",
+          "at": "§2.2 The evidence lower bound，式 (12)–(14)"
+        }
+      },
+      {
+        "term": "均值场与坐标上升",
+        "english": "mean field and coordinate ascent",
+        "statement": "均值场写 q(z)=∏ⱼqⱼ(zⱼ)。固定其余因子，令 ln qⱼ(zⱼ) 等于 E_−ⱼ[ln p(x,z)] 加归一化常数，可单独最优化一因子。",
+        "cite": {
+          "source": "VI-B",
+          "at": "§2.4 Coordinate ascent mean-field variational inference，式 (17)–(18) 和 Algorithm 1"
+        }
+      },
+      {
+        "term": "得分函数与路径梯度",
+        "english": "score-function and pathwise gradients",
+        "statement": "对参数化 qλ，得分函数估计使用 ∇λln qλ(z)；若 z=Tλ(ε) 可微且 ε 分布固定，可对换元后的积分沿样本路径求导。",
+        "cite": {
+          "source": "VI-R",
+          "at": "§2 的式 (2)–(3) 和 §3.2 Control Variates；换元及路径梯度见 [VI-K] §2.4.1–2.4.2"
+        }
+      },
+      {
+        "term": "随机变分推断",
+        "english": "stochastic variational inference",
+        "statement": "在含局部和全局成分的模型里，子采样估计跨数据项的贡献。原始共轭 SVI 用噪声自然梯度更新全局参数。",
+        "cite": {
+          "source": "VI-H",
+          "at": "§2.1 的全局与局部变量，§2.4 Stochastic Variational Inference 及图 4"
+        }
+      },
+      {
+        "term": "摊销推断",
+        "english": "amortized inference",
+        "statement": "对多个观测共用映射 qφ(z∣x)，用学习到的参数 φ 代替每项重新优化。可计算同一族的逐项最优值与共享映射的差。",
+        "cite": {
+          "source": "VI-K",
+          "at": "卷首出现 amortized inference 和单次前向的段落，以及 §2.1 的共享编码器"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "固定其他因子时推导最优坐标更新",
+      "claim": "设 q(z)=qⱼ(zⱼ)q_−ⱼ(z_−ⱼ)，固定 q_−ⱼ。若 rⱼ(zⱼ)∝exp E_−ⱼ[ln p(x,z)] 可积且有非零正规化常数，则允许取任意单因子时 qⱼ=rⱼ 使 ELBO 最大。",
+      "assumptions": [
+        "对数期望及 KL 定义良好，固定联合模型与已观测 x。更新时维持均值场分解。",
+        "若因子另外受结构或参数约束，该闭式更新可能无法实现。积分亦可替成离散求和。"
+      ],
+      "steps": [
+        "将 ℒ 写成 E_q[ln p(x,z)]−E_q[ln qⱼ(zⱼ)]−E_q[ln q_−ⱼ(z_−ⱼ)]。末项对当前坐标是常数。",
+        "令 g(zⱼ)=E_−ⱼ ln p(x,z)，则需最大化 ∫qⱼ(zⱼ)(g(zⱼ)−ln qⱼ(zⱼ))dzⱼ。",
+        "令 Zⱼ=∫exp(g)dzⱼ，rⱼ=exp(g)/Zⱼ。代入 g=ln rⱼ+ln Zⱼ。",
+        "目标化为 ln Zⱼ−KL(qⱼ∥rⱼ) 加常数，利用非负性得 qⱼ=rⱼ。",
+        "依次更新各坐标且精确重算，会使 ELBO 不下降。联合目标仍可能存在多个驻点，从多初值比较。"
+      ],
+      "conclusion": "坐标更新是归一化的期望对数联合密度。它与平均条件概率不同，提升近似目标也不保证得到真实联合后验。",
+      "cite": {
+        "source": "VI-B",
+        "at": "§2.4 Coordinate ascent mean-field variational inference，式 (17)–(18) 和 Algorithm 1"
+      }
+    },
+    "example": {
+      "title": "两二元变量的单因子更新",
+      "problem": "已观测 x 时，按 A 行、B 列的联合质量 p(x,A,B) 为 ((1,1),(1,4))/10。初始化 q_A、q_B 都均匀。固定 q_B 更新 q_A，并复算更新前后的 ELBO。",
+      "steps": [
+        "在 A=0 时，B 上的对数均值为 ln(1/10)。A=1 时均值为 ln(1/10)+ln4/2。",
+        "两项指数比为 1:2，因此 q_A=(1/3,2/3)。",
+        "初始 E ln p=ln(1/10)+ln4/4，熵 2ln2；更新后 E ln p=ln(1/10)+ln4/3，熵为 H(1/3,2/3)+ln2。"
+      ],
+      "answer": "q_A(A=1)=2/3。初始 ℒ≈−0.569717，更新后 ℒ≈−0.510826，增加约 0.058892。",
+      "check": "先平均对数再指数。若先平均联合质量，A=1 的概率会错误地得到 5/7。",
+      "cite": {
+        "source": "VI-B",
+        "at": "§2.4 Coordinate ascent mean-field variational inference，式 (17)–(18) 和 Algorithm 1；数据为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "将候选 q 写成独立因子，就在模型里假设真后验独立。",
+        "right": "真正后验由模型和证据决定。独立性只限制候选族，相关性及方差可能近似失真。",
+        "cite": {
+          "source": "VI-B",
+          "at": "§2.3 变分族与图 1 的相关 Gaussian 比较"
+        }
+      },
+      {
+        "wrong": "任意方向的 KL 都能用同一个证据下界求。",
+        "right": "本页的下界对应 KL(q∥p)。交换方向改变期望的分布，对支持域与远离典型区域的误差也不同。",
+        "cite": {
+          "source": "VI-B",
+          "at": "§2.2 The evidence lower bound，式 (12)–(14)"
+        }
+      },
+      {
+        "wrong": "用小批量做随机变分推断，只需事后乘所有损失的同一个常数。",
+        "right": "随机样本代表重复的数据项。共享的先验、熵或惩罚需按目标单独处理。目标平均定义改变时缩放也需随之改写。",
+        "cite": {
+          "source": "VI-H",
+          "at": "§2.1 的全局与局部变量，§2.4 Stochastic Variational Inference 及图 4"
+        }
+      },
+      {
+        "wrong": "多次随机运行都得到近似下界，就足以验证预测区间覆盖。",
+        "right": "下界针对联合模型和近似。用精确小模型比较边际矩，再在留出数据上独立评估预测与覆盖。",
+        "cite": {
+          "source": "VI-B",
+          "at": "§1 的 VI 与 MCMC 对比，§2.3 的图 1；区间复核为本页建议"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "由固定观测的联合模型推导 ELBO 与近似后验 KL 的等式。",
+    "从单因子子问题推导坐标更新，复算顺序更新对目标的影响。",
+    "比较受限候选的支持域、边际方差和相对于参考后验的误差。",
+    "实现离散得分梯度和连续路径梯度，并与有限差分或精确期望对照。",
+    "写出受约束变量的换元和数据子采样的缩放，核对先验项计数。",
+    "设计逐项和共享推断的留出对比，同时报告计算代价与误差。"
+  ],
+  "coreTopics": [
+    "分布族与 KL 方向",
+    "证据下界和证据差",
+    "均值场与坐标上升",
+    "得分函数估计与控制变量",
+    "重参数化和约束变换",
+    "局部全局变量与小批量",
+    "摊销推断和误差诊断"
+  ],
+  "syllabus": [
+    {
+      "title": "概率模型、近似族与目标",
+      "topics": [
+        "从联合密度和证据定义后验，再设候选族。区分无归一化密度的评分、ELBO 和两方向 KL。",
+        "读 [VI-B] §2.1–2.3，做 VI-E01–E03。"
+      ]
+    },
+    {
+      "title": "均值场和坐标更新",
+      "topics": [
+        "固定其他因子，对期望对数联合归一化。对二元与 Gaussian 小模型，比较所求边际和精确边际。",
+        "读 [VI-B] §2.3–2.4，做主例与 VI-E04、E05。"
+      ]
+    },
+    {
+      "title": "两类随机梯度及变量变换",
+      "topics": [
+        "得分梯度来自对 q 求导，路径梯度来自可微换元并固定基础噪声。有约束密度转换坐标时须保留 Jacobian。",
+        "读 [VI-R] §2–3 与 [VI-K] §2.4.1–2.4.2、[VI-A] §2.3 Automatic Transformation of Constrained Variables，做 VI-E06–E08。"
+      ]
+    },
+    {
+      "title": "局部与全局、小批量和尺度",
+      "topics": [
+        "从全数据项之和得到无偏的小批量估计，再处理全局项。区分普通梯度估计与原论文的自然梯度。",
+        "读 [VI-H] §2.1、§2.4 与图 4，做 VI-E09。"
+      ]
+    },
+    {
+      "title": "摊销与逐项推断",
+      "topics": [
+        "同一特征映射可复用推断计算，但共享限制会使一些观测的下界落后于逐项优化。通过等分布族对照估计这种差。",
+        "读 [VI-K] 卷首对摊销推断的说明及 §2.1，做 VI-E10。"
+      ]
+    },
+    {
+      "title": "误差诊断与节点边界",
+      "topics": [
+        "用种子对照检查优化终点，以精确小模型检查族限制，用独立数据检查预测。训练目标不能替代全部诊断。",
+        "读 [VI-B] §2.4 的图 2、§1 的方法比较，做 VI-E11–E12 与项目。随后可将共享推断用于变分自编码器。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[VI-B] Variational Inference: A Review for Statisticians",
+      "institution": "David M. Blei、Alp Kucukelbir、Jon D. McAuliffe",
+      "url": "https://arxiv.org/pdf/1601.00670",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[VI-R] Black Box Variational Inference",
+      "institution": "Rajesh Ranganath、Sean Gerrish、David M. Blei，PMLR",
+      "url": "https://proceedings.mlr.press/v33/ranganath14.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[VI-H] Stochastic Variational Inference",
+      "institution": "Matthew D. Hoffman 等，JMLR",
+      "url": "https://jmlr.org/papers/volume14/hoffman13a/hoffman13a.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[VI-A] Automatic Differentiation Variational Inference",
+      "institution": "Alp Kucukelbir 等",
+      "url": "https://arxiv.org/html/1603.00788",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[VI-K] An Introduction to Variational Autoencoders",
+      "institution": "Diederik P. Kingma、Max Welling",
+      "url": "https://arxiv.org/pdf/1906.02691",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "VI-B",
+      "sourceType": "其他",
+      "title": "[VI-B] Variational Inference: A Review for Statisticians",
+      "institution": "David M. Blei、Alp Kucukelbir、Jon D. McAuliffe",
+      "url": "https://arxiv.org/pdf/1601.00670",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "VI-R",
+      "sourceType": "其他",
+      "title": "[VI-R] Black Box Variational Inference",
+      "institution": "Rajesh Ranganath、Sean Gerrish、David M. Blei，PMLR",
+      "url": "https://proceedings.mlr.press/v33/ranganath14.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "VI-H",
+      "sourceType": "其他",
+      "title": "[VI-H] Stochastic Variational Inference",
+      "institution": "Matthew D. Hoffman 等，JMLR",
+      "url": "https://jmlr.org/papers/volume14/hoffman13a/hoffman13a.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "VI-A",
+      "sourceType": "其他",
+      "title": "[VI-A] Automatic Differentiation Variational Inference",
+      "institution": "Alp Kucukelbir 等",
+      "url": "https://arxiv.org/html/1603.00788",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "VI-K",
+      "sourceType": "教师讲义",
+      "title": "[VI-K] An Introduction to Variational Autoencoders",
+      "institution": "Diederik P. Kingma、Max Welling",
+      "url": "https://arxiv.org/pdf/1906.02691",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "证明题",
+      "description": "VI-E01｜题目：给定三种隐状态的联合质量为 (3,6,1)/20，q=(3/10,6/10,1/10)。写后验、证据和 ELBO，并证明本例间隙为零。\n解析：联合总质量 10/20=1/2，归一化即 q。每项联合除 q 都是 1/2，所以 ℒ=ln(1/2)。q 等于准确后验，从而 KL=0。\n掌握检查：KL 中目标须归一化。ELBO 对联合质量直接取对数。"
+    },
+    {
+      "type": "综合题",
+      "description": "VI-E02｜题目：目标后验 p=(0.6,0.4)，候选只能为 δ₀ 或 δ₁。分别计算 KL(q∥p) 和 KL(p∥q)，说明两种目标下会怎样。\n解析：反向分别 −ln0.6=ln(5/3)、−ln0.4=ln(5/2)，第一点较优。正向两个都因 q 给 p 的正质量位置零概率而为 +∞。允许更宽的族会改变结果。\n掌握检查：0·ln0 依极限忽略，正质量乘 ln(正数/0) 发散。"
+    },
+    {
+      "type": "证明题",
+      "description": "VI-E03｜题目：给定未归一化二元表为 (1,3)ᵀ(2,5)。写出规范化常数、精确边际和一个最优均值场，并证明无近似差。\n解析：表条目 (2,5;6,15)，和为 28。边际 A=(1/4,3/4)，B=(2/7,5/7)。归一化表逐项是边际之积，属于均值场族，故 KL 最小值为零。\n掌握检查：联合表能否分解需用规范化后值核对。仅观察两个边际都很集中无法判断相关。"
+    },
+    {
+      "type": "证明题",
+      "description": "VI-E04｜题目：二维中心 Gaussian 的精度矩阵为 ((2,1),(1,2))，其中精度是协方差的逆。求真边际方差、协方差和最优独立 Gaussian 方差。\n解析：逆矩阵为 ((2,−1),(−1,2))/3，真边际方差为 2/3，协方差 −1/3。固定其他因子时，每项对数的二次系数为 −1，故更新方差为 1/2，均值方程 m₁=−m₂/2、m₂=−m₁/2 得 m₁=m₂=0；该 Gaussian 目标对均值严格凹，各尺度有唯一极大。\n掌握检查：独立方差等于精度对角元的倒数。本题它不是协方差对角元。"
+    },
+    {
+      "type": "编程题",
+      "description": "VI-E05｜题目：从主例完成 q_A 更新后，用新 q_A 更新 q_B。实现稳定归一化与 ELBO，报告新版 q_B(B=1)，并检查这一步单调。\n解析：B=0 的期望对数为 ln(1/10)，B=1 时多 (2/3)ln4，赔率为 4^(2/3)。所以 q_B(B=1)=4^(2/3)/(1+4^(2/3))≈0.715896。固定 q_A 后这一步对 ELBO 的提升等于 KL(旧 q_B∥新 q_B)>0。\n掌握检查：第二次更新要用 q_A 的 2/3，而不是初始的 1/2。实现 softmax 前可减最大权重。"
+    },
+    {
+      "type": "编程题",
+      "description": "VI-E06｜题目：令 Bernoulli qλ 的成功概率为 sigmoid(λ)，λ=0。两个联合质量 p(x,z) 为 (1,3)/8。用两项精确枚举得分梯度，并用中心差分核对。\n解析：得分为 z−q₁，λ=0 时是 (−1/2,1/2)。因 E_q[∇ln q]=0，可用 E_q[(ln p−ln q)(z−q₁)]。计算得 (ln(3/4)−ln(1/4))/4=ln3/4≈0.274653。\n掌握检查：梯度期望从 q 取，不能从未归一化 p 取。加减常量控制变量对该精确期望无影响。"
+    },
+    {
+      "type": "编程题",
+      "description": "VI-E07｜题目：用 z=μ+e^ℓ ε，ε 标准正态，目标为 E_q[−z²/2]+H(q)，忽略常数。在 μ=2、ℓ=ln3 求两个梯度。\n解析：设 σ=e^ℓ，二阶矩 μ²+σ²，熵对 ℓ 的导数 1。故目标对 μ 导数 −μ=−2，对 ℓ 为 1−σ²=−8。实现路径估计时，同一 ε 下重算 z，或用精确二阶矩验证。\n掌握检查：题中的 ℓ 是对数标准差，路径尺度为 e^ℓ。改用对数方差时第二个梯度会减半。"
+    },
+    {
+      "type": "证明题",
+      "description": "VI-E08｜题目：在 θ>0 上密度 p(θ)=exp(−θ)。设 θ=exp y，求 y 的对数密度和峰值 y。\n解析：θ 对 y 的 Jacobian 为 exp y，所以 ln p_Y(y)=−exp y+y。导数为 1−exp y，唯一零点 y=0 且二阶导数 −exp y<0。变量变换后的峰值位置不必对应原密度峰值。\n掌握检查：密度是相对基准测度的，正向变换后的 log-Jacobian 必须保留。"
+    },
+    {
+      "type": "综合题",
+      "description": "VI-E09｜题目：模型每个数据项的梯度相加，总数据量 1000。均匀采样四个数据梯度为 (1,3,−2,4)，全局项梯度 −5。估计全梯度。\n解析：数据样本和为 6，乘 1000/4 得 1500；加一次全局项得到 1495。对每个均匀样本的期望均为总体均值，线性相加得到全量数据项的无偏估计。\n掌握检查：四条数据各代表 250 条观测。不能乘先验或全局项，也不能把该结果称为每样本梯度。"
+    },
+    {
+      "type": "证明题",
+      "description": "VI-E10｜题目：两个等权观测的真 Bernoulli 后验成功率为 0.2、0.8，推断器因输入特征相同只能输出一个成功率 r。以平均反向 KL 推导最优 r 和相对逐项推断的差。\n解析：对候选 r 求导，得到 logit(r) 减两目标 logit 的均值。目标对 r 严格凸，均值为 0，故 r=1/2。两 KL 都为 ln(5/4)≈0.223144，逐项取各自真后验时为零。\n掌握检查：先比较同一 Bernoulli 族。受共享映射限制的差可以为正，即使逐项族足够表达。"
+    },
+    {
+      "type": "实验题",
+      "description": "VI-E11｜题目：同一观测及模型的精确 ln p(x)=−10。两次可行初始化的最终 ELBO 为 −10.3、−11.2。求两份间隙和较优运行的改进。\n解析：两间隙为 0.3、1.2。第一结果比第二目标提高 0.9，同模型下反向 KL 也减少 0.9。进一步在相同预算下重复初值、保存轨迹和梯度大小，并检查最优终点是否仍有族误差。\n掌握检查：只有同一模型和观测时，目标差才直接等于两个 KL 的差。"
+    },
+    {
+      "type": "实验题",
+      "description": "VI-E12｜题目：在 E04 的同一模型，做 y∣z∼N(z₁+z₂,1/4) 的后验预测。复算真后验和均值场的预测方差、方向差并给出验证条件。\n解析：真联合下 z₁+z₂ 方差 2/3+2/3−2/3=2/3，预测方差 11/12。均值场下其方差 1，预测 5/4，高估 1/3。均值场每维方差虽更小，丢掉负相关可让和的方差更高。可用精确 Gaussian 基线及留出重复样本验证。\n掌握检查：预测方向涉及协方差，逐边际的方差偏差不能直接用于每个线性预测。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "在可枚举模型上审计变分推断",
+      "description": "构造同一模型的独立和相关两组参数，并精确枚举后验。实现均值场坐标更新与一个得分或路径估计。记录多初值、采样量、ELBO 间隙、边际和一个后验预测指标，再加入固定输入表示的共享推断对照。",
+      "deliverable": "独立运行代码、种子、精确基准、目标轨迹、梯度复核表和误差归因说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 VI-E01–E12 中至少九题，VI-E02、E04–E06、E09 和 E12 必须正确。",
+    "proficient": "完成 VI-E01–E12 和项目，能报告逐项最优与共享策略的差，并用固定目标比较两种估计或运行终点。",
+    "researchReady": "完成 VI-E06–E12 后可进入变分自编码器，也可用于比较结构化后验与随机优化。给定族的 ELBO 收敛无法证明真后验或预测已经准确。"
+  }
+}

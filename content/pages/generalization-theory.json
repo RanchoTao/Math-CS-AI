@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 2,
+  "slug": "generalization-theory",
+  "title": "深度学习泛化理论",
+  "aliases": [],
+  "kind": "frontier",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "解释深度模型在能拟合训练数据时，哪些数据、优化和尺度条件决定新样本上的风险。学完能推导稳定性期望界，复现优化选择的插值解，并用控制实验检验间隔和双下降解释。",
+  "why": "统计学习理论给风险和复杂度语言，深度学习给优化动态、结构与正则化。入门前应能在同一损失口径下算训练和留出风险，并能计算一个简单梯度更新。本页考察过参数化时的稳定性、隐式偏置、间隔与插值阈值，PAC 学习讨论一般样本复杂度，深度学习页处理训练机制。沿 [GG-Z] 看拟合对照，用 [GG-H] 推导替换界，再读 [GG-S]、[GG-M]、[GG-D] 设计尺度实验。习题和完成门槛为本项目编写的 draft，各论文另有实验协议。",
+  "lesson": {
+    "intuition": "两种网络都把训练错误降到零，一个对新样本依然有用，另一个只记住了随机标签。参数数目描述两者可表达的范围，但不足以说明训练过程最终挑了哪个函数。可以改变一条训练记录，测算法输出对轻微样本替换的敏感度；也可以看优化从哪里开始，以及找到的解在分类边界附近有多大裕度。不同检验回答的是不同问题。",
+    "definitions": [
+      {
+        "term": "泛化间隙",
+        "english": "generalization gap",
+        "statement": "同一算法输出在总体分布上的期望损失 R 与其训练损失 R_S 之差。本页用 R−R_S；定理的原文可取相反号。",
+        "cite": {
+          "source": "GG-H",
+          "at": "式 (2.1)–(2.2) 与 Theorem 2.2"
+        }
+      },
+      {
+        "term": "一条替换的一致稳定性",
+        "english": "uniform stability under replacement",
+        "statement": "邻接训练集只替换一个样本。如果对任意邻接集与任意测试点，训练随机性平均后的损失差绝对值至多 β，则具有一致稳定性 β。",
+        "cite": {
+          "source": "GG-H",
+          "at": "Definition 2.1、Theorem 2.2，以及 §2.1 的逐步更新"
+        }
+      },
+      {
+        "term": "隐式偏置",
+        "english": "implicit bias",
+        "statement": "对同样能拟合的诸多预测器，优化规则、参数化和初始化可令算法偏向某些解或方向。例如固定条件下可分线性分类的梯度下降趋向最大间隔方向。",
+        "cite": {
+          "source": "GG-S",
+          "at": "Theorem 3 的 Proof Sketch 与 Theorem 5 的归一化方向"
+        }
+      },
+      {
+        "term": "分类间隔和归一化",
+        "english": "classification margin and normalization",
+        "statement": "多类正确分数减最高错误分数为间隔。为了比较不同输出尺度，应声明与模型复杂度或输出缩放相符的归一化规则。",
+        "cite": {
+          "source": "GG-M",
+          "at": "式 (1.2)、Theorem 1.1 与 §2 的 margin distribution"
+        }
+      },
+      {
+        "term": "插值阈值和双下降",
+        "english": "interpolation threshold and double descent",
+        "statement": "容量增至足够插值时，测试风险可先下降、再接近阈值上升、进入插值区后又下降。阈值依赖任务、算法和拟合标准。",
+        "cite": {
+          "source": "GG-D",
+          "at": "Figure 1 的插值阈值和 Figure 4 的神经网络实验"
+        }
+      },
+      {
+        "term": "随机标签对照",
+        "english": "random-label control",
+        "statement": "保留输入或模型设定，用固定随机标签替换真实标签，检验模型及优化是否记住无预测结构的训练样本。独立留出用于评估预测。",
+        "cite": {
+          "source": "GG-Z",
+          "at": "§2.1 Fitting Random Labels and Pixels 及 Figure 1a 的对照"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用独立样本替换推导期望泛化界",
+      "claim": "若算法 A 对同长度的单样本替换具有 β 一致稳定性，训练数据独立同分布且所需期望存在，则 |E[R(A(S))−R_S(A(S))]|≤β。",
+      "assumptions": [
+        "S=(Z₁,…,Zₙ)，Zᵢ′ 独立且同分布；总体风险 R 用同一分布。",
+        "A 可以随机化，稳定性界取训练内部随机的期望。损失须可积。"
+      ],
+      "steps": [
+        "定义 S⁽ⁱ⁾ 为把第 i 条换成 Zᵢ′ 后的训练集。独立性使 E[R(A(S))] 等于对 i 平均的 E[ℓ(A(S),Zᵢ′)]。",
+        "因为 (S⁽ⁱ⁾,Zᵢ′) 与 (S,Zᵢ) 同分布，E[ℓ(A(S⁽ⁱ⁾),Zᵢ′)]=E[ℓ(A(S),Zᵢ)]。",
+        "因此期望总体风险差等于对 i 平均的 E[ℓ(A(S),Zᵢ′)−ℓ(A(S⁽ⁱ⁾),Zᵢ′)]。",
+        "固定 S、Zᵢ′ 后两训练集相邻，训练随机性平均下每项绝对值≤β。再对样本取期望，由三角不等式得到上界。",
+        "结论控制平均的有符号差。单次训练所观察的间隙及高概率偏差需要别的论证。"
+      ],
+      "conclusion": "替换把未知的新样本风险转成算法对一条训练记录的反应。分析训练动态可给出算法依赖的界。",
+      "cite": {
+        "source": "GG-H",
+        "at": "Definition 2.1、Theorem 2.2，以及 §2.1 的逐步更新；独立替换逐步展开"
+      }
+    },
+    "example": {
+      "title": "穷举四个 Bernoulli 样本的间隙",
+      "problem": "四个独立样本均为 Bernoulli(1/2)。算法输出样本均值 w，用 ℓ(w,z)=|w−z|。求一致稳定性上界和期望泛化间隙。",
+      "steps": [
+        "替换一条 0/1 样本使 w 最多变 1/4。反三角不等式使任意 z 的损失差≤1/4，此界可由选 z=0 且替换 0 为 1 达到。",
+        "对固定 w，新的总体绝对损失为 w/2+(1−w)/2=1/2。训练损失为 2w(1−w)。",
+        "w 取 0、1/4、1/2、3/4、1，其权重分别为 1、4、6、4、1 再除以 16。训练损失加权均值为 3/8。"
+      ],
+      "answer": "稳定性 β=1/4，期望泛化间隙是 1/2−3/8=1/8。",
+      "check": "计算期望时五种计数并非等概率。原文定理控制期望差，不能把 1/4 作为每个训练集的间隙上界。",
+      "cite": {
+        "source": "GG-H",
+        "at": "Definition 2.1、Theorem 2.2，以及 §2.1 的逐步更新；Bernoulli 例和绝对损失为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "训练误差为零就说明模型识别了可预测结构。",
+        "right": "固定随机标签也能被部分深网准确拟合。用独立样本和对照明确模型学到了生成规律的证据。",
+        "cite": {
+          "source": "GG-Z",
+          "at": "§2.1 Fitting Random Labels and Pixels 及 Figure 1a 的对照"
+        }
+      },
+      {
+        "wrong": "一致稳定性定理直接保证每个种子都具有小间隙。",
+        "right": "这里给期望的有符号差绝对值。高概率结论需要相应定理或另外的集中分析。",
+        "cite": {
+          "source": "GG-H",
+          "at": "Definition 2.1、Theorem 2.2，以及 §2.1 的逐步更新"
+        }
+      },
+      {
+        "wrong": "logit 乘正数后间隔变大，就证明边界泛化更好。",
+        "right": "分类决策不因正比例缩放改变。比较可先归一化且写清尺度界的各项。",
+        "cite": {
+          "source": "GG-M",
+          "at": "式 (1.2)、Theorem 1.1 与 §2 的 margin distribution"
+        }
+      },
+      {
+        "wrong": "足够大的模型必然观察到双下降。",
+        "right": "图形是特定数据、噪声、参数区间和训练方案所得。定位插值区并在匹配训练资源下复证。",
+        "cite": {
+          "source": "GG-D",
+          "at": "Figure 1 的插值阈值和 Figure 4 的神经网络实验"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "从样本损失表复算训练、留出风险及有符号间隙。",
+    "用替换独立样本证明一致稳定性的期望界并列出假设。",
+    "对紧耦合的随机更新计算邻接数据的期望参数差。",
+    "推导简单线性插值的最小范数解并比较不同初始化。",
+    "计算分类间隔、缩放与低间隔比例，核对归一化。",
+    "设计控制标签、容量、训练量和分布的泛化实验。"
+  ],
+  "coreTopics": [
+    "总体风险与训练风险",
+    "随机标签对照",
+    "邻接样本和一致稳定性",
+    "优化轨迹与隐式偏置",
+    "间隔与尺度归一化",
+    "模型容量与插值阈值",
+    "双下降与控制实验",
+    "数据分布及声明范围"
+  ],
+  "syllabus": [
+    {
+      "title": "观察泛化与插值",
+      "topics": [
+        "比较训练、验证和最终留出。随机标签对照应固定训练标签并保持测试独立。",
+        "读 [GG-Z] §2.1，完成 GG-E01、E02。"
+      ]
+    },
+    {
+      "title": "邻接样本、稳定性和期望界",
+      "topics": [
+        "训练集只变一个样本，比较对固定测试点的损失。证明需明确替换独立性及训练随机性。",
+        "读 [GG-H] Definition 2.1、Theorem 2.2，完成主例、GG-E03、E04。"
+      ]
+    },
+    {
+      "title": "梯度动态和插值解的选择",
+      "topics": [
+        "用无正则的线性平方损失复核零初始化选择的行空间。可分分类的最大间隔方向需要相应损失和步长条件。",
+        "读 [GG-S] Theorems 3、5，完成 GG-E05、E06。"
+      ]
+    },
+    {
+      "title": "间隔、谱尺度和重参数化",
+      "topics": [
+        "相同函数可具有不同单层范数。选与结构相符的归一化，区分经验低间隔和界中的复杂度惩罚。",
+        "读 [GG-M] 式 (1.2)、Theorem 1.1、§2，做 GG-E07、E08、E10。"
+      ]
+    },
+    {
+      "title": "容量、噪声和双下降",
+      "topics": [
+        "在足够宽的区间定位首次有效插值。沿模型尺寸、样本数、训练时间扫描时，分别固定其他变量。",
+        "读 [GG-D] Figure 1 与 Figure 4，完成 GG-E09、E11。"
+      ]
+    },
+    {
+      "title": "统计边界与节点衔接",
+      "topics": [
+        "同分布泛化结论需明确样本分布。偏移时给独立风险和误差条，避免把验证集选择写成最终性能。",
+        "回看 [GG-H] Theorem 2.2 和 [GG-M] 的 i.i.d. 设定，做 GG-E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[GG-Z] Understanding Deep Learning Requires Rethinking Generalization",
+      "institution": "Chiyuan Zhang 等",
+      "url": "https://arxiv.org/pdf/1611.03530",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[GG-H] Train Faster, Generalize Better: Stability of Stochastic Gradient Descent",
+      "institution": "Moritz Hardt、Benjamin Recht、Yoram Singer",
+      "url": "https://proceedings.mlr.press/v48/hardt16.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[GG-S] The Implicit Bias of Gradient Descent on Separable Data",
+      "institution": "Daniel Soudry 等",
+      "url": "https://jmlr.org/papers/volume19/18-188/18-188.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[GG-M] Spectrally-normalized Margin Bounds for Neural Networks",
+      "institution": "Peter L. Bartlett、Dylan J. Foster、Matus J. Telgarsky",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2017/file/b22b257ad0519d4500539da3c8bcf4dd-Paper.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[GG-D] Reconciling Modern Machine-Learning Practice and the Classical Bias–Variance Trade-Off",
+      "institution": "Mikhail Belkin 等",
+      "url": "https://arxiv.org/pdf/1812.11118",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "GG-Z",
+      "sourceType": "其他",
+      "title": "[GG-Z] Understanding Deep Learning Requires Rethinking Generalization",
+      "institution": "Chiyuan Zhang 等",
+      "url": "https://arxiv.org/pdf/1611.03530",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "GG-H",
+      "sourceType": "其他",
+      "title": "[GG-H] Train Faster, Generalize Better: Stability of Stochastic Gradient Descent",
+      "institution": "Moritz Hardt、Benjamin Recht、Yoram Singer",
+      "url": "https://proceedings.mlr.press/v48/hardt16.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "GG-S",
+      "sourceType": "其他",
+      "title": "[GG-S] The Implicit Bias of Gradient Descent on Separable Data",
+      "institution": "Daniel Soudry 等",
+      "url": "https://jmlr.org/papers/volume19/18-188/18-188.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "GG-M",
+      "sourceType": "其他",
+      "title": "[GG-M] Spectrally-normalized Margin Bounds for Neural Networks",
+      "institution": "Peter L. Bartlett、Dylan J. Foster、Matus J. Telgarsky",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2017/file/b22b257ad0519d4500539da3c8bcf4dd-Paper.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "GG-D",
+      "sourceType": "其他",
+      "title": "[GG-D] Reconciling Modern Machine-Learning Practice and the Classical Bias–Variance Trade-Off",
+      "institution": "Mikhail Belkin 等",
+      "url": "https://arxiv.org/pdf/1812.11118",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "GG-E01｜题目：训练三点损失为 (0.1,0.2,0.3)，独立留出为 (0.2,0.4,0.6)。复算两个经验平均和留出减训练差。\n解析：平均分别为 0.2、0.4，估计差为 +0.2。有限留出只估计总体风险，不能把 0.4 当成精确总体均值。\n掌握检查：同一损失、同一归约。说明这次差的正号和统计含义。"
+    },
+    {
+      "type": "实验题",
+      "description": "GG-E02｜题目：三分类训练标签独立均匀随机且每一轮固定，模型训练准确率 1。新测试标签独立于特征和训练，仍均匀。求期望测试准确率并设计一个对照。\n解析：固定任意预测，真实测试标签有 1/3 概率相同，测试误差 2/3。用真实标签训练一支，其余设定匹配，保存各自留出结果和种子。\n掌握检查：随机标签不能每个 epoch 重新生成。测试标签的独立性用于计算期望。"
+    },
+    {
+      "type": "编程题",
+      "description": "GG-E03｜题目：训练集 S=(0,1/4,1/2,3/4)，把第一个 0 替成 1。取模型为均值，测试 z=0，用绝对损失算改变。\n解析：均值由 3/8 变成 5/8，测试损失增加 1/4。对任意 z 用反三角不等式至多 1/4。这个 z 实现上界。\n掌握检查：只有一项替换，训练样本数没有变化。"
+    },
+    {
+      "type": "证明题",
+      "description": "GG-E04｜题目：两个同初始的标量随机训练过程使用同一个均匀索引，每步 w′=(3/4)w+(1/4)z。训练长度 5 且只一条数据由 0 改 1。求连续两步的期望绝对参数差。\n解析：令后者减前者为 d≥0，则 d′=(3/4)d+(1/4)I{命中}，每步命中概率 1/5。第一步 E[d]=1/20，第二步为 (3/4)(1/20)+1/20=7/80。\n掌握检查：以相同随机索引比较两条训练轨迹。不能把命中概率乘成每步均命中。"
+    },
+    {
+      "type": "编程题",
+      "description": "GG-E05｜题目：一个线性回归样本 x=(1,2)、响应 3，取损失 (x·w−3)²/2。从 w₀=0、固定步长 1/10 梯度下降，求极限和其范数平方。\n解析：梯度始终平行 x，写 w=t(1,2)。更新 t′=t−(1/10)(5t−3)，收缩比 1/2，极限 t=3/5。w=(3/5,6/5)，范数平方 9/5，范数最小因其他插值解加了非零正交分量。\n掌握检查：独立实现迭代并测预测收敛到 3。范数比较在所有插值解内。"
+    },
+    {
+      "type": "证明题",
+      "description": "GG-E06｜题目：仍采用 E05，以 w₀=(2,−1) 开始，复算极限、预测和范数平方。\n解析：(2,−1) 与 x 正交，不被任何梯度改变。极限 (2,−1)+(3/5,6/5)=(13/5,1/5)，预测 3，范数平方 34/5，比零初始化大 5。\n掌握检查：先定位不变分量，再按行空间解收敛。两个模型都插值。"
+    },
+    {
+      "type": "证明题",
+      "description": "GG-E07｜题目：无偏置正齐次的标量网络 f(x)=3 ReLU(2x)，把第一层乘 4、第二层除 4。比较输出、两层谱范数乘积及 x=−1、2 时的值。\n解析：新网络为 (3/4) ReLU(8x)，因 ReLU(4u)=4ReLU(u)，函数不变。原乘积 2×3=6，新乘积 8×(3/4)=6；两个探点输出 0 与 12。\n掌握检查：结论只用正缩放及正齐次。单层范数各自改变。"
+    },
+    {
+      "type": "基础题",
+      "description": "GG-E08｜题目：logit=(2,0,1)、真实类为 0，归一化尺度 B=2。把最后一层乘 3 并让尺度同乘 3，求两个原始和归一化间隔。\n解析：原始间隔 2−1=1，新间隔 6−3=3。尺度变为 6，归一化的两个结果均 1/2。预测都为类 0。\n掌握检查：尺度定义与模型缩放一致才有此不变性，此例未声称所有复杂度项变化相同。"
+    },
+    {
+      "type": "实验题",
+      "description": "GG-E09｜题目：容量为 (2,4,8,16,32,64)，训练风险 (0.31,0.12,0,0,0,0)，留出风险 (0.35,0.22,0.41,0.28,0.19,0.17)。报告首次插值、留出峰并量化峰后的下降。\n解析：扫描中首次插值在 8，局部峰也是 8，留出风险从 0.41 降到 0.17，差 −0.24。应复验靠近阈值的更密容量与多个训练种子。\n掌握检查：用训练风险定位插值。选择容量用验证，独立留出保持冻结。"
+    },
+    {
+      "type": "编程题",
+      "description": "GG-E10｜题目：已归一化的四个训练间隔是 (0.2,0.5,1.1,1.5)。按 ≤γ 计算 γ=0.5 与 γ=1.2 的低间隔比例，并讨论仅据此选阈值。\n解析：γ=0.5 包括 0.2、0.5，比例 1/2。γ=1.2 另含 1.1，比例 3/4。较小 γ 降低该经验项，却常扩大含 1/γ 的复杂度项，需看整个界。\n掌握检查：边界等号应计入。经验低间隔比例不等于总体分类误差。"
+    },
+    {
+      "type": "实验题",
+      "description": "GG-E11｜题目：同一三种子，基线验证误差 (0.30,0.28,0.32)，变更优化器后 (0.24,0.33,0.29)。计算逐种子改善、平均及改善比例，再说明怎样控制训练量。\n解析：基线减新法为 (0.06,−0.05,0.03)，平均约 0.01333，改善 2/3。匹配训练数据、模型、种子与训练步数，跟踪训练损失；如比较算力再报告时间与开销。\n掌握检查：先配对再求平均。三个种子的观察不支持普遍优越。"
+    },
+    {
+      "type": "实验题",
+      "description": "GG-E12｜题目：固定分类器只在 x=1 时出错。源域 P(x=1)=0.1，目标域为 0.6，条件标签规则保持相同。分别给总体风险和差异，并判断 E04 的单样本替换能否控制它。\n解析：源风险 0.1，目标风险 0.6，差 0.5，模型可完全不变。单样本稳定性要配合同分布的期望风险条件，不能保证域移后的风险。\n掌握检查：说明变化源于输入分布。将目标域指标和源域泛化差分别报告。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "追踪插值风险与优化器偏置",
+      "description": "用固定生成分布和独立验证/测试切分，构造真实规律与固定随机标签两种训练条件。扫描至少五档模型容量与两个优化设定，在每档保留多个种子、训练风险、尺度或范数、验证记录和最终测试约定。记录是否观察到可重复的插值峰。",
+      "deliverable": "可运行脚本、生成记录、成对实验表、风险曲线与两个仍无法由数据决定的问题。"
+    }
+  ],
+  "completion": {
+    "basic": "完成 GG-E01–E12 至少九题，且 GG-E03–E06、E08、E09 和 E12 正确。",
+    "proficient": "完成 GG-E01–E12 和项目，能以另一初始化或损失编写有限对照，复现插值、尺度与留出风险的区别。",
+    "researchReady": "能据 GG-E04–E12 阅读深网稳定性、隐式偏置或双下降论文，逐项核对数据分布、损失与优化假设。线性反例和有限扫描无法解释任意深网的泛化。"
+  }
+}
