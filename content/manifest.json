@@ -147,6 +147,12 @@
       "title": "语音与音频智能",
       "aliases": [],
       "path": "./content/pages/speech-audio.json"
+    },
+    {
+      "slug": "multimodal-learning",
+      "title": "多模态学习",
+      "aliases": [],
+      "path": "./content/pages/multimodal-learning.json"
     }
   ]
 }

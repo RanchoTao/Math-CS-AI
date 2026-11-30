@@ -4852,7 +4852,7 @@
    "cluster": "a-perception",
    "stage": 5,
    "type": "course",
-   "summary": "多模态学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "学习如何对齐图像、语言等不同模态，并在同一任务中融合它们的证据。学完能实现双向对比目标与小型跨模态检索，设计对照来检验模型是否确实读取了视觉信息。",
    "prerequisites": [
     "computer-vision",
     "nlp",

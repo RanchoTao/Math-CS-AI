@@ -1,0 +1,365 @@
+{
+  "schemaVersion": 2,
+  "slug": "multimodal-learning",
+  "title": "多模态学习",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "学习如何对齐图像、语言等不同模态，并在同一任务中融合它们的证据。学完能实现双向对比目标与小型跨模态检索，设计对照来检验模型是否确实读取了视觉信息。",
+  "why": "计算机视觉和自然语言处理分别把影像和词序列变成可计算的输入，表示学习与 Transformer 提供投影、相似度和注意力工具。入门前应能计算两个向量的余弦相似度，并指出注意力中查询与键值的形状。本页聚焦成对数据、表示与融合、以及推理评估。具身智能另讲感知与动作，多模态基础模型另讲规模化训练和生成接口。先读 [MM-B] 的表示与融合，完成 MM-E01–E05，再读 [MM-C]、[MM-V] 完成对比和检索，最后用 [MM-G]、[MM-L] 做配对及缺失对照并核对解析。习题和完成门槛由本项目编写为 draft，各课程另有考核。",
+  "lesson": {
+    "intuition": "图片中的物体位置、句子的词序和音频的采样时间并不共享同一套坐标。把标注相符的图像和文字投影到可比较空间，可快速搜索整张图和整句话的匹配候选。回答细节问题时，还要让问题中的词从图像区域读取有关线索。训练损失降低只说明设定的配对任务变容易了。要区分模型用了图像还是记住了提问习惯，可以保持问题不变、换一张让答案改变的图，再检查两次回答。",
+    "definitions": [
+      {
+        "term": "模态与配对样本",
+        "english": "modality and paired example",
+        "statement": "模态是感知或表达信息的方式。配对可在样本、时间窗口或局部片段级建立，给出的对应关系由数据来源和标注粒度决定。",
+        "cite": {
+          "source": "MM-B",
+          "at": "§1 Introduction、§5 Alignment"
+        }
+      },
+      {
+        "term": "联合表示与协调表示",
+        "english": "joint and coordinated representations",
+        "statement": "联合表示由多个输入共同生成；协调表示分别编码各模态，并用共享空间或相似度约束使编码可比较。共享空间仍可保留各自的编码器。",
+        "cite": {
+          "source": "MM-B",
+          "at": "§3.1 Joint Representations、§3.2 Coordinated Representations"
+        }
+      },
+      {
+        "term": "全局与局部对齐",
+        "english": "global and local alignment",
+        "statement": "全局对齐用整图、整句或整段建立对应。局部对齐需要在区域、短语、声音片段等元素之间推断对应，更细粒度的关系通常需另设训练信号或评估。",
+        "cite": {
+          "source": "MM-B",
+          "at": "§5 Alignment 中的显式、隐式对齐说明"
+        }
+      },
+      {
+        "term": "早期融合与晚期融合",
+        "english": "early and late fusion",
+        "statement": "早期融合把特征合并后交给共享预测器，晚期融合先得到各自的预测再聚合。中间层交互也可视为融合的一种设计，需要指定交互粒度。",
+        "cite": {
+          "source": "MM-B",
+          "at": "§6 Fusion"
+        }
+      },
+      {
+        "term": "跨模态注意力",
+        "english": "cross-modal attention",
+        "statement": "一个模态的查询 Q 读取另一模态的 K、V。给定掩码 M，一头输出为 softmax(QKᵀ/√d+M)V，输出位置数由查询决定。",
+        "cite": {
+          "source": "MM-V",
+          "at": "§2.2 Co-Attentional Transformer Layers、Figure 2b"
+        }
+      },
+      {
+        "term": "批内双向对比",
+        "english": "bidirectional in-batch contrast",
+        "statement": "按图像、文本分别排列成相似度矩阵 S。图到文与文到图分别按行和按列求交叉熵，基准用已知配对作为各自的正确目标。",
+        "cite": {
+          "source": "MM-C",
+          "at": "§2.2 Selecting an Efficient Pre-Training Method、Figure 3"
+        }
+      },
+      {
+        "term": "视觉问答中的互补对",
+        "english": "complementary pair in visual question answering",
+        "statement": "视觉问答（visual question answering，VQA）根据图像和问题产出答案。互补对为同一个问题配两张相似但正确答案不同的图，使仅记住问法的预测器暴露局限。",
+        "cite": {
+          "source": "MM-G",
+          "at": "§3 Dataset、Figures 1–2"
+        }
+      },
+      {
+        "term": "缺失模态",
+        "english": "missing modality",
+        "statement": "部署时部分输入渠道无法提供可用数据。可显式记录缺失掩码，用备用预测器或支持部分输入的模型，并按可用渠道分别报告结果。",
+        "cite": {
+          "source": "MM-L",
+          "at": "§2.8.1 Dimensions of heterogeneity 中关于 incomplete multimodal learning 的讨论"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "由配对标签推导双向对比目标",
+      "claim": "设批内有 n 个对应图文对，每个配对索引唯一。单位向量 uᵢ、vⱼ 的分数 Sᵢⱼ=uᵢᵀvⱼ/τ，τ>0。双向损失为行交叉熵均值与列交叉熵均值的平均。",
+      "assumptions": [
+        "图文批次以配对顺序进入矩阵，对角项为该批中唯一标记的正样本。",
+        "两支编码已投影到同维度，向量非零并已取单位长度。材料中的可学习指数倍率可写成 1/τ。"
+      ],
+      "steps": [
+        "固定图像 i 后，候选是批内的 n 个文本。定义 pⱼ|ᵢ=exp(Sᵢⱼ)/Σₖexp(Sᵢₖ)，图到文负对数似然为 −ln pᵢ|ᵢ。",
+        "固定文本 j 后改在图像维度归一化，qᵢ|ⱼ=exp(Sᵢⱼ)/Σₖexp(Sₖⱼ)。文到图以同一对角索引求 −ln qⱼ|ⱼ。",
+        "将两路各自的批均值取平均。等价写法是 (Σᵢlogsumexp(Sᵢ,:)+Σⱼlogsumexp(S:,ⱼ)−2ΣᵢSᵢᵢ)/(2n)。",
+        "对单行分数 Sᵢⱼ 求导，未做批平均的行损失梯度为 pⱼ|ᵢ−𝟙[j=i]。同理列损失产生 qᵢ|ⱼ−𝟙[i=j]，两项经 (2n) 缩放后相加。",
+        "非对角样本在基准目标中参加归一化。若两个标注都实际描述同一图，仍按唯一标签计算会把一个有效对应压低，因而要记录批内假负例。"
+      ],
+      "conclusion": "两个方向须在正确的候选轴上归一化。实现时可对每组先减最大值再算 logsumexp，保持损失同时避免指数溢出。",
+      "cite": {
+        "source": "MM-C",
+        "at": "§2.2 与 Figure 3；矩阵展开和梯度为本页推导"
+      }
+    },
+    "example": {
+      "title": "手算一个对两种检索方向不同的批次",
+      "problem": "图像和文本各两项，已缩放分数矩阵两行分别为 (ln 4,0)、(ln 2,ln 2)。已知对角配对为正，所有对数用自然底。求两向对角概率及平均交叉熵。",
+      "steps": [
+        "分数取指数得到矩阵两行 (4,1)、(2,2)。图到文按行除以行和 5、4，对角概率为 4/5、1/2。",
+        "文到图用两列之和 6、3，对角概率分别为 4/6=2/3 与 2/3。",
+        "行方向平均损失为 ln(5/2)/2，列方向为 ln(3/2)。再平均等于 −ln(8/45)/4，约 0.431805。"
+      ],
+      "answer": "图到文概率 4/5、1/2，文到图均为 2/3，双向平均损失约 0.431805。",
+      "check": "第二行的两个文本打分并列，但第二列的两个图打分并不并列。概率须从指定轴计算。",
+      "cite": {
+        "source": "MM-C",
+        "at": "§2.2 Figure 3 的两个交叉熵方向；矩阵为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "图和文投影到同一空间，所以每个图像区域都已和正确单词对齐。",
+        "right": "整图整句目标只给全局对应信号。需要区域级证据时，独立评估词与区域之间的关联。",
+        "cite": {
+          "source": "MM-B",
+          "at": "§5 Alignment"
+        }
+      },
+      {
+        "wrong": "对两种模态的概率加权平均就能表达全部跨模态关系。",
+        "right": "固定权重的独立聚合限制了交互的形式。关系任务可加入联合特征或按问题从区域编码中读取。",
+        "cite": {
+          "source": "MM-B",
+          "at": "§6 Fusion"
+        }
+      },
+      {
+        "wrong": "批内所有非对角文句都可作为内容不相关的反例。",
+        "right": "非对角项只表示没有以此索引标成正例。重复或语义等价文本可能仍描述该图，要显式处理配对粒度。",
+        "cite": {
+          "source": "MM-C",
+          "at": "§2.2 Figure 3 中唯一标签的批结构"
+        }
+      },
+      {
+        "wrong": "视觉问答总体分数高就说明模型在逐题使用图像。",
+        "right": "用只看问题的基线、换图和互补对检查个体响应。总体汇总容易掩盖问题词与答案的相关性。",
+        "cite": {
+          "source": "MM-G",
+          "at": "§3 Dataset 与 Figures 1–2 的相同问题、不同图片对"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "分辨样本和局部配对，在给定时间戳和窗口时列出跨模态候选。",
+    "对已投影的图文向量计算相似度并推导双向对比目标与梯度。",
+    "实现稳定的双向损失并核对大幅偏移下的数值不变性。",
+    "比较特征拼接、独立预测聚合和跨模态注意力能表达的交互。",
+    "给定相关项排名或互补题，计算两方向检索和配对问答的指标。",
+    "为缺失模态、样本串漏及单模态捷径设计对照并解释适用条件。"
+  ],
+  "coreTopics": [
+    "模态与配对粒度",
+    "联合表示和协调嵌入",
+    "全局与局部对齐",
+    "双向对比目标与假负例",
+    "早期、晚期及中间融合",
+    "跨模态注意力",
+    "图文检索与配对问答",
+    "缺失模态与分组评估"
+  ],
+  "syllabus": [
+    {
+      "title": "异构输入和映射空间",
+      "topics": [
+        "用独立编码器为图像和文本生成不同序列，再投影到可比较空间。口头描述、区域框和时间窗给出的对应粒度各自不同。",
+        "读 [MM-B] §3.1–3.2、§5，做 MM-E01、E02。"
+      ]
+    },
+    {
+      "title": "配对和双向对比",
+      "topics": [
+        "按行回答给图找文，按列回答给文找图。核对分数缩放、唯一标签假设和重复文本。",
+        "读 [MM-C] §2.2 与 Figure 3，做主例和 MM-E06–E08。"
+      ]
+    },
+    {
+      "title": "融合与交互",
+      "topics": [
+        "比较拼接特征、汇总预测及令一个模态的查询读取另一个模态的键值。显式检查两支贡献、掩码和缺失时的可用路径。",
+        "读 [MM-B] §6 与 [MM-V] §2.2、Figure 2b，做 MM-E03–E05。"
+      ]
+    },
+    {
+      "title": "检索和视觉问答",
+      "topics": [
+        "检索对候选集合排序，问答从输入证据产生答案。整体排名和局部关系分别设计评估。",
+        "读 [MM-V] §3.2 的 Caption-based Image Retrieval、[MM-G] §3，做 MM-E09、E10。"
+      ]
+    },
+    {
+      "title": "捷径、缺失和拆分",
+      "topics": [
+        "按数据来源分组拆分并检查重复。对照问题单模态、置换图像、同问差答和显式缺失输入。",
+        "读 [MM-G] Figures 1–2 与 [MM-L] §2.8.1–2.8.2，做 MM-E10–E12。"
+      ]
+    },
+    {
+      "title": "迁移条件和节点边界",
+      "topics": [
+        "先说清训练期和推理期分别提供哪些模态，再决定是否做协同学习或备用路径。多模态生成和动作条件推理分别交给多模态基础模型、具身智能。",
+        "读 [MM-B] §7 与 [MM-L] §2.7.2，完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[MM-B] Multimodal Machine Learning: A Survey and Taxonomy",
+      "institution": "Tadas Baltrušaitis、Chaitanya Ahuja、Louis-Philippe Morency",
+      "url": "https://arxiv.org/pdf/1705.09406",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MM-C] Learning Transferable Visual Models From Natural Language Supervision",
+      "institution": "Alec Radford 等，ICML 2021",
+      "url": "https://proceedings.mlr.press/v139/radford21a/radford21a.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MM-V] ViLBERT: Pretraining Task-Agnostic Visiolinguistic Representations for Vision-and-Language Tasks",
+      "institution": "Jiasen Lu 等，NeurIPS 2019",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2019/file/c74d97b01eae257e44aa9d5bade97baf-Paper.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MM-G] Making the V in VQA Matter: Elevating the Role of Image Understanding in Visual Question Answering",
+      "institution": "Yash Goyal 等，CVPR 2017",
+      "url": "https://openaccess.thecvf.com/content_cvpr_2017/papers/Goyal_Making_the_v_CVPR_2017_paper.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[MM-L] Foundations of Multisensory Artificial Intelligence：第 2 章",
+      "institution": "Paul Pu Liang，Carnegie Mellon University",
+      "url": "https://ml.cmu.edu/research/phd-dissertation-pdfs/pliang_phd_mld_20241.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "MM-B",
+      "sourceType": "其他",
+      "title": "[MM-B] Multimodal Machine Learning: A Survey and Taxonomy",
+      "institution": "Tadas Baltrušaitis、Chaitanya Ahuja、Louis-Philippe Morency",
+      "url": "https://arxiv.org/pdf/1705.09406",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MM-C",
+      "sourceType": "其他",
+      "title": "[MM-C] Learning Transferable Visual Models From Natural Language Supervision",
+      "institution": "Alec Radford 等，ICML 2021",
+      "url": "https://proceedings.mlr.press/v139/radford21a/radford21a.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MM-V",
+      "sourceType": "其他",
+      "title": "[MM-V] ViLBERT: Pretraining Task-Agnostic Visiolinguistic Representations for Vision-and-Language Tasks",
+      "institution": "Jiasen Lu 等，NeurIPS 2019",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2019/file/c74d97b01eae257e44aa9d5bade97baf-Paper.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MM-G",
+      "sourceType": "其他",
+      "title": "[MM-G] Making the V in VQA Matter: Elevating the Role of Image Understanding in Visual Question Answering",
+      "institution": "Yash Goyal 等，CVPR 2017",
+      "url": "https://openaccess.thecvf.com/content_cvpr_2017/papers/Goyal_Making_the_v_CVPR_2017_paper.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MM-L",
+      "sourceType": "其他",
+      "title": "[MM-L] Foundations of Multisensory Artificial Intelligence：第 2 章",
+      "institution": "Paul Pu Liang，Carnegie Mellon University",
+      "url": "https://ml.cmu.edu/research/phd-dissertation-pdfs/pliang_phd_mld_20241.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "MM-E01｜题目：图向量为 (3,4)，两段文本投影为 (0,2)、(−4,3)。求余弦相似度并给出排序。\n解析：三者长度为 5、2、5，点积为 8、0，因此余弦为 4/5、0，先返回第一文本。各向量独立除以自身长度之后的点积同样得到这两数。\n掌握检查：用两个向量各自的长度归一化。只用点积比较时，文本向量尺度可能左右排序。"
+    },
+    {
+      "type": "编程题",
+      "description": "MM-E02｜题目：视频帧的秒数为 (0,1/2,1)，音频片段中心为 (1/8,3/4)。以 |tᵥ−tₐ|≤1/4 建立所有候选。写循环，返回从 1 开始的 (帧,音频) 下标对。另给帧、音频分别为 4 维时两序列张量的形状。\n解析：逐帧逐音频检查窗口，得到 (1,1)、(2,2)、(3,2)。第二音频可对应两帧；首帧只有第一音频在窗内。两个特征张量形状分别为 3×4 和 2×4。\n掌握检查：相等的边界也纳入。时间上的候选是对齐约束，语义匹配仍待验证。"
+    },
+    {
+      "type": "证明题",
+      "description": "MM-E03｜题目：位 x、z 指示两模态各自的属性。任务在恰好一位为 1 时输出 1。证明固定可加分数 a·x+b·z+c≥0 无法正确分类全部四点，再给出一个联合特征表达。\n解析：(0,0) 与 (1,1) 为负，得 c<0 和 a+b+c<0。另两点为正，得 a+c≥0 与 b+c≥0。后两式相加给 a+b+2c≥0，前两式相加则 a+b+2c<0，矛盾。引入乘积，分数 x+z−2xz 依 (0,0)、(0,1)、(1,0)、(1,1) 为 (0,1,1,0)，以 1/2 为阈值即可。\n掌握检查：限制来自加性分数；两个输入的乘积是归入联合模型的交互特征。"
+    },
+    {
+      "type": "综合题",
+      "description": "MM-E04｜题目：图像和文本模型的正类概率为 4/5、3/10。晚期融合权重为 3/5、2/5。求双模态及仅图像可用时的概率，后者在可用模态上重归一。若改用缺失概率置零、权重不变，以 1/2 阈值时怎样？\n解析：双模态为 (3/5)(4/5)+(2/5)(3/10)=3/5。仅图像时权重重新成为 1，输出 4/5。若置零且保留权重，输出只有 12/25，低于阈值，预测翻为负。\n掌握检查：概率置零等于给出最强的负类证据。应明确缺失规则，并验证缺失组的校准。"
+    },
+    {
+      "type": "综合题",
+      "description": "MM-E05｜题目：一词查询 Q=(1)，三个区域的标量键为 (ln 3,0,ln 3)，值为 (2,6,100)。d=1，第三项是填充。计算掩码后的注意力及输出，并与未掩码比较。\n解析：第三项分数置为 −∞，权重为 (3,1,0)/4，输出 3。未掩码时权重为 (3,1,3)/7，输出 (6+6+300)/7=312/7。输出只有一个位置。\n掌握检查：先掩码再做 softmax，归一化在能参与的区域上进行，输出长度由查询决定。"
+    },
+    {
+      "type": "证明题",
+      "description": "MM-E06｜题目：某图到文的一行分数为 (ln 3,0)，标记正例为第二文。求单行损失和两个分量的梯度。保持第二分数不变，略降第一分数时损失如何变？\n解析：softmax 为 (3/4,1/4)，对第二项取负对数得到 ln 4。对第一分数的梯度是 3/4，第二是 1/4−1=−3/4。略降第一分数会一阶降低损失，方向和正样本不应混。\n掌握检查：正例梯度带减去 1 的项。此处未做批平均，也未加文到图的列损失。"
+    },
+    {
+      "type": "编程题",
+      "description": "MM-E07｜题目：实现主例的双向损失。把所有分数各加 1000 后再次运行，要求两次均有限且在 10⁻¹⁰ 内相等。\n解析：对每行取最大值 a，计算 a+ln Σⱼexp(sⱼ−a)−sᵢ，按列做同样处理并平均。可先用 (a−sᵢ)+ln Σⱼexp(sⱼ−a) 减少消去。理论平移加在分子分母后抵消，两次都应约 0.431805。\n掌握检查：两个方向各自减本组最大值。直接 exp(1000) 在常用浮点上溢出。"
+    },
+    {
+      "type": "综合题",
+      "description": "MM-E08｜题目：给定一个图像的三文本候选，分数取指数后为 (4,4,1)。第一项被标作正例，第二项也是合法同义描述。比较唯一标签损失和允许两个正例时，对正例集合总概率取负对数的损失。\n解析：总质量为 9。唯一标签损失 −ln(4/9)=ln(9/4)，集合损失 −ln((4+4)/9)=ln(9/8)，相差 ln 2。集合目标可以把质量分给任一合法描述；它与对每个合法描述的负对数做平均的目标有区别。\n掌握检查：先确定任务是找到任一匹配，还是要求覆盖多个独立证据。合法正例名单影响归一化后的监督。"
+    },
+    {
+      "type": "编程题",
+      "description": "MM-E09｜题目：某检索方向的四条查询各只有一条相关候选，正确候选的排名为 (1,3,2,1)，候选表已固定且无并列。实现并算 Recall@1、Recall@2 和平均倒数排名（mean reciprocal rank，MRR）。\n解析：Recall@1 为 2/4=1/2，Recall@2 为 3/4。MRR 为 (1+1/3+1/2+1)/4=17/24。程序可统计 rank≤k 的条数，同时对 rank 的倒数求均值。\n掌握检查：所有查询都进入分母。每个查询有多个相关项时，Recall@k 和命中率的约定需另行明确。"
+    },
+    {
+      "type": "实验题",
+      "description": "MM-E10｜题目：四个同问差答的图像对，真值依次为 (是,否)、(红,蓝)、(2,3)、(左,右)。模型输出 (是,否)、(红,红)、(2,3)、(右,右)。算单项准确率和要求两项都对的配对准确率。比较两项都答每对第一个答案的文本基线。\n解析：模型各对答对 2、1、2、1 项，单项率 6/8=3/4，配对率 2/4=1/2。基线每对恰好一项为真，单项率 1/2，配对率为 0。这是固定真值的课堂指标；公开 VQA 评分还可考虑多标注答案。\n掌握检查：配对时两个对象同时正确才给分。另做错误切片，避免把本组计数当成所有问法上的图像使用结论。"
+    },
+    {
+      "type": "实验题",
+      "description": "MM-E11｜题目：训练例的采集组为 (A,A,B)，测试例的组为 (A,C,C)，每条样本不同但同组来自同一视频。算测试中与训练重叠的比例，给出一个按组重拆分的方法。\n解析：测试 3 项中 1 项来自训练已见视频，重叠率 1/3。将 A 的三项和 B 的一项都放训练，C 的两项都放测试，可保测试视频身份不重叠。若有跨组近重复，应把连通的重复项一起分组，再进行划分。\n掌握检查：相同视频的不同帧也可能泄漏背景和答案。先确定拆分单位才能对整体指标作解释。"
+    },
+    {
+      "type": "实验题",
+      "description": "MM-E12｜题目：自拟评估中，完整图文有 40 题答对 36；挡住图像仍保留同一批问题，有 40 题答对 24。假定部署中 30% 缺图且两组条件准确率可迁移，求混合准确率。若缺图集中于复杂场景，应怎样验证？\n解析：条件率为 9/10、3/5，用部署比例加权得到 (7/10)(9/10)+(3/10)(3/5)=81/100。若缺失与复杂度相关，随机遮挡只能测受控退化。应在真实缺失与完整样本内按场景、难度分别统计分母和准确率，再按部署构成重估。\n掌握检查：计算用各组条件分母。真实缺失与随机遮挡的样本分布未必相同。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "小规模图文检索与反事实推理对照",
+      "description": "生成或选取可用授权的小型图文配对并记录来源。实现单位向量相似度检索和双向对比损失，按场景分组拆分，并报告两个方向的召回。再设计同问差答图片对，对比图文、仅问题、换图及缺图四个条件，报告单项和配对正确率，列出至少两类错误和对照边界。",
+      "deliverable": "可运行脚本、配对和拆分清单、损失校验、检索指标、配对问答和缺失指标表、错误实例。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 MM-E01–E12 中至少九题，MM-E03、E05、E07、E10 必须正确，能按方向说明目标和分母。",
+    "proficient": "完成 MM-E01–E12 与项目，另加入一类重复说明或缺失条件，展示改动前后受影响的样本及对应指标。",
+    "researchReady": "能用 MM-E07、E10–E12 为多模态基础模型或具身智能准备对齐与证据使用基线。小规模检索问答无法单独验证长时推理、开放场景或行动能力。"
+  }
+}
