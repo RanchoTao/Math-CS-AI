@@ -134,6 +134,12 @@
       "title": "元学习",
       "aliases": [],
       "path": "./content/pages/meta-learning.json"
+    },
+    {
+      "slug": "multi-agent-systems",
+      "title": "多智能体系统",
+      "aliases": [],
+      "path": "./content/pages/multi-agent-systems.json"
     }
   ]
 }

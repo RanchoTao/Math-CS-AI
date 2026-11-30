@@ -5506,7 +5506,7 @@
    "cluster": "a-agents",
    "stage": 6,
    "type": "course",
-   "summary": "多智能体系统的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "组织有局部观察、独立状态和不完全共享目标的多个智能体。学完能设计消息语义与任务分配，用小规模事件回放检查冲突、重试和邻居协商。",
    "prerequisites": [
     "agent-systems",
     "game-playing",
