@@ -142,6 +142,12 @@
       "title": "拟阵理论",
       "aliases": [],
       "path": "./content/pages/matroid-theory.json"
+    },
+    {
+      "slug": "probabilistic-method",
+      "title": "概率方法",
+      "aliases": [],
+      "path": "./content/pages/probabilistic-method.json"
     }
   ]
 }

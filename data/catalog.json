@@ -1673,7 +1673,7 @@
    "cluster": "m-number-comb",
    "stage": 5,
    "type": "course",
-   "summary": "概率方法的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在图、排列和着色的有限样本空间上，通过计数的期望、波动或坏事件的依赖来证明好对象存在。学完能用一阶矩给界、用删除法修补随机构造，并判断何时可用二阶矩和局部引理。",
    "prerequisites": [
     "probability",
     "combinatorics"
