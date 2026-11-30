@@ -166,6 +166,12 @@
       "title": "算术几何",
       "aliases": [],
       "path": "./content/pages/arithmetic-geometry.json"
+    },
+    {
+      "slug": "langlands",
+      "title": "Langlands 纲领",
+      "aliases": [],
+      "path": "./content/pages/langlands.json"
     }
   ]
 }
