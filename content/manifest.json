@@ -164,6 +164,12 @@
       "title": "AI 编译器",
       "aliases": [],
       "path": "./content/pages/ai-compilers.json"
+    },
+    {
+      "slug": "model-parallelism",
+      "title": "大模型并行",
+      "aliases": [],
+      "path": "./content/pages/model-parallelism.json"
     }
   ]
 }

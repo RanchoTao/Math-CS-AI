@@ -5754,7 +5754,7 @@
    "cluster": "a-systems",
    "stage": 6,
    "type": "course",
-   "summary": "大模型并行的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把大模型的权重、激活和计算分配到多张设备。学完能推导分片矩阵的通信，计算流水线空闲时间与专家流量，并对给定拓扑做可检验的布局比较。",
    "prerequisites": [
     "distributed-training",
     "foundation-models"
