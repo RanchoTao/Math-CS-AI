@@ -6139,7 +6139,7 @@
    "cluster": "a-safety",
    "stage": 6,
    "type": "course",
-   "summary": "AI for Mathematics的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把模型的语言建议转为可检索、可搜索和可验证的数学对象。学完能区分命题翻译、证书搜索与猜想生成，实现小型证明核验和反例程序，并报告适用的证据与基准设计。",
    "prerequisites": [
     "theorem-proving",
     "large-language-models",
