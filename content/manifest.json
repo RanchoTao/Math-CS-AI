@@ -299,6 +299,42 @@
       "title": "算子理论",
       "aliases": [],
       "path": "./content/pages/operator-theory.json"
+    },
+    {
+      "slug": "optimization-for-ml",
+      "title": "机器学习优化",
+      "aliases": [],
+      "path": "./content/pages/optimization-for-ml.json"
+    },
+    {
+      "slug": "probabilistic-modeling",
+      "title": "概率建模",
+      "aliases": [],
+      "path": "./content/pages/probabilistic-modeling.json"
+    },
+    {
+      "slug": "data-engineering-ai",
+      "title": "AI 数据工程",
+      "aliases": [],
+      "path": "./content/pages/data-engineering-ai.json"
+    },
+    {
+      "slug": "data-governance-ai",
+      "title": "数据治理与合规",
+      "aliases": [],
+      "path": "./content/pages/data-governance-ai.json"
+    },
+    {
+      "slug": "ml-experiment-design",
+      "title": "机器学习实验设计",
+      "aliases": [],
+      "path": "./content/pages/ml-experiment-design.json"
+    },
+    {
+      "slug": "ai-evaluation",
+      "title": "AI 评测",
+      "aliases": [],
+      "path": "./content/pages/ai-evaluation.json"
     }
   ]
 }
