@@ -4732,7 +4732,7 @@
    "cluster": "a-perception",
    "stage": 5,
    "type": "course",
-   "summary": "视频理解的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从连续帧和时间顺序识别发生的动作及其位置。学完能计算采样跨度、三维卷积的输出、时空注意力的比较量和动作定位指标，并设计能检验模型是否利用时间的对照。",
    "prerequisites": [
     "computer-vision",
     "sequence-models"

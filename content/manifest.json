@@ -159,6 +159,12 @@
       "title": "三维视觉",
       "aliases": [],
       "path": "./content/pages/three-d-vision.json"
+    },
+    {
+      "slug": "video-understanding",
+      "title": "视频理解",
+      "aliases": [],
+      "path": "./content/pages/video-understanding.json"
     }
   ]
 }
