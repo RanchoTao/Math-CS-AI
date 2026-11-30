@@ -164,6 +164,12 @@
       "title": "静态程序分析",
       "aliases": [],
       "path": "./content/pages/static-analysis.json"
+    },
+    {
+      "slug": "formal-verification",
+      "title": "形式化验证",
+      "aliases": [],
+      "path": "./content/pages/formal-verification.json"
     }
   ]
 }

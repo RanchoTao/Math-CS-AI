@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 2,
+  "slug": "formal-verification",
+  "title": "形式化验证",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "以程序语义或状态转移系统为模型，证明程序性质或检查全体有限状态行为。学完能构造 Hoare 不变式、定义时序性质、生成可达性与有界见证，并说明并发公平性和模型假设的范围。",
+  "why": "程序语义确定执行和原子步，类型系统给出程序值的约束，数理逻辑提供量词与演绎。入门前应能按赋值规则推导一步状态，并能判断两个命题间的蕴含。这里聚焦 Hoare 规则、模型检测和并发调度。定理证明与证明助手扩展机械化证明的表示与构造，静态程序分析研究可扩展的抽象近似，软件测试考察实际执行样例。先读 [FV-H] 写验证条件，再以 [FV-L]、[FV-N] 检查完整状态图，最后用 [FV-B]、[FV-F] 划清有界结果与公平性。习题和完成门槛为本项目编写的 draft，教材另有考核。",
+  "lesson": {
+    "intuition": "有限个票签从左托盘移到右托盘，再移回来。逐个尝试只见到少量运行。把状态写成两个计数，把每次搬动和停顿写成规则，再证明所有合法搬动都保持总数，就可以同时涵盖任何顺序。如果另问「票签最终会被搬到右边」，总量守恒帮不上忙，还需询问调度可以无限暂停吗。两问需要不同的性质与证据。",
+    "definitions": [
+      {
+        "term": "Hoare 三元组",
+        "english": "Hoare triple",
+        "statement": "部分正确性 {P} C {Q} 表示从 P 启动的 C 若正常结束，终态满足 Q。全正确性还需证明终止。",
+        "cite": {
+          "source": "FV-H",
+          "at": "Sequencing + Assignment、While Loops 与 partial correctness 段落"
+        }
+      },
+      {
+        "term": "转移系统和归纳不变式",
+        "english": "transition system and inductive invariant",
+        "statement": "初态满足 I，且 I(s) 与 T(s,s′) 蕴含 I(s′)，则任何有限可达步都保持 I。若要证 P，还需 I⇒P。",
+        "cite": {
+          "source": "FV-L",
+          "at": "§2 的 Init、Next、Liveness 及 TLC 可达性检查说明；归纳条件在本页展开"
+        }
+      },
+      {
+        "term": "安全性与活性",
+        "english": "safety and liveness",
+        "statement": "安全性违反有有限坏前缀。活性要求进度或希望事件最终发生，有限等待通常不足以判失败。",
+        "cite": {
+          "source": "FV-F",
+          "at": "第 8 章 Liveness and Fairness 的开头与弱公平讨论"
+        }
+      },
+      {
+        "term": "计算树逻辑",
+        "english": "computation tree logic",
+        "statement": "A 与 E 分别量化全部或某条路径。G 在路径全时刻检查，F 需在某一时刻成立；AG P 和 EF P 各有清楚的量词。",
+        "cite": {
+          "source": "FV-N",
+          "at": "CTL model checking 段落中 AG、EF、AF 的组合及示例"
+        }
+      },
+      {
+        "term": "有界模型检测",
+        "english": "bounded model checking",
+        "statement": "对给定步界约束初态与转移，再要求发生违反。不满足只排除该范围内相应语义的见证，除非另有完备界。",
+        "cite": {
+          "source": "FV-B",
+          "at": "§1 Introduction 的有界反例、§4 Translation 与 §5 的长度界讨论"
+        }
+      },
+      {
+        "term": "原子性和公平性",
+        "english": "atomicity and fairness",
+        "statement": "一个模型步规定不可再分的可见更新。公平条件限制无限调度，弱公平要求连续使能的动作终会发生。",
+        "cite": {
+          "source": "FV-F",
+          "at": "第 8 章 Liveness and Fairness，§8.4 与 §8.6 的 weak/strong fairness；原子步在本页按模型显式定义"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从局部搬票签规则验证总量不变",
+      "claim": "初态为 (N,0)。搬一张票签的两个方向都需源端计数大于零，另允许停顿。每个可达状态满足 x≥0、y≥0、x+y=N。",
+      "assumptions": [
+        "x,y,N 为整数，N≥0；一次搬动同时改变两个计数，是模型的一个原子步。",
+        "只有正向、反向和停顿三种转移。"
+      ],
+      "steps": [
+        "初态符合非负性及总量。",
+        "正向转移由 x>0 守卫，更新到 (x−1,y+1)。新 x 非负，新 y 非负，和保持 N。",
+        "反向从 y>0 类似得到 (x+1,y−1)，满足相同条件。",
+        "停顿不改变状态。三类转移穷尽了模型允许的步。",
+        "按路径长度归纳，每个可达状态都符合 I。因此 x、y 单独也不超过 N。"
+      ],
+      "conclusion": "这个不变式覆盖任意有限交错及停顿。最终搬动需要额外的进度条件。",
+      "cite": {
+        "source": "FV-L",
+        "at": "§2 的 Init、Next、Liveness 及 TLC 可达性检查说明；票签模型为自拟"
+      }
+    },
+    "example": {
+      "title": "完整搜索两张票签的最小模型",
+      "problem": "令 N=2，从 (2,0) 做广度优先搜索。列出所有可达状态、最短步数、包含停顿的有向边总数，并判断是否会最终必然到 (0,2)。",
+      "steps": [
+        "可达状态依次出现 (2,0)、(1,1)、(0,2)，最短步数为 0、1、2。",
+        "非停顿有向边为相邻状态的正反两向，共 4 条。每状态各有一个停顿边，共 7 条。",
+        "某条路径可达 (0,2)，但允许无限停在 (2,0)。因此 EF(y=2) 成立，AF(y=2) 不成立。"
+      ],
+      "answer": "3 个状态，最短步数 0、1、2，7 条边。可最终到达，存在永不到达的调度。",
+      "check": "有限步枚举与无限停顿循环分别检查。给一个无限停顿的有限循环表示。",
+      "cite": {
+        "source": "FV-N",
+        "at": "CTL model checking 段落中 AG、EF、AF 的组合及示例；本例大小、边和轨迹为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "Hoare 后置条件证明了程序一定返回。",
+        "right": "部分正确性量化已有的正常结束运行。全正确性一般再给良基变元或其他终止论证。",
+        "cite": {
+          "source": "FV-H",
+          "at": "Sequencing + Assignment、While Loops 与 partial correctness 段落"
+        }
+      },
+      {
+        "wrong": "每个实际可达状态都满足 P，所以 P 必定是一个归纳不变式。",
+        "right": "归纳步还检查符合 P 的未达状态。可给一个蕴含 P、排除这些状态的更强 I。",
+        "cite": {
+          "source": "FV-L",
+          "at": "§2 的 Init、Next、Liveness 及 TLC 可达性检查说明"
+        }
+      },
+      {
+        "wrong": "一个允许完成的调度证明所有调度都会完成。",
+        "right": "EF 使用存在路径，AF 使用所有路径。无限等待的允许路径是区别之一。",
+        "cite": {
+          "source": "FV-N",
+          "at": "CTL model checking 段落中 AG、EF、AF 的组合及示例"
+        }
+      },
+      {
+        "wrong": "没有深度 k 的反例就完成了无界证明。",
+        "right": "报告步界和被检查的语义。无界证明还需完备界、归纳或完整有限模型搜索。",
+        "cite": {
+          "source": "FV-B",
+          "at": "§1 Introduction 的有界反例、§4 Translation 与 §5 的长度界讨论"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "根据小程序求最弱前置条件并写出中间断言。",
+    "对循环给出初始化、保持和退出证明，另找终止变元。",
+    "把并发规则写成初态和转移，穷举有限图的可达状态。",
+    "比较 AG、EF、AF，给出满足或反驳所需的见证。",
+    "把有界坏状态检查翻成展开约束并复现最早深度。",
+    "在抽象或公平性发生变化时，写清结论随假设的边界。"
+  ],
+  "coreTopics": [
+    "程序语义与断言",
+    "Hoare 规则与终止",
+    "初始化和归纳保持",
+    "有限转移与可达性",
+    "时序逻辑与见证",
+    "有界展开和完备性",
+    "交错、原子步与公平性",
+    "抽象及义务"
+  ],
+  "syllabus": [
+    {
+      "title": "命令语义、断言和 Hoare 规则",
+      "topics": [
+        "从后置条件倒推赋值的替换，用中间断言连接顺序执行。前置条件要在执行前的状态上判断。",
+        "读 [FV-H] Sequencing + Assignment，完成 FV-E01、E02。"
+      ]
+    },
+    {
+      "title": "循环、归纳与终止",
+      "topics": [
+        "分别检查不变式的初始化、保持及退出。良基变元用于证明最终退出。",
+        "读 [FV-H] While Loops 与 partial correctness，做 FV-E03、E04。"
+      ]
+    },
+    {
+      "title": "可达图及安全性质",
+      "topics": [
+        "把初态、原子步和安全谓词写为独立接口。用归纳或完整可达搜索证明每个可及状态满足 P。",
+        "读 [FV-L] §2，完成主例、FV-E05、E09、E11。"
+      ]
+    },
+    {
+      "title": "分支时序、活性与公平",
+      "topics": [
+        "区分存在到达和所有路径终会到达。报告触发是否可达，并解释公平给哪些路径加限制。",
+        "读 [FV-N] CTL model checking 与 [FV-F] 第 8 章，做 FV-E06、E07、E10。"
+      ]
+    },
+    {
+      "title": "有限展开与求解器结果",
+      "topics": [
+        "展开各时刻状态和合法转移，用坏状态约束查询可满足性。找最短见证或给独立的完备依据。",
+        "读 [FV-B] §1、§4–5，完成 FV-E08、E11。"
+      ]
+    },
+    {
+      "title": "抽象、反例核对和节点边界",
+      "topics": [
+        "抽象状态可能并入更多候选转移。检查见证能否映回原模型，再决定细化或修改假设。",
+        "回看 [FV-L] 的有限模型和检查范围，完成 FV-E12 与项目。证明助手的证明表达由后续节点展开。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[FV-H] Software Foundations: Hoare Logic, Part I",
+      "institution": "Software Foundations 作者团队",
+      "url": "https://softwarefoundations.cis.upenn.edu/plf-current/Hoare.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[FV-L] Specifying and Verifying Systems With TLA+",
+      "institution": "Leslie Lamport",
+      "url": "https://lamport.azurewebsites.net/pubs/spec-and-verifying.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[FV-F] Specifying Systems",
+      "institution": "Leslie Lamport",
+      "url": "https://lamport.azurewebsites.net/tla/book-02-02-27.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[FV-N] NuSMV 2.1 User Manual: Tutorial",
+      "institution": "NuSMV 团队，Fondazione Bruno Kessler",
+      "url": "https://nusmv.fbk.eu/userman/v21/nusmv_2.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[FV-B] Symbolic Model Checking without BDDs",
+      "institution": "Armin Biere、Alessandro Cimatti、Edmund M. Clarke、Yunshan Zhu",
+      "url": "https://www.cs.cmu.edu/~emc/15-820A/reading/biere99symbolic.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "FV-H",
+      "sourceType": "教材",
+      "title": "[FV-H] Software Foundations: Hoare Logic, Part I",
+      "institution": "Software Foundations 作者团队",
+      "url": "https://softwarefoundations.cis.upenn.edu/plf-current/Hoare.html",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "FV-L",
+      "sourceType": "其他",
+      "title": "[FV-L] Specifying and Verifying Systems With TLA+",
+      "institution": "Leslie Lamport",
+      "url": "https://lamport.azurewebsites.net/pubs/spec-and-verifying.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "FV-F",
+      "sourceType": "教材",
+      "title": "[FV-F] Specifying Systems",
+      "institution": "Leslie Lamport",
+      "url": "https://lamport.azurewebsites.net/tla/book-02-02-27.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "FV-N",
+      "sourceType": "官方文档",
+      "title": "[FV-N] NuSMV 2.1 User Manual: Tutorial",
+      "institution": "NuSMV 团队，Fondazione Bruno Kessler",
+      "url": "https://nusmv.fbk.eu/userman/v21/nusmv_2.html",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "FV-B",
+      "sourceType": "其他",
+      "title": "[FV-B] Symbolic Model Checking without BDDs",
+      "institution": "Armin Biere、Alessandro Cimatti、Edmund M. Clarke、Yunshan Zhu",
+      "url": "https://www.cs.cmu.edu/~emc/15-820A/reading/biere99symbolic.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "证明题",
+      "description": "FV-E01｜题目：整数赋值 x:=x−2，后置条件 x≥0。求最弱前置条件，并给一个边界测试。\n解析：将后置的 x 替为 x−2，得 x−2≥0，即 x≥2。x=2 使后置等号成立，x=1 则结果 −1。\n掌握检查：替换只作用于旧状态里的表达式；这题采用整数减法。"
+    },
+    {
+      "type": "证明题",
+      "description": "FV-E02｜题目：顺序 x:=x+2；y:=2x，后置 y≥10。倒推两次并给初态 x=3 的终态。\n解析：从第二条得到 2x≥10，即中间 x≥5。再替换 x+2 得初态 x≥3。x=3 时终态 x=5、y=10。\n掌握检查：第二条读到更新后的 x，倒推按执行的逆序。"
+    },
+    {
+      "type": "证明题",
+      "description": "FV-E03｜题目：令 i=0、a=0。当 i<n 时执行 i:=i+1；a:=a+i。给整数 n≥0 的不变式、变元和 n=4 的终态。\n解析：I 为 0≤i≤n 且 a=i(i+1)/2。每次先加 i，新的 a 多出 i 的新值。退出时 i=n。n−i 在守卫为真时减一且非负，故终止。n=4 时 a=10。\n掌握检查：变元在每个循环体执行后严格减小。不变式验证的是循环头的状态。"
+    },
+    {
+      "type": "证明题",
+      "description": "FV-E04｜题目：整数 x 上执行 while x>0 do x:=x。讨论 {真} C {x≤0} 是何种正确性，并给一个不终止例。\n解析：任意终止运行必在 guard 为假时离开，故 x≤0；部分正确性成立。x=1 使状态无限保持，不能满足同一前置下的全正确性。\n掌握检查：不要从部分正确性的蕴含推出任意输入上都存在终态。"
+    },
+    {
+      "type": "编程题",
+      "description": "FV-E05｜题目：有限图初态 0，边为 0→1、1→2、2→2、3→4、4→4。P 为 s≠4。用图搜索检查 P 并说明 P 是否归纳。\n解析：可达只有 {0,1,2}，故 P 在确切可达域上成立。3 满足 P 但一步到 4，破坏全域归纳。更强 I 为 s∈{0,1,2}。\n掌握检查：同时报告真假两层性质及可达前提。"
+    },
+    {
+      "type": "编程题",
+      "description": "FV-E06｜题目：状态 s 可到 w 或 d，w、d 各有自环。p 在全体状态为真，q 只在 d 为真。从 s 判断 AG p、EF q、AF q、AG EF q。\n解析：AG p 真，路径 s→d 给 EF q 真。路径 s→w 后无限自环使 AF q 假，w 也使 AG EF q 假。\n掌握检查：写出 w 上无法到 q。区分未必到与从某一状态根本不可到。"
+    },
+    {
+      "type": "实验题",
+      "description": "FV-E07｜题目：一个模型初态与唯一可达状态均为 idle，request 和 done 从不为真。判断 AG(request⇒AF done)，并写一个覆盖检查。\n解析：蕴含因前件永假而为真。检查 EF request 可揭示模型从未形成请求，故该测试无法验证有真实请求时的完成能力。\n掌握检查：要求同时运行成功性质和触发可达性；不能只报告模型通过。"
+    },
+    {
+      "type": "编程题",
+      "description": "FV-E08｜题目：初态 0，有 0→1→2→3 及 3→3，验证 P(s) 为 s≠3。写 k 步内反例约束，判断 k=2 和 k=3。\n解析：写 s₀=0，合取 0≤i<k 的 T(sᵢ,sᵢ₊₁)，再合取「存在 j≤k 使 sⱼ=3」。深度 2 只有 0,1,2，UNSAT；深度 3 有 0,1,2,3，SAT。本图每状态能延伸，故该写法不会漏掉较短路径。\n掌握检查：步数 k 对应 k+1 个状态。若模型允许无后继，分长度查询或明确用停顿补足。"
+    },
+    {
+      "type": "编程题",
+      "description": "FV-E09｜题目：两个工作者各置一个不同的独立标记。初态 (0,0)，每个标记只置一次且原子。枚举合法的完整交错和中间不同状态数。\n解析：顺序为 AB 或 BA，共 2 个。到达状态 (0,0)、(1,0)、(0,1)、(1,1) 共 4 个，每条完整路径终态都为 (1,1)。\n掌握检查：验证中间态取决于顺序。不能因共享终态合并所有先前性质。"
+    },
+    {
+      "type": "证明题",
+      "description": "FV-E10｜题目：等待态 w 可停顿或执行 serve 到 d。serve 在 w 一直使能。讨论不加公平和加 serve 弱公平时，最终到 d 的结论。\n解析：无限 w 停顿在原模型合法，故无公平时不保证到 d。加弱公平后，无限停在 w 将违反连续使能行动须最终发生，从而必须到 d。若使能在别的模型中反复消失，此论证须重检。\n掌握检查：指出被排除的具体调度，并说明公平是前提。"
+    },
+    {
+      "type": "实验题",
+      "description": "FV-E11｜题目：模型从 0 开始，以 s′=(s+1) mod 4 每次走一步。安全要求 s≤2。分别以界 2、3 和完整搜索作判断。\n解析：界 2 枚举 {0,1,2}，暂未发现违反。界 3 到 3，发现违反。完整图有 4 个可达态，并保留最短三步反例，足以推翻此安全性质。\n掌握检查：给出最小见证与搜索覆盖。深度计转移次数。"
+    },
+    {
+      "type": "证明题",
+      "description": "FV-E12｜题目：具体图有 0→0、1→2、2→2，初态 0。抽象把 0 和 1 合同一块 A，2 单独为 B，存在跨块边。抽象是否可到 B，具体呢？\n解析：因为 1→2，抽象有 A→B，B 可达。但具体初态只能在 0 自环，2 不可达。将 0、1 分块会删除这条假见证。\n掌握检查：对照见证每一步需能接续于同一个具体路径。具体安全与抽象反例可以同时出现。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "验证一个微型排队和处理调度",
+      "description": "取有界请求数，独立声明初态、原子动作和两个安全性质。写一个循环的 Hoare 注释，枚举状态及调度。给请求最终处理的公平前提，提交完整搜索或可复验反例，并展示一个抽象变化的影响。",
+      "deliverable": "可运行 Python、状态图、Hoare 证明草稿、模型边界、性质与见证日志。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 FV-E01–E12 至少九题，且 FV-E03–E06、E08、E10、E12 正确。",
+    "proficient": "完成 FV-E01–E12 和项目，解释每条安全结论的覆盖、每条活性结论依赖的调度条件，并复现可行见证。",
+    "researchReady": "能结合 FV-E03、E08、E10–E12 将触发条件、抽象映射和归纳义务交给定理证明与证明助手进一步形式化。有限模型检查结果无法认证实际实现已满足语义映射。"
+  }
+}

@@ -2927,7 +2927,7 @@
    "cluster": "c-pl",
    "stage": 6,
    "type": "course",
-   "summary": "形式化验证的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "以程序语义或状态转移系统为模型，证明程序性质或检查全体有限状态行为。学完能构造 Hoare 不变式、定义时序性质、生成可达性与有界见证，并说明并发公平性和模型假设的范围。",
    "prerequisites": [
     "program-semantics",
     "type-systems",
