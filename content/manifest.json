@@ -126,6 +126,12 @@
       "title": "信息论学习视角",
       "aliases": [],
       "path": "./content/pages/information-theoretic-learning.json"
+    },
+    {
+      "slug": "monte-carlo-methods",
+      "title": "Monte Carlo 与 MCMC",
+      "aliases": [],
+      "path": "./content/pages/monte-carlo-methods.json"
     }
   ]
 }

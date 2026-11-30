@@ -4345,7 +4345,7 @@
    "cluster": "a-theory",
    "stage": 5,
    "type": "course",
-   "summary": "Monte Carlo 与 MCMC的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用随机样本估计积分和后验期望。学完能比较独立采样、马尔可夫链和粒子更新，构造小型采样器，并分别检查波动、混合和权重退化。",
    "prerequisites": [
     "rigorous-probability",
     "bayesian-inference",
