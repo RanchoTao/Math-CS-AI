@@ -523,7 +523,7 @@
    "cluster": "m-analysis",
    "stage": 3,
    "type": "course",
-   "summary": "从复导数（complex derivative）的方向无关性出发，学习怎样用曲线积分恢复全纯函数（holomorphic function）及其泰勒系数（Taylor coefficient）。学完能判别孤立奇点（isolated singularity）、用留数（residue）计算围道积分和一类实反常积分，并验证上半平面与单位圆盘之间的共形映射（conformal map）。",
+   "summary": "从复导数与方向无关这个要求出发，学习怎样用沿曲线的积分还原全纯函数和它的泰勒系数。学完能判别孤立奇点的类型，用留数计算围道积分和一类实反常积分，并验证上半平面和单位圆盘之间的共形映射。",
    "prerequisites": [
     "calculus",
     "real-analysis-1"
@@ -1613,7 +1613,7 @@
    "cluster": "m-number-comb",
    "stage": 3,
    "type": "course",
-   "summary": "把有限结构的计数写成双射、递推或生成函数，并用恒等式核对答案。学完能计算受限分配数，推导区组参数并检验一个小型组合设计。",
+   "summary": "把有限结构的计数问题写成双射、递推或生成函数，并用恒等式核对答案。学完能计算带限制的分配方案数，推导区组设计的参数，并检验一个小型组合设计是否满足要求。",
    "prerequisites": [
     "elementary-combinatorics",
     "proof-methods"
@@ -2142,7 +2142,7 @@
    "cluster": "c-theory",
    "stage": 3,
    "type": "course",
-   "summary": "用有限自动机、上下文无关文法和图灵机描述字符串集合的生成与识别。学完能验证状态机的行为，证明文法生成的语言，并区分接受、拒绝和不停机。",
+   "summary": "用有限自动机、上下文无关文法和图灵机描述一类字符串是怎样被生成、怎样被识别的。学完能验证一台状态机的行为，证明一个文法生成的是哪种语言，并分清“接受”“拒绝”和“永不停机”三种结果。",
    "prerequisites": [
     "discrete-structures",
     "proof-methods"
@@ -2826,7 +2826,7 @@
    "cluster": "c-pl",
    "stage": 3,
    "type": "course",
-   "summary": "把源程序变成可执行表示，依次核对词法、语法、语义与中间表示（intermediate representation）。为小表达式生成栈指令，用独立解释器检查结果，并界定保持行为的局部优化。",
+   "summary": "把源程序翻译成可执行的形式，并依次核对词法、语法、语义和中间表示。为小型算式生成栈式指令，用一个独立的解释器检查结果，并说清楚哪些局部优化不会改变程序的行为。",
    "prerequisites": [
     "data-structures",
     "automata-formal-languages",
@@ -3228,7 +3228,7 @@
    "cluster": "c-graphics",
    "stage": 3,
    "type": "course",
-   "summary": "把场景中的三角形变换并投影为图像，逐样本计算覆盖、插值、深度和颜色。学完能实现小型软件光栅器，并复现采样和射线求交。",
+   "summary": "把场景里的三角形经过变换投影成图像，对每个采样点计算覆盖、插值、深度和颜色。学完能自己实现一个小型的软件光栅化器，并复现采样和射线求交的计算。",
    "prerequisites": [
     "linear-algebra",
     "analytic-geometry",

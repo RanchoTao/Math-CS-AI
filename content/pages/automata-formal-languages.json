@@ -2,44 +2,61 @@
   "schemaVersion": 2,
   "slug": "automata-formal-languages",
   "title": "自动机与形式语言",
-  "aliases": ["形式语言与自动机"],
+  "aliases": [
+    "形式语言与自动机"
+  ],
   "tier": "标准页",
   "status": "draft",
   "kind": "course",
-  "summary": "用有限自动机、上下文无关文法和图灵机描述字符串集合的生成与识别。学完能验证状态机的行为，证明文法生成的语言，并区分接受、拒绝和不停机。",
-  "why": "编译原理用正则描述词法单元，用文法描述嵌套语法。可计算性理论则用图灵机精确描述判定过程。本页用有限状态、栈和读写纸带解释三种模型的作用，对归约、不可判定性和实际解析器的构造只交代去向。开始前，能列出两个两元素集合的笛卡尔积，并对字符串长度做一次数学归纳。先读 [AF1] §2.2 和 [AF2] §3.6，手算 AF-E01 至 AF-E06，再用 [AF1] 的文法与机器章节做其余题，逐步对照解析。习题与完成门槛是本项目编写的草稿（draft），并非任何学校的作业或评分标准。",
+  "summary": "用有限自动机、上下文无关文法和图灵机描述一类字符串是怎样被生成、怎样被识别的。学完能验证一台状态机的行为，证明一个文法生成的是哪种语言，并分清“接受”“拒绝”和“永不停机”三种结果。",
+  "why": "后面的编译原理用正则表达式描述词法单元，用文法描述层层嵌套的语法；可计算性理论用图灵机精确描述什么是判定过程。本页用“有限个状态”“一个栈”“一条可读写的纸带”解释这三种模型各自能做什么，归约、不可判定性和实际解析器的构造只交代去向。开始前，你应该能列出两个两元素集合的笛卡尔积，并能对字符串的长度做一次数学归纳。建议先读 [AF1] §2.2 和 [AF2] §3.6，手算 AF-E01–AF-E06，再用 [AF1] 的文法与机器章节完成其余习题，逐步对照解析。习题与完成门槛是本项目编写的草稿，不是任何学校的作业或评分标准。",
   "lesson": {
-    "intuition": "想象一台读标签的机器，每次向前看一个符号。若只问标签最后是哪个符号，机器用少量状态就能记下答案。若还要跟另一条规则同时检查，可以把两份检查记录并排写进当前状态。遇到任意深的括号，机器需要记住还有多少开括号等待匹配。一摞随时可以叠高的记号能做到这一点，文法也可以用内外两层同时添括号的规则生成同样的结构。如果任务要求返回早先的位置、修订标记、再从当前输入寻找对应项，就可以用一条允许来回移动和改写的纸带。三种设计的区别在于读完一个符号后还能保留什么，以及以后能怎样取回那些信息。",
+    "intuition": "想象一台读标签的机器，每次往前看一个符号。如果只问“标签的最后一个符号是什么”，机器只需要几个状态就能记住答案，这就是有限自动机。如果还要同时检查另一条规则，可以把两份检查记录并排写进当前状态里，两台自动机就合成了一台。但如果标签里有任意深的括号，机器就得记住“还有多少个开括号在等着配对”，有限个状态不够用了。这时给它一摞可以随时往上叠、往下取的记号就行，这是下推自动机；文法也可以用“在内外两层同时添一对括号”的规则生成同样的结构。如果任务还要求回到前面的位置、修改标记、再从当前输入里找对应的部分，就需要一条可以来回移动、可以改写的纸带，这就是图灵机。三种模型的根本区别在于：读完一个符号之后，还能保留多少信息，以及之后能怎样把这些信息取回来。",
     "definitions": [
       {
         "term": "字母表、字符串与语言",
         "english": "alphabet, string, and language",
         "statement": "字母表 Σ 是有限的非空符号集。字符串是由 Σ 中符号组成的有限序列，ε 是唯一长度为零的串。Σ* 是所有这些串的集合，形式语言（formal language）是 Σ* 的任意子集，∅ 和 {ε} 分别表示没有串和恰含空串。",
-        "cite": { "source": "AF1", "at": "Watrous CS 360 §1.3 Alphabets, strings, and languages" }
+        "cite": {
+          "source": "AF1",
+          "at": "Watrous CS 360 §1.3 Alphabets, strings, and languages"
+        }
       },
       {
         "term": "确定有限自动机",
         "english": "deterministic finite automaton (DFA)",
         "statement": "DFA 由有限非空状态集 Q、字母表 Σ、转移函数 δ: Q×Σ→Q、初态 q₀∈Q 和接受状态集 F⊆Q 组成。从 q₀ 依次读完输入，每次按 δ 唯一更新，最后状态在 F 中就接受。能被某个 DFA 识别的语言称正则语言（regular language）。",
-        "cite": { "source": "AF1", "at": "Watrous CS 360 §2.2 Deterministic finite automata 的形式定义与接受条件" }
+        "cite": {
+          "source": "AF1",
+          "at": "Watrous CS 360 §2.2 Deterministic finite automata 的形式定义与接受条件"
+        }
       },
       {
         "term": "上下文无关文法",
         "english": "context-free grammar (CFG)",
         "statement": "CFG 由有限非空非终结符集 V、与 V 不相交的终结符字母表 Σ、有限非空产生式集 P 和起始符号 S∈V 组成。每条产生式形如 A→u，其中 A∈V，u∈(V∪Σ)*。每步只替换一个 A，从 S 经有限步得到的纯终结符串构成语言 L(G)。",
-        "cite": { "source": "AF1", "at": "Watrous CS 360 §7.1 Definition 7.1 与生成语言定义" }
+        "cite": {
+          "source": "AF1",
+          "at": "Watrous CS 360 §7.1 Definition 7.1 与生成语言定义"
+        }
       },
       {
         "term": "下推自动机",
         "english": "pushdown automaton (PDA)",
         "statement": "PDA 在有限控制之外携带一摞符号作为栈，只操作栈顶。每一步可检视当前状态、是否读取输入及栈顶信息，更新状态并修改栈。对允许非确定选择且按终态接受的模型，存在走完输入并到达接受状态的分支就接受；这类 PDA 和 CFG 描述同一类语言。",
-        "cite": { "source": "AF3", "at": "MIT 18.404J 第 4 讲 PDA – Formal Definition、Converting CFGs to PDAs 以及双向等价定理" }
+        "cite": {
+          "source": "AF3",
+          "at": "MIT 18.404J 第 4 讲 PDA – Formal Definition、Converting CFGs to PDAs 以及双向等价定理"
+        }
       },
       {
         "term": "确定图灵机",
         "english": "deterministic Turing machine (DTM)",
         "statement": "本页采用一条双向无界纸带。开始时纸带上连续放输入，其余格为空白符，读写头对准输入起点。非停机状态与当前格符号共同决定新状态、写入符号和移动方向。进入接受或拒绝状态立即停止。识别的语言收集最终接受的输入；若还保证每个输入都停机，该机器称判定器（decider）。",
-        "cite": { "source": "AF1", "at": "Watrous CS 360 §12.1 Definition 12.1、§12.2 Semidecidable and decidable languages" }
+        "cite": {
+          "source": "AF1",
+          "at": "Watrous CS 360 §12.1 Definition 12.1、§12.2 Semidecidable and decidable languages"
+        }
       }
     ],
     "derivation": {
@@ -57,7 +74,10 @@
         "令接受集为 F₁×F₂。由断言，新机器接受当且仅当两个分量都接受，也就是 w 同时属于 L₁ 和 L₂。"
       ],
       "conclusion": "得到识别交集的有限自动机。这套乘积的状态更新也能用于并集，只需接受至少一边接受的状态对。",
-      "cite": { "source": "AF2", "at": "Erickson Models of Computation Lecture 3 §3.6 Combining DFAs: The Product Construction，Lemma 3.1" }
+      "cite": {
+        "source": "AF2",
+        "at": "Erickson Models of Computation Lecture 3 §3.6 Combining DFAs: The Product Construction，Lemma 3.1"
+      }
     },
     "example": {
       "title": "同时筛选零的个数为偶数且末位是 1 的二进制串",
@@ -69,28 +89,43 @@
       ],
       "answer": "四个样例只有 1001 接受。接受集是 {(E,Y)}，两条件都由各自分量维护。",
       "check": "数一遍每个串的 0，并单独检查末位。ε 没有 0，但它也没有末位，故不满足第二条。",
-      "cite": { "source": "AF2", "at": "Erickson Lecture 3 §3.6 的乘积构造；所用条件、例串与轨迹为本项目编写" }
+      "cite": {
+        "source": "AF2",
+        "at": "Erickson Lecture 3 §3.6 的乘积构造；所用条件、例串与轨迹为本项目编写"
+      }
     },
     "misconceptions": [
       {
         "wrong": "DFA 运转时只要路过一次接受状态，整个串就算接受。",
         "right": "接受取决于读完整个串后的状态。正文的乘积机读到 1 时已接受该前缀，但继续读 00 后得到 100，最后状态拒绝。",
-        "cite": { "source": "AF1", "at": "Watrous CS 360 §2.2 的 DFA 接受语义" }
+        "cite": {
+          "source": "AF1",
+          "at": "Watrous CS 360 §2.2 的 DFA 接受语义"
+        }
       },
       {
         "wrong": "NFA 必须确保所有可能的路径都接受，输入才算接受。",
         "right": "非确定有限自动机（nondeterministic finite automaton，NFA）只要求至少有一个读完输入的接受分支。模拟时可以同时跟踪所有当前可达状态。",
-        "cite": { "source": "AF1", "at": "Watrous CS 360 §3.1 Nondeterministic finite automata basics、§3.2 子集构造" }
+        "cite": {
+          "source": "AF1",
+          "at": "Watrous CS 360 §3.1 Nondeterministic finite automata basics、§3.2 子集构造"
+        }
       },
       {
         "wrong": "同一个终结符串能按两种顺序展开，就能证明文法有歧义。",
         "right": "同一棵语法树的各个分支可以按不同顺序展开。歧义需要同一串有两棵不同语法树，或等价地有两次不同的最左推导。可以用 AF-E08 检查。",
-        "cite": { "source": "AF1", "at": "Watrous CS 360 §8.1 Left-most derivations and parse trees、§8.2 Ambiguity" }
+        "cite": {
+          "source": "AF1",
+          "at": "Watrous CS 360 §8.1 Left-most derivations and parse trees、§8.2 Ambiguity"
+        }
       },
       {
         "wrong": "模拟了五步还未进入接受状态，图灵机就拒绝了这个输入。",
         "right": "模拟器报告停机拒绝时，机器必须实际进入拒绝状态。步数预算耗尽只说明此刻未停机，机器可能继续运行后接受，也可能一直不停。用 AF-E11 的两个超时输入区分这些情形。",
-        "cite": { "source": "AF4", "at": "MIT 18.404J 第 5 讲讲稿末段，Turing-recognizable languages 与 Turing machine deciders" }
+        "cite": {
+          "source": "AF4",
+          "at": "MIT 18.404J 第 5 讲讲稿末段，Turing-recognizable languages 与 Turing machine deciders"
+        }
       }
     ]
   },
@@ -164,25 +199,91 @@
     }
   ],
   "resources": [
-    { "type": "讲义", "title": "[AF1] Waterloo CS 360：§1–12 的自动机、文法与图灵机", "institution": "University of Waterloo", "url": "https://cs.uwaterloo.ca/~watrous/ToC-notes/ToC-notes.pdf", "verification": "已核验" },
-    { "type": "讲义", "title": "[AF2] Illinois Models of Computation 第 3 讲：有限自动机", "institution": "University of Illinois Urbana-Champaign", "url": "https://jeffe.cs.illinois.edu/teaching/algorithms/models/03-automata.pdf", "verification": "已核验" },
-    { "type": "讲义", "title": "[AF3] MIT 18.404J 第 4 讲：下推自动机与文法", "institution": "MIT", "url": "https://ocw.mit.edu/courses/18-404j-theory-of-computation-fall-2020/a22fce6f6824c53dbb79a0da786966a6_MIT18_404f20_lec4.pdf", "verification": "已核验" },
-    { "type": "讲义", "title": "[AF4] MIT 18.404J 第 5 讲讲稿：图灵机与判定器", "institution": "MIT", "url": "https://live.ocw.mit.edu/courses/18-404j-theory-of-computation-fall-2020/12409362e93748137502be876e72f9b3_IycOPFmEQk8.pdf", "verification": "已核验" },
-    { "type": "讲义", "title": "[AF5] Illinois Models of Computation 第 6 讲：图灵机", "institution": "University of Illinois Urbana-Champaign", "url": "https://jeffe.cs.illinois.edu/teaching/algorithms/models/06-turing-machines.pdf", "verification": "已核验" }
+    {
+      "type": "讲义",
+      "title": "[AF1] Waterloo CS 360：§1–12 的自动机、文法与图灵机",
+      "institution": "University of Waterloo",
+      "url": "https://cs.uwaterloo.ca/~watrous/ToC-notes/ToC-notes.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[AF2] Illinois Models of Computation 第 3 讲：有限自动机",
+      "institution": "University of Illinois Urbana-Champaign",
+      "url": "https://jeffe.cs.illinois.edu/teaching/algorithms/models/03-automata.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[AF3] MIT 18.404J 第 4 讲：下推自动机与文法",
+      "institution": "MIT",
+      "url": "https://ocw.mit.edu/courses/18-404j-theory-of-computation-fall-2020/a22fce6f6824c53dbb79a0da786966a6_MIT18_404f20_lec4.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[AF4] MIT 18.404J 第 5 讲讲稿：图灵机与判定器",
+      "institution": "MIT",
+      "url": "https://live.ocw.mit.edu/courses/18-404j-theory-of-computation-fall-2020/12409362e93748137502be876e72f9b3_IycOPFmEQk8.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[AF5] Illinois Models of Computation 第 6 讲：图灵机",
+      "institution": "University of Illinois Urbana-Champaign",
+      "url": "https://jeffe.cs.illinois.edu/teaching/algorithms/models/06-turing-machines.pdf",
+      "verification": "已核验"
+    }
   ],
   "exercises": [
-    { "type": "基础题", "description": "AF-E01｜题目：字母表为 {x,y}。按长度列出不超过两位的全部串，计算总数，并判断 ∅、{ε}、{x,xy} 是否为该字母表上的语言。\n解析：零位只有 ε，一位是 x、y，两位是 xx、xy、yx、yy。总数 1+2+4=7。三个集合都是 Σ* 的子集，因此都是语言。∅ 没有元素，{ε} 的唯一元素长度为零。\n掌握检查：把串 xy 同只含该串的语言 {xy} 分开，并在计数中包括 ε。" },
-    { "type": "编程题", "description": "AF-E02｜题目：实现一个读取二进制串的 DFA，接受所有以 10 结尾的串。写出完整转移并记录 10110、ε、1100 的状态路径。\n解析：用 A 表示两种末尾特征都没有，B 表示末位为 1，C 表示末两位为 10。初态 A，接受 C。按读 0、读 1 的顺序，A 的下一状态是 A、B，B 是 C、B，C 是 A、B。程序置 state=A，逐字符查表后返回轨迹和 state==C。三个路径分别是 A→B→C→B→B→C、A、A→B→B→C→A，只有第一个接受。每次更新恰好保留当前末尾所需信息，故任何长度都适用。\n掌握检查：1100 中间读到了接受状态 C，最后回到 A。实现要等输入耗尽才判断。" },
-    { "type": "基础题", "description": "AF-E03｜题目：用乘积机器检查 {x,y} 上串长为偶数且含 x。写出状态与转移规则，再给 ε、y、xy、yy、yxyx 的终态。\n解析：状态 (E,N)、(E,Y)、(O,N)、(O,Y) 中第一分量是长度奇偶，第二分量是是否已见 x。初态 (E,N)，读任何字母都翻转奇偶，读 x 把第二分量设为 Y，遇 y 保持该分量。终态依序为 (E,N)、(O,N)、(E,Y)、(E,N)、(E,Y)，接受第三、第五项。\n掌握检查：两个字母都会翻转第一分量，Y 一旦置位便保持。只接受 (E,Y)。" },
-    { "type": "编程题", "description": "AF-E04｜题目：无 ε 边的 NFA 初态 A、接受 C。A 读 a 到 {A,B}、读 b 到 {A}，B 读 b 到 {C}，其余转移为空。列出可达的 DFA 子集及每个转移，并跟踪 aab、aba。\n解析：从 {A} 出发，按 a、b 枚举。{A} 转到 {A,B}、{A}；{A,B} 转到 {A,B}、{A,C}；{A,C} 转到 {A,B}、{A}。这三个子集形成闭合的可达表，只有 {A,C} 接受。程序每步对当前集合全体成员查表取并。aab 经 {A,B}、{A,B}、{A,C} 后接受，aba 经 {A,B}、{A,C}、{A,B} 后拒绝。\n掌握检查：B 在字母 a 上消失，A 的分支仍可能重新到 B。保留 A 才能在任意位置开始检查末尾 ab。" },
-    { "type": "证明题", "description": "AF-E05｜题目：证明语言 L={aⁿb²ⁿ ∣ n≥0} 不正则。用 a 的前缀发生状态碰撞来证明。\n解析：假设有 m 个状态的 DFA 识别 L。把 ε、a、aa 一直到 aᵐ 分别从初态读入，共 m+1 个前缀，所以存在 i<j 使 aⁱ 和 aʲ 落同一状态。从该状态继续读 2i 个 b，确定转移迫使两次得到同样的接受结果。aⁱb²ⁱ 属于 L，而 aʲb²ⁱ 不属于，矛盾。\n掌握检查：后缀须完全相同。由前缀计数得到一个碰撞，再选择能区分它的后缀，不能对两个前缀分别追加自己的正确 b 数量。" },
-    { "type": "基础题", "description": "AF-E06｜题目：对 {a,b} 上的形式正则表达式 (a∣b)*bb，判断 ε、bb、abba、abab、abb 是否匹配，并列出匹配的四位串。\n解析：符号 ∣ 在表达式中表示并。星号部分允许任意前缀，包括 ε，剩下要求末两位恰为 bb。五个串依序为拒绝、接受、拒绝、拒绝、接受。四位串的前两位有 aa、ab、ba、bb 四种，所以答案是 aabb、abbb、babb、bbbb。\n掌握检查：abba 含有 bb，却没有以 bb 结尾。表达式匹配整个输入串。" },
-    { "type": "证明题", "description": "AF-E07｜题目：从起始符 S 出发用 S→aSbb 或 S→ε，给出 aabbbb 的推导，判断 abbb 与 ε 是否可生成，并证明该文法的精确语言。\n解析：S⇒aSbb⇒aaSbbbb⇒aabbbb。用 k 次递归规则后的中间串必为 aᵏSb²ᵏ，这从 k=0 开始逐步成立。唯一消去 S 的方法是用 S→ε，所以所有完整结果恰为 aᵏb²ᵏ。反过来，任意 k≥0 都能选择恰好 k 次递归再消去 S。ε 对应 0 次递归，abbb 的 b 数量不符。\n掌握检查：两边都证明。能给几个目标串的推导，只解决了部分覆盖关系。" },
-    { "type": "综合题", "description": "AF-E08｜题目：文法 S→S:S 或 S→o，判断 o:o:o 是否有歧义。写出两条不同最左推导，再给能生成相同语言的无歧义文法。\n解析：一条是 S⇒S:S⇒S:S:S⇒o:S:S⇒o:o:S⇒o:o:o，对应 ((o:o):o)。另一条是 S⇒S:S⇒o:S⇒o:S:S⇒o:o:S⇒o:o:o，对应 (o:(o:o))。改用 S→oR，R→:oR 或 R→ε。原文法组合任意两段由冒号连接的 o 序列，任何正数量的 o 都可逐步组合。新文法也恰生成这些串，每多一个 :o 就用一次递归，再唯一地用 ε 停止。\n掌握检查：括号仅标树结构，输入中并无括号。两条推导都替换最左的非终结符。" },
-    { "type": "编程题", "description": "AF-E09｜题目：模拟识别 AF-E07 语言的下推机。先读 a，每个 a 压两个 X；一旦读到 b 便进入弹栈阶段，每个 b 弹一个 X，后续遇 a 或试图弹空栈立即拒绝。跟踪 aabbbb、aabbb、abba、ε。\n解析：程序从空栈和压入阶段开始，按上述规则更新栈，输入结束且栈空才接受。若改用终态约定，可另放栈底标记，露出它时允许走 ε 边进入无后续读入的接受态，仍要求输入耗尽。每个输入的栈高序列含初值 0：aabbbb 是 0,2,4,3,2,1,0，接受；aabbb 是 0,2,4,3,2,1，拒绝；abba 先有 0,2,1,0，再因 a 顺序违规拒绝；ε 保持 0，接受。栈高给还需匹配的 b 数。\n掌握检查：输入未耗尽时即便栈空也不能提前接受。特别检查 abba 的最后一个 a。" },
-    { "type": "基础题", "description": "AF-E10｜题目：图灵机输入字母表为 {1}，读写头从下标 0 开始。状态 q 读 1 时保持格符号、右移并留在 q。读空白 □ 时写入 1，右移并进入接受状态。求输入 111 和 ε 的停机步数、非空纸带内容和最终头位置。\n解析：111 先右移三次，头到下标 3 的空白。第 4 步写 1，进入接受，头在下标 4，内容 1111。ε 初始读空白，1 步写 1 并到下标 1 停机，内容 1。两次都接受。\n掌握检查：接受发生在写入并右移的那一步。初始输入三个字符，但要再读一个空白才停机。" },
-    { "type": "编程题", "description": "AF-E11｜题目：实现带 5 步上限的图灵机模拟。输入字母表 {0,1,2}，q 读 1 或空白时右移并保持 q，读 0 右移进入接受，读 2 右移进入拒绝，所有格原样写回。对 110、12、11、111110 返回结果和已执行步数。\n解析：用字典将坐标映射为格符号，未记格返回 □。逐步查 (状态,符号) 的下一状态、写值和方向，更新后立即检查停机。四个结果分别为接受 3 步、拒绝 2 步、未停机 5 步、未停机 5 步。11 走到第一个空白后，再往右仍是空白，永远不停止。111110 增加预算后会在第 6 步读到 0 并接受。\n掌握检查：程序要在第 5 次更新后也检查是否停机。超时返回与拒绝不同，且只有另外的论证才可判定 11 确实不停机。" },
-    { "type": "综合题", "description": "AF-E12｜题目：用读写纸带判定 K={aⁿbⁿcⁿ ∣ n≥0}。描述状态阶段与停机根据，并列出长度不超过 6 的接受串。\n解析：先向右扫描，按 a、b、c 三段顺序验证形式 a*b*c*，逆序就拒绝，再把头移回左端。每轮从左端找首个未标记 a，写成 A，再向右找到首个未标记 b 写成 B、首个未标记 c 写成 C，缺任意一个就拒绝，然后回左端。若没有未标记 a，只在也没有未标记 b、c 时接受。三类标记在每轮各增加一个，顺序检查保证只能按块匹配。向右扫描至右端空白，回退至左端空白后再向右一格，成功轮次不超过原 a 的数量，故所有输入都停机。总长为 3n，答案 ε、abc、aabbcc。\n掌握检查：aaaabbbbcccc 可反复标记；abcc 在 a 耗尽后还有 c，必须拒绝。把位置扫描改写成按状态读取一格、再移一格的过程。" }
+    {
+      "type": "基础题",
+      "description": "AF-E01｜题目：字母表为 {x,y}。按长度列出不超过两位的全部串，计算总数，并判断 ∅、{ε}、{x,xy} 是否为该字母表上的语言。\n解析：零位只有 ε，一位是 x、y，两位是 xx、xy、yx、yy。总数 1+2+4=7。三个集合都是 Σ* 的子集，因此都是语言。∅ 没有元素，{ε} 的唯一元素长度为零。\n掌握检查：把串 xy 同只含该串的语言 {xy} 分开，并在计数中包括 ε。"
+    },
+    {
+      "type": "编程题",
+      "description": "AF-E02｜题目：实现一个读取二进制串的 DFA，接受所有以 10 结尾的串。写出完整转移并记录 10110、ε、1100 的状态路径。\n解析：用 A 表示两种末尾特征都没有，B 表示末位为 1，C 表示末两位为 10。初态 A，接受 C。按读 0、读 1 的顺序，A 的下一状态是 A、B，B 是 C、B，C 是 A、B。程序置 state=A，逐字符查表后返回轨迹和 state==C。三个路径分别是 A→B→C→B→B→C、A、A→B→B→C→A，只有第一个接受。每次更新恰好保留当前末尾所需信息，故任何长度都适用。\n掌握检查：1100 中间读到了接受状态 C，最后回到 A。实现要等输入耗尽才判断。"
+    },
+    {
+      "type": "基础题",
+      "description": "AF-E03｜题目：用乘积机器检查 {x,y} 上串长为偶数且含 x。写出状态与转移规则，再给 ε、y、xy、yy、yxyx 的终态。\n解析：状态 (E,N)、(E,Y)、(O,N)、(O,Y) 中第一分量是长度奇偶，第二分量是是否已见 x。初态 (E,N)，读任何字母都翻转奇偶，读 x 把第二分量设为 Y，遇 y 保持该分量。终态依序为 (E,N)、(O,N)、(E,Y)、(E,N)、(E,Y)，接受第三、第五项。\n掌握检查：两个字母都会翻转第一分量，Y 一旦置位便保持。只接受 (E,Y)。"
+    },
+    {
+      "type": "编程题",
+      "description": "AF-E04｜题目：无 ε 边的 NFA 初态 A、接受 C。A 读 a 到 {A,B}、读 b 到 {A}，B 读 b 到 {C}，其余转移为空。列出可达的 DFA 子集及每个转移，并跟踪 aab、aba。\n解析：从 {A} 出发，按 a、b 枚举。{A} 转到 {A,B}、{A}；{A,B} 转到 {A,B}、{A,C}；{A,C} 转到 {A,B}、{A}。这三个子集形成闭合的可达表，只有 {A,C} 接受。程序每步对当前集合全体成员查表取并。aab 经 {A,B}、{A,B}、{A,C} 后接受，aba 经 {A,B}、{A,C}、{A,B} 后拒绝。\n掌握检查：B 在字母 a 上消失，A 的分支仍可能重新到 B。保留 A 才能在任意位置开始检查末尾 ab。"
+    },
+    {
+      "type": "证明题",
+      "description": "AF-E05｜题目：证明语言 L={aⁿb²ⁿ ∣ n≥0} 不正则。用 a 的前缀发生状态碰撞来证明。\n解析：假设有 m 个状态的 DFA 识别 L。把 ε、a、aa 一直到 aᵐ 分别从初态读入，共 m+1 个前缀，所以存在 i<j 使 aⁱ 和 aʲ 落同一状态。从该状态继续读 2i 个 b，确定转移迫使两次得到同样的接受结果。aⁱb²ⁱ 属于 L，而 aʲb²ⁱ 不属于，矛盾。\n掌握检查：后缀须完全相同。由前缀计数得到一个碰撞，再选择能区分它的后缀，不能对两个前缀分别追加自己的正确 b 数量。"
+    },
+    {
+      "type": "基础题",
+      "description": "AF-E06｜题目：对 {a,b} 上的形式正则表达式 (a∣b)*bb，判断 ε、bb、abba、abab、abb 是否匹配，并列出匹配的四位串。\n解析：符号 ∣ 在表达式中表示并。星号部分允许任意前缀，包括 ε，剩下要求末两位恰为 bb。五个串依序为拒绝、接受、拒绝、拒绝、接受。四位串的前两位有 aa、ab、ba、bb 四种，所以答案是 aabb、abbb、babb、bbbb。\n掌握检查：abba 含有 bb，却没有以 bb 结尾。表达式匹配整个输入串。"
+    },
+    {
+      "type": "证明题",
+      "description": "AF-E07｜题目：从起始符 S 出发用 S→aSbb 或 S→ε，给出 aabbbb 的推导，判断 abbb 与 ε 是否可生成，并证明该文法的精确语言。\n解析：S⇒aSbb⇒aaSbbbb⇒aabbbb。用 k 次递归规则后的中间串必为 aᵏSb²ᵏ，这从 k=0 开始逐步成立。唯一消去 S 的方法是用 S→ε，所以所有完整结果恰为 aᵏb²ᵏ。反过来，任意 k≥0 都能选择恰好 k 次递归再消去 S。ε 对应 0 次递归，abbb 的 b 数量不符。\n掌握检查：两边都证明。能给几个目标串的推导，只解决了部分覆盖关系。"
+    },
+    {
+      "type": "综合题",
+      "description": "AF-E08｜题目：文法 S→S:S 或 S→o，判断 o:o:o 是否有歧义。写出两条不同最左推导，再给能生成相同语言的无歧义文法。\n解析：一条是 S⇒S:S⇒S:S:S⇒o:S:S⇒o:o:S⇒o:o:o，对应 ((o:o):o)。另一条是 S⇒S:S⇒o:S⇒o:S:S⇒o:o:S⇒o:o:o，对应 (o:(o:o))。改用 S→oR，R→:oR 或 R→ε。原文法组合任意两段由冒号连接的 o 序列，任何正数量的 o 都可逐步组合。新文法也恰生成这些串，每多一个 :o 就用一次递归，再唯一地用 ε 停止。\n掌握检查：括号仅标树结构，输入中并无括号。两条推导都替换最左的非终结符。"
+    },
+    {
+      "type": "编程题",
+      "description": "AF-E09｜题目：模拟识别 AF-E07 语言的下推机。先读 a，每个 a 压两个 X；一旦读到 b 便进入弹栈阶段，每个 b 弹一个 X，后续遇 a 或试图弹空栈立即拒绝。跟踪 aabbbb、aabbb、abba、ε。\n解析：程序从空栈和压入阶段开始，按上述规则更新栈，输入结束且栈空才接受。若改用终态约定，可另放栈底标记，露出它时允许走 ε 边进入无后续读入的接受态，仍要求输入耗尽。每个输入的栈高序列含初值 0：aabbbb 是 0,2,4,3,2,1,0，接受；aabbb 是 0,2,4,3,2,1，拒绝；abba 先有 0,2,1,0，再因 a 顺序违规拒绝；ε 保持 0，接受。栈高给还需匹配的 b 数。\n掌握检查：输入未耗尽时即便栈空也不能提前接受。特别检查 abba 的最后一个 a。"
+    },
+    {
+      "type": "基础题",
+      "description": "AF-E10｜题目：图灵机输入字母表为 {1}，读写头从下标 0 开始。状态 q 读 1 时保持格符号、右移并留在 q。读空白 □ 时写入 1，右移并进入接受状态。求输入 111 和 ε 的停机步数、非空纸带内容和最终头位置。\n解析：111 先右移三次，头到下标 3 的空白。第 4 步写 1，进入接受，头在下标 4，内容 1111。ε 初始读空白，1 步写 1 并到下标 1 停机，内容 1。两次都接受。\n掌握检查：接受发生在写入并右移的那一步。初始输入三个字符，但要再读一个空白才停机。"
+    },
+    {
+      "type": "编程题",
+      "description": "AF-E11｜题目：实现带 5 步上限的图灵机模拟。输入字母表 {0,1,2}，q 读 1 或空白时右移并保持 q，读 0 右移进入接受，读 2 右移进入拒绝，所有格原样写回。对 110、12、11、111110 返回结果和已执行步数。\n解析：用字典将坐标映射为格符号，未记格返回 □。逐步查 (状态,符号) 的下一状态、写值和方向，更新后立即检查停机。四个结果分别为接受 3 步、拒绝 2 步、未停机 5 步、未停机 5 步。11 走到第一个空白后，再往右仍是空白，永远不停止。111110 增加预算后会在第 6 步读到 0 并接受。\n掌握检查：程序要在第 5 次更新后也检查是否停机。超时返回与拒绝不同，且只有另外的论证才可判定 11 确实不停机。"
+    },
+    {
+      "type": "综合题",
+      "description": "AF-E12｜题目：用读写纸带判定 K={aⁿbⁿcⁿ ∣ n≥0}。描述状态阶段与停机根据，并列出长度不超过 6 的接受串。\n解析：先向右扫描，按 a、b、c 三段顺序验证形式 a*b*c*，逆序就拒绝，再把头移回左端。每轮从左端找首个未标记 a，写成 A，再向右找到首个未标记 b 写成 B、首个未标记 c 写成 C，缺任意一个就拒绝，然后回左端。若没有未标记 a，只在也没有未标记 b、c 时接受。三类标记在每轮各增加一个，顺序检查保证只能按块匹配。向右扫描至右端空白，回退至左端空白后再向右一格，成功轮次不超过原 a 的数量，故所有输入都停机。总长为 3n，答案 ε、abc、aabbcc。\n掌握检查：aaaabbbbcccc 可反复标记；abcc 在 a 耗尽后还有 c，必须拒绝。把位置扫描改写成按状态读取一格、再移一格的过程。"
+    }
   ],
   "projects": [
     {
@@ -197,10 +298,50 @@
     "researchReady": "在新例上重做 AF-E03、AF-E07、AF-E11、AF-E12 的构造与证明，分别用语言等价和全部输入上的停机条件自查。由此进入编译原理或可计算性理论，后续再证明解析算法的适用条件和问题的不可判定性。"
   },
   "sources": [
-    { "id": "AF1", "sourceType": "大学课程", "title": "[AF1] John Watrous，CS 360 Introduction to the Theory of Computing", "institution": "University of Waterloo", "url": "https://cs.uwaterloo.ca/~watrous/ToC-notes/ToC-notes.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "AF2", "sourceType": "大学课程", "title": "[AF2] Jeff Erickson，Models of Computation Lecture 3: Finite-State Machines", "institution": "University of Illinois Urbana-Champaign", "url": "https://jeffe.cs.illinois.edu/teaching/algorithms/models/03-automata.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "AF3", "sourceType": "大学课程", "title": "[AF3] Michael Sipser，MIT 18.404J 秋季 2020 第 4 讲 Pushdown Automata, CFG ↔ PDA", "institution": "MIT", "url": "https://ocw.mit.edu/courses/18-404j-theory-of-computation-fall-2020/a22fce6f6824c53dbb79a0da786966a6_MIT18_404f20_lec4.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "AF4", "sourceType": "大学课程", "title": "[AF4] Michael Sipser，MIT 18.404J 秋季 2020 第 5 讲 CF Pumping Lemma, Turing Machines", "institution": "MIT", "url": "https://live.ocw.mit.edu/courses/18-404j-theory-of-computation-fall-2020/12409362e93748137502be876e72f9b3_IycOPFmEQk8.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "AF5", "sourceType": "大学课程", "title": "[AF5] Jeff Erickson，Models of Computation Lecture 6: Turing Machines", "institution": "University of Illinois Urbana-Champaign", "url": "https://jeffe.cs.illinois.edu/teaching/algorithms/models/06-turing-machines.pdf", "verification": "已核验", "checkedAt": "2026-11-30" }
+    {
+      "id": "AF1",
+      "sourceType": "大学课程",
+      "title": "[AF1] John Watrous，CS 360 Introduction to the Theory of Computing",
+      "institution": "University of Waterloo",
+      "url": "https://cs.uwaterloo.ca/~watrous/ToC-notes/ToC-notes.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "AF2",
+      "sourceType": "大学课程",
+      "title": "[AF2] Jeff Erickson，Models of Computation Lecture 3: Finite-State Machines",
+      "institution": "University of Illinois Urbana-Champaign",
+      "url": "https://jeffe.cs.illinois.edu/teaching/algorithms/models/03-automata.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "AF3",
+      "sourceType": "大学课程",
+      "title": "[AF3] Michael Sipser，MIT 18.404J 秋季 2020 第 4 讲 Pushdown Automata, CFG ↔ PDA",
+      "institution": "MIT",
+      "url": "https://ocw.mit.edu/courses/18-404j-theory-of-computation-fall-2020/a22fce6f6824c53dbb79a0da786966a6_MIT18_404f20_lec4.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "AF4",
+      "sourceType": "大学课程",
+      "title": "[AF4] Michael Sipser，MIT 18.404J 秋季 2020 第 5 讲 CF Pumping Lemma, Turing Machines",
+      "institution": "MIT",
+      "url": "https://live.ocw.mit.edu/courses/18-404j-theory-of-computation-fall-2020/12409362e93748137502be876e72f9b3_IycOPFmEQk8.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "AF5",
+      "sourceType": "大学课程",
+      "title": "[AF5] Jeff Erickson，Models of Computation Lecture 6: Turing Machines",
+      "institution": "University of Illinois Urbana-Champaign",
+      "url": "https://jeffe.cs.illinois.edu/teaching/algorithms/models/06-turing-machines.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
   ]
 }

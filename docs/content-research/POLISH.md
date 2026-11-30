@@ -22,3 +22,4 @@
 | 08 | 2026-12-01 | ml-experiment-design, multivariable-calculus, ode, relational-databases, search-ai |
 | 09 | 2026-12-01 | software-engineering, systems-programming（L2 全部完成） |
 | 10 | 2026-12-01 | abstract-algebra-1, abstract-algebra-2, ai-evaluation, algorithm-design, api-design |
+| 11 | 2026-12-01 | automata-formal-languages, combinatorics, compilers, complex-analysis, computer-graphics |
