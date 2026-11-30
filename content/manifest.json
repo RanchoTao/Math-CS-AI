@@ -1757,6 +1757,12 @@
       "title": "零知识证明",
       "aliases": [],
       "path": "./content/pages/zero-knowledge.json"
+    },
+    {
+      "slug": "world-models",
+      "title": "世界模型",
+      "aliases": [],
+      "path": "./content/pages/world-models.json"
     }
   ]
 }

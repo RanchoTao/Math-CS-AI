@@ -5402,7 +5402,7 @@
    "cluster": "a-agents",
    "stage": 6,
    "type": "course",
-   "summary": "世界模型的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从观测与动作学习可用于决策的潜在动力学。学完能比较规划和想象训练，复算预测误差如何随步数变化，并用模拟环境检查替代动作的预测。",
    "prerequisites": [
     "model-based-rl",
     "representation-learning",
