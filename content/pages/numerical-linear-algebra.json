@@ -1,0 +1,380 @@
+{
+  "schemaVersion": 2,
+  "slug": "numerical-linear-algebra",
+  "title": "数值线性代数",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "在有限精度下求解线性系统、最小二乘与特征值问题。学完能量化输入扰动及残差，按矩阵结构选分解或迭代，并验证稀疏实现的数值结果。",
+  "why": "高性能计算依赖可并行的矩阵运算，几何处理常要求解稀疏线性系统或提取特征方向。本页用线性代数的分解和数值分析的误差概念，连接算法选择与可验证的精度、物理存储和计算成本。分布式并行实现和各类几何算子在后续展开。开始前应能给一个小矩阵写列空间与正交投影，并说明一次浮点运算为什么可能舍入。先读条件与分解，再手做 NL-E01–E09，最后实现稀疏与迭代练习并核对答案。习题和完成门槛为本项目编写的 draft，所引课程各自制定作业和评分办法。",
+  "lesson": {
+    "intuition": "两列数据几乎一样时，某个观测值里很小的差就可能决定两列各该分到多少系数。若求解过程先把两列乘起来加总，这点差有可能在舍入时直接消失。即使最后代回方程，剩下的差很小，两个系数仍可能与真正答案相差很远。换成用正交方向分解，可以减少求解过程额外丢失的信息。大矩阵则多一个现实约束，通常存不下或算不起所有分解。若每行只有几个实际非零值，可以让程序只实现矩阵与向量相乘，再迭代逼近答案。算法选定后，残差、误差与操作数都要用相同的口径比较。",
+    "definitions": [
+      {
+        "term": "矩阵条件数",
+        "english": "matrix condition number",
+        "statement": "对非奇异方阵，在匹配范数下 κ(A)=‖A‖‖A⁻¹‖。在 2-范数下，满列秩矩形矩阵的谱条件数取 σ最大/σ最小，刻画该线性映射拉伸最不均匀的程度。",
+        "cite": {
+          "source": "NL-C",
+          "at": "Sensitivity and conditioning 中以 ‖A‖‖A†‖ 表示 κ(A) 的等式"
+        }
+      },
+      {
+        "term": "残差与右端后向误差",
+        "english": "residual and right-hand-side backward error",
+        "statement": "计算解 x̂ 的残差 r=b−Ax̂。保持 A 固定时，改右端为 b−r 即可让 x̂ 成为精确解；若 A 非奇异，前向误差是 x̂−x，大小还受 κ(A) 影响。",
+        "cite": {
+          "source": "NL-F",
+          "at": "§2.8.2 Definition 2.8.2 与式 (2.8.9)–(2.8.11)"
+        }
+      },
+      {
+        "term": "带行交换的 LU 分解",
+        "english": "LU factorization with partial pivoting",
+        "statement": "构造 PA=LU，P 记录行交换，L 为单位下三角，U 为上三角。部分选主元在当前活动列内按绝对值选主元，方程经两次三角求解。",
+        "cite": {
+          "source": "NL-L",
+          "at": "Lecture 13: LU Factorization and Partial Pivoting 的 Summary"
+        }
+      },
+      {
+        "term": "薄 QR 分解",
+        "english": "thin QR factorization",
+        "statement": "对 m≥n 且满列秩 A，写 A=QR，其中 Q 有 n 个正交归一列，R 是 n×n 可逆上三角。最小二乘系数解 Rx=Qᵀb。",
+        "cite": {
+          "source": "NL-C",
+          "at": "Least squares: a geometric view 的 QR 等式"
+        }
+      },
+      {
+        "term": "稀疏矩阵与矩阵向量作用",
+        "english": "sparse matrix and matrix-vector product",
+        "statement": "结构上已知为零的许多元素可省存。三元组或按行压缩可依据非零下标累加每个 yᵢ；迭代法也可调用只计算 v↦Av 的函数。",
+        "cite": {
+          "source": "NL-S",
+          "at": "Sparsity and structure 开头的三元组，§8.1.1 的矩阵向量比较"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "证明法方程会平方谱条件数",
+      "claim": "若 A 是满列秩实矩阵，则 κ₂(AᵀA)=κ₂(A)²，而 A=QR 的薄 QR 因子满足 κ₂(R)=κ₂(A)。",
+      "assumptions": [
+        "设 A∈ℝᵐˣⁿ，m≥n，奇异值 σ₁≥…≥σₙ>0。A=UΣVᵀ 为薄奇异值分解，UᵀU=I。",
+        "对满列秩矩阵使用谱条件数，最小二乘 r=b−Ax。"
+      ],
+      "steps": [
+        "若 x 最小化平方残差，r 与 A 的列空间正交，得到 Aᵀr=0，故法方程是 AᵀAx=Aᵀb。",
+        "由薄 SVD 直接得到 AᵀA=VΣᵀΣVᵀ。因为 UᵀU=I，Gram 矩阵的特征值是 σᵢ²。",
+        "AᵀA 对称正定，其奇异值就是这些正特征值。最大最小值之比为 σ₁²/σₙ²，即 κ₂(A)²。",
+        "薄 QR 满足 QᵀQ=I，因此 AᵀA=RᵀR。后者有同一组特征值，故 R 的奇异值与 A 一致。",
+        "正交投影把 b 分成 QQᵀb 与垂直项。‖Ax−b‖₂²=‖Rx−Qᵀb‖₂²+‖(I−QQᵀ)b‖₂²，以 Rx=Qᵀb 求解可跳过显式形成 Gram 矩阵。"
+      ],
+      "conclusion": "两个方程在精确算术下求同一个系数。显式形成 Gram 矩阵会使所解方程的系数矩阵条件变差；QR 仍受原问题的敏感性约束。",
+      "cite": {
+        "source": "NL-C",
+        "at": "Least squares: a geometric view 与 Sensitivity and conditioning 的 κ(R₁)、κ(AᵀA) 等式"
+      }
+    },
+    "example": {
+      "title": "两列近相关时，单精度 Gram 矩阵丢失秩",
+      "problem": "设 ε=2⁻¹³，A=[[1,1],[0,ε],[0,0]]，b=(2,ε,3)。求最小二乘解与残差，并比较精确和以 IEEE 754 binary32 最近舍入形成的 Gram 矩阵。",
+      "steps": [
+        "A 的薄 Q 可取单位矩阵的前两列，R=[[1,1],[0,ε]]。回代 εx₂=ε、x₁+x₂=2 得 (1,1)。残差是 (0,0,3)，与 A 的列垂直。",
+        "精确计算 AᵀA=[[1,1],[1,1+ε²]]，行列式为 ε²=2⁻²⁶>0。",
+        "在 1 附近，向上的相邻 binary32 数是 1+2⁻²³。增量 ε²=2⁻²⁶ 小于半间隔，舍入为 1；四个 Gram 元素都变成 1，舍入后的矩阵奇异。",
+        "A 的小非零元素 ε 能在 binary32 精确表达。此构造的薄 QR 不需要相减取得 ε，回代得 (1,1)。原始最小二乘解仍唯一，失去的是舍入后法方程的区分能力。"
+      ],
+      "answer": "x=(1,1)，r=(0,0,3)。精确 Gram 的行列式为 2⁻²⁶，指定舍入后为 0。",
+      "check": "分别写原矩阵与形成后的 Gram。残差第三个分量来自无法拟合的观测，不能把 3 当成 x 的误差。",
+      "cite": {
+        "source": "NL-C",
+        "at": "Least squares: a geometric view 及 Sensitivity and conditioning；舍入数字为本项目构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "残差小就说明系数的相对误差也小。",
+        "right": "对固定非奇异方阵，相对误差上界包含 κ(A)。若矩阵病态，需要同时报告条件数估计。",
+        "cite": {
+          "source": "NL-F",
+          "at": "§2.8.2 式 (2.8.11) 与 Observation 2.8.1"
+        }
+      },
+      {
+        "wrong": "法方程与 QR 在精确算术下同解，所以有限精度时一样可靠。",
+        "right": "满列秩时 Gram 会平方条件数，显式成形还要舍入。QR 保留原矩阵的条件数，仍需核原问题的敏感性。",
+        "cite": {
+          "source": "NL-C",
+          "at": "Sensitivity and conditioning 中 κ(R₁)=κ(A) 与 κ(AᵀA)"
+        }
+      },
+      {
+        "wrong": "幂迭代从任何向量都会找到同一个特征方向。",
+        "right": "需要唯一模最大特征值与非零起始分量等条件。起点若在其他不变子空间，反复相乘不会生成主方向。",
+        "cite": {
+          "source": "NL-P",
+          "at": "§8.2.1 的展开和 §8.2.3 Theorem 8.2.1"
+        }
+      },
+      {
+        "wrong": "原矩阵稀疏，所有中间矩阵也一定同样稀疏。",
+        "right": "消元、矩阵乘法或取幂可以产生填充，需单独比较非零模式和次序。只用矩阵向量乘的迭代不必显式形成这些中间矩阵。",
+        "cite": {
+          "source": "NL-S",
+          "at": "§8.1.1 的 fill-in 段与后续幂的非零位置示例"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "计算小线性系统的残差、前向误差与其条件数倍上界。",
+    "手算部分选主元的 LU 和一个正定矩阵的 Cholesky 分解，并解右端。",
+    "证明法方程的谱条件数如何改变，并用薄 QR 检验正交残差。",
+    "用奇异值判断秩与截断的选择，给定低维例子中的最小范数解。",
+    "实现幂迭代和一次或多次共轭梯度更新，检查停止指标和初值条件。",
+    "实现按行压缩的稀疏矩阵向量乘，并以非零数量与稠密算式对照。"
+  ],
+  "coreTopics": [
+    "条件数与残差",
+    "误差与浮点运算",
+    "部分选主元 LU",
+    "Cholesky 分解",
+    "薄 QR 与最小二乘",
+    "SVD 和有效秩",
+    "幂迭代与 QR 特征值方法",
+    "稀疏算子和共轭梯度"
+  ],
+  "syllabus": [
+    {
+      "title": "误差口径与条件数",
+      "topics": [
+        "输入敏感性与算法舍入分别追踪。将残差对应到右端扰动，再用条件数界估计相对前向误差的可能放大。",
+        "读 [NL-F] Definition 2.8.1 与 §2.8.2，做 NL-E01、E08。"
+      ]
+    },
+    {
+      "title": "直接解线性系统",
+      "topics": [
+        "通过行交换、下三角和上三角求解多个右端。对称正定矩阵可以用 LLᵀ，应用先核正定条件。",
+        "读 [NL-L] Lecture 13–14，做 NL-E02、E03。"
+      ]
+    },
+    {
+      "title": "最小二乘和正交分解",
+      "topics": [
+        "投影残差与列空间垂直。薄 QR 用正交列分离不可拟合残差，直接避开形成 AᵀA。",
+        "读 [NL-C] Least squares: a geometric view 与 Sensitivity and conditioning，做 NL-E04、E06、E11。"
+      ]
+    },
+    {
+      "title": "奇异值与秩判断",
+      "topics": [
+        "纯数学的秩由非零奇异值计数。计算中用明确阈值比较噪声尺度，截断会改变所解系数和残差。",
+        "读 [NL-C] Ill-conditioned problems，做 NL-E05、E07。"
+      ]
+    },
+    {
+      "title": "特征值迭代与 QR",
+      "topics": [
+        "模最大的特征方向可由幂迭代估计，也可用 Rayleigh 商和特征残差报告误差证据。方阵 QR 迭代的 RQ=QᵀAQ 依靠相似变换保特征值。",
+        "读 [NL-P] §8.2 与 [NL-Q] Lecture 16–17，做 NL-E09。"
+      ]
+    },
+    {
+      "title": "稀疏表示与迭代求解",
+      "topics": [
+        "按实际非零项实现乘积，给对称正定系统写共轭梯度更新。检查每步残差，避免把精确算术步数作为有限精度保证。",
+        "读 [NL-S] §8.1.1、[NL-G] §8.6.3 与 [NL-I] Lecture 21–22，做 NL-E10、E12。"
+      ]
+    },
+    {
+      "title": "测量与节点边界",
+      "topics": [
+        "比较残差、条件、内存、乘法计数与运行误差，声明矩阵结构及精度。针对机器的并行稀疏优化与几何算子的建模在后续展开。",
+        "用 [NL-L] Lecture 14 的结构策略和 [NL-S] 的测量口径完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[NL-C] Cornell CS 3220 · Lecture 11: Least squares and sensitivity",
+      "institution": "David Bindel",
+      "url": "https://www.cs.cornell.edu/~bindel/class/cs3220-s12/notes/lec11.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[NL-F] Fundamentals of Numerical Computation · Conditioning of linear systems",
+      "institution": "Tobin A. Driscoll、Richard J. Braun",
+      "url": "https://fncbook.com/condition-number/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[NL-L] MIT 18.335J · Week 5: LU and Cholesky",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-335j-introduction-to-numerical-methods-spring-2019/pages/week-5/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[NL-Q] MIT 18.335J · Week 6: Eigenvalue algorithms",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-335j-introduction-to-numerical-methods-spring-2019/pages/week-6/",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[NL-P] Fundamentals of Numerical Computation · Power iteration",
+      "institution": "Tobin A. Driscoll、Richard J. Braun",
+      "url": "https://fncbook.com/power/",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[NL-S] Fundamentals of Numerical Computation · Sparsity and structure",
+      "institution": "Tobin A. Driscoll、Richard J. Braun",
+      "url": "https://fncbook.com/structure-1/",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "NL-C",
+      "sourceType": "大学课程",
+      "title": "[NL-C] Cornell CS 3220 · Lecture 11: Least squares and sensitivity",
+      "institution": "David Bindel",
+      "url": "https://www.cs.cornell.edu/~bindel/class/cs3220-s12/notes/lec11.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NL-F",
+      "sourceType": "教材",
+      "title": "[NL-F] Fundamentals of Numerical Computation · Conditioning of linear systems",
+      "institution": "Tobin A. Driscoll、Richard J. Braun",
+      "url": "https://fncbook.com/condition-number/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NL-L",
+      "sourceType": "大学课程",
+      "title": "[NL-L] MIT 18.335J · Week 5: LU and Cholesky",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-335j-introduction-to-numerical-methods-spring-2019/pages/week-5/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NL-Q",
+      "sourceType": "大学课程",
+      "title": "[NL-Q] MIT 18.335J · Week 6: Eigenvalue algorithms",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-335j-introduction-to-numerical-methods-spring-2019/pages/week-6/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NL-P",
+      "sourceType": "教材",
+      "title": "[NL-P] Fundamentals of Numerical Computation · Power iteration",
+      "institution": "Tobin A. Driscoll、Richard J. Braun",
+      "url": "https://fncbook.com/power/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NL-S",
+      "sourceType": "教材",
+      "title": "[NL-S] Fundamentals of Numerical Computation · Sparsity and structure",
+      "institution": "Tobin A. Driscoll、Richard J. Braun",
+      "url": "https://fncbook.com/structure-1/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NL-G",
+      "sourceType": "教材",
+      "title": "[NL-G] Fundamentals of Numerical Computation · MINRES and conjugate gradients",
+      "institution": "Tobin A. Driscoll、Richard J. Braun",
+      "url": "https://fncbook.com/minrescg/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NL-I",
+      "sourceType": "大学课程",
+      "title": "[NL-I] MIT 18.335J · Week 8: Conjugate gradient methods",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-335j-introduction-to-numerical-methods-spring-2019/pages/week-8/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "NL-E01｜题目：A=diag(1,1/1000)，b=(1,1/1000)，近似 x̂=(1,0)。按 ∞-范数计算残差相对量、解相对误差与条件数上界。\n解析：真解 (1,1)，r=b−Ax̂=(0,1/1000)。‖b‖∞=1，相对残差 1/1000。‖x‖∞=1，差的范数为 1，所以相对误差为 1。κ∞=1·1000=1000，故条件数乘残差正好给上界 1。\n掌握检查：先区分向量相对误差与相对残差。二者的分母分别来自 x 和 b。"
+    },
+    {
+      "type": "基础题",
+      "description": "NL-E02｜题目：对 A=[[1,3],[4,2]]、b=(7,8) 做部分选主元 LU，写出 P、L、U 与求解结果。\n解析：交换两行，Pb=(8,7)，首个消元乘子 1/4。L=[[1,0],[1/4,1]]，U=[[4,2],[0,5/2]]，P 为交换矩阵。前代得 y=(8,5)，回代得 x₂=2、x₁=1。\n掌握检查：置换要作用在右端 b，且此约定是 PA=LU。将因素乘回核对。"
+    },
+    {
+      "type": "基础题",
+      "description": "NL-E03｜题目：对对称矩阵 A=[[9,6],[6,13]] 求 Cholesky 因子 L 并解 Ax=(21,32)。\n解析：左上 9>0，行列式 9·13−36=81>0，故正定。L 的两非零对角为 3 和 √(13−2²)=3，左下 6/3=2。前代 Ly=b 得 y=(7,6)，回代 Lᵀx=y 得 x=(1,2)。\n掌握检查：检查应得到 LLᵀ=A 而非 LᵀL。两次三角解的次序与分解相配。"
+    },
+    {
+      "type": "综合题",
+      "description": "NL-E04｜题目：A 的两列是 (1,2,2)、(2,1,−2)，右端 b=(1,1,1)。写薄 QR、最小二乘系数与残差二范数。\n解析：两列点积 0、范数均 3，Q=A/3，R=3I。Qᵀb=(5/3,1/3)，系数为 (5/9,1/9)。Ax=(7/9,11/9,8/9)，所以 r=(2/9,−2/9,1/9)，范数为 1/3。\n掌握检查：用两列分别点乘残差，必须都为零。Q=A 除以列范数，不能把 R 误取 I。"
+    },
+    {
+      "type": "综合题",
+      "description": "NL-E05｜题目：A=diag(3,1/5)，b=(6,1)。比较精确解与只保留第一奇异值的截断解，求后者关于原矩阵的残差范数。\n解析：精确解 (2,5)。截断忽略第二方向，最小范数截断解为 (2,0)，其原矩阵残差 (0,1)，范数 1。矩阵近似误差 ‖A−diag(3,0)‖₂=1/5。保留第二方向能消掉残差，但要把第二观测乘 5。\n掌握检查：系数的消减与对观测的拟合是不同代价，结果须注明比较所用原矩阵。"
+    },
+    {
+      "type": "证明题",
+      "description": "NL-E06｜题目：取 A=[[2,0],[0,1/4],[0,0]]。求其谱条件数和 AᵀA 的谱条件数，再核薄 R。\n解析：列正交，A 的两个非零奇异值为 2、1/4，κ₂(A)=8。AᵀA=diag(4,1/16)，κ₂=64。薄 R=diag(2,1/4)，条件数仍为 8。\n掌握检查：满列秩矩形的最小奇异值取 n 个奇异值中的最小值，额外的零行不使它变为零。"
+    },
+    {
+      "type": "证明题",
+      "description": "NL-E07｜题目：A=[[1,2],[2,4]]，b=(3,6)。写所有精确解，并证明哪一个解有最小二范数。\n解析：两行等价于 x₁+2x₂=3，所以为 (3−2t,t)。把解分解成沿 (1,2) 的长度和与它正交的分量。投影沿 (1,2) 必须是 (3/5)(1,2)，加非零正交分量只会增加平方范数，故唯一最小范数解为 (3/5,6/5)。\n掌握检查：秩不足可有无穷多解。最小范数是在解集合内另定的准则。"
+    },
+    {
+      "type": "编程题",
+      "description": "NL-E08｜题目：按 IEEE 754 binary64 最近舍入逐步相加，比较 (2⁵⁴+3/4)+(−2⁵⁴) 和 (2⁵⁴−2⁵⁴)+3/4。给出精确算术与两种浮点结果。\n解析：精确和为 3/4。浮点先给大值加小项，3/4 小于向上间隔的一半，第一步舍回 2⁵⁴，下一步得 0。若先抵消两个大项，再加 3/4，可精确得到 3/4。\n掌握检查：逐步按括号舍入。需要验证具体结合顺序，不能使用内部可能补偿误差的批量求和代替。"
+    },
+    {
+      "type": "综合题",
+      "description": "NL-E09｜题目：对 A=diag(5,2) 从 v₀=(1,1) 做两次幂乘。给出两次后第二分量与第一分量之比及 Rayleigh 商。再以 (0,1) 为起点说明结果。\n解析：不做归一化时 v₂=(25,4)，分量比 4/25，等于 (2/5)²。Rayleigh 商为 (5·25²+2·4²)/(25²+4²)=3157/641。在每步归一化只乘统一标量，两答案不变。若从 (0,1) 起步，始终在第二特征方向，估得 2。\n掌握检查：幂迭代传递方向。非零起始向量不保证投影到模最大特征向量。"
+    },
+    {
+      "type": "编程题",
+      "description": "NL-E10｜题目：对 A=[[4,1],[1,3]]、b=(1,2)、x₀=0 实现标准共轭梯度。给首步 α、x₁、残差、方向更新 β 及第二步的解，使用精确算术检查。\n解析：取 r₀=p₀=b。Ap₀=(6,7)，α=(r₀ᵀr₀)/(p₀ᵀAp₀)=5/20=1/4，所以 x₁=(1/4,1/2)，r₁=(−1/2,1/4) 与 r₀ 正交。β=‖r₁‖²/‖r₀‖²=(5/16)/5=1/16，p₁=r₁+βp₀。按同法更新，x₂=(1/11,7/11)，残差为零。\n掌握检查：分母用 pᵀAp，在更新方向时再用残差平方比。若浮点残差未到阈值，应报告误差口径。"
+    },
+    {
+      "type": "实验题",
+      "description": "NL-E11｜题目：在主例保持 A，令 b 的第二分量增加 ε/64。求精确 x 的改变，比较 ‖Δx‖∞/‖Δb‖∞，并说明残差向量是否改变。再讨论改用更小的 ε。\n解析：新第二系数为 1+1/64，第一系数为 1−1/64。‖Δx‖∞=1/64，‖Δb‖∞=ε/64，放大为 1/ε=8192。纵使系数变动，第三分量仍是固定的垂直观测 3，所以残差不变。重复减半 ε 且保持 Δb₂=ε/64，会让输入变化减半而同样改变系数。\n掌握检查：只比原始绝对量，不把这个比值当成所有矩阵扰动的统一上界。"
+    },
+    {
+      "type": "编程题",
+      "description": "NL-E12｜题目：实现按行压缩（CSR）的稀疏乘法。n=6 的三对角矩阵对角为 2、相邻两对角为 −1。给行偏移、非零数量及 A(1,0,2,0,3,0) 的结果，并以稠密乘积核对。\n解析：首尾行各 2 个非零，中间 4 行各 3 个，行偏移为 [0,2,5,8,11,14,16]，共 16 项。每行从相邻未知量减 1 倍，得 (2,−3,4,−5,6,−3)。稠密表有 36 个槽，CSR 另需列索引和偏移，不能用值槽比直接代表总字节。\n掌握检查：行偏移末端等于非零数。边界没有超出矩阵的邻居。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "比较两种最小二乘求解与一个稀疏算子",
+      "description": "为近相关两列构造多个 ε 并分开记录原矩阵与单精度 Gram。实现薄 QR 的三角步骤以及精确参考解，报告每种 ε 的系数误差与残差。另实现三对角稀疏与稠密矩阵向量乘，确认结果相同，比较值、索引、偏移的槽数。",
+      "deliverable": "可运行 Python、构造矩阵、逐精度的结果表、棘手样本的舍入说明和稀疏存储计算。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 NL-E01–E12 中至少 9 题，NL-E01、E02、E04、E06、E10、E12 必须正确，能解释条件和残差为何都要看。",
+    "proficient": "完成 NL-E01–E12 与项目，在新的三对角尺寸上核对稀疏乘法和共轭梯度停止，并给另一份病态矩阵比较 Gram 与 QR。",
+    "researchReady": "以未见矩阵复做 NL-E05、E07、E09、E11、E12，声明秩阈值、输入尺度、存储口径和精度。满足其他前置后进入高性能计算或几何处理，继续结合具体机器或模型验证。"
+  }
+}

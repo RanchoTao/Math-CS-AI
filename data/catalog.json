@@ -3656,7 +3656,7 @@
    "cluster": "c-scientific",
    "stage": 4,
    "type": "course",
-   "summary": "数值线性代数的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "在有限精度下求解线性系统、最小二乘与特征值问题。学完能量化输入扰动及残差，按矩阵结构选分解或迭代，并验证稀疏实现的数值结果。",
    "prerequisites": [
     "linear-algebra",
     "numerical-analysis"
@@ -3676,7 +3676,7 @@
    "cluster": "c-scientific",
    "stage": 4,
    "type": "course",
-   "summary": "科学计算的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把连续问题离散成可运行的计算，分别检验方程残差、网格误差和模型与观测的差异。学完能实现一维有限差分，检查显式步进的稳定条件，并复现三组网格的误差表。",
    "prerequisites": [
     "numerical-analysis",
     "programming-fundamentals"
@@ -3696,7 +3696,7 @@
    "cluster": "c-scientific",
    "stage": 5,
    "type": "course",
-   "summary": "计算科学的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把多个求解器、界面数据和分析步骤组成可复跑的计算实验。学完能检查耦合守恒与收敛，用制造解验证实现，并记录可追踪的工作流。",
    "prerequisites": [
     "scientific-computing",
     "high-performance-computing"
@@ -3716,7 +3716,7 @@
    "cluster": "c-scientific",
    "stage": 5,
    "type": "course",
-   "summary": "生物信息学的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用算法和统计方法解释序列、表达计数和结构坐标。学完能实现基本比对、核对样本计数与批次设计，并解释结构相似分数的覆盖范围。",
    "prerequisites": [
     "algorithm-design",
     "probability",
@@ -3737,7 +3737,7 @@
    "cluster": "c-scientific",
    "stage": 5,
    "type": "course",
-   "summary": "计算物理的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用离散时间或网格模拟粒子运动、扩散和不同尺度的物理过程。学完能检验稳定性、守恒量与收敛，并比较细步和粗粒化结果。",
    "prerequisites": [
     "scientific-computing",
     "pde"
@@ -3757,7 +3757,7 @@
    "cluster": "c-scientific",
    "stage": 5,
    "type": "course",
-   "summary": "计算经济学的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把市场、机制和策略互动写成可计算模型。学完能求解出清价格、核验有限博弈的均衡，比较拍卖规则和动态模拟结果。",
    "prerequisites": [
     "optimization",
     "probability",
@@ -3778,7 +3778,7 @@
    "cluster": "c-scientific",
    "stage": 4,
    "type": "course",
-   "summary": "计算社会科学的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用数字痕迹（digital traces）、关系网络和计算模型研究社会现象。学完能区分描述、因果估计和机制模拟，计算分层效应、网络基线与扩散轨迹，并说明记录覆盖和披露风险给结论带来的限制。",
    "prerequisites": [
     "mathematical-statistics",
     "data-mining",

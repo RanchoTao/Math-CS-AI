@@ -1563,6 +1563,48 @@
       "title": "深度学习泛化理论",
       "aliases": [],
       "path": "./content/pages/generalization-theory.json"
+    },
+    {
+      "slug": "computational-social-science",
+      "title": "计算社会科学",
+      "aliases": [],
+      "path": "./content/pages/computational-social-science.json"
+    },
+    {
+      "slug": "numerical-linear-algebra",
+      "title": "数值线性代数",
+      "aliases": [],
+      "path": "./content/pages/numerical-linear-algebra.json"
+    },
+    {
+      "slug": "scientific-computing",
+      "title": "科学计算",
+      "aliases": [],
+      "path": "./content/pages/scientific-computing.json"
+    },
+    {
+      "slug": "bioinformatics",
+      "title": "生物信息学",
+      "aliases": [],
+      "path": "./content/pages/bioinformatics.json"
+    },
+    {
+      "slug": "computational-economics",
+      "title": "计算经济学",
+      "aliases": [],
+      "path": "./content/pages/computational-economics.json"
+    },
+    {
+      "slug": "computational-physics",
+      "title": "计算物理",
+      "aliases": [],
+      "path": "./content/pages/computational-physics.json"
+    },
+    {
+      "slug": "computational-science",
+      "title": "计算科学",
+      "aliases": [],
+      "path": "./content/pages/computational-science.json"
     }
   ]
 }
