@@ -5774,7 +5774,7 @@
    "cluster": "a-systems",
    "stage": 6,
    "type": "course",
-   "summary": "AI 编译器的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "把高层张量程序降到适合目标设备的实现。学完能核对形状和索引，推导融合与存储复用的条件，编写分块与差分验证，并评价自动调优的正确性及成本。",
    "prerequisites": [
     "compilers",
     "gpu-architecture",

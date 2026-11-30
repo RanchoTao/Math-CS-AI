@@ -1,0 +1,346 @@
+{
+  "schemaVersion": 2,
+  "slug": "ai-compilers",
+  "title": "AI 编译器",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "把高层张量程序降到适合目标设备的实现。学完能核对形状和索引，推导融合与存储复用的条件，编写分块与差分验证，并评价自动调优的正确性及成本。",
+  "why": "编译原理提供中间表示、数据依赖和变换合法性，GPU 体系结构提供并行线程和存储层次，深度学习给出张量形状、梯度与精度需求。入门前应会读一个 SSA 使用链并能写矩阵乘的索引循环。这里讨论张量中间表示、融合、缓冲化和调优，专用阵列设计、模型压缩、分布式运行时与服务另有课题。先读 [AC-S]、[AC-L] 写形状和索引，再读 [AC-X]、[AC-B] 做融合与缓冲，最后按 [AC-T] 复验调优与归约答案。习题和完成门槛由本项目编写，处于 draft 状态，各来源另有考核。",
+  "lesson": {
+    "intuition": "同一个「逐元素乘，再逐元素截断」可以被写成两个数组循环，也可以合在同一个循环里。第二种写法给每个元素一样的公式，同时少写读一个中间数组。在图中如果中间值还有另一个使用者，编译器就需要保留它或用等价计算替代它。张量 IR 保留谁读哪一个索引和哪些轴是归约；降到 GPU 才逐步决定哪些工作放在一组线程、地址如何排布、结果如何分配。有效的调优从验证语义开始，再比时间和存储。",
+    "definitions": [
+      {
+        "term": "张量中间表示与降级",
+        "english": "tensor intermediate representation and lowering",
+        "statement": "高层 IR 描述在带形状和元素类型的值上运行的操作。降级映射到索引、循环、缓冲或目标指令，保留需要的语义。",
+        "cite": {
+          "source": "AC-S",
+          "at": "Programs 的张量表示与 Ops 中 broadcast_in_dim 的形状约束"
+        }
+      },
+      {
+        "term": "索引映射和归约迭代器",
+        "english": "indexing maps and reduction iterators",
+        "statement": "索引映射指定每次循环访问的输入与输出元素，迭代器标记独立输出轴及合并轴。循环变换应符合依赖与边界。",
+        "cite": {
+          "source": "AC-L",
+          "at": "Set of Key Transformations 与 linalg.generic 的索引映射、迭代器类型"
+        }
+      },
+      {
+        "term": "算子融合",
+        "english": "operator fusion",
+        "statement": "把相容的生产者和消费者组合成一段实现，使内部中间值可留在寄存器或片上存储。多重使用、依赖和资源压力影响选择。",
+        "cite": {
+          "source": "AC-X",
+          "at": "XLA:GPU Pipeline 下的 Fusion，尤其是 HBM 中间结果和单一内核的约束"
+        }
+      },
+      {
+        "term": "缓冲化、别名和生存期",
+        "english": "bufferization, aliasing, and lifetime",
+        "statement": "张量值可降到显式内存。只有原缓冲可写、没有仍需旧值的读取等条件时才可原址复用，调度和生存期决定峰值。",
+        "cite": {
+          "source": "AC-B",
+          "at": "Overview、Destination-Passing Style 与 Debugging Buffer Copies 的 RaW 冲突"
+        }
+      },
+      {
+        "term": "分块、布局与调度",
+        "english": "tiling, layout, and scheduling",
+        "statement": "分块把迭代空间分成可映射的子区域。布局给索引到存储位置的映射，调度还决定循环、线程、预取及尾块处理。",
+        "cite": {
+          "source": "AC-L",
+          "at": "Set of Key Transformations 与 linalg.generic 的索引映射、迭代器类型"
+        }
+      },
+      {
+        "term": "自动调优",
+        "english": "autotuning",
+        "statement": "在合法的调度空间里用代价模型、抽样和设备测量选实现。设备、数据类型、形状、内存与正确性条件构成选择记录。",
+        "cite": {
+          "source": "AC-T",
+          "at": "§5.1 Schedule Space Specification、§5.2 ML-Based Cost Model、§5.3 Schedule Exploration"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "由单消费者逐元素融合推出一次中间搬运的差",
+      "claim": "给定长度 N 的数组 x，uᵢ=f(xᵢ)，yᵢ=g(uᵢ)。若 u 只有该消费者且全量中间原先必写回和重读，等价的逐元素融合可从外存边界消去 u 的 2wN 字节，w 为 u 的元素宽度。",
+      "assumptions": [
+        "f、g 都是无副作用的逐元素函数，保持同一元素的运算、类型和舍入语义。u 仅供这一消费者，输出 y 仍完整写回。",
+        "输入与输出各自一次完整读取或写入，融合的中间值留在本地。忽略常量、内核启动、缓存命中、地址对齐与额外读写。"
+      ],
+      "steps": [
+        "未融合时，第一个过程对每个 i 读 xᵢ、算 f 并写 uᵢ，第二个过程从存储读 uᵢ、算 g 并写 yᵢ。",
+        "融合后在同一个迭代里先算 uᵢ，再用局部值算 yᵢ。没有跨元素引用，故按照同样的单元素语义就得到同一 y。",
+        "未融合时的字节为 N(wₓ+2w+w_y)，融合后只计 N(wₓ+w_y)。将匹配的输入输出项相消得到 2wN。",
+        "若 u 另有使用者，独立需求会改变是否回写或重算。若实际原实现已共享缓存，题设字节差也不等于设备计数差。",
+        "验证按形状和类型比较输出，并实测总流量与性能。更少传输仍可能伴随更高资源占用。"
+      ],
+      "conclusion": "消除的字节依赖生产者生命周期和计量边界。符合同一个张量表达式并不必然允许所有浮点重结合。",
+      "cite": {
+        "source": "AC-X",
+        "at": "XLA:GPU Pipeline 下的 Fusion，尤其是 HBM 中间结果和单一内核的约束；字节式为本页推导"
+      }
+    },
+    "example": {
+      "title": "验证双逐元素算子的融合",
+      "problem": "x=(−2,−1,0,1,3)，先 u=2x+1，再 y=max(u,0)。各数组每项 4 B，以本页外存口径比较。求中间与输出、未融合和融合流量。",
+      "steps": [
+        "分别代入得到 u=(−3,−1,1,3,7)，再逐项截断得到 y=(0,0,1,3,7)。",
+        "原实现读 x、写 u、读 u、写 y，各 20 B，合计 80 B。",
+        "融合作为逐元素表达式计算同一 y，仅读 x 和写 y，各 20 B。"
+      ],
+      "answer": "输出 (0,0,1,3,7)。合成字节由 80 B 降到 40 B。",
+      "check": "同一元素的算术规则保留。计数是假定跨外存的图层读写，不能把减少的字节直接等同两倍端到端速度。",
+      "cite": {
+        "source": "AC-X",
+        "at": "XLA:GPU Pipeline 下的 Fusion，尤其是 HBM 中间结果和单一内核的约束；数组与字节为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "张量转置必然立即搬动每个元素。",
+        "right": "布局可以仅改索引步长。仅在消费者或目标表示要求另一物理布局时才要安排复制。",
+        "cite": {
+          "source": "AC-L",
+          "at": "Data Representation: Views；布局相关实现也见 [AC-B] Memory Layouts"
+        }
+      },
+      {
+        "wrong": "融合能够永远删除生产者的结果，即使图里有分叉。",
+        "right": "外部使用者仍需要那个值。先明确融合区域的输出，再选保留、重算或共同改写，检查生命周期。",
+        "cite": {
+          "source": "AC-X",
+          "at": "XLA:GPU Pipeline 下的 Fusion，尤其是 HBM 中间结果和单一内核的约束"
+        }
+      },
+      {
+        "wrong": "只要数学上加法结合，归约换序就保证逐位一样。",
+        "right": "浮点加法舍入让不同归约树可能不同。需要按语言、快速数学和任务容差约束允许的改写。",
+        "cite": {
+          "source": "AC-S",
+          "at": "reduce 的 Semantics 中浮点加法和实现定义的归约树"
+        }
+      },
+      {
+        "wrong": "调优的一次最快时间足以选部署版本。",
+        "right": "需要先做正确性过滤，再使用同一环境的重复统计和独立形状对照。编译成本及异常尾部另作记录。",
+        "cite": {
+          "source": "AC-T",
+          "at": "§5.1 Schedule Space Specification、§5.2 ML-Based Cost Model、§5.3 Schedule Exploration"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "从张量程序给出形状、索引映射和约简类型，并检查边界条件。",
+    "按生产者和消费者的用途推导融合前后读写量，编写同值验证。",
+    "利用生存期和数据依赖判断缓冲复用或复制，计算峰值。",
+    "实现带步长、分块及尾部守卫的小核并核对参考结果。",
+    "用给定浮点规则重算归约差异和稳定的误差比较。",
+    "选择通过精度门槛的调度，用重复与留出评估核算编译代价。"
+  ],
+  "coreTopics": [
+    "张量 IR 与形状",
+    "索引映射、广播与归约",
+    "生产消费者融合",
+    "缓冲化、别名与布局",
+    "分块、尾掩码与动态特化",
+    "归约语义及可重复性",
+    "调度搜索与正确性基准"
+  ],
+  "syllabus": [
+    {
+      "title": "张量语义与形状契约",
+      "topics": [
+        "将输入、形状、广播轴及输出类型连到运算语义。逻辑张量与物理内存布局各有约定。",
+        "读 [AC-S] Programs 和 broadcast_in_dim、[AC-L] linalg.generic 的迭代器，做 AC-E01、E02。"
+      ]
+    },
+    {
+      "title": "融合和生产消费者依赖",
+      "topics": [
+        "按使用者集检查是否能消去中间存储。核算同一计量边界的字节，观察多消费者情形。",
+        "读 [AC-X] Fusion 与 [AC-T] Operator Fusion 段，做主例及 AC-E03。"
+      ]
+    },
+    {
+      "title": "缓冲、布局和生存期",
+      "topics": [
+        "张量可以转成 memref，生存重叠或仍需旧值时要复制或保留。转置视图和连续物理布局分开。",
+        "读 [AC-B] Destination-Passing Style、Memory Layouts 与 Debugging Buffer Copies，做 AC-E04、E06。"
+      ]
+    },
+    {
+      "title": "降级、分块与尾守卫",
+      "topics": [
+        "为线程和内存定义分块索引，保证边界外的轨迹没有非法读写。动态长度需要检查专门路径的守卫和回退。",
+        "读 [AC-L] Set of Key Transformations 与 [AC-X] Buffer Assignment and Scheduling，做 AC-E05、E07。"
+      ]
+    },
+    {
+      "title": "合法性与数值验收",
+      "topics": [
+        "对共用类型和规约遵守算子语义。保留高精度参考，覆盖尺度、非有限值和浮点归约树。",
+        "读 [AC-S] reduce 段，做 AC-E08、E11。"
+      ]
+    },
+    {
+      "title": "自动调优与节点边界",
+      "topics": [
+        "按规模、设备、类型和预算比较合法调度。用独立的形状组观察复用及编译摊销，服务延迟需继续看运行时。",
+        "读 [AC-T] §5.1–5.3，做 AC-E09、E10、E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "官方文档",
+      "title": "[AC-S] StableHLO Specification",
+      "institution": "OpenXLA",
+      "url": "https://openxla.org/stablehlo/spec",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[AC-L] MLIR linalg Dialect",
+      "institution": "LLVM Project",
+      "url": "https://mlir.llvm.org/docs/Dialects/Linalg/",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[AC-B] MLIR Bufferization",
+      "institution": "LLVM Project",
+      "url": "https://mlir.llvm.org/docs/Bufferization/",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[AC-X] XLA:GPU Architecture Overview",
+      "institution": "OpenXLA",
+      "url": "https://openxla.org/xla/gpu_architecture",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[AC-T] TVM: An Automated End-to-End Optimizing Compiler for Deep Learning",
+      "institution": "Tianqi Chen 等，USENIX",
+      "url": "https://www.usenix.org/system/files/osdi18-chen.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "AC-S",
+      "sourceType": "官方文档",
+      "title": "[AC-S] StableHLO Specification",
+      "institution": "OpenXLA",
+      "url": "https://openxla.org/stablehlo/spec",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AC-L",
+      "sourceType": "官方文档",
+      "title": "[AC-L] MLIR linalg Dialect",
+      "institution": "LLVM Project",
+      "url": "https://mlir.llvm.org/docs/Dialects/Linalg/",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AC-B",
+      "sourceType": "官方文档",
+      "title": "[AC-B] MLIR Bufferization",
+      "institution": "LLVM Project",
+      "url": "https://mlir.llvm.org/docs/Bufferization/",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AC-X",
+      "sourceType": "官方文档",
+      "title": "[AC-X] XLA:GPU Architecture Overview",
+      "institution": "OpenXLA",
+      "url": "https://openxla.org/xla/gpu_architecture",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AC-T",
+      "sourceType": "其他",
+      "title": "[AC-T] TVM: An Automated End-to-End Optimizing Compiler for Deep Learning",
+      "institution": "Tianqi Chen 等，USENIX",
+      "url": "https://www.usenix.org/system/files/osdi18-chen.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "AC-E01｜题目：张量形状 (2,3)。长度 3 的偏置沿第二轴广播，结果形状及索引表达式是什么？长度 2 的向量能否沿同轴广播，又可怎样用？\n解析：结果 (2,3)，元素 xᵢⱼ+bⱼ。沿第二轴的长度 2 既非 1，也不同于 3，因而不合法。若希望按行加偏置，明确将长度 2 映到第一轴，元素为 xᵢⱼ+bᵢ。\n掌握检查：广播轴属于目标索引空间。仅比较两个元素总数不能判断是否可广播。"
+    },
+    {
+      "type": "证明题",
+      "description": "AC-E02｜题目：乘法 A(3,4)B(4,2) 输出 C。写三张索引映射、迭代器类别和按一次约简更新一乘加的工作量。\n解析：循环索引 (i,j,k)，A 访问 (i,k)、B 访问 (k,j)、C 访问 (i,j)。i、j 独立输出，k 对同一个 Cᵢⱼ 约简。输出 3×2，四次约简更新在每格共 24 MAC。\n掌握检查：输出映射不能包含 k。并行 k 需另做正确的合并，并满足类型的规约语义。"
+    },
+    {
+      "type": "编程题",
+      "description": "AC-E03｜题目：长度 10 的 x、u、y 每项 4 B。u=f(x) 供 y=g(u) 与标量 sum(u) 两个消费者，各将其输出写一次。未融合两消费者分别读 u。只融合 f 和 g，仍将 u 写给 sum。比较字节。\n解析：未融合读 x、写 u、g 读 u、写 y、sum 读 u，五次 40 B 加标量 4 B，共 204。融合仍读 x、写 y、写 u、sum 读 u，共 164。少一次 u 的读，仍存在另一用途。\n掌握检查：不要误删 u 的外部写入。假设标量和数组都只按题意跨同一个边界。"
+    },
+    {
+      "type": "综合题",
+      "description": "AC-E04｜题目：a=f(x)，b=g(a)，c=h(a,b)，最终返回 c。a、b、c 的缓冲均 64 B，不计 x。在 h 开始时 a、b 活跃，若 c 独立分配峰值是多少？若 h 可安全覆盖 b？\n解析：独立分配峰值 192 B。若 h 每元素只读同索引的 b、写之前已读、缓冲可写且后续不需要旧 b，就可复用 b 存 c，峰值 128 B。a 保持原值直到 h 读完。\n掌握检查：最后一次使用只说明生命周期，仍要核对 h 的访问重叠和跨元素依赖。"
+    },
+    {
+      "type": "编程题",
+      "description": "AC-E05｜题目：输出形状 130×75，固定块形 32×16。计算启动块数、逻辑合法元素数和全块槽位比例，并生成边界守卫。\n解析：沿两轴都是 5 块，启动 25 块。逻辑 9750 项，分配 12800 槽，有效比例 195/256。对全局坐标加 i<130 且 j<75，屏蔽超界读写。\n掌握检查：分别检查两个维度。如果只按线性元素数判断，会把最后一行内的部分越界当作合法。"
+    },
+    {
+      "type": "编程题",
+      "description": "AC-E06｜题目：底层缓冲为 (10,11,12,20,21,22)，原形状 (2,3) 行优先。做转置成视图，写形状、以元素计的步长、三点 T[0,0]、T[1,1]、T[2,0] 和转为连续后的缓冲。\n解析：原步长 (3,1)，转置形状 (3,2)、步长 (1,3)，访问为 base[i+3j]。三值为 10、21、12。按新逻辑形状逐行物化得 (10,20,11,21,12,22)。\n掌握检查：步长以元素计，字节地址另乘元素宽度。转置视图不应给原数组物理复制的副作用。"
+    },
+    {
+      "type": "编程题",
+      "description": "AC-E07｜题目：动态长度 N=18 的向量按宽 8 分组。实现末组掩码并给组数、最后组起始索引和应该屏蔽的槽。\n解析：向上取整得 3 组，末组从索引 16 开始，只有 16、17 有效，18–23 应屏蔽。若专用路径假设 N 整除 8，则本输入回退到带保护的通用路径。\n掌握检查：掩码应同时保护读与写。先访问再决定是否采用会越界。"
+    },
+    {
+      "type": "证明题",
+      "description": "AC-E08｜题目：每次加法按 IEEE 754 binary32 最近偶数舍入。用 a=2²⁴、b=1、c=−2²⁴ 比较 (a+b)+c 和 a+(b+c)。\n解析：a+b 的数学值 16777217 在两个可表示值中间，舍到 16777216，左式为 0。b+c=−16777215 可精确表示，右式等于 1。快速数学若允许重结合，也必须为具体任务检查误差。\n掌握检查：必须令每次中间加法舍入。Python 常规 float 是双精度，直接相加无法复现此例。"
+    },
+    {
+      "type": "实验题",
+      "description": "AC-E09｜题目：候选 A、B、C 各三次延迟为 (8,9,23)、(10,10,11)、(7,8,8) ms，最大绝对误差为 0、0.005、0.03。按误差≤0.01 后选中位数最快者。\n解析：A、B 通过误差，C 拒绝。中位数分别 9、10、8 ms，门槛后选择 A。A 有一条 23 ms 尾部，提交时另记环境与尾部对同一部署目标的权重。\n掌握检查：先约束正确性再排序。测试形状应留出，不用选出的同一批测量估计跨形状效果。"
+    },
+    {
+      "type": "综合题",
+      "description": "AC-E10｜题目：未编译每次 0.70 ms，优化后每次 0.55 ms，一次性编译开销 18 ms。不加其他成本，最少多少次持平，何时严格节省？\n解析：比较 0.70n 与 18+0.55n，差 0.15n−18。n=120 持平，n≥121 严格节省。不同形状若重复编译，要按各特化的访问次数重新计算。\n掌握检查：把固定编译开销和每次执行开销分开。持平和严格更快的边界差一次。"
+    },
+    {
+      "type": "编程题",
+      "description": "AC-E11｜题目：参考 (0,0.1,1000)，候选 (0.00002,0.1002,1000.05)。以 |差|≤0.0001+0.0001|参考| 判断逐项通过，另说明 NaN。\n解析：差为 0.00002、0.0002、0.05。容差为 0.0001、0.00011、0.1001，故通过、失败、通过。先单独定义非有限值规则，默认不能把 NaN 当正常误差通过。\n掌握检查：以参考值决定相对项大小。固定近零的绝对容差，并独立检查输出形状。"
+    },
+    {
+      "type": "实验题",
+      "description": "AC-E12｜题目：同设备同一留出输入，基线三次为 (2,2.1,2.4) ms，优化为 (1.4,1.6,2.8) ms。计算中位数加速比与最大值，并给一个下一实验。\n解析：中位数为 2.1、1.6 ms，比为 21/16=1.3125。最大值从 2.4 升至 2.8 ms。继续测更多独立批次，交错执行顺序并固定热机状态。同时给同步、拷贝等计时口径与分形状结果。\n掌握检查：最大值仅描述样本尾部。不能用三次估计稳定分位，也不能把中位数上升或下降推广到所有运行。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "实现一个小型张量 IR 与融合实验",
+      "description": "用自拟简单操作定义形状、逐元素、广播和归约。实现基线与一个融合和分块路径，记录索引、缓冲形态并检查边界与浮点差异。调优仅用预设数据，保留另一批形状和种子做正确性、性能与编译摊销对照。",
+      "deliverable": "可运行源码、形状与耗时数据、差分测试、IR 或循环展示、外存假设和失败例。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 AC-E01–E12 至少九题，AC-E02–E05、E07、E08 和 E11 必须正确。",
+    "proficient": "完成 AC-E01–E12 和项目，解释从张量到缓冲的变化并复现一个阻止融合的案例。",
+    "researchReady": "能按 AC-E09–E12 为新算子或后端设置正确性、成本、留出形状与可复验基准。单个小核和一组合成字节数不能证明端到端收益。"
+  }
+}

@@ -158,6 +158,12 @@
       "title": "模型服务与部署",
       "aliases": [],
       "path": "./content/pages/model-serving.json"
+    },
+    {
+      "slug": "ai-compilers",
+      "title": "AI 编译器",
+      "aliases": [],
+      "path": "./content/pages/ai-compilers.json"
     }
   ]
 }
