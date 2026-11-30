@@ -152,6 +152,12 @@
       "title": "类型系统",
       "aliases": [],
       "path": "./content/pages/type-systems.json"
+    },
+    {
+      "slug": "program-semantics",
+      "title": "程序语义",
+      "aliases": [],
+      "path": "./content/pages/program-semantics.json"
     }
   ]
 }

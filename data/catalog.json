@@ -2867,7 +2867,7 @@
    "cluster": "c-pl",
    "stage": 5,
    "type": "course",
-   "summary": "程序语义的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用操作语义、指称语义和公理语义说明程序如何执行、对状态产生什么变换，以及能证明哪些性质。学完能写小步规则、计算循环的指称近似，并为整数程序证明终止与后置条件。",
    "prerequisites": [
     "programming-languages",
     "mathematical-logic"
