@@ -6,40 +6,55 @@
   "tier": "标准页",
   "status": "draft",
   "kind": "course",
-  "summary": "用域自同构群描述多项式根之间可兼容的置换。学完能计算小型扩张的固定域与中间域，判断正规性、可分性与根式可解性，并用 Galois 对应（Galois correspondence）核对域次数和子群指数。",
-  "why": "代数数论研究数域中的理想分解和相应的对称性，需要先区分在每个基域上哪些根可以互换。域论提供域扩张、最小多项式和分裂域（splitting field），群论提供子群、正规性和商群，本页专注于自同构、固定域与根式可解性的联系。无限 Galois 理论、数域的整数环与理想分解留给更深入的课程。开始前应能用塔式法则比较两个扩张次数，并给出一个子群的正规性判断及其商群。先读 [GTC] 的有限扩张与对应并做 GT-E01–GT-E06，再参照 [GTM]、[GTL] 做 GT-E07–GT-E12，最后逐项对照哪个域被逐点固定。习题和完成门槛由本项目编写，均为草稿（draft），不对应任何学校的作业或评分标准。",
+  "summary": "用域的自同构群描述多项式的根之间哪些置换是相容的。学完能计算小型扩张的固定域和中间域，判断正规性、可分性和根式可解性，并用伽罗瓦对应核对域的扩张次数和子群的指数。",
+  "why": "后面的代数数论研究数域里理想的分解以及相应的对称性，需要先弄清：在每一个基域上，哪些根可以互相交换。域论提供了域扩张、最小多项式和分裂域，群论提供了子群、正规性和商群，本页专门讲自同构、固定域和根式可解性之间的联系；无限伽罗瓦理论、数域的整数环和理想分解留给更深入的课程。开始前，你应该能用塔式法则比较两个扩张的次数，并能判断一个子群是否正规，写出它的商群。建议先读 [GTC] 讲有限扩张和对应关系的部分，做 GT-E01–GT-E06；再参照 [GTM] 和 [GTL] 做 GT-E07–GT-E12，最后逐项核对：哪个域在这个子群下被逐点固定。习题与完成门槛是本项目编写的草稿，不对应任何学校的作业或评分标准。",
   "lesson": {
-    "intuition": "把一个根换成同一多项式的另一个根，听起来像一次简单的交换，但若这些根之间还有等式，换完之后等式必须依旧成立。可以把扩张域里的根当成几个生成材料，试着翻转符号、轮换根的位置，再看哪些数在整个变动下保持原样。两个独立平方根各自有两个符号，翻动一个会改变它本身和相乘的结果，却保留另一个。若两个都翻，乘积反而不动。这就是为什么找中间域时常先找一组自同构，再找它们共同看不见的变化。基域越大，允许的变化也越少。",
+    "intuition": "把一个根换成同一个多项式的另一个根，听上去只是一次简单的交换；但如果这些根之间还满足一些等式，交换以后这些等式必须仍然成立。所以，不是所有的交换都被允许。可以把扩张域里的根看成几块基本材料，试着翻转它们的符号、轮换它们的位置，再看哪些数在所有这些变动下都保持不变。举例来说，两个独立的平方根各有正负两种符号；翻转其中一个，会同时改变它本身和两者的乘积，但另一个保持不动；如果两个一起翻转，乘积反而不变。这就说明了为什么寻找中间域时，常常先找出一组自同构，再找出所有被它们同时固定的数，这就是伽罗瓦对应：子群越大，固定域越小。反过来，基域越大，允许的变动也就越少。",
     "definitions": [
       {
         "term": "基域自同构与固定域",
         "english": "base-field automorphism and fixed field",
         "statement": "对扩张 K/F，基域自同构是 K 到自身的域同构且逐点固定 F。它们按复合成群 Aut(K/F)。若 H 是该群的子群，固定域 Kᴴ={x∈K∣对所有 σ∈H 有 σ(x)=x}。",
-        "cite": { "source": "GTC", "at": "§1 Introduction 的 K-automorphism 定义（原文以 K 为基域）；§5 的 fixed field 与 Theorem 5.6" }
+        "cite": {
+          "source": "GTC",
+          "at": "§1 Introduction 的 K-automorphism 定义（原文以 K 为基域）；§5 的 fixed field 与 Theorem 5.6"
+        }
       },
       {
         "term": "有限 Galois 扩张",
         "english": "finite Galois extension",
         "statement": "有限扩张 K/F 若正规（normal）且可分（separable），称为 Galois 扩张，其自同构群记为 Gal(K/F)。这等价于 K 是某个可分多项式在 F 上的分裂域，也等价于 |Aut(K/F)|=[K:F]。",
-        "cite": { "source": "GTC", "at": "§4 Theorem 4.1 与 Definition 4.4" }
+        "cite": {
+          "source": "GTC",
+          "at": "§4 Theorem 4.1 与 Definition 4.4"
+        }
       },
       {
         "term": "有限 Galois 对应",
         "english": "finite Galois correspondence",
         "statement": "若 K/F 有限 Galois，G=Gal(K/F)，则中间域 E 与子群 H 经 E↦Gal(K/E)、H↦Kᴴ 反序一一对应。此时 [K:E]=|H|、[E:F]=[G:H]。E/F 是 Galois 恰当 H 正规，此时 Gal(E/F)≅G/H。",
-        "cite": { "source": "GTM", "at": "第 3 章 Theorem 3.17 Fundamental theorem of Galois theory" }
+        "cite": {
+          "source": "GTM",
+          "at": "第 3 章 Theorem 3.17 Fundamental theorem of Galois theory"
+        }
       },
       {
         "term": "共轭轨道与稳定子",
         "english": "conjugate orbit and stabilizer",
         "statement": "对有限 Galois 扩张 K/F 中的 x，轨道是所有不同的 σ(x)，稳定子是其中保持 x 的自同构。稳定子等于 Gal(K/F(x))，故轨道大小等于 [F(x):F]。以轨道所有不同元素为根的首一多项式就是 x 在 F 上的最小多项式。",
-        "cite": { "source": "GTC", "at": "§6 Theorem 6.1 及其后的最小多项式结果" }
+        "cite": {
+          "source": "GTC",
+          "at": "§6 Theorem 6.1 及其后的最小多项式结果"
+        }
       },
       {
         "term": "可解群与根式可解",
         "english": "solvable group and solvability by radicals",
         "statement": "从群 G 反复取由交换子生成的导出子群，若有限次后到达平凡群，则 G 可解。在特征零，若多项式的所有根可放进从基域逐次添加根式的有限塔中，就称多项式可由根式求解。其分裂域的 Galois 群可解等价于这个性质。",
-        "cite": { "source": "GTM", "at": "第 5 章 Solvability by radicals 的可解群、根式扩张与 Theorem 5.34" }
+        "cite": {
+          "source": "GTM",
+          "at": "第 5 章 Solvability by radicals 的可解群、根式扩张与 Theorem 5.34"
+        }
       }
     ],
     "derivation": {
@@ -59,7 +74,10 @@
         "排除 δ∈ℚ，E=ℚ(δ) 就必为另外三个基元之一生成的域。其固定子群依次由 τ、σ、στ 生成，和有限 Galois 对应的反序关系吻合。"
       ],
       "conclusion": "两个平方根能独立变号的关键是 a、b、ab 均非平方。三个非平凡变号的不动元素分别给三个严格中间域，基系数论证保证没有遗漏。",
-      "cite": { "source": "GTA", "at": "§1 Example 1.1 的变号表、二次中间域以及其后对一般 a、b 的陈述；不借助对应的穷尽证明为本页展开" }
+      "cite": {
+        "source": "GTA",
+        "at": "§1 Example 1.1 的变号表、二次中间域以及其后对一般 a、b 的陈述；不借助对应的穷尽证明为本页展开"
+      }
     },
     "example": {
       "title": "两个看似相近的平方根怎样生成一个四次域",
@@ -72,28 +90,43 @@
       ],
       "answer": "三个中间域对应的阶 2 子群分别为 ⟨τ⟩、⟨σ⟩、⟨στ⟩。γ 的最小多项式为 X⁴−68X²+196，上式从 γ 唯一算回指定的 α、β。",
       "check": "逐个变号看所称固定域的生成元是否不动。再展开多项式的常数项，并代入两个恢复式检查和、积及原平方关系。",
-      "cite": { "source": "GTC", "at": "§5 Theorem 5.6 与 §6 Theorem 6.1 的轨道次数；加权生成元和恢复式为本页编写" }
+      "cite": {
+        "source": "GTC",
+        "at": "§5 Theorem 5.6 与 §6 Theorem 6.1 的轨道次数；加权生成元和恢复式为本页编写"
+      }
     },
     "misconceptions": [
       {
         "wrong": "只要找到两个不同的平方根，就一定有四种独立变号。",
         "right": "还要排除它们的平方积为平方的情况。比如 √12、√27 都是 √3 的有理倍数，翻号必须同步，扩张次数只有 2。",
-        "cite": { "source": "GTA", "at": "§1 Example 1.1；这里的依赖反例用本页平方关系核对" }
+        "cite": {
+          "source": "GTA",
+          "at": "§1 Example 1.1；这里的依赖反例用本页平方关系核对"
+        }
       },
       {
         "wrong": "一个扩张的自同构群大小总等于扩张次数。",
         "right": "有限非 Galois 扩张可有较少的自同构。ℚ(∛2) 是实域，只含多项式 X³−2 的一个根，固定 ℚ 的自同构只能固定该根。",
-        "cite": { "source": "GTC", "at": "§4 Theorem 4.1 与 Corollary 4.2 的次数判据" }
+        "cite": {
+          "source": "GTC",
+          "at": "§4 Theorem 4.1 与 Corollary 4.2 的次数判据"
+        }
       },
       {
         "wrong": "固定域随子群增大而变大。",
         "right": "固定元素要同时满足每个群元素的约束。加入更多自同构只会缩小固定域，例如整个 G 固定 ℚ，恒等子群固定 K。",
-        "cite": { "source": "GTI", "at": "Lecture 30 Theorem 30.1，intermediate fields and subgroups 的反序对应" }
+        "cite": {
+          "source": "GTI",
+          "at": "Lecture 30 Theorem 30.1，intermediate fields and subgroups 的反序对应"
+        }
       },
       {
         "wrong": "五次多项式都不能用根式表示其根。",
         "right": "根式能否求解取决于分裂域的群。群为 S₅ 时不可解。对 X⁵−2，可先添加实五次根 r（r⁵=2），再添加原始五次单位根 ζ（ζ⁵=1），这两步均为添加根式，五个根便是 rζʲ（j=0、1、2、3、4）。",
-        "cite": { "source": "GTM", "at": "Theorem 5.34 与其后的 Aside 5.35；本页给出可解五次反例" }
+        "cite": {
+          "source": "GTM",
+          "at": "Theorem 5.34 与其后的 Aside 5.35；本页给出可解五次反例"
+        }
       }
     ]
   },
@@ -173,25 +206,86 @@
     }
   ],
   "resources": [
-    { "type": "主教材", "title": "[GTM] J. S. Milne：Fields and Galois Theory v5.10", "verification": "已核验", "url": "https://www.jmilne.org/math/CourseNotes/FT.pdf" },
-    { "type": "讲义", "title": "[GTL] Tom Leinster：Galois Theory，University of Edinburgh 课程讲义", "verification": "已核验", "url": "https://arxiv.org/pdf/2408.07499" },
-    { "type": "讲义", "title": "[GTC] Keith Conrad：The Galois Correspondence", "verification": "已核验", "url": "https://kconrad.math.uconn.edu/blurbs/galoistheory/galoiscorr.pdf" },
-    { "type": "讲义", "title": "[GTA] Keith Conrad：Applications of Galois Theory", "verification": "已核验", "url": "https://kconrad.math.uconn.edu/blurbs/galoistheory/galoisappn.pdf" },
-    { "type": "讲义", "title": "[GTI] MIT OCW Algebra II：Lecture 30 Main Theorem of Galois Theory", "verification": "已核验", "url": "https://ocw.mit.edu/courses/res-18-012-algebra-ii-student-notes-spring-2022/mit18_702s22_lec30.pdf" }
+    {
+      "type": "主教材",
+      "title": "[GTM] J. S. Milne：Fields and Galois Theory v5.10",
+      "verification": "已核验",
+      "url": "https://www.jmilne.org/math/CourseNotes/FT.pdf"
+    },
+    {
+      "type": "讲义",
+      "title": "[GTL] Tom Leinster：Galois Theory，University of Edinburgh 课程讲义",
+      "verification": "已核验",
+      "url": "https://arxiv.org/pdf/2408.07499"
+    },
+    {
+      "type": "讲义",
+      "title": "[GTC] Keith Conrad：The Galois Correspondence",
+      "verification": "已核验",
+      "url": "https://kconrad.math.uconn.edu/blurbs/galoistheory/galoiscorr.pdf"
+    },
+    {
+      "type": "讲义",
+      "title": "[GTA] Keith Conrad：Applications of Galois Theory",
+      "verification": "已核验",
+      "url": "https://kconrad.math.uconn.edu/blurbs/galoistheory/galoisappn.pdf"
+    },
+    {
+      "type": "讲义",
+      "title": "[GTI] MIT OCW Algebra II：Lecture 30 Main Theorem of Galois Theory",
+      "verification": "已核验",
+      "url": "https://ocw.mit.edu/courses/res-18-012-algebra-ii-student-notes-spring-2022/mit18_702s22_lec30.pdf"
+    }
   ],
   "exercises": [
-    { "type": "综合题", "description": "GT-E01｜题目：对 E=ℚ(√12,√27) 求扩张次数和所有基域自同构，解释为何主推导不能直接套用。\n解析：√12=2√3、√27=3√3，所以 E=ℚ(√3)，次数 2。自同构是恒等和 √3↦−√3，后者同时翻转两个给定平方根。12×27=324=18²，违反主推导的乘积非平方条件。\n掌握检查：从二者的比例或表达式读出符号必须联动。根号内数字不同不足以推出独立性。" },
-    { "type": "基础题", "description": "GT-E02｜题目：沿主例设 x=2+3α−β+2αβ。分别写 σ(x)、τ(x)、στ(x)，并检查这两个变号是否交换。\n解析：σ(x)=2−3α−β−2αβ。τ(x)=2+3α+β−2αβ。στ(x)=2−3α+β+2αβ。先 σ 后 τ 或先 τ 后 σ 都让两个生成元变号，乘积不变，所以复合相等。\n掌握检查：只翻一个生成元时也要翻 αβ；两个都翻时乘积的两个负号抵消。" },
-    { "type": "综合题", "description": "GT-E03｜题目：在主例中，比较 x=5+2α−3β+7αβ 与 y=5+7αβ 的稳定子和生成域。\n解析：固定 x 要保留非零的 α、β 系数，所以只能用恒等，轨道大小 4，ℚ(x)=K。固定 y 只要求 αβ 不变，因此允许同时翻两个，稳定子为 {1,στ}。又 (y−5)/14=√15，故 ℚ(y)=ℚ(√15)，是次数 2 的真子域。\n掌握检查：同一基表示的非零项限制对应的符号。检查稳定子后再用指数得生成域次数。" },
-    { "type": "综合题", "description": "GT-E04｜题目：计算 u=2+√6 在主例 K/ℚ 中的域迹和域范数，再写它在 ℚ 上的最小多项式。为什么次数不同？\n解析：四个自同构给 2+√6 两次、2−√6 两次，所以迹为 2×4=8，范数为 (4−6)²=4。最小多项式每个共轭只取一次，得 (X−2)²−6=X²−4X−2。相对于四次扩张的共轭贡献有两重，因为 u 位于二次子域。\n掌握检查：迹与范数按 K/ℚ 中所有四个自同构计数，最小多项式只按不同共轭计数。" },
-    { "type": "证明题", "description": "GT-E05｜题目：对主例的 E₁=ℚ(α)、E₂=ℚ(β)，分别求交与两个域生成的最小域，再写它们对应的子群。\n解析：交内任意元素同时是 r+sα 和 t+uβ，由基独立得 s=u=0，所以交为 ℚ，对应 G。两域合成之域含 α、β，故是 K，对应平凡群。E₁、E₂ 的固定子群 ⟨τ⟩、⟨σ⟩ 一起生成 G，而二者交为平凡群，和反序关系一致。\n掌握检查：域的交对应由两个子群生成的群。合成之域则对应自同构必须同时固定两域的子群交。" },
-    { "type": "综合题", "description": "GT-E06｜题目：在主例中将 G 的元素限制到 E=ℚ(√15)。求限制映射的核和像，写出商群，并说明 E/ℚ 是否 Galois。\n解析：σ、τ 各自使 αβ 变号，在 E 上均为非恒等翻号。恒等与 στ 固定 αβ，核是 ⟨στ⟩。像含两个变号，等于 Gal(E/ℚ)≅C₂。G 是阿贝尔群，核正规，因此 E/ℚ 是 Galois，并且 G/⟨στ⟩≅C₂。\n掌握检查：核指在 E 上逐点固定，作用在 K 上仍可非恒等。" },
-    { "type": "证明题", "description": "GT-E07｜题目：令 α=∛2 为实根，ζ 为原始三次单位根。分别算 Aut(ℚ(α)/ℚ) 和 Gal(ℚ(α,ζ)/ℚ)，说明二者为何不同。\n解析：X³−2 由 Eisenstein 判据不可约，ℚ(α) 次数 3。它在实数中只有 α 这一根，故实扩张的自同构只有恒等。ζ 非实且满足 X²+X+1=0，故加入 ζ 的相对次数是 2。三根 α、αζ、αζ² 都在合成域，合成域是特征零分裂域。不动全部根只能是恒等，故六个自同构忠实作用在三根上，得到整个 S₃。\n掌握检查：求多项式的 Galois 群先取包含所有根的分裂域。只含某一个根的扩张可能不正规。" },
-    { "type": "综合题", "description": "GT-E08｜题目：承接 GT-E07，找 A₃ 的固定域和 ℚ(α) 对应的子群。比较两个中间域在 ℚ 上的正规性。\n解析：因 [K:ℚ(ζ)]=3，α 在 ℚ(ζ) 上的最小多项式仍为 X³−2。将 α 送到 αζ、固定 ζ 的自同构给出三循环，生成 A₃。固定 ζ 的相对群阶为 3，故固定域是 ℚ(ζ)。由 (1+2ζ)²=−3，它也等于 ℚ(√−3)。固定 α 的群阶 2，由复共轭生成，其作用交换另外两根。A₃ 指数 2 正规，ℚ(ζ)/ℚ 是 Galois；换位子群被三循环共轭到另一个换位子群，ℚ(α)/ℚ 不正规。\n掌握检查：分别判断两个子群是否正规，不能因整个分裂域正规就给所有中间域同样结论。" },
-    { "type": "综合题", "description": "GT-E09｜题目：在 𝔽₂ 上令 α 满足 X³+X+1=0。验证得到 𝔽₈，写出 α 在 Frobenius 下的轨道、群阶和固定域。\n解析：该三次多项式在 0、1 均非零，故不可约。α³=α+1，平方迭代得 α、α²、α⁴=α²+α，再平方得 α⁸=α。三个元素由基独立而互异，群阶为 3。x²=x 的根只有 0、1，固定域是 𝔽₂。这一素数次数扩张没有严格中间域。\n掌握检查：所有系数模 2，平方要按定义多项式约化。不要把 α⁴ 当作新的基元。" },
-    { "type": "综合题", "description": "GT-E10｜题目：在 𝔽₂ 上令 α 满足 X⁴+X+1=0。证明该多项式不可约，取 β=α²+α，求平方映射的二次复合所固定的域。\n解析：多项式在 0、1 无根，若四次式仍可约，只可能有不可约二次因子 X²+X+1。对它取模有 X³≡1、X⁴≡X，余式为 1，所以不可约。又 α⁴=α+1，β²=α⁴+α²=β+1，继而 β⁴=β。0、1、β、β+1 都被 x↦x⁴ 固定，且四次式 X⁴−X 至多四个根，故固定域为这四个元素组成的 𝔽₄。α⁴=α+1≠α，且 α¹⁶=(α+1)⁴=α⁴+1=α，故 Frobenius 的阶为 4。\n掌握检查：排除一次因子还不够，还需排除唯一不可约二次因子。固定域必须用 x⁴=x 而不是 x²=x。" },
-    { "type": "证明题", "description": "GT-E11｜题目：设 t 在 𝔽₃ 上超越，令 u³=t。证明 𝔽₃(t)(u)/𝔽₃(t) 的次数是 3、正规却不可分，并求自同构群。\n解析：若在 𝔽₃(t) 有根 p(t)/q(t)，就有 p³=tq³。比较不可约因子 t 的指数，两边分别为 3vₜ(p) 与 1+3vₜ(q)，模 3 矛盾。三次无根即不可约。扩张中 X³−t=(X−u)³，已经分裂所以正规，但唯一根重复因此不可分。自同构只可把 u 送到 u，故群为平凡群。\n掌握检查：用的是正特征中的因式分解。分裂允许重根，不能仅凭完全分裂宣称该扩张 Galois。" },
-    { "type": "证明题", "description": "GT-E12｜题目：已知 A₅ 是非阿贝尔单群。用正规子群或导出列比较 S₃、S₅ 的可解性。由此判断若某特征零多项式的 Galois 群分别为它们，能否用根式求解。\n解析：在子群列 S₃≥A₃≥{1} 中，相邻项中小群正规，商是 C₂、C₃，故 S₃ 可解。若 S₅ 可解，子群 A₅ 的每层导出群都包含于 S₅ 的相应层，也会到达平凡群。但 A₅ 的导出子群正规且因不交换而非平凡，由单性只能等于 A₅，自身不可解，故 S₅ 不可解。依特征零判据，前一种可根式求解，后一种不能。\n掌握检查：用到的是整个分裂域的群。五次只是次数信息，不能据此断言群一定为 S₅。" }
+    {
+      "type": "综合题",
+      "description": "GT-E01｜题目：对 E=ℚ(√12,√27) 求扩张次数和所有基域自同构，解释为何主推导不能直接套用。\n解析：√12=2√3、√27=3√3，所以 E=ℚ(√3)，次数 2。自同构是恒等和 √3↦−√3，后者同时翻转两个给定平方根。12×27=324=18²，违反主推导的乘积非平方条件。\n掌握检查：从二者的比例或表达式读出符号必须联动。根号内数字不同不足以推出独立性。"
+    },
+    {
+      "type": "基础题",
+      "description": "GT-E02｜题目：沿主例设 x=2+3α−β+2αβ。分别写 σ(x)、τ(x)、στ(x)，并检查这两个变号是否交换。\n解析：σ(x)=2−3α−β−2αβ。τ(x)=2+3α+β−2αβ。στ(x)=2−3α+β+2αβ。先 σ 后 τ 或先 τ 后 σ 都让两个生成元变号，乘积不变，所以复合相等。\n掌握检查：只翻一个生成元时也要翻 αβ；两个都翻时乘积的两个负号抵消。"
+    },
+    {
+      "type": "综合题",
+      "description": "GT-E03｜题目：在主例中，比较 x=5+2α−3β+7αβ 与 y=5+7αβ 的稳定子和生成域。\n解析：固定 x 要保留非零的 α、β 系数，所以只能用恒等，轨道大小 4，ℚ(x)=K。固定 y 只要求 αβ 不变，因此允许同时翻两个，稳定子为 {1,στ}。又 (y−5)/14=√15，故 ℚ(y)=ℚ(√15)，是次数 2 的真子域。\n掌握检查：同一基表示的非零项限制对应的符号。检查稳定子后再用指数得生成域次数。"
+    },
+    {
+      "type": "综合题",
+      "description": "GT-E04｜题目：计算 u=2+√6 在主例 K/ℚ 中的域迹和域范数，再写它在 ℚ 上的最小多项式。为什么次数不同？\n解析：四个自同构给 2+√6 两次、2−√6 两次，所以迹为 2×4=8，范数为 (4−6)²=4。最小多项式每个共轭只取一次，得 (X−2)²−6=X²−4X−2。相对于四次扩张的共轭贡献有两重，因为 u 位于二次子域。\n掌握检查：迹与范数按 K/ℚ 中所有四个自同构计数，最小多项式只按不同共轭计数。"
+    },
+    {
+      "type": "证明题",
+      "description": "GT-E05｜题目：对主例的 E₁=ℚ(α)、E₂=ℚ(β)，分别求交与两个域生成的最小域，再写它们对应的子群。\n解析：交内任意元素同时是 r+sα 和 t+uβ，由基独立得 s=u=0，所以交为 ℚ，对应 G。两域合成之域含 α、β，故是 K，对应平凡群。E₁、E₂ 的固定子群 ⟨τ⟩、⟨σ⟩ 一起生成 G，而二者交为平凡群，和反序关系一致。\n掌握检查：域的交对应由两个子群生成的群。合成之域则对应自同构必须同时固定两域的子群交。"
+    },
+    {
+      "type": "综合题",
+      "description": "GT-E06｜题目：在主例中将 G 的元素限制到 E=ℚ(√15)。求限制映射的核和像，写出商群，并说明 E/ℚ 是否 Galois。\n解析：σ、τ 各自使 αβ 变号，在 E 上均为非恒等翻号。恒等与 στ 固定 αβ，核是 ⟨στ⟩。像含两个变号，等于 Gal(E/ℚ)≅C₂。G 是阿贝尔群，核正规，因此 E/ℚ 是 Galois，并且 G/⟨στ⟩≅C₂。\n掌握检查：核指在 E 上逐点固定，作用在 K 上仍可非恒等。"
+    },
+    {
+      "type": "证明题",
+      "description": "GT-E07｜题目：令 α=∛2 为实根，ζ 为原始三次单位根。分别算 Aut(ℚ(α)/ℚ) 和 Gal(ℚ(α,ζ)/ℚ)，说明二者为何不同。\n解析：X³−2 由 Eisenstein 判据不可约，ℚ(α) 次数 3。它在实数中只有 α 这一根，故实扩张的自同构只有恒等。ζ 非实且满足 X²+X+1=0，故加入 ζ 的相对次数是 2。三根 α、αζ、αζ² 都在合成域，合成域是特征零分裂域。不动全部根只能是恒等，故六个自同构忠实作用在三根上，得到整个 S₃。\n掌握检查：求多项式的 Galois 群先取包含所有根的分裂域。只含某一个根的扩张可能不正规。"
+    },
+    {
+      "type": "综合题",
+      "description": "GT-E08｜题目：承接 GT-E07，找 A₃ 的固定域和 ℚ(α) 对应的子群。比较两个中间域在 ℚ 上的正规性。\n解析：因 [K:ℚ(ζ)]=3，α 在 ℚ(ζ) 上的最小多项式仍为 X³−2。将 α 送到 αζ、固定 ζ 的自同构给出三循环，生成 A₃。固定 ζ 的相对群阶为 3，故固定域是 ℚ(ζ)。由 (1+2ζ)²=−3，它也等于 ℚ(√−3)。固定 α 的群阶 2，由复共轭生成，其作用交换另外两根。A₃ 指数 2 正规，ℚ(ζ)/ℚ 是 Galois；换位子群被三循环共轭到另一个换位子群，ℚ(α)/ℚ 不正规。\n掌握检查：分别判断两个子群是否正规，不能因整个分裂域正规就给所有中间域同样结论。"
+    },
+    {
+      "type": "综合题",
+      "description": "GT-E09｜题目：在 𝔽₂ 上令 α 满足 X³+X+1=0。验证得到 𝔽₈，写出 α 在 Frobenius 下的轨道、群阶和固定域。\n解析：该三次多项式在 0、1 均非零，故不可约。α³=α+1，平方迭代得 α、α²、α⁴=α²+α，再平方得 α⁸=α。三个元素由基独立而互异，群阶为 3。x²=x 的根只有 0、1，固定域是 𝔽₂。这一素数次数扩张没有严格中间域。\n掌握检查：所有系数模 2，平方要按定义多项式约化。不要把 α⁴ 当作新的基元。"
+    },
+    {
+      "type": "综合题",
+      "description": "GT-E10｜题目：在 𝔽₂ 上令 α 满足 X⁴+X+1=0。证明该多项式不可约，取 β=α²+α，求平方映射的二次复合所固定的域。\n解析：多项式在 0、1 无根，若四次式仍可约，只可能有不可约二次因子 X²+X+1。对它取模有 X³≡1、X⁴≡X，余式为 1，所以不可约。又 α⁴=α+1，β²=α⁴+α²=β+1，继而 β⁴=β。0、1、β、β+1 都被 x↦x⁴ 固定，且四次式 X⁴−X 至多四个根，故固定域为这四个元素组成的 𝔽₄。α⁴=α+1≠α，且 α¹⁶=(α+1)⁴=α⁴+1=α，故 Frobenius 的阶为 4。\n掌握检查：排除一次因子还不够，还需排除唯一不可约二次因子。固定域必须用 x⁴=x 而不是 x²=x。"
+    },
+    {
+      "type": "证明题",
+      "description": "GT-E11｜题目：设 t 在 𝔽₃ 上超越，令 u³=t。证明 𝔽₃(t)(u)/𝔽₃(t) 的次数是 3、正规却不可分，并求自同构群。\n解析：若在 𝔽₃(t) 有根 p(t)/q(t)，就有 p³=tq³。比较不可约因子 t 的指数，两边分别为 3vₜ(p) 与 1+3vₜ(q)，模 3 矛盾。三次无根即不可约。扩张中 X³−t=(X−u)³，已经分裂所以正规，但唯一根重复因此不可分。自同构只可把 u 送到 u，故群为平凡群。\n掌握检查：用的是正特征中的因式分解。分裂允许重根，不能仅凭完全分裂宣称该扩张 Galois。"
+    },
+    {
+      "type": "证明题",
+      "description": "GT-E12｜题目：已知 A₅ 是非阿贝尔单群。用正规子群或导出列比较 S₃、S₅ 的可解性。由此判断若某特征零多项式的 Galois 群分别为它们，能否用根式求解。\n解析：在子群列 S₃≥A₃≥{1} 中，相邻项中小群正规，商是 C₂、C₃，故 S₃ 可解。若 S₅ 可解，子群 A₅ 的每层导出群都包含于 S₅ 的相应层，也会到达平凡群。但 A₅ 的导出子群正规且因不交换而非平凡，由单性只能等于 A₅，自身不可解，故 S₅ 不可解。依特征零判据，前一种可根式求解，后一种不能。\n掌握检查：用到的是整个分裂域的群。五次只是次数信息，不能据此断言群一定为 S₅。"
+    }
   ],
   "projects": [
     {
@@ -206,10 +300,45 @@
     "researchReady": "用 GT-E06、GT-E08、GT-E10、GT-E12 对照限制映射、正规性、有限域自同构和群判据，可进入代数数论的数域扩张及算术对称性。无限扩张、理想分解与更复杂多项式的群计算需要新的论证。"
   },
   "sources": [
-    { "id": "GTM", "sourceType": "教材", "title": "J. S. Milne：Fields and Galois Theory v5.10", "url": "https://www.jmilne.org/math/CourseNotes/FT.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "GTL", "sourceType": "教师讲义", "title": "Tom Leinster：Galois Theory，University of Edinburgh 课程讲义", "url": "https://arxiv.org/pdf/2408.07499", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "GTC", "sourceType": "教师讲义", "title": "Keith Conrad：The Galois Correspondence", "url": "https://kconrad.math.uconn.edu/blurbs/galoistheory/galoiscorr.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "GTA", "sourceType": "教师讲义", "title": "Keith Conrad：Applications of Galois Theory", "url": "https://kconrad.math.uconn.edu/blurbs/galoistheory/galoisappn.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "GTI", "sourceType": "大学课程", "title": "MIT OCW Algebra II：Lecture 30 Main Theorem of Galois Theory", "url": "https://ocw.mit.edu/courses/res-18-012-algebra-ii-student-notes-spring-2022/mit18_702s22_lec30.pdf", "verification": "已核验", "checkedAt": "2026-11-30" }
+    {
+      "id": "GTM",
+      "sourceType": "教材",
+      "title": "J. S. Milne：Fields and Galois Theory v5.10",
+      "url": "https://www.jmilne.org/math/CourseNotes/FT.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "GTL",
+      "sourceType": "教师讲义",
+      "title": "Tom Leinster：Galois Theory，University of Edinburgh 课程讲义",
+      "url": "https://arxiv.org/pdf/2408.07499",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "GTC",
+      "sourceType": "教师讲义",
+      "title": "Keith Conrad：The Galois Correspondence",
+      "url": "https://kconrad.math.uconn.edu/blurbs/galoistheory/galoiscorr.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "GTA",
+      "sourceType": "教师讲义",
+      "title": "Keith Conrad：Applications of Galois Theory",
+      "url": "https://kconrad.math.uconn.edu/blurbs/galoistheory/galoisappn.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "GTI",
+      "sourceType": "大学课程",
+      "title": "MIT OCW Algebra II：Lecture 30 Main Theorem of Galois Theory",
+      "url": "https://ocw.mit.edu/courses/res-18-012-algebra-ii-student-notes-spring-2022/mit18_702s22_lec30.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
   ]
 }

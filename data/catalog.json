@@ -785,7 +785,7 @@
    "cluster": "m-algebra",
    "stage": 4,
    "type": "course",
-   "summary": "研究向一个域添加元素后得到的新域。学完能用最小多项式给扩张选基，证明扩张次数的关系，构造分裂域和小型有限域，并检查根的重数。",
+   "summary": "研究往一个域里添加新元素后得到的扩张域。学完能用最小多项式为扩张选出一组基，证明扩张次数之间的关系，构造分裂域和小的有限域，并检查根的重数。",
    "prerequisites": [
     "abstract-algebra-2"
    ],
@@ -804,7 +804,7 @@
    "cluster": "m-algebra",
    "stage": 4,
    "type": "course",
-   "summary": "用域自同构群描述多项式根之间可兼容的置换。学完能计算小型扩张的固定域与中间域，判断正规性、可分性与根式可解性，并用 Galois 对应（Galois correspondence）核对域次数和子群指数。",
+   "summary": "用域的自同构群描述多项式的根之间哪些置换是相容的。学完能计算小型扩张的固定域和中间域，判断正规性、可分性和根式可解性，并用伽罗瓦对应核对域的扩张次数和子群的指数。",
    "prerequisites": [
     "field-theory",
     "abstract-algebra-1"
@@ -5118,7 +5118,7 @@
    "cluster": "a-generative",
    "stage": 4,
    "type": "course",
-   "summary": "把生成写成学习并采样一个数据分布。学完能区分可评分的显式模型和只能操作样本的隐式模型，计算自回归或潜变量的概率，并按条件检验生成样本。",
+   "summary": "把生成看作学习一个数据分布并从中采样。学完能区分可以给样本打分的显式模型和只能产生样本的隐式模型，计算自回归模型或潜变量模型下的概率，并按条件检验生成的样本。",
    "prerequisites": [
     "deep-learning",
     "probabilistic-modeling"
@@ -5158,7 +5158,7 @@
    "cluster": "a-generative",
    "stage": 4,
    "type": "course",
-   "summary": "生成对抗网络（generative adversarial network, GAN）用判别反馈训练一个可采样的生成器。能推导固定生成分布时的最优判别器，计算两类生成损失的梯度，并在合成分布上诊断模式坍塌与评估误差。",
+   "summary": "生成对抗网络用判别器的反馈来训练一个能够采样的生成器。学完能推导在生成分布固定时的最优判别器，计算两种生成器损失的梯度，并在合成分布上诊断模式坍塌和评估误差。",
    "prerequisites": [
     "generative-models",
     "game-playing"
@@ -5609,7 +5609,7 @@
    "cluster": "a-agents",
    "stage": 4,
    "type": "course",
-   "summary": "用候选群体、随机变异和选择搜索离散或连续目标。学完能手算遗传算法和进化策略的一轮更新，推导局部改进概率，并按相同评估预算比较搜索过程。",
+   "summary": "用一群候选解、随机变异和选择来搜索离散或连续的目标。学完能手算遗传算法和进化策略的一轮更新，推导局部改进的概率，并在相同的评估预算下比较不同的搜索过程。",
    "prerequisites": [
     "optimization",
     "probability"

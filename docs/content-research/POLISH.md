@@ -33,3 +33,4 @@
 | 19 | 2026-12-01 | complexity-theory, computability-cs, computational-geometry, computational-social-science, computer-animation |
 | 20 | 2026-12-01 | computer-architecture, computer-vision, control-theory, cryptography, data-pipelines-ai |
 | 21 | 2026-12-01 | data-warehouses, distributed-systems, dynamic-analysis, dynamical-systems, embedded-systems |
+| 22 | 2026-12-01 | evolutionary-computation, field-theory, galois-theory, gans, generative-models |
