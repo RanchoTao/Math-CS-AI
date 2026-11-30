@@ -1817,6 +1817,12 @@
       "title": "长程规划智能体",
       "aliases": [],
       "path": "./content/pages/planning-agents.json"
+    },
+    {
+      "slug": "modular-forms",
+      "title": "模形式",
+      "aliases": [],
+      "path": "./content/pages/modular-forms.json"
     }
   ]
 }
