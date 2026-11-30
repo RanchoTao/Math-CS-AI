@@ -307,7 +307,7 @@
    "cluster": "m-foundations",
    "stage": 1,
    "type": "course",
-   "summary": "用命题逻辑（propositional logic）检验由联结词组成的句子，用谓词逻辑（predicate logic）写清对象、范围和量词。学完后能翻译数学陈述、用真值表或小反例检验推理，并逐层否定含多个量词的断言。",
+   "summary": "用命题逻辑检查由“且、或、非、如果……那么”连起来的句子，用谓词逻辑写清讨论的对象、范围和“所有”“存在”这些量词。学完能把数学陈述翻译成公式，用真值表或小反例检验推理，并正确否定含有多个量词的断言。",
    "prerequisites": [
     "set-maps"
    ],
@@ -326,7 +326,7 @@
    "cluster": "m-foundations",
    "stage": 1,
    "type": "course",
-   "summary": "从命题的假设和结论出发，练习直接证明（direct proof）、逆否（contraposition）、反证（contradiction）、归纳（induction）与构造。学完能按量词选择起点，逐步写出推理依据，并用反例或缺失条件检查论证。",
+   "summary": "从命题的假设和结论出发，练习直接证明、逆否、反证、数学归纳和构造。学完能根据量词决定从哪里入手，一步步写出每一步的依据，并用反例或找漏掉的条件来检查一个论证。",
    "prerequisites": [
     "logic-basics"
    ],
@@ -345,7 +345,7 @@
    "cluster": "m-foundations",
    "stage": 1,
    "type": "practice",
-   "summary": "把推导草稿写成同伴可以逐句检查的数学论证。明确命题中的对象与量词，交代每个符号的来源，并用假设、定义或已证结论支撑每一步。",
+   "summary": "把推导草稿改写成别人能逐句检查的数学论证：说清命题涉及哪些对象和量词，交代每个符号从哪里来，并用假设、定义或已经证明的结论支撑每一步。",
    "prerequisites": [
     "proof-methods"
    ],
@@ -1908,7 +1908,7 @@
    "cluster": "c-foundations",
    "stage": 1,
    "type": "course",
-   "summary": "用函数组织一段有状态的程序，说明每次调用需要什么、会返回什么、会改变什么。练习追踪调用帧和列表变化，把整段循环拆成可独立测试的更新函数和可复用模块。",
+   "summary": "用函数组织一段会改变状态的程序，并说清每次调用需要什么、返回什么、会改动什么。练习跟踪函数调用和列表的变化，把一整段循环拆成能单独测试的更新函数和能复用的模块。",
    "prerequisites": [
     "programming-fundamentals"
    ],
@@ -1927,7 +1927,7 @@
    "cluster": "c-foundations",
    "stage": 1,
    "type": "course",
-   "summary": "用 Python 把数据和操作组织成对象，追踪多个实例各自的状态，设计能拒绝非法更新的公开接口，并让同一段代码调用一组行为符合约定的对象。",
+   "summary": "用 Python 把数据和对数据的操作组织成对象，分别追踪多个实例各自的状态，设计能拒绝非法修改的公开接口，并让同一段代码调用一组遵守相同约定的不同对象。",
    "prerequisites": [
     "programming-fundamentals"
    ],
