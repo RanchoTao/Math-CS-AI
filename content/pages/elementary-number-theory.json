@@ -6,46 +6,64 @@
   "tier": "标准页",
   "status": "draft",
   "kind": "course",
-  "summary": "研究整数的整除、素数和同余。用欧几里得算法写出整数线性组合，判断同余方程何时有解，合并多个余数条件，并检验奇素数模下哪些数有平方根。",
-  "why": "解析数论研究素数分布时会从整除与同余问题出发，现代密码学也会用模上的逆元和幂运算。本页只讨论整数上的带余除法、素因子分解、同余、模幂及奇素数模下的二次剩余。二次互反律用来判断实例，完整证明作为选读。素数计数的渐近理论、其他数环中的分解和密码方案的安全分析交给相应节点。入门前，能把 52 写成 9 的倍数加上 0 到 8 的余数，并能用反证说明两个不同的 9 的倍数不可能相差 2。先读 [NT1] 的最大公因数与 [NT2] 的同余，再做线性方程题，最后用 [NT6] 核对平方根练习。习题和完成门槛是本项目编写的草稿（draft），并非任何学校的作业或评分标准。",
+  "summary": "研究整数的整除、素数和同余。学完能用欧几里得算法把最大公因数写成两个数的整数组合，判断同余方程什么时候有解，把几个余数条件合成一个，并检验在奇素数模下哪些数有平方根。",
+  "why": "后面的解析数论研究素数分布时从整除和同余出发，现代密码学大量用到模运算下的逆元和幂运算。本页只讨论整数上的带余除法、素因数分解、同余、模幂，以及奇素数模下的二次剩余；二次互反律用来判断具体例子，完整证明作为选读。素数计数的渐近理论、其他数环里的分解，以及密码方案的安全分析留给相应节点。开始前，你应该能把 52 写成“9 的倍数加上 0 到 8 之间的余数”，并能用反证法说明两个不同的 9 的倍数不可能只差 2。建议先读 [NT1] 的最大公因数和 [NT2] 的同余，再做线性同余方程的题，最后用 [NT6] 核对平方根的练习。习题与完成门槛是本项目编写的草稿，不是任何学校的作业或评分标准。",
   "lesson": {
-    "intuition": "设一条长廊按编号排列地砖。两人分别按固定步长来标记，第一人隔一种步长贴一个标记，第二人隔另一种步长贴。若两人只告诉你起始编号与步长，你可以问哪块地砖有两种标记，以及下一个重合点要走多远。步长有公因数时，两人的标记可能各自落在不同的余数位置，永远遇不上。先检查这个障碍，再计算如何沿第一人的步长走到第二人的标记位置。求出的一个位置给出可回查的答案，而相邻重合点的间隔告诉你所有可能的位置。",
+    "intuition": "一条长廊铺着按顺序编号的地砖。两个人各从某块地砖出发，按固定的步长往前贴标记：第一个人每隔 a 块贴一个，第二个人每隔 b 块贴一个。只知道起点和步长，你就能问：哪些地砖会同时有两种标记？相邻两个重合点相隔多远？第一个要检查的是一个障碍：如果两个步长有公因数，两人的标记可能分别落在除以这个公因数余数不同的位置上，那就永远碰不到一起，同余方程无解。排除这个障碍以后，再算出怎样沿着第一个人的步长走，才能踩到第二个人的标记，这一步正是欧几里得算法的用处。找到一个重合点后，你可以直接代回去核对；而相邻重合点之间的间隔是两个步长的最小公倍数，它告诉你所有重合点的位置，这就是中国剩余定理在说的事。",
     "definitions": [
       {
         "term": "整除与带余除法",
         "english": "divisibility and division with remainder",
         "statement": "对整数 a 和正整数 d，d∣a 表示 a=dq 对某个整数 q 成立。一般地，有唯一整数商 q 和余数 r 使 a=dq+r 且 0≤r<d。a 为负时仍按这个范围选择 r。",
-        "cite": { "source": "NT1", "at": "Mathematics for Computer Science 第 8.1 节 Definition 8.1.1 与 Division Theorem 8.1.4" }
+        "cite": {
+          "source": "NT1",
+          "at": "Mathematics for Computer Science 第 8.1 节 Definition 8.1.1 与 Division Theorem 8.1.4"
+        }
       },
       {
         "term": "最大公因数与贝祖等式",
         "english": "greatest common divisor and Bézout identity",
         "statement": "对不全为零的整数 a、b，gcd(a,b) 是同时整除它们的最大正整数。存在整数 u、v 使 ua+vb=gcd(a,b)，可用欧几里得算法（Euclidean algorithm）的余数关系向前回代求出。",
-        "cite": { "source": "NT1", "at": "Mathematics for Computer Science §8.2、Lemma 8.2.1 与 Theorem 8.2.2" }
+        "cite": {
+          "source": "NT1",
+          "at": "Mathematics for Computer Science §8.2、Lemma 8.2.1 与 Theorem 8.2.2"
+        }
       },
       {
         "term": "素数与唯一分解",
         "english": "prime and unique prime factorization",
         "statement": "素数是大于 1 且只有 1 和自身两个正因子的整数。每个大于 1 的正整数可分解成素数乘积，忽略顺序后唯一。同一素数若重复出现，可用幂记录次数。",
-        "cite": { "source": "NT2", "at": "Stein §1.1.1 Definition 1.1.3 和 Theorem 1.1.6，§1.1.4 的唯一性证明" }
+        "cite": {
+          "source": "NT2",
+          "at": "Stein §1.1.1 Definition 1.1.3 和 Theorem 1.1.6，§1.1.4 的唯一性证明"
+        }
       },
       {
         "term": "同余与乘法逆元",
         "english": "congruence and multiplicative inverse",
         "statement": "对正整数 m，a≡b (mod m) 当且仅当 m∣(a−b)。固定 m 后，整数按余数分成同余类。m≥2 时，a 的乘法逆元 c 满足 ac≡1 (mod m)，它存在当且仅当 gcd(a,m)=1，且在模 m 下唯一。",
-        "cite": { "source": "NT2", "at": "Stein §2.1 Congruences Modulo n 的同余与可逆性，§2.3.1 Algorithm 2.3.8 的求逆" }
+        "cite": {
+          "source": "NT2",
+          "at": "Stein §2.1 Congruences Modulo n 的同余与可逆性，§2.3.1 Algorithm 2.3.8 的求逆"
+        }
       },
       {
         "term": "欧拉函数与模幂",
         "english": "Euler's totient function and modular exponentiation",
         "statement": "对 n≥2，φ(n) 是 1 至 n−1 内与 n 互质的整数个数。若 gcd(a,n)=1，则 a^φ(n)≡1 (mod n)。若 n=p 为素数，φ(p)=p−1，这给出费马小定理（Fermat’s little theorem）的互质情形。",
-        "cite": { "source": "NT5", "at": "ETSU MATH 3120 §9 欧拉函数定义、Theorem 9.1 和 Note 9.A" }
+        "cite": {
+          "source": "NT5",
+          "at": "ETSU MATH 3120 §9 欧拉函数定义、Theorem 9.1 和 Note 9.A"
+        }
       },
       {
         "term": "二次剩余与勒让德符号",
         "english": "quadratic residue and Legendre symbol",
         "statement": "对奇素数 p、整数 a 且 p∤a，若有 x²≡a (mod p)，就称 a 为模 p 的非零二次剩余，否则为二次非剩余。用 (a/p) 记勒让德符号，分别取 1 与 −1，p∣a 时定义为 0。",
-        "cite": { "source": "NT2", "at": "Stein §4.1 Definitions 4.1.1–4.1.2" }
+        "cite": {
+          "source": "NT2",
+          "at": "Stein §4.1 Definitions 4.1.1–4.1.2"
+        }
       }
     ],
     "derivation": {
@@ -62,7 +80,10 @@
         "代回 x=a+mt，得到 x=a+mt₀+mn′k。最后 mn′ 同时是 m 和 n 的倍数；任何公倍数写成 mt 时，由 n′∣m′t 和贝祖等式可知 n′∣t。因此 mn′=lcm(m,n)，正是解的间隔。"
       ],
       "conclusion": "先比较两个余数是否在 d 下相同，再把单个同余中的系数、右端与模数同时约去 d。可以用贝祖系数找到一组解。m、n 互质时 d=1，间隔才等于 mn。",
-      "cite": { "source": "NT4", "at": "QR 28 Chinese Remainder Theorem 第 5 页 Theorem 4 与第 3 页 An Algorithm；正文以约化后的贝祖系数给出一般推导" }
+      "cite": {
+        "source": "NT4",
+        "at": "QR 28 Chinese Remainder Theorem 第 5 页 Theorem 4 与第 3 页 An Algorithm；正文以约化后的贝祖系数给出一般推导"
+      }
     },
     "example": {
       "title": "合并周期 14 和 20 的两个位置条件",
@@ -75,28 +96,43 @@
       ],
       "answer": "全部解为 x≡89 (mod 140)。最小正周期是 140；单写 x≡89 (mod 280) 会漏掉 229。",
       "check": "把 89 和 229 分别除以 14 与 20。两次都得到同样的余数对，并可用推导核对所有解差是 140 的倍数。",
-      "cite": { "source": "NT4", "at": "QR 28 Chinese Remainder Theorem 第 5 页 Theorem 4 的相容性与最小公倍数；模数、余数和计算由本项目编写" }
+      "cite": {
+        "source": "NT4",
+        "at": "QR 28 Chinese Remainder Theorem 第 5 页 Theorem 4 的相容性与最小公倍数；模数、余数和计算由本项目编写"
+      }
     },
     "misconceptions": [
       {
         "wrong": "带余除法的被除数为负，余数就应该也取负。",
         "right": "本页按 0≤r<d 选余数。先写出一个正确等式，再检查商是不是让余数落在指定区间。",
-        "cite": { "source": "NT1", "at": "Mathematics for Computer Science Theorem 8.1.4 与余数范围讨论" }
+        "cite": {
+          "source": "NT1",
+          "at": "Mathematics for Computer Science Theorem 8.1.4 与余数范围讨论"
+        }
       },
       {
         "wrong": "同余式两侧都含因子 d，除掉 d 后可以留着原模数。",
         "right": "一般应把模数也除以 gcd(d,m)。例如 6≡0 (mod 6) 两边除以 2 后，3≡0 (mod 3) 成立，而在模 6 下不成立。",
-        "cite": { "source": "NT3", "at": "ETSU MATH 3120 §5 Lemmas 5.1–5.3 与 Theorem 5.1" }
+        "cite": {
+          "source": "NT3",
+          "at": "ETSU MATH 3120 §5 Lemmas 5.1–5.3 与 Theorem 5.1"
+        }
       },
       {
         "wrong": "有两个同余条件就总会有解，并且周期总是两个模数相乘。",
         "right": "先检查余数之差是否为最大公因数的倍数。相容时周期是最小公倍数，互质时才等于乘积。",
-        "cite": { "source": "NT4", "at": "QR 28 Chinese Remainder Theorem 第 5 页 Theorem 4" }
+        "cite": {
+          "source": "NT4",
+          "at": "QR 28 Chinese Remainder Theorem 第 5 页 Theorem 4"
+        }
       },
       {
         "wrong": "知道一个数是二次剩余后，欧拉判别法也会返回它的平方根。",
         "right": "欧拉判别法的输出是模 p 下的 1 或 −1，说明解是否存在。小素数下可列出平方余数来实际找根。",
-        "cite": { "source": "NT6", "at": "ETSU MATH 3120 §11 Theorem 11.2 和 Problem 11.2(b)" }
+        "cite": {
+          "source": "NT6",
+          "at": "ETSU MATH 3120 §11 Theorem 11.2 和 Problem 11.2(b)"
+        }
       }
     ]
   },
@@ -171,26 +207,98 @@
     }
   ],
   "resources": [
-    { "type": "主教材", "title": "[NT1] MIT Mathematics for Computer Science 第 8 章：整除与同余", "institution": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/mit6_042js15_textbook.pdf", "verification": "已核验" },
-    { "type": "主教材", "title": "[NT2] Stein《Elementary Number Theory》：第 1、2、4 章", "author": "William Stein", "url": "https://www.wstein.org/ent/ent.pdf", "verification": "已核验" },
-    { "type": "讲义", "title": "[NT3] ETSU MATH 3120：§5 线性同余", "institution": "East Tennessee State University", "url": "https://faculty.etsu.edu/gardnerr/3120/notes-Dudley/Dudley-Section-5.pdf", "verification": "已核验" },
-    { "type": "讲义", "title": "[NT4] QR 28：中国剩余定理的四种表述", "institution": "MIT Mathematics", "url": "https://math.mit.edu/~roed/courses/magic/CRT.pdf", "verification": "已核验" },
-    { "type": "讲义", "title": "[NT6] ETSU MATH 3120：§11 二次同余与判别法", "institution": "East Tennessee State University", "url": "https://faculty.etsu.edu/gardnerr/3120/notes-Dudley/Dudley-Section-11.pdf", "verification": "已核验" },
-    { "type": "讲义", "title": "[NT7] ETSU MATH 3120：§12 二次互反律", "institution": "East Tennessee State University", "url": "https://faculty.etsu.edu/gardnerr/3120/notes-Dudley/Dudley-Section-12.pdf", "verification": "已核验" }
+    {
+      "type": "主教材",
+      "title": "[NT1] MIT Mathematics for Computer Science 第 8 章：整除与同余",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/mit6_042js15_textbook.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[NT2] Stein《Elementary Number Theory》：第 1、2、4 章",
+      "author": "William Stein",
+      "url": "https://www.wstein.org/ent/ent.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[NT3] ETSU MATH 3120：§5 线性同余",
+      "institution": "East Tennessee State University",
+      "url": "https://faculty.etsu.edu/gardnerr/3120/notes-Dudley/Dudley-Section-5.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[NT4] QR 28：中国剩余定理的四种表述",
+      "institution": "MIT Mathematics",
+      "url": "https://math.mit.edu/~roed/courses/magic/CRT.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[NT6] ETSU MATH 3120：§11 二次同余与判别法",
+      "institution": "East Tennessee State University",
+      "url": "https://faculty.etsu.edu/gardnerr/3120/notes-Dudley/Dudley-Section-11.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[NT7] ETSU MATH 3120：§12 二次互反律",
+      "institution": "East Tennessee State University",
+      "url": "https://faculty.etsu.edu/gardnerr/3120/notes-Dudley/Dudley-Section-12.pdf",
+      "verification": "已核验"
+    }
   ],
   "exercises": [
-    { "type": "证明题", "description": "NT-E01｜题目：写出 −173 除以 12 的整数商和非负余数，再证明它是唯一一对符合条件的值。\n解析：−173=12·(−15)+7，所以商 −15，余数 7。若另有商 q 与余数 r，则 12(q+15)=7−r。因为 0≤r<12，右边绝对值小于 12，唯一可能的 12 的倍数是 0，因此 r=7、q=−15。\n掌握检查：把商取 −14 会导致余数为 −5，超出约定。核对等式和范围两个条件。" },
-    { "type": "基础题", "description": "NT-E02｜题目：用欧几里得算法计算 gcd(391,299)，将它写成 391、299 的整数线性组合，并求最小公倍数。\n解析：391=299+92，299=3·92+23，92=4·23，所以最大公因数为 23。回代 23=299−3(391−299)=−3·391+4·299。最小公倍数为 391·(299/23)=391·13=5083。\n掌握检查：把最后非零余数作为答案。代入线性组合要得到 23，5083 应能被两个原数整除。" },
-    { "type": "证明题", "description": "NT-E03｜题目：求 84x+66y=30 的全部整数解，并判断有无 x、y 都非负的解。\n解析：同时除以 6 得 14x+11y=5。模 11 化为 3x≡5，乘 3 的逆元 4 得 x≡9≡−2 (mod 11)。于是 x=−2+11t，回代 y=3−14t，任意整数 t 都可代入原式。若 x≥0，则 t≥1；若 y≥0，则 t≤0。因此没有两者同时非负的整数解。\n掌握检查：逆元 4 来自 3·4≡1 (mod 11)。整数可解与附加非负约束可解是两种判断。" },
-    { "type": "综合题", "description": "NT-E04｜题目：分解 1573 与 247，说明为何因子已经是素数，再用分解核对最大公因数和最小公倍数。\n解析：1573÷11=143，143÷11=13，所以 1573=11²·13；247÷13=19，所以 247=13·19。11、13、19 的平方根都小于 5，只需检查小于 5 的素数 2、3。它们均不整除这三个候选因子，可知三个因子都是素数。两数的最大公因数为 13，最小公倍数为 11²·13·19=29887。\n掌握检查：重复出现的 11 必须保留两次。算最小公倍数时每个素数只取两边指数中的较大值。" },
-    { "type": "证明题", "description": "NT-E05｜题目：设 m>1、gcd(a,m)=1 且 m∣ab。用贝祖等式证明 m∣b，推出素数 p∣ab 时 p∣a 或 p∣b。用 m=21、a=6、b=14 检查能否删去互质条件。\n解析：取 u、v 使 ua+vm=1，乘 b 得 uab+vmb=b。前两项均是 m 的倍数，故 m∣b。若 p 素且 p∤a，则 gcd(a,p)=1，由此得 p∣b。反例中 6·14=84=4·21，而 21 不整除 14 或 6，此时 gcd(6,21)=3。\n掌握检查：贝祖等式右边必须是 1 才能直接消去 a。反例中的 21 是合数。" },
-    { "type": "综合题", "description": "NT-E06｜题目：列出 18x≡12 (mod 30) 在 0 至 29 内的所有解，再判断把 12 改成 13 的结果。\n解析：最大公因数 d=6，第一题可约成 3x≡2 (mod 5)。3 的逆元是 2，故 x≡4 (mod 5)，原模数区间内为 4、9、14、19、24、29。右端改 13 后 6∤13，因 18x−30k 的任何值都是 6 的倍数，故无整数解。\n掌握检查：约化后先写模 5 的类，再把它展开到 0 至 29。只列 4 会漏解。" },
-    { "type": "综合题", "description": "NT-E07｜题目：解 x≡8 (mod 18)、x≡20 (mod 30)。再把第二个余数换成 21，判断相容性。\n解析：d=6，第一组差 12 可被 6 整除。令 x=8+18t，得 18t≡12 (mod 30)，约为 3t≡2 (mod 5)，故 t≡4 (mod 5)。所以 x≡80 (mod 90)。改成 21 后差 13 不是 6 的倍数，两条件不相容。\n掌握检查：80 除以 18 余 8，除以 30 余 20。解类的间隔是 90，并非两模数相乘。" },
-    { "type": "综合题", "description": "NT-E08｜题目：求 x≡1 (mod 4)、x≡3 (mod 7)、x≡2 (mod 9) 的解类，并列出 100 至 1000 内的所有解。\n解析：设 x=1+4t，得 4t≡2 (mod 7)。4 的模逆是 2，故 t≡4 (mod 7)，前两式合并为 x=17+28u。模 9 有 17+28u≡8+u，令其等于 2 得 u≡3 (mod 9)。于是 x≡101 (mod 252)。区间内为 101、353、605、857，相邻但在区间外的两个解为 −151、1109。\n掌握检查：先合并前两式的周期 28，再与模 9 合并。区间题必须说明首尾为何没有漏解。" },
-    { "type": "基础题", "description": "NT-E09｜题目：计算 7^345 除以 29 的余数。说明换成 29^28 时还能否用互质的费马公式。\n解析：29 是素数且不整除 7，345=12·28+9，所以 7^345≡7^9。反复平方得 7²≡20、7⁴≡23、7⁸≡7，乘 7 得 7^9≡20 (mod 29)。底数 29 不互质，29^28 本身是 29 的倍数，余数为 0。\n掌握检查：先确认底数互质，再用 p−1 降指数。最后一步是把 8 次幂与 1 次幂相乘。" },
-    { "type": "综合题", "description": "NT-E10｜题目：计数得到 φ(72)，再算 5^83 模 72 的最小非负余数。\n解析：72=2³·3²，1 至 72 间应排除 2 或 3 的倍数。2 的倍数有 36，3 的有 24，重叠的 6 的有 12，故 φ(72)=72−36−24+12=24。5 与 72 互质，83≡11 (mod 24)。有 5²≡25、5⁴≡49、5⁸≡25 (mod 72)，所以 5^11≡25·25·5=3125≡29 (mod 72)。\n掌握检查：重叠的倍数只应剔除一次。最后一次取余使用 72，24 是此处用来约化指数的数。" },
-    { "type": "综合题", "description": "NT-E11｜题目：列出模 17 的非零平方余数和 13 的平方根。再用欧拉判别法核对 3 是否有平方根。\n解析：1 至 8 的平方余数为 1、4、9、16、8、2、15、13，这覆盖每对相反的非零值。13 由 8 得到，另一根是 −8≡9。3²≡9、3⁴≡13、3⁸≡16≡−1 (mod 17)，因此 3 无平方根。\n掌握检查：先验证 17 是奇素数，再配对相反根。欧拉判别法的指数是 (17−1)/2=8。" },
-    { "type": "综合题", "description": "NT-E12｜题目：用二次互反律分别判断 x²≡7 (mod 23) 和 x²≡7 (mod 19) 是否可解。可解时另列模数区间内的两根。\n解析：7、23、19 都是奇素数且模 4 余 3，交换分子和分母都要变号。23≡2 (mod 7)，非零平方余数为 1、2、4，故 (7/23)=−(2/7)=−1。19≡5 (mod 7)，故 (7/19)=−(5/7)=1。枚举 1 到 9 的平方，8²≡7 (mod 19)，另一根为 −8≡11。\n掌握检查：交换前先看两个素数模 4 的余数。先判断有解，再用直接平方找到根。" }
+    {
+      "type": "证明题",
+      "description": "NT-E01｜题目：写出 −173 除以 12 的整数商和非负余数，再证明它是唯一一对符合条件的值。\n解析：−173=12·(−15)+7，所以商 −15，余数 7。若另有商 q 与余数 r，则 12(q+15)=7−r。因为 0≤r<12，右边绝对值小于 12，唯一可能的 12 的倍数是 0，因此 r=7、q=−15。\n掌握检查：把商取 −14 会导致余数为 −5，超出约定。核对等式和范围两个条件。"
+    },
+    {
+      "type": "基础题",
+      "description": "NT-E02｜题目：用欧几里得算法计算 gcd(391,299)，将它写成 391、299 的整数线性组合，并求最小公倍数。\n解析：391=299+92，299=3·92+23，92=4·23，所以最大公因数为 23。回代 23=299−3(391−299)=−3·391+4·299。最小公倍数为 391·(299/23)=391·13=5083。\n掌握检查：把最后非零余数作为答案。代入线性组合要得到 23，5083 应能被两个原数整除。"
+    },
+    {
+      "type": "证明题",
+      "description": "NT-E03｜题目：求 84x+66y=30 的全部整数解，并判断有无 x、y 都非负的解。\n解析：同时除以 6 得 14x+11y=5。模 11 化为 3x≡5，乘 3 的逆元 4 得 x≡9≡−2 (mod 11)。于是 x=−2+11t，回代 y=3−14t，任意整数 t 都可代入原式。若 x≥0，则 t≥1；若 y≥0，则 t≤0。因此没有两者同时非负的整数解。\n掌握检查：逆元 4 来自 3·4≡1 (mod 11)。整数可解与附加非负约束可解是两种判断。"
+    },
+    {
+      "type": "综合题",
+      "description": "NT-E04｜题目：分解 1573 与 247，说明为何因子已经是素数，再用分解核对最大公因数和最小公倍数。\n解析：1573÷11=143，143÷11=13，所以 1573=11²·13；247÷13=19，所以 247=13·19。11、13、19 的平方根都小于 5，只需检查小于 5 的素数 2、3。它们均不整除这三个候选因子，可知三个因子都是素数。两数的最大公因数为 13，最小公倍数为 11²·13·19=29887。\n掌握检查：重复出现的 11 必须保留两次。算最小公倍数时每个素数只取两边指数中的较大值。"
+    },
+    {
+      "type": "证明题",
+      "description": "NT-E05｜题目：设 m>1、gcd(a,m)=1 且 m∣ab。用贝祖等式证明 m∣b，推出素数 p∣ab 时 p∣a 或 p∣b。用 m=21、a=6、b=14 检查能否删去互质条件。\n解析：取 u、v 使 ua+vm=1，乘 b 得 uab+vmb=b。前两项均是 m 的倍数，故 m∣b。若 p 素且 p∤a，则 gcd(a,p)=1，由此得 p∣b。反例中 6·14=84=4·21，而 21 不整除 14 或 6，此时 gcd(6,21)=3。\n掌握检查：贝祖等式右边必须是 1 才能直接消去 a。反例中的 21 是合数。"
+    },
+    {
+      "type": "综合题",
+      "description": "NT-E06｜题目：列出 18x≡12 (mod 30) 在 0 至 29 内的所有解，再判断把 12 改成 13 的结果。\n解析：最大公因数 d=6，第一题可约成 3x≡2 (mod 5)。3 的逆元是 2，故 x≡4 (mod 5)，原模数区间内为 4、9、14、19、24、29。右端改 13 后 6∤13，因 18x−30k 的任何值都是 6 的倍数，故无整数解。\n掌握检查：约化后先写模 5 的类，再把它展开到 0 至 29。只列 4 会漏解。"
+    },
+    {
+      "type": "综合题",
+      "description": "NT-E07｜题目：解 x≡8 (mod 18)、x≡20 (mod 30)。再把第二个余数换成 21，判断相容性。\n解析：d=6，第一组差 12 可被 6 整除。令 x=8+18t，得 18t≡12 (mod 30)，约为 3t≡2 (mod 5)，故 t≡4 (mod 5)。所以 x≡80 (mod 90)。改成 21 后差 13 不是 6 的倍数，两条件不相容。\n掌握检查：80 除以 18 余 8，除以 30 余 20。解类的间隔是 90，并非两模数相乘。"
+    },
+    {
+      "type": "综合题",
+      "description": "NT-E08｜题目：求 x≡1 (mod 4)、x≡3 (mod 7)、x≡2 (mod 9) 的解类，并列出 100 至 1000 内的所有解。\n解析：设 x=1+4t，得 4t≡2 (mod 7)。4 的模逆是 2，故 t≡4 (mod 7)，前两式合并为 x=17+28u。模 9 有 17+28u≡8+u，令其等于 2 得 u≡3 (mod 9)。于是 x≡101 (mod 252)。区间内为 101、353、605、857，相邻但在区间外的两个解为 −151、1109。\n掌握检查：先合并前两式的周期 28，再与模 9 合并。区间题必须说明首尾为何没有漏解。"
+    },
+    {
+      "type": "基础题",
+      "description": "NT-E09｜题目：计算 7^345 除以 29 的余数。说明换成 29^28 时还能否用互质的费马公式。\n解析：29 是素数且不整除 7，345=12·28+9，所以 7^345≡7^9。反复平方得 7²≡20、7⁴≡23、7⁸≡7，乘 7 得 7^9≡20 (mod 29)。底数 29 不互质，29^28 本身是 29 的倍数，余数为 0。\n掌握检查：先确认底数互质，再用 p−1 降指数。最后一步是把 8 次幂与 1 次幂相乘。"
+    },
+    {
+      "type": "综合题",
+      "description": "NT-E10｜题目：计数得到 φ(72)，再算 5^83 模 72 的最小非负余数。\n解析：72=2³·3²，1 至 72 间应排除 2 或 3 的倍数。2 的倍数有 36，3 的有 24，重叠的 6 的有 12，故 φ(72)=72−36−24+12=24。5 与 72 互质，83≡11 (mod 24)。有 5²≡25、5⁴≡49、5⁸≡25 (mod 72)，所以 5^11≡25·25·5=3125≡29 (mod 72)。\n掌握检查：重叠的倍数只应剔除一次。最后一次取余使用 72，24 是此处用来约化指数的数。"
+    },
+    {
+      "type": "综合题",
+      "description": "NT-E11｜题目：列出模 17 的非零平方余数和 13 的平方根。再用欧拉判别法核对 3 是否有平方根。\n解析：1 至 8 的平方余数为 1、4、9、16、8、2、15、13，这覆盖每对相反的非零值。13 由 8 得到，另一根是 −8≡9。3²≡9、3⁴≡13、3⁸≡16≡−1 (mod 17)，因此 3 无平方根。\n掌握检查：先验证 17 是奇素数，再配对相反根。欧拉判别法的指数是 (17−1)/2=8。"
+    },
+    {
+      "type": "综合题",
+      "description": "NT-E12｜题目：用二次互反律分别判断 x²≡7 (mod 23) 和 x²≡7 (mod 19) 是否可解。可解时另列模数区间内的两根。\n解析：7、23、19 都是奇素数且模 4 余 3，交换分子和分母都要变号。23≡2 (mod 7)，非零平方余数为 1、2、4，故 (7/23)=−(2/7)=−1。19≡5 (mod 7)，故 (7/19)=−(5/7)=1。枚举 1 到 9 的平方，8²≡7 (mod 19)，另一根为 −8≡11。\n掌握检查：交换前先看两个素数模 4 的余数。先判断有解，再用直接平方找到根。"
+    }
   ],
   "projects": [
     {
@@ -205,13 +313,76 @@
     "researchReady": "用 NT-E05、NT-E08、NT-E12 的方法为一个新整数方程写出必要的余数条件，核对其能排除些什么，并区分得到模解与证明有整数解。满足其他前置后可继续解析数论和现代密码学，前者的渐近结论及后者的安全性需要额外理论。"
   },
   "sources": [
-    { "id": "NT1", "sourceType": "教材", "title": "[NT1] MIT《Mathematics for Computer Science》第 8 章 Number Theory", "institution": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/mit6_042js15_textbook.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "NT2", "sourceType": "教材", "title": "[NT2] William Stein《Elementary Number Theory: Primes, Congruences, and Secrets》", "url": "https://www.wstein.org/ent/ent.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "NT3", "sourceType": "大学课程", "title": "[NT3] ETSU MATH 3120 §5 Linear Congruences", "institution": "East Tennessee State University", "url": "https://faculty.etsu.edu/gardnerr/3120/notes-Dudley/Dudley-Section-5.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "NT4", "sourceType": "大学课程", "title": "[NT4] QR 28 Chinese Remainder Theorem", "institution": "MIT Mathematics", "url": "https://math.mit.edu/~roed/courses/magic/CRT.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "NT5", "sourceType": "大学课程", "title": "[NT5] ETSU MATH 3120 §9 Euler’s Theorem and Function", "institution": "East Tennessee State University", "url": "https://faculty.etsu.edu/gardnerr/3120/notes-Dudley/Dudley-Section-9.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "NT6", "sourceType": "大学课程", "title": "[NT6] ETSU MATH 3120 §11 Quadratic Congruences", "institution": "East Tennessee State University", "url": "https://faculty.etsu.edu/gardnerr/3120/notes-Dudley/Dudley-Section-11.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "NT7", "sourceType": "大学课程", "title": "[NT7] ETSU MATH 3120 §12 Quadratic Reciprocity", "institution": "East Tennessee State University", "url": "https://faculty.etsu.edu/gardnerr/3120/notes-Dudley/Dudley-Section-12.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
-    { "id": "NT8", "sourceType": "大学课程", "title": "[NT8] ETSU MATH 3120 §3 Linear Diophantine Equations", "institution": "East Tennessee State University", "url": "https://faculty.etsu.edu/gardnerr/3120/notes-Dudley/Dudley-Section-3.pdf", "verification": "已核验", "checkedAt": "2026-11-30" }
+    {
+      "id": "NT1",
+      "sourceType": "教材",
+      "title": "[NT1] MIT《Mathematics for Computer Science》第 8 章 Number Theory",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/mit6_042js15_textbook.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NT2",
+      "sourceType": "教材",
+      "title": "[NT2] William Stein《Elementary Number Theory: Primes, Congruences, and Secrets》",
+      "url": "https://www.wstein.org/ent/ent.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NT3",
+      "sourceType": "大学课程",
+      "title": "[NT3] ETSU MATH 3120 §5 Linear Congruences",
+      "institution": "East Tennessee State University",
+      "url": "https://faculty.etsu.edu/gardnerr/3120/notes-Dudley/Dudley-Section-5.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NT4",
+      "sourceType": "大学课程",
+      "title": "[NT4] QR 28 Chinese Remainder Theorem",
+      "institution": "MIT Mathematics",
+      "url": "https://math.mit.edu/~roed/courses/magic/CRT.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NT5",
+      "sourceType": "大学课程",
+      "title": "[NT5] ETSU MATH 3120 §9 Euler’s Theorem and Function",
+      "institution": "East Tennessee State University",
+      "url": "https://faculty.etsu.edu/gardnerr/3120/notes-Dudley/Dudley-Section-9.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NT6",
+      "sourceType": "大学课程",
+      "title": "[NT6] ETSU MATH 3120 §11 Quadratic Congruences",
+      "institution": "East Tennessee State University",
+      "url": "https://faculty.etsu.edu/gardnerr/3120/notes-Dudley/Dudley-Section-11.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NT7",
+      "sourceType": "大学课程",
+      "title": "[NT7] ETSU MATH 3120 §12 Quadratic Reciprocity",
+      "institution": "East Tennessee State University",
+      "url": "https://faculty.etsu.edu/gardnerr/3120/notes-Dudley/Dudley-Section-12.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NT8",
+      "sourceType": "大学课程",
+      "title": "[NT8] ETSU MATH 3120 §3 Linear Diophantine Equations",
+      "institution": "East Tennessee State University",
+      "url": "https://faculty.etsu.edu/gardnerr/3120/notes-Dudley/Dudley-Section-3.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
   ]
 }

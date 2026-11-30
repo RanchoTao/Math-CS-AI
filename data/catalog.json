@@ -1489,7 +1489,7 @@
    "cluster": "m-number-comb",
    "stage": 2,
    "type": "course",
-   "summary": "研究整数的整除、素数和同余。用欧几里得算法写出整数线性组合，判断同余方程何时有解，合并多个余数条件，并检验奇素数模下哪些数有平方根。",
+   "summary": "研究整数的整除、素数和同余。学完能用欧几里得算法把最大公因数写成两个数的整数组合，判断同余方程什么时候有解，把几个余数条件合成一个，并检验在奇素数模下哪些数有平方根。",
    "prerequisites": [
     "proof-methods",
     "elementary-algebra"
@@ -2004,7 +2004,7 @@
    "cluster": "c-foundations",
    "stage": 2,
    "type": "course",
-   "summary": "用数组、链表、树、堆、哈希表和邻接表组织数据。学完后能按所需操作选择表示，追踪每次修改如何保持原有规则，并用 Python 检查实现和操作成本。",
+   "summary": "用数组、链表、树、堆、哈希表和邻接表组织数据。学完能根据需要的操作挑选表示方式，追踪每次修改怎样维持原有的规则，并用 Python 检查实现是否正确、操作花多少代价。",
    "prerequisites": [
     "programming-fundamentals",
     "recursion"
@@ -3820,7 +3820,7 @@
    "cluster": "a-foundations",
    "stage": 2,
    "type": "practice",
-   "summary": "记录数据的来源、可用目的及责任人，沿数据谱系（data lineage）追溯合成产物的使用限制。用合成数据练习隐私（privacy）审查、最少字段、授权校验、到期处理与审计记录。",
+   "summary": "记下每份数据从哪里来、允许用于什么目的、由谁负责，并沿数据谱系追溯由多份数据合成的产物继承了哪些使用限制。用合成数据练习隐私审查、只取必要字段、授权检查、到期处理和审计记录。",
    "prerequisites": [
     "data-engineering-ai"
    ],
@@ -4104,7 +4104,7 @@
    "cluster": "a-classic",
    "stage": 2,
    "type": "course",
-   "summary": "把特征加权得到线性预测量，再按连续值、二元标签或计数选择响应模型。学完能推导岭回归，手算逻辑回归梯度，并用独立数据比较模型。",
+   "summary": "把各个特征加权求和，得到一个线性得分，再根据输出是连续值、二元标签还是计数，选择对应的响应模型。学完能推导岭回归，手算逻辑回归的梯度，并用独立的数据比较不同模型。",
    "prerequisites": [
     "machine-learning",
     "linear-algebra"
@@ -4752,7 +4752,7 @@
    "cluster": "a-perception",
    "stage": 2,
    "type": "course",
-   "summary": "用形态学（morphology）、句法（syntax）、语义（semantics）和语用（pragmatics）的基本工具分析文本。学完能区分语素与词元，给同一句写出可检验的句法分析和语境解读，并制定一份可以人工复核的标注约定。",
+   "summary": "用形态学、句法、语义和语用的基本工具分析文本。学完能区分语素和词元，为同一个句子写出能够检验的句法分析和语境解读，并制定一份可以人工复核的标注约定。",
    "prerequisites": [
     "logic-basics"
    ],
