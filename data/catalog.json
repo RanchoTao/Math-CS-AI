@@ -1752,7 +1752,7 @@
    "cluster": "m-logic",
    "stage": 6,
    "type": "course",
-   "summary": "公理集合论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "从一阶成员关系及 ZF 公理推导集合的构造规则，区分序数、基数和累积层级。学完能逐项说明证明依赖的公理，并检验使用选择公理、独立性或无穷论断的条件。",
    "prerequisites": [
     "mathematical-logic",
     "set-maps"

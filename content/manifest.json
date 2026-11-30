@@ -110,6 +110,12 @@
       "title": "递归论与可计算性",
       "aliases": [],
       "path": "./content/pages/computability-theory.json"
+    },
+    {
+      "slug": "axiomatic-set-theory",
+      "title": "公理集合论",
+      "aliases": [],
+      "path": "./content/pages/axiomatic-set-theory.json"
     }
   ]
 }
