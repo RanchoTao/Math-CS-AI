@@ -564,7 +564,7 @@
    "cluster": "m-analysis",
    "stage": 5,
    "type": "course",
-   "summary": "调和分析的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "用傅里叶分析（Fourier analysis）把周期函数和实线函数拆成频率分量。学完能在时域和频域计算卷积，证明连续函数的 Fejér 平均收敛，并用对称截断和频率乘子分析 Hilbert 变换。",
    "prerequisites": [
     "measure-theory",
     "functional-analysis",
