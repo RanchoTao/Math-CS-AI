@@ -1571,7 +1571,7 @@
    "cluster": "m-number-comb",
    "stage": 7,
    "type": "frontier",
-   "summary": "模形式的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+   "summary": "研究上半平面上带权对称的全纯函数，以及其 q 展开、Hecke 本征值与 L 函数。学完能计算一级模形式的系数，用价数公式判定恒等式，并从本征关系导出素数局部因子。",
    "prerequisites": [
     "complex-analysis",
     "algebraic-number-theory"

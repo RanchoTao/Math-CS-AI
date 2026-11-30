@@ -154,6 +154,12 @@
       "title": "Ramsey 理论",
       "aliases": [],
       "path": "./content/pages/ramsey-theory.json"
+    },
+    {
+      "slug": "modular-forms",
+      "title": "模形式",
+      "aliases": [],
+      "path": "./content/pages/modular-forms.json"
     }
   ]
 }
