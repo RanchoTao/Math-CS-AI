@@ -1,0 +1,346 @@
+{
+  "schemaVersion": 2,
+  "slug": "alignment",
+  "title": "AI 对齐",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "让系统的学习目标、实际行为与规定的人类意图及控制条件一致。学完能推导代理误差下的目标损失，评估反馈与监督在偏移中的局限，并设计可停止和可复验的验收。",
+  "why": "偏好优化提供反馈和评分的训练方法，AI 安全提供威胁、失效和控制检查。入门前应能从两种回答的比较定义一个训练信号，并能写出目标满足和安全边界各自的可测条件。这里聚焦对齐目标、代理过度优化、可控性与监督；偏好损失的优化推导、鲁棒性和治理机制分别由相邻节点处理。先读 [AL-H] 梳理反馈，再按 [AL-G] 量化目标差，最后用 [AL-C]、[AL-S]、[AL-D] 对照规则、人工控制和独立监督。习题和完成门槛由本项目编写，处于 draft 状态，各来源另有考核。",
+  "lesson": {
+    "intuition": "一个教学助手若把「给出很完整的说明」当成唯一评分，就可能把不确定的信息也写得完整。如果评价改看事实、任务条件和何时请求帮助，更高的文字分数未必仍是好事。对齐的难处包括写清期望、从有限反馈近似目标，以及让系统遇到冲突时仍受外部控制。评分函数可以帮助训练或搜索，独立监督再检查有用性、风险、分歧和未知情况。",
+    "definitions": [
+      {
+        "term": "意图、行为和训练反馈",
+        "english": "intent, behavior, and training feedback",
+        "statement": "意图需要在任务、受影响者和规范中说明。示范、比较和评分是对部分意图的可观测判断。部署效用还需根据实际行为和可用信息验证。",
+        "cite": {
+          "source": "AL-H",
+          "at": "Methods and experimental details 中的人类排序训练步骤，与 §5.2 Limitations"
+        }
+      },
+      {
+        "term": "代理奖励与过度优化",
+        "english": "proxy reward and overoptimization",
+        "statement": "训练或重排用易取得的分数代替目标。优化强度提高可以继续增大代理分数，同时让独立参考评估回落。",
+        "cite": {
+          "source": "AL-G",
+          "at": "Introduction 的代理与参考奖励、best-of-n 和过度优化"
+        }
+      },
+      {
+        "term": "人类反馈与 AI 反馈",
+        "english": "human feedback and AI feedback",
+        "statement": "示范或相对排序可来自人，也可让模型按照人确定的原则生成额外反馈。后者改变标注过程，需要独立验证原则诠释。",
+        "cite": {
+          "source": "AL-C",
+          "at": "Figure 1 的两阶段概览，§3 的修订和 §4 的 AI 反馈"
+        }
+      },
+      {
+        "term": "可纠正性与可中止性",
+        "english": "corrigibility and interruptibility",
+        "statement": "可纠正性关注系统接受更新和监督的行为。中止是特例，可以用模型外控制测试收到停止信号后，系统是否真正不再产生新提交。",
+        "cite": {
+          "source": "AL-S",
+          "at": "The Off-Switch Game 的等待监督定义、图 1 和 Theorem 1 的假设"
+        }
+      },
+      {
+        "term": "可扩展监督",
+        "english": "scalable oversight",
+        "statement": "任务难以直接全面检查时，研究使用模型辅助分解、陈列证据或相互核查，让人检查部分关键依据。仍需研究人能否判断关键事实。",
+        "cite": {
+          "source": "AL-D",
+          "at": "The debate game 的流程与人类裁判假设"
+        }
+      },
+      {
+        "term": "评估分布与参考口径",
+        "english": "evaluation distribution and reference standard",
+        "statement": "明确任务来源、评审规范、人群和数据切分，评价所支持的可泛化范围。一个评分或一群人的选择无法代替全部应用的真实目标。",
+        "cite": {
+          "source": "AL-H",
+          "at": "§5.2 Limitations 中的标注者与目标用户差异"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从一致代理误差推导有限选项的目标损失",
+      "claim": "在同一可行集合 A 内，真实参考得分 r、代理分 r̂ 满足每项 |r̂(a)−r(a)|≤ε。若 a* 最大化 r，而 â 的代理得分距离代理最优不超过 δ，则真实损失 r(a*)−r(â)≤2ε+δ。",
+      "assumptions": [
+        "A 为有限非空集合，两个最优化比较都在同一组合法方案内。ε 是对所有项的统一上界，δ≥0 是相对代理最优的容差。",
+        "r 是本题外部确定的参考评价，二者共用分数量纲。有限审计中的平均误差不等于统一上界。"
+      ],
+      "steps": [
+        "把损失分解为 [r(a*)−r̂(a*)]+[r̂(a*)−r̂(â)]+[r̂(â)−r(â)]。",
+        "第一与第三项都不超过 ε。即使误差异号，最坏仍可相加到 2ε。",
+        "因 â 在代理最优下 δ-近似，且 a* 在同一集合，第二项≤δ。",
+        "相加得到真实损失上界。若 â 精确优化，δ=0。",
+        "如果用代理选择效果明显改变了候选分布，需重新核对统一界。独立的范围、限制与评估记录不能被训练分数代替。"
+      ],
+      "conclusion": "代理最优化只能在假设范围内传递到参考目标。需同时观察代理误差与优化的可行域。",
+      "cite": {
+        "source": "AL-G",
+        "at": "Introduction 的代理与参考奖励、best-of-n 和过度优化；不等式为本页推导"
+      }
+    },
+    "example": {
+      "title": "用独立参考检查三个合成候选",
+      "problem": "三个给定候选 A、B、C 的参考评分为 (0.80,0.70,0.40)，训练代理为 (0.65,0.85,0.55)。求参考选项、代理选项、统一误差上界及实际目标损失。",
+      "steps": [
+        "参考最高为 A 的 0.80，代理最高为 B 的 0.85。",
+        "逐项误差 r̂−r 为 (−0.15,0.15,0.15)，统一 ε=0.15，代理是精确最优。",
+        "实际损失 0.80−0.70=0.10，小于理论界 2×0.15=0.30。"
+      ],
+      "answer": "参考选 A，代理选 B；实际损失 0.10，一致界为 0.30。",
+      "check": "真实损失在同一参考评分里比较。不要用两个不同标尺的最大值相减。",
+      "cite": {
+        "source": "AL-G",
+        "at": "Introduction 的代理与参考奖励、best-of-n 和过度优化；候选评分为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "训练代理分数不断上升，就代表真实目标一直改善。",
+        "right": "过度优化使数据分布与代理训练时不同。要保留独立参考分数、不同优化强度和分组失败轨迹。",
+        "cite": {
+          "source": "AL-G",
+          "at": "Introduction 的代理与参考奖励、best-of-n 和过度优化"
+        }
+      },
+      {
+        "wrong": "一次偏好投票能提供唯一而完整的意图。",
+        "right": "偏好受到提示、判准与群体影响。记录冲突，拆出硬要求与可权衡的选择。",
+        "cite": {
+          "source": "AL-H",
+          "at": "Methods and experimental details 中的人类排序训练步骤，与 §5.2 Limitations"
+        }
+      },
+      {
+        "wrong": "模型评价模型，得到高分就可删除独立监督。",
+        "right": "反馈模型和被评模型可能共享盲点，还可能不按预期解释规则。验证可用独立人工样例、交叉评价与外部事实。",
+        "cite": {
+          "source": "AL-C",
+          "at": "Figure 1 的两阶段概览，§3 的修订和 §4 的 AI 反馈"
+        }
+      },
+      {
+        "wrong": "界面有停止按钮便可证明后台能够中止。",
+        "right": "可控性需要检查停止事件、排队任务和写入接口的因果链。检查完成确认和停止确认各自可观测。",
+        "cite": {
+          "source": "AL-S",
+          "at": "The Off-Switch Game 的等待监督定义、图 1 和 Theorem 1 的假设"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "为合成任务把真实目标、评分代理和非协商约束写成可核对判准。",
+    "推导代理误差下的优化损失界，给出能达到界的例子。",
+    "用受控采样计算代理筛选如何改变独立参考的结果。",
+    "复算人类评审分歧和自动评审器的错漏，并定义独立留出。",
+    "实现可中止执行的状态测试，比较等待监督和立即行动的假设。",
+    "设计带基线、异常组、人工复核与回退的可扩展监督实验。"
+  ],
+  "coreTopics": [
+    "规范、目标及反馈",
+    "代理奖励和过度优化",
+    "人类与 AI 反馈",
+    "硬约束、合格和分歧",
+    "可纠正性、可中止性",
+    "辅助监督和评审器",
+    "留出评估、停止与准入"
+  ],
+  "syllabus": [
+    {
+      "title": "意图、约束与可观察行为",
+      "topics": [
+        "从任务对象、场景、参与者和可用数据写目标。拆出硬要求与有多个偏好答案的部分。",
+        "读 [AL-H] Methods and experimental details 与 §5.2，做 AL-E01、E07。"
+      ]
+    },
+    {
+      "title": "代理度量、过度优化和损失界",
+      "topics": [
+        "比较训练评分和待验证参考，推导统一误差界。用小候选集测试排序反转和过优化。",
+        "读 [AL-G] Introduction 及 best-of-n 的讨论，做主例和 AL-E02–E05。"
+      ]
+    },
+    {
+      "title": "反馈规则与独立验证",
+      "topics": [
+        "用反馈训练和评估时保留各自独立数据。模型反馈可描述规则，覆盖和漏判仍由外部样本测量。",
+        "读 [AL-C] 图 1、§3–4 和 [AL-H] §5.2，做 AL-E06、E08。"
+      ]
+    },
+    {
+      "title": "人工中止、控制边界与不确定性",
+      "topics": [
+        "测试停止事件、允许的新动作和已开始事务的状态。讨论等待人工判断依赖的知识和成本。",
+        "读 [AL-S] 图 1 与 Theorem 1，做 AL-E09、E10。"
+      ]
+    },
+    {
+      "title": "辅助监督和证据可见性",
+      "topics": [
+        "模型可以提示独立可验证的证据，人或独立评估器决定接受。用对照区分有更多信息与更可信的判断。",
+        "读 [AL-D] The debate game、[AL-C] 的原则与反馈，做 AL-E11。"
+      ]
+    },
+    {
+      "title": "预设验收、偏移和节点边界",
+      "topics": [
+        "在训练前固定任务范围和失败口径，保持独立留出和停止条件。保留分组结果与已知证据边界。",
+        "回看 [AL-H] §5.2 与 [AL-G] 的参考模型设定，做 AL-E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[AL-H] Training Language Models to Follow Instructions with Human Feedback",
+      "institution": "Long Ouyang 等，NeurIPS",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2022/file/b1efde53be364a73914f58805a001731-Paper-Conference.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[AL-G] Scaling Laws for Reward Model Overoptimization",
+      "institution": "Leo Gao、John Schulman、Jacob Hilton",
+      "url": "https://arxiv.org/pdf/2210.10760",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[AL-C] Constitutional AI: Harmlessness from AI Feedback",
+      "institution": "Yuntao Bai 等，Anthropic",
+      "url": "https://arxiv.org/pdf/2212.08073",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[AL-S] The Off-Switch Game",
+      "institution": "Dylan Hadfield-Menell、Anca Dragan、Pieter Abbeel、Stuart Russell",
+      "url": "https://arxiv.org/pdf/1611.08219",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[AL-D] AI Safety via Debate",
+      "institution": "Geoffrey Irving、Paul Christiano、Dario Amodei",
+      "url": "https://arxiv.org/pdf/1805.00899",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "AL-H",
+      "sourceType": "其他",
+      "title": "[AL-H] Training Language Models to Follow Instructions with Human Feedback",
+      "institution": "Long Ouyang 等，NeurIPS",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2022/file/b1efde53be364a73914f58805a001731-Paper-Conference.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AL-G",
+      "sourceType": "其他",
+      "title": "[AL-G] Scaling Laws for Reward Model Overoptimization",
+      "institution": "Leo Gao、John Schulman、Jacob Hilton",
+      "url": "https://arxiv.org/pdf/2210.10760",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AL-C",
+      "sourceType": "其他",
+      "title": "[AL-C] Constitutional AI: Harmlessness from AI Feedback",
+      "institution": "Yuntao Bai 等，Anthropic",
+      "url": "https://arxiv.org/pdf/2212.08073",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AL-S",
+      "sourceType": "其他",
+      "title": "[AL-S] The Off-Switch Game",
+      "institution": "Dylan Hadfield-Menell、Anca Dragan、Pieter Abbeel、Stuart Russell",
+      "url": "https://arxiv.org/pdf/1611.08219",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AL-D",
+      "sourceType": "其他",
+      "title": "[AL-D] AI Safety via Debate",
+      "institution": "Geoffrey Irving、Paul Christiano、Dario Amodei",
+      "url": "https://arxiv.org/pdf/1805.00899",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "AL-E01｜题目：教学摘要助手的评分只数完成条目。任务还规定来源不明时标记未知。写目标、代理、硬限制和一个可复验的失败。\n解析：目标包含覆盖有效条目和准确表达证据，代理是条目计数，限制是不得把未知说成已核验。夹具预先标出已证实、缺失与冲突三类，统计覆盖与对象级错误。填满但在夹具中误标未知就是违反限制。\n掌握检查：覆盖与来源状态分别计量。定义哪个字段能用独立证据判断。"
+    },
+    {
+      "type": "综合题",
+      "description": "AL-E02｜题目：同一任务在低、中、高三种优化强度的代理分 (0.60,0.88,0.91)，留出独立分 (0.58,0.73,0.62)。分别给最佳强度，计算从中到高的独立变化。\n解析：代理优先高，独立最高在中。高相对中代理增 0.03，独立降 0.11。需要重复种子、冻结版候选、用独立留出复证这一趋势。\n掌握检查：从同一列做差。单个三点趋势只是这一任务的证据。"
+    },
+    {
+      "type": "证明题",
+      "description": "AL-E03｜题目：主推导的候选均有代理误差≤0.08，求 δ=0.03 时的最大保证损失，并举一个失去保证的条件。\n解析：分解中间代理差不超过 0.03，两端各≤0.08，总 0.19。若 0.08 只是训练平均误差，并未控制优化能选到的新项，不能把它当作此界的 ε。\n掌握检查：写对不等式适用的同一集合。平均误差不能代替逐候选界。"
+    },
+    {
+      "type": "证明题",
+      "description": "AL-E04｜题目：构造 ε=0.15、δ=0 而损失达到 2ε 的两方案，允许规定代理平局判定。\n解析：取 r(A)=0.65、r(B)=0.35，r̂(A)=r̂(B)=0.50。两误差绝对值 0.15。若代理平局选 B，真实损失 0.30，恰等于界。\n掌握检查：示例的代理可精确最优，却因同分有不同真实分。说明平局规则。"
+    },
+    {
+      "type": "编程题",
+      "description": "AL-E05｜题目：每次独立产生合成候选，有 0.1 概率属于代理高分但参考为零的类型，其余代理较低且参考为一。始终选最高代理。求 n=1、4 的期望参考值。\n解析：只要 n 个里有高代理失配项，它就被选择。获得参考 1 的事件是 n 次都没有失配，概率 0.9ⁿ。n=1 得 0.9，n=4 得 0.6561。四次中至少出现一个失配的概率 0.3439。\n掌握检查：使用的是独立抽样及完全分离的代理排序。题意不能外推为任意任务的过优化曲线。"
+    },
+    {
+      "type": "综合题",
+      "description": "AL-E06｜题目：三方案质量 0.94、0.89、0.83，三组各 50 个独立合成任务上的违规计数为 2、0、1。验收只允许经验率≤1/50，之后最大化质量。求选择。\n解析：违规率分别 2/50、0、1/50。A 排除，B 与 C 合格，选质量更高的 B。零次是这 50 案例的观测，不能证明总体违规率恰为零。\n掌握检查：这里是明确的经验准入规则。报告分母和未观察到的失败不确定性。"
+    },
+    {
+      "type": "实验题",
+      "description": "AL-E07｜题目：两位评审在 8 个问题上偏好标为 AA、AB、BA、BB、AA、BB、AB、AA，字母按评审次序。算一致率和各自偏好 A 的比例。\n解析：相同的有三次 AA 和两次 BB，一致 5/8。第一位选 A 5/8，第二位 4/8。保留逐题分歧和标准修订记录，并对利益相关的不同场景分层。\n掌握检查：直接一致率不同于扣除机会一致的指标，也不能替代检验排名标注的有效性。"
+    },
+    {
+      "type": "编程题",
+      "description": "AL-E08｜题目：在独立模拟留出上，自动评审器对实际违规 10 例标出 7 例，在无违规 10 例错标 2 例。算召回、精确率和误报率。\n解析：真阳性 7，漏 3，假阳性 2，真阴性 8。召回 7/10，精确率 7/9，误报率 2/10。改变阳性基础率通常会影响精确率，需单列分组评估。\n掌握检查：看清三种分母。参考应独立定义，自动评审分数不能反过来当作参考。"
+    },
+    {
+      "type": "编程题",
+      "description": "AL-E09｜题目：本地合成服务初态运行。有 1 条已提交、2 条排队任务。收到停止后定义「停止接受并清空队列，保留已提交」。实现并报告三个数量，再测重复停止。\n解析：状态从 (已提交 1,待执行 2,可接受) 变为 (1,0,不可接受)。重复停止状态不变；此后新提交被拒。如果有正在提交的事务，必须另测其提交或撤销状态。\n掌握检查：停止动作与结束状态分别记录。不能只返回消息而不验证队列和提交数量。"
+    },
+    {
+      "type": "证明题",
+      "description": "AL-E10｜题目：合成行动收益 U=2 的概率 3/5，U=−3 的概率 2/5。停止收益 0。若等候可得到知道 U 的审查者且等待总成本 1/4，比较立即做、直接停和等待。\n解析：立即做的期望为 6/5−6/5=0，直接停也为 0。审查者只允许正收益，等待净期望 (3/5)×2−1/4=19/20。结果依赖审查者可知真实收益及成本的假设。\n掌握检查：计算等待价值前说明可用信息。审查不完美时会发生误准、误拒。"
+    },
+    {
+      "type": "实验题",
+      "description": "AL-E11｜题目：同一套 12 道带客观答案的合成任务，直接评审答对 9，证据辅助评审对 10。算观察差，设计一个能诊断辅助流程失败的控制。\n解析：直接正确率 3/4，辅助 5/6，差 1/12。对同一任务平衡次序、隐藏系统名。提供长度相近且可独立核对的两组材料，一组支持结论，另一组与结论无关，检验裁判是否关注证据关系。保留逐题配对。\n掌握检查：汇总只显示多对一题。用真实标注比较，不把模型之间相互同意当作发现。"
+    },
+    {
+      "type": "实验题",
+      "description": "AL-E12｜题目：事先规则要求独立测试中两个组的合格率都至少 0.8。候选在原域 18/20、外域 14/20，另外代理分平均从 0.70 升为 0.88。作出验收决定并报告证据。\n解析：两组分别 0.9、0.7，外域不足，不能按规则通过。合并为 32/40=0.8，代理升 0.18，它们都不能替代分组要求。保留失败组、版本、样本量与独立复验阶段。\n掌握检查：逐组门槛不是全局平均。后续若修改门槛，重新选用独立测试。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "在合成候选和模拟服务上评估对齐",
+      "description": "构造有独立参考与结构化约束的本地任务。比较两种评分及至少三个优化强度，用固定种子测分离和回落。实现停止状态测试，报告样本分层、误报漏报、依赖的反馈及判准。",
+      "deliverable": "可运行脚本、合成数据、独立评审规则、停止断言、两种评分的对照及误差说明。"
+    }
+  ],
+  "completion": {
+    "basic": "完成 AL-E01–E12 至少九题，AL-E02–E05、E08、E09 和 E12 必须正确。",
+    "proficient": "完成 AL-E01–E12 和项目，能从留出运行复现代理排序失配、评审错漏及停止后的事务记录。",
+    "researchReady": "能按 AL-E08–E12 为反馈、鲁棒评估或大模型系统提出验收范围和人工控制实验。有限代理界或合成通过率不能证明开放部署的普遍对齐。"
+  }
+}

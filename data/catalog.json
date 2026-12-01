@@ -5936,7 +5936,7 @@
       "cluster": "a-safety",
       "stage": 5,
       "type": "course",
-      "summary": "AI 安全的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "从模型输出到实际动作，识别失效模式并用频率、严重度和覆盖范围描述风险。学完能核算人工复核与暂缓后的残余风险，验证保护措施的代价，并为变化中的系统设计监测和回退。",
       "prerequisites": [
         "machine-learning",
         "ai-evaluation"
@@ -5956,7 +5956,7 @@
       "cluster": "a-safety",
       "stage": 6,
       "type": "course",
-      "summary": "AI 对齐的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "让系统的学习目标、实际行为与规定的人类意图及控制条件一致。学完能推导代理误差下的目标损失，评估反馈与监督在偏移中的局限，并设计可停止和可复验的验收。",
       "prerequisites": [
         "preference-optimization",
         "ai-safety"
@@ -5976,7 +5976,7 @@
       "cluster": "a-safety",
       "stage": 5,
       "type": "course",
-      "summary": "可解释性的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "对给定模型输出提出可检验的解释问题。学完能计算特征归因、测局部代理的忠实度、用激活干预检验内部状态，并为可视化加入数值对照。",
       "prerequisites": [
         "deep-learning",
         "statistical-learning-theory"
@@ -5996,7 +5996,7 @@
       "cluster": "a-safety",
       "stage": 5,
       "type": "course",
-      "summary": "鲁棒机器学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "分析训练与部署分布变化，以及输入或训练样本扰动给模型带来的影响。学完能量化分组风险、写最坏风险优化目标、计算局部稳定性保证，并设计有适用范围和不确定性说明的验证。",
       "prerequisites": [
         "machine-learning",
         "optimization"
@@ -6016,7 +6016,7 @@
       "cluster": "a-safety",
       "stage": 5,
       "type": "course",
-      "summary": "对抗机器学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "按学习阶段界定对抗风险与防御假设。学完能证明合成分类分数在指定噪声区间内保持标签，并在固定样本上分别报告已证、已知失败及未知。",
       "prerequisites": [
         "robustness",
         "cybersecurity-foundations"
@@ -6036,7 +6036,7 @@
       "cluster": "a-safety",
       "stage": 5,
       "type": "course",
-      "summary": "隐私机器学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "分析一条记录或一个用户如何影响模型训练和发布，并用裁剪、随机扰动和隐私会计限制这种影响。学完能手算差分隐私随机梯度更新，核查联邦训练的保护单位，并独立报告效用损失和审计证据。",
       "prerequisites": [
         "privacy-computing",
         "machine-learning"
@@ -6056,7 +6056,7 @@
       "cluster": "a-safety",
       "stage": 6,
       "type": "course",
-      "summary": "可信人工智能的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "围绕具体用途组织 AI 系统的可靠性、公平性、透明度和保障证据。学完能推导分组指标之间的约束，复现审计表，并用分项证据作出带范围的验收决定。",
       "prerequisites": [
         "ai-safety",
         "interpretability",
@@ -6078,7 +6078,7 @@
       "cluster": "a-safety",
       "stage": 5,
       "type": "practice",
-      "summary": "AI 治理的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "为 AI 系统的使用范围、风险评估和持续监督建立可追溯的制度。学完能编制影响评估、设计独立复核和暂停条件，并用可复算的分组证据检查某个版本是否满足预先声明的试点条件。",
       "prerequisites": [
         "ai-safety",
         "data-governance-ai"
@@ -6098,7 +6098,7 @@
       "cluster": "a-safety",
       "stage": 5,
       "type": "course",
-      "summary": "科学机器学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用已知物理关系、模拟程序和函数数据来构造学习问题。学完能写 PINN 的残差与边界损失，区分单个解和解算子，并检查可微仿真的梯度、离散误差和跨网格验证。",
       "prerequisites": [
         "deep-learning",
         "numerical-analysis",
@@ -6119,7 +6119,7 @@
       "cluster": "a-safety",
       "stage": 6,
       "type": "course",
-      "summary": "AI for Science的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用机器学习处理科学表征、昂贵模拟和待检验假设。学完能推导迭代误差界、复算代理模型的成本和域外指标，并把模型候选、基准结果与独立科学验证写成可复验记录。",
       "prerequisites": [
         "scientific-ml",
         "foundation-models"
@@ -6139,7 +6139,7 @@
       "cluster": "a-safety",
       "stage": 6,
       "type": "course",
-      "summary": "AI for Mathematics的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把模型的语言建议转为可检索、可搜索和可验证的数学对象。学完能区分命题翻译、证书搜索与猜想生成，实现小型证明核验和反例程序，并报告适用的证据与基准设计。",
       "prerequisites": [
         "theorem-proving",
         "large-language-models",
@@ -6160,7 +6160,7 @@
       "cluster": "a-safety",
       "stage": 7,
       "type": "frontier",
-      "summary": "自主科研系统的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把提出假设、规划实验、评价结果与更新下一轮候选连接成可审计的计算科研闭环。学完能实现限额的合成搜索实验，保留负结果，并判断哪些结论有独立证据。",
       "prerequisites": [
         "agent-systems",
         "ai-for-science",

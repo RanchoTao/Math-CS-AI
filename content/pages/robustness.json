@@ -1,0 +1,371 @@
+{
+  "schemaVersion": 2,
+  "slug": "robustness",
+  "title": "鲁棒机器学习",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "分析训练与部署分布变化，以及输入或训练样本扰动给模型带来的影响。学完能量化分组风险、写最坏风险优化目标、计算局部稳定性保证，并设计有适用范围和不确定性说明的验证。",
+  "why": "机器学习提供样本风险、模型与独立评估，最优化提供约束、最大化与正则项。入门前应能算两组误差率加权后的总风险，并检查线性分数的符号如何随输入改变。本页先定义分布偏移、经验压力测试和数学保证，再用合成模型做鲁棒优化与误差分析。对抗机器学习继续研究其专门的威胁模型，可信人工智能使用本页的证据范围做治理与监测。先读 [RB-W]、[RB-G] 做分组题，再读 [RB-M]、[RB-C] 做局部验证，最后用 [RB-B] 区分算法稳定性并核对题解。习题和完成门槛由本项目编写，处于 draft 状态，各来源另有考核。",
+  "lesson": {
+    "intuition": "一个模型在总体上准确，仍可能对某个少见群体预测很差。部署时这群样本变多，即使组内误差完全没变，总误差也会上升。图像变暗、输入坐标缩放、重新训练时换掉一个样本，还会引出其他稳定性问题。开始比较前先明确变化发生在数据采样、单个输入还是训练集，接着给每种变化定义评价方式。预先设定的扰动能够测出模型表现，数学界能够覆盖指定范围内的每种输入，带置信区间的统计估计则限定了有限样本可支持的结论。三种证据各有明示的前提。",
+    "definitions": [
+      {
+        "term": "分布偏移与子群偏移",
+        "english": "distribution shift and subpopulation shift",
+        "statement": "训练与部署联合分布可不同。一个具体模型保持每组条件分布 P_g，改变组权重 q_g，使总体成为 Σ_g q_gP_g。新域还可能在训练中完全缺失。",
+        "cite": {
+          "source": "RB-W",
+          "at": "Figure 1 与 §3 中的 Domain Generalization、Subpopulation Shift"
+        }
+      },
+      {
+        "term": "最坏组风险",
+        "english": "worst-group risk",
+        "statement": "设 R_g 是组 g 的期望损失。在混合权重可取整个概率单纯形时，最坏混合风险为 max_g R_g。经验组误差要同时报告组样本数。",
+        "cite": {
+          "source": "RB-G",
+          "at": "§2 的风险及 group DRO 设定，式 (1)–(4)"
+        }
+      },
+      {
+        "term": "输入不确定集与鲁棒风险",
+        "english": "input uncertainty set and robust risk",
+        "statement": "为给定 (x,y) 指定允许变化 δ∈S，再把组内或总体损失换成 E[max_{δ∈S}ℓ(f(x+δ),y)]。由预算、范数和输入单位共同界定 S。",
+        "cite": {
+          "source": "RB-M",
+          "at": "§2 的 min–max formulation，式 (2.1)"
+        }
+      },
+      {
+        "term": "局部稳定性与认证",
+        "english": "local stability and certification",
+        "statement": "若模型分数在区域内变化不超过 L‖δ‖，当前带符号裕量 m>0、L>0，则区域内 ‖δ‖<m/L 时预测不变。有效证书必须说明适用的模型、输入和变动集合。",
+        "cite": {
+          "source": "RB-M",
+          "at": "§2 的 min–max formulation，式 (2.1)；线性裕量界由本页证明"
+        }
+      },
+      {
+        "term": "高斯随机平滑",
+        "english": "Gaussian randomized smoothing",
+        "statement": "对输入加各向同性高斯噪声，选择预测概率最大的类作为平滑模型的输出。二类时若胜出概率的有效下界 p>1/2，半径为 σΦ⁻¹(p)，保证严格小于该半径的 L² 变化。",
+        "cite": {
+          "source": "RB-C",
+          "at": "§3.1 Theorem 1 的二类情形、§3.2 概率估计与认证"
+        }
+      },
+      {
+        "term": "算法一致稳定性",
+        "english": "algorithmic uniform stability",
+        "statement": "在固定测试点，用同一训练算法分别处理相邻训练集。若替换一个样本引起的测试损失差在所有测试点上一致有界，就是替换形式的稳定性。这与固定模型的输入稳定性对应不同的变化。",
+        "cite": {
+          "source": "RB-B",
+          "at": "Definition 6 Uniform Stability，删除样本的式 (7) 与紧接的替换样本不等式"
+        }
+      },
+      {
+        "term": "自然损坏与压力测试",
+        "english": "common corruptions and stress testing",
+        "statement": "按预设损坏类型、严重度或部署域收集评价。重复基准应固定型号、拆分、损坏列表、指标和归约方式，实测覆盖所选条件。",
+        "cite": {
+          "source": "RB-H",
+          "at": "§3 的损坏类型、强度以及 Corruption Error 计算"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "由对偶范数精确计算线性预测的最坏裕量",
+      "claim": "取二类标签 y∈{−1,1} 和仿射分数 s(x)=wᵀx+b。给定带符号裕量 m=ys(x)。对 L∞ 扰动 ‖δ‖∞≤ε，球中的最小裕量为 m−ε‖w‖₁。对 L² 球同理为 m−ε‖w‖₂。",
+      "assumptions": [
+        "参数和标签均固定，只允许输入在给定完整范数球内改变。零分数算未通过严格认证，无暗含坐标裁剪或离散限制。",
+        "在线性模型中可以按对偶范数精确推导。对一般非线性模型，由有效 Lipschitz 常数得到的只是一侧充分界。"
+      ],
+      "steps": [
+        "将新裕量展开为 y(wᵀ(x+δ)+b)=m+ywᵀδ。",
+        "若每坐标的 |δ_i|≤ε，每个乘积 y w_iδ_i 至少为 −ε|w_i|，故总和至少为 −ε‖w‖₁。",
+        "在完整坐标盒中，每项独立取到相应端点，使所有非零乘积同时最小，因此该界精确。",
+        "若使用 L² 球，则 Cauchy–Schwarz 下界为 −ε‖w‖₂。非零 w 时沿带符号法向的反向取边界点达到下界；w=0 时裕量是常值。",
+        "在闭球上只要最小裕量严格为正，就认证该标签。对 w≠0，临界半径是 m/‖w‖_*，端点零裕量要单独约定。"
+      ],
+      "conclusion": "认证来自对整个集合的下界，样本均值或未观察到失败都不足以替代。改变坐标尺度或允许集合就应重新计算。",
+      "cite": {
+        "source": "RB-M",
+        "at": "§2 的 min–max formulation，式 (2.1)；二类仿射公式为本页推导"
+      }
+    },
+    "example": {
+      "title": "按两种范数复算同一个线性标签的裕量",
+      "problem": "合成线性分数 s(x)=2x₁−x₂−1，正标签 y=1，中心 x=(2,1)。计算半径 1/2 的 L∞ 球内最小裕量，以及 L∞、L² 两种严格保证的临界半径。",
+      "steps": [
+        "中心分数为 4−1−1=2，带符号裕量为 2。",
+        "L∞ 对应权重 L¹ 范数 |2|+|−1|=3。半径 1/2 的最小裕量 2−3/2=1/2，正值给闭球上的认证。",
+        "临界半径因此为 2/3。改用 L² 时，权重范数 √5，临界半径为 2/√5；两个临界位置均可能出现零分数。"
+      ],
+      "answer": "L∞ 半径 1/2 时最小裕量 1/2。L∞ 临界半径 2/3，L² 临界半径 2/√5。",
+      "check": "报告诱导范数和输入尺度。不能用同一个范数的半径数字证明另一个形状的扰动集合。",
+      "cite": {
+        "source": "RB-M",
+        "at": "§2 的 min–max formulation，式 (2.1)；权重与范数比较均为自拟算例"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "测试域与训练域不同，总体准确率的降低必然说明每一组都变难。",
+        "right": "在组内分布和误差完全不变时，组混合权重变化就能改变总体误差。报告分组指标和样本数有助于区分原因。",
+        "cite": {
+          "source": "RB-W",
+          "at": "Figure 1 与 §3 中的 Domain Generalization、Subpopulation Shift"
+        }
+      },
+      {
+        "wrong": "针对单一固定变化的实测正确率，就能认证预算内的最坏表现。",
+        "right": "点对点实验只检验所选输入。指定范围上的下界需要覆盖所有允许变动，并标明界是否精确。",
+        "cite": {
+          "source": "RB-M",
+          "at": "§2 的 min–max formulation，式 (2.1)"
+        }
+      },
+      {
+        "wrong": "随机化分类时用观测到的类别频率就能直接产生可信认证。",
+        "right": "频率是估计值。有限抽样需保守的概率置信界；保证对应平滑分类器和指定范数。",
+        "cite": {
+          "source": "RB-C",
+          "at": "§3.1 Theorem 1 的二类情形、§3.2 概率估计与认证"
+        }
+      },
+      {
+        "wrong": "把模型的训练集替换一个样本和推理时把输入移一点是同一稳定性。",
+        "right": "前者比较重新训练后的损失差，后者比较固定预测函数在附近输入上的变化。都应声明邻接和评价对象。",
+        "cite": {
+          "source": "RB-B",
+          "at": "Definition 6 Uniform Stability，删除样本的式 (7) 与紧接的替换样本不等式"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "从组条件风险和采样权重复算部署风险，并说明与新域测试的区别。",
+    "在条件不变和支持重叠下推导离散协变量偏移的重加权。",
+    "计算线性模型的最坏裕量、认证半径和输入坐标缩放后的界。",
+    "为简化鲁棒优化问题求内层损失、组混合的最优解与适用范围。",
+    "复算平滑分类的半径，比较样本损失稳定性与输入变化保证。",
+    "实现合成测试指标与置信上界，报告可验证的分组、损坏和区间界。"
+  ],
+  "coreTopics": [
+    "训练与部署分布",
+    "分组风险和协变量重加权",
+    "范数球和带符号裕量",
+    "鲁棒优化与组分布鲁棒优化",
+    "可认证界与随机平滑",
+    "算法稳定性",
+    "压力测试与不确定性"
+  ],
+  "syllabus": [
+    {
+      "title": "定义部署组和偏移",
+      "topics": [
+        "比较新域、已有组重新混合与输入边缘分布变化。假设条件机制不变时可重加权，但仍须检查目标分布的支持。",
+        "读 [RB-W] Figure 1 与 §3，做 RB-E01、E02。"
+      ]
+    },
+    {
+      "title": "裕量、单位与局部半径",
+      "topics": [
+        "先固定预处理坐标和判定规则，再用对偶范数或 Lipschitz 上界证明球内结果。报告闭球端点是否包含。",
+        "读 [RB-M] 式 (2.1)，完成主例、RB-E03、E04、E12。"
+      ]
+    },
+    {
+      "title": "输入鲁棒优化和分组优化",
+      "topics": [
+        "输入级最大化在单个样本的约束集合内，组优化在分布或组权重集合上进行。比较最坏组目标与总体均值目标。",
+        "读 [RB-M] §2、[RB-G] §2 的总体和经验风险，做 RB-E06、E07。"
+      ]
+    },
+    {
+      "title": "随机平滑和训练稳定性",
+      "topics": [
+        "区分带噪概率的认证下界与仅改变一个训练样本的损失差。给出概率界、数据邻接与可重复条件。",
+        "读 [RB-C] §3.1–3.2、[RB-B] Definition 6，做 RB-E08、E09。"
+      ]
+    },
+    {
+      "title": "压力测试、分层和统计证据",
+      "topics": [
+        "让整体、分组、损坏条件和最坏子组指标同时可复核。固定测试条件与样本量，报告零失败上界与认证准确率。",
+        "读 [RB-H] §3 和 [RB-W] Figure 1，做 RB-E05、E10、E11。"
+      ]
+    },
+    {
+      "title": "模型保证与节点边界",
+      "topics": [
+        "将发布门槛、测试范围和残差风险写成可重复报告，说明数据支持不足时缺少何种证据。后续节点再处理其专门威胁模型、审计与治理。",
+        "结合 [RB-G] §3 的组泛化比较和 [RB-C] §3.2 完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[RB-W] WILDS: A Benchmark of in-the-Wild Distribution Shifts",
+      "institution": "Pang Wei Koh 等，ICML 2021",
+      "url": "https://proceedings.mlr.press/v139/koh21a/koh21a.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[RB-G] Distributionally Robust Neural Networks for Group Shifts",
+      "institution": "Shiori Sagawa 等，ICLR 2020",
+      "url": "https://arxiv.org/pdf/1911.08731",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[RB-M] Towards Deep Learning Models Resistant to Adversarial Attacks",
+      "institution": "Aleksander Madry 等",
+      "url": "https://arxiv.org/pdf/1706.06083",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[RB-C] Certified Adversarial Robustness via Randomized Smoothing",
+      "institution": "Jeremy Cohen、Elan Rosenfeld、Zico Kolter，ICML 2019",
+      "url": "https://proceedings.mlr.press/v97/cohen19c/cohen19c.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[RB-B] Stability and Generalization",
+      "institution": "Olivier Bousquet、André Elisseeff，JMLR",
+      "url": "https://jmlr.csail.mit.edu/papers/volume2/bousquet02a/bousquet02a.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[RB-H] Benchmarking Neural Network Robustness to Common Corruptions and Perturbations",
+      "institution": "Dan Hendrycks、Thomas Dietterich，ICLR 2019",
+      "url": "https://arxiv.org/pdf/1903.12261",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "RB-W",
+      "sourceType": "其他",
+      "title": "[RB-W] WILDS: A Benchmark of in-the-Wild Distribution Shifts",
+      "institution": "Pang Wei Koh 等，ICML 2021",
+      "url": "https://proceedings.mlr.press/v139/koh21a/koh21a.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RB-G",
+      "sourceType": "其他",
+      "title": "[RB-G] Distributionally Robust Neural Networks for Group Shifts",
+      "institution": "Shiori Sagawa 等，ICLR 2020",
+      "url": "https://arxiv.org/pdf/1911.08731",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RB-M",
+      "sourceType": "其他",
+      "title": "[RB-M] Towards Deep Learning Models Resistant to Adversarial Attacks",
+      "institution": "Aleksander Madry 等",
+      "url": "https://arxiv.org/pdf/1706.06083",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RB-C",
+      "sourceType": "其他",
+      "title": "[RB-C] Certified Adversarial Robustness via Randomized Smoothing",
+      "institution": "Jeremy Cohen、Elan Rosenfeld、Zico Kolter，ICML 2019",
+      "url": "https://proceedings.mlr.press/v97/cohen19c/cohen19c.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RB-B",
+      "sourceType": "其他",
+      "title": "[RB-B] Stability and Generalization",
+      "institution": "Olivier Bousquet、André Elisseeff，JMLR",
+      "url": "https://jmlr.csail.mit.edu/papers/volume2/bousquet02a/bousquet02a.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RB-H",
+      "sourceType": "其他",
+      "title": "[RB-H] Benchmarking Neural Network Robustness to Common Corruptions and Perturbations",
+      "institution": "Dan Hendrycks、Thomas Dietterich，ICLR 2019",
+      "url": "https://arxiv.org/pdf/1903.12261",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "RB-E01｜题目：两组条件错误率在训练与部署中都保持为 (0.1,0.4)。训练权重 (0.8,0.2)，部署权重 (0.4,0.6)。求两处总体风险、变化和最坏组结果。\n解析：按组期望加权，训练风险为 0.8·0.1+0.2·0.4=0.16，部署为 0.4·0.1+0.6·0.4=0.28，升 12 个百分点。最坏组风险均 0.4，变化由权重造成。\n掌握检查：使用各环境对应的权重。总体变化不足以推断组内误差变了。"
+    },
+    {
+      "type": "证明题",
+      "description": "RB-E02｜题目：X∈{0,1}，训练边缘概率为 (3/4,1/4)，部署为 (1/4,3/4)，并假设 P(Y=1∣X) 在两处均为 (1/5,3/5)。固定预测为 X。算两处错误率，用重要性重加权复算部署风险。\n解析：两种 X 的条件错误分别 1/5、2/5。训练错误 1/4，部署 7/20。逐值密度比为 1/3、3，故训练期望 (3/4)(1/3)(1/5)+(1/4)·3·(2/5)=7/20。标签为 1 的总体频率从 3/10 变到 1/2，仍可由 X 边缘变化解释。\n掌握检查：重加权依赖同一 P(Y∣X) 和支持覆盖。标签比例变化本身不能识别偏移机制。"
+    },
+    {
+      "type": "综合题",
+      "description": "RB-E03｜题目：以 z=(x₁/2,2x₂) 预处理，分数 3z₁−2z₂−4/5，原坐标点 x=(2,1/4)。求原坐标 L∞ 半径 1/5 的最小裕量及临界半径，标签为正。\n解析：中心 z=(1,1/2)，分数 6/5。合并权重为 (3/2,−4)，对应 L¹ 范数 11/2。球内最小裕量 6/5−(1/5)(11/2)=1/10，临界半径 (6/5)/(11/2)=12/55。\n掌握检查：原坐标的集合通过预处理后变成不同轴尺度的盒。不能直接使用归一化权重的 L¹ 范数。"
+    },
+    {
+      "type": "证明题",
+      "description": "RB-E04｜题目：合成分数 f(x)=ReLU(2x₁−x₂)−ReLU(x₁+x₂)/2。用 L∞ 给一个全局 Lipschitz 上界，计算在 x=(1,0) 处的正类保证。\n解析：ReLU 是 1-Lipschitz。两个线性量的 L¹ 权重范数为 3、2，差的绝对变化用三角不等式得 3+2/2=4。中心分数 2−1/2=3/2，故 ‖δ‖∞<3/8 时为正。半径 0.3 的闭球内下界为 0.3。\n掌握检查：上界可能保守。不能把 Lipschitz 组合的充分半径解释成真实临界半径。"
+    },
+    {
+      "type": "编程题",
+      "description": "RB-E05｜题目：五个合成样本的带符号裕量为 (0.1,0.4,0.6,0.8,−0.2)，线性权重 L¹ 范数均为 1。零分数计失败。实现半径 0.5 的 L∞ 严格认证率；某个固定压力测试的正确标记为 (真,假,真,真,假)，也计算其准确率。\n解析：干净裕量正的 4/5。对每项减 0.5，只有 0.6 和 0.8 对应项留正，认证率 2/5。给定测试准确率 3/5；它允许某个不能在整个球中认证的样本恰好在该测试条件正确。\n掌握检查：用全部五项为分母，包括干净错误。固定压力测试与足以覆盖整个集合的证明是不同证据。"
+    },
+    {
+      "type": "证明题",
+      "description": "RB-E06｜题目：候选模型 A 的两组风险为 (1/10,9/20)，B 为 (7/20,3/20)。部署时允许以概率 λ 选择 A、否则选 B，选择与组独立。求使最坏组风险最小的 λ，并比较训练权重 (9/10,1/10) 下的两单模型风险。\n解析：组 1 风险 7/20−λ/4，组 2 为 3/20+3λ/10。前者下降后者上升，较大值在交点最小，λ=4/11，值 57/220。训练加权下 A 为 27/200、B 为 33/100，训练目标偏向 A。\n掌握检查：混合是随机选模型时的期望损失，不能默认等价于平均两个模型的参数。"
+    },
+    {
+      "type": "证明题",
+      "description": "RB-E07｜题目：线性二类分类给定 hinge 损失 max(0,1−m)，某样本干净裕量 4/5，权重 L¹ 范数 3。推导 L∞ 半径 1/5 的鲁棒损失和干净损失。\n解析：损失在 m 上单调不增，故最大值由最小裕量决定。最小裕量 4/5−3/5=1/5；鲁棒损失 max(0,1−1/5)=4/5，干净损失为 1/5。进一步优化训练参数时，要对不同样本的这类损失求平均或组最大值。\n掌握检查：式中损失最大化的输入球必须与裕量计算的输入球一致。零带符号错判和 hinge 正损失含义不同。"
+    },
+    {
+      "type": "综合题",
+      "description": "RB-E08｜题目：二类平滑模型的高斯标准差 σ=0.4。解析得某类概率为 Φ(1)，竞争类为 1−Φ(1)。算严格 L² 认证半径，再比较有限采样只得到该类概率下界 0.8 的半径。\n解析：解析半径 σΦ⁻¹(Φ(1))=0.4。用保守下界时半径 0.4·Φ⁻¹(0.8)≈0.336648，缩小后仍据同一个定理。下界需要有给定置信保障，直接使用样本频率会漏掉抽样误差。\n掌握检查：两者对应平滑规则的认证，范数是 L²，半径条件是严格小于。"
+    },
+    {
+      "type": "证明题",
+      "description": "RB-E09｜题目：将训练值 yᵢ 限在 [0,1]，最小化 Σ(θ−yᵢ)²+2θ² 得常数预测。对四样本 (0,0,1,1) 和替换其中一个零为一，算预测与测试 y=1 的绝对损失变化。给全体单次替换的界。\n解析：一阶最优条件给 θ=Σyᵢ/(n+2)。两训练集分别得 1/3、1/2，在 y=1 上损失为 2/3、1/2，差的绝对值 1/6。一次替换改总和最多 1，所以任意测试绝对损失的变化由反三角不等式界在 1/(n+2)，本例达到。\n掌握检查：稳定性量的是同算法在两训练集的输出差引起的测试损失变化。"
+    },
+    {
+      "type": "实验题",
+      "description": "RB-E10｜题目：合成视觉基准每个场景有 100 个标注样本。干净正确 92，亮度低、高强度分别 88、68，模糊低、高强度分别 85、55。求四条件直接平均、最弱条件准确率和各自相对干净的下降。\n解析：各条件权重相同，四条件平均为 (88+68+85+55)/400=74%，最弱为高强度模糊 55%。相对干净下降 18、37 个百分点。实验报告附每项严重度和数量，同时展示按类型的结果。\n掌握检查：这里是自定义的原始平均，不是用对照模型归一后的 mCE。使用同图变体时，估误差还要考虑图内相关。"
+    },
+    {
+      "type": "实验题",
+      "description": "RB-E11｜题目：独立同分布的部署模拟中观察到零失败。若每次真实失败概率为 p，用 P(零失败)=(1−p)ⁿ 推导单侧 95% 上置信界，对 n=20、100 复算。\n解析：令尾概率等于 0.05，得 p_U=1−0.05^(1/n)。两规模依次约 0.139108、0.029513。遇到重复来自同一场景或种子时，独立假设需要核验；扩大样本应关注独立场景和稀有子群。\n掌握检查：零观察失败不等于零风险。该数来自样本设计和置信程序，无法当作任意输入的认证。"
+    },
+    {
+      "type": "编程题",
+      "description": "RB-E12｜题目：合成标量分数 f(x)=ReLU(x)−ReLU(x)+0.2，x∈[−1,1]。实现将两个 ReLU 的区间分别传播的简单验证，再用符号化简确定真范围。\n解析：各 ReLU 输出区间 [0,1]，若运算器不保留共享输入的相关性，差的外包为 [−1,1]，加 0.2 得 [−0.8,1.2]，无法用于证正。实际两项始终相消，真范围为单点 0.2，所有输入都为正类。\n掌握检查：有界检查失败可能来自界不紧。区间跨零不足以说明存在错误输入。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "在合成数据上提交鲁棒性验证报告",
+      "description": "固定可生成的两组数据、一个线性模型和一个简化非线性对照。复算总体、最坏组和明确范数下的认证准确率，记录一种固定自然损坏的样本结果和置信区间。用组权重变化及缩放变更说明部署条件如何影响结果。",
+      "deliverable": "可重复脚本、合成生成器、数据支持和范数说明、分层结果表及限定结论。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 RB-E01–E12 中至少九题，RB-E02、E03、E05、E06、E08、E12 必须正确。",
+    "proficient": "完成 RB-E01–E12 和项目，验证至少一个经验与数学保证不同的合成情形，并为一项新环境写分层评估。",
+    "researchReady": "能用 RB-E05–E12 为对抗机器学习与可信人工智能提供假设、证书及统计证据。本页的简化保证限于指定不确定集与模型。"
+  }
+}

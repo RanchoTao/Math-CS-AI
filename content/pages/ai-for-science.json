@@ -1,0 +1,346 @@
+{
+  "schemaVersion": 2,
+  "slug": "ai-for-science",
+  "title": "AI for Science",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "用机器学习处理科学表征、昂贵模拟和待检验假设。学完能推导迭代误差界、复算代理模型的成本和域外指标，并把模型候选、基准结果与独立科学验证写成可复验记录。",
+  "why": "科学机器学习提供物理约束、反问题及数值基线，基础模型提供预训练与跨任务表征。入门前应能区分模拟标签和实际观测，并能算同一物理量两组数值的误差。在此用气象、函数到函数的模拟和公开物性基准比较任务口径，详细求解器、专门的形式化证明和长程研究编排分别由相关节点处理。自主科研系统继续组织这些校验环节。先读 [SC-F]、[SC-G] 识别任务与基线，再按 [SC-W]、[SC-M] 设留出，最后用 [SC-Y] 比较公式候选。习题和完成门槛由本项目编写，处于 draft 状态，各来源另有考核。",
+  "lesson": {
+    "intuition": "预测一个物理过程可以用昂贵的求解器，也可以先学习一个快的近似。在已有条件下近似跑得快，并不说明它理解了机制，更不保证换时间、网格或测量仪器仍然准确。科学用途先要问标签是模拟、再分析还是独立观测。然后比较守恒、单位、误差和预算，对可能的规律提出反例或额外测量。在代理不断用自己的输出作下一步输入时，单步误差也必须沿轨迹累计分析。",
+    "definitions": [
+      {
+        "term": "科学表征",
+        "english": "scientific representation",
+        "statement": "将对象编码为带单位的数值场、图或结构描述符。合适表征记录坐标、分辨率、对称性与标签来源。",
+        "cite": {
+          "source": "SC-M",
+          "at": "Introduction 中 composition、crystal structure 与模拟和实验标签"
+        }
+      },
+      {
+        "term": "代理模型与神经算子",
+        "english": "surrogate model and neural operator",
+        "statement": "代理近似求解或观测映射，用于多次评估。神经算子拟合函数到函数的映射，网格变换仍要按可解析尺度单独验证。",
+        "cite": {
+          "source": "SC-F",
+          "at": "Introduction 的问题设定与 §5.4 Zero-shot super-resolution"
+        }
+      },
+      {
+        "term": "自回归展开",
+        "english": "autoregressive rollout",
+        "statement": "用最近预测作下一步状态的一部分，形成多步轨迹。一步准确率和多个预测时距的误差需分别计算。",
+        "cite": {
+          "source": "SC-G",
+          "at": "§2.2 General forecasting problem statement 与 §3.1 Generating a forecast"
+        }
+      },
+      {
+        "term": "独立留出与任务同口径",
+        "english": "independent holdout and matched comparison",
+        "statement": "训练拟合、开发选择与最终评估分开。比较时匹配预测起点、可用信息、时间范围和目标参考数据。",
+        "cite": {
+          "source": "SC-G",
+          "at": "§5.1 的时间切分，§5.2 的同口径比较，§5.3 的技巧指标"
+        }
+      },
+      {
+        "term": "测量、模拟与再分析数据",
+        "english": "measurement, simulation, and reanalysis",
+        "statement": "观测仪器给带误差的测量，数值模拟给特定方程和离散下的值，再分析用观测和模型重建状态。评估需注明参考来自哪类。",
+        "cite": {
+          "source": "SC-W",
+          "at": "评估教程开头的 forecast 和 ground truth 定义，结果中的 lead_time 与 region"
+        }
+      },
+      {
+        "term": "符号回归与候选验证",
+        "english": "symbolic regression and candidate validation",
+        "statement": "在指定表达式搜索空间拟合数据，可借单位、对称和可分离性减小范围。候选在观察域外或被独立复验之前，仍受可辨识性和数据假设约束。",
+        "cite": {
+          "source": "SC-Y",
+          "at": "Introduction 的符号回归及 §II 关于单位、对称和可分离性的说明"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "推导代理模型迭代时的偏差上界",
+      "claim": "真实离散转移为 G，代理为 Ĝ。对两条轨迹所在区域，假设 G 的 Lipschitz 常数为 L≥0 且代理误差在预测访问状态上至多 δ。令 eₜ=‖x̂ₜ−xₜ‖，则 eₜ≤Lᵗe₀+δ Σⱼ₌₀ᵗ⁻¹ Lʲ。",
+      "assumptions": [
+        "xₜ₊₁=G(xₜ)，x̂ₜ₊₁=Ĝ(x̂ₜ)。两条轨迹度量和时间步长一致。场论映射亦可使用选定的范数。",
+        "移位和预估误差界需要在测试访问区域成立。只有训练分布平均的一步误差时，不能直接使用这里的统一上界。"
+      ],
+      "steps": [
+        "将 x̂ₜ₊₁−xₜ₊₁ 写为 Ĝ(x̂ₜ)−G(x̂ₜ) 加 G(x̂ₜ)−G(xₜ)。",
+        "第一差由一致的一步代理误差限制为 δ。第二差由 G 的 Lipschitz 性限制为 L eₜ。",
+        "三角不等式给 eₜ₊₁≤δ+L eₜ。逐次代入得到 δ 形成几何和，初误差乘 Lᵗ。",
+        "L=1 时上界为 e₀+tδ。0≤L<1 时偏差项至多 δ/(1−L)，而 L>1 时上界可随时距迅速增大。",
+        "生成独立参考轨迹，按时距检验界并检查可能离开拟合域的状态。即使经验界成立，也要区分参考数值解、再分析和真实观测误差。"
+      ],
+      "conclusion": "把单步误差和转移动力学的稳定性放在同一公式。长期结论要同时验证误差界、初值与访问状态。",
+      "cite": {
+        "source": "SC-G",
+        "at": "§2.2 General forecasting problem statement 与 §3.1 Generating a forecast；该界为本页自拟推导"
+      }
+    },
+    "example": {
+      "title": "复算收缩模型的三步留出轨迹",
+      "problem": "用无量纲合成标量表示简单衰减，G(x)=0.75x，Ĝ(x)=0.75x+0.2，两边初值 4。给真与预测的三步状态及误差。",
+      "steps": [
+        "真实值依次 3、2.25、1.6875；代理依次 3.2、2.6、2.15。",
+        "差值都是非负的，即 0.2、0.35、0.4625。",
+        "以 L=0.75、δ=0.2、e₀=0 代入三步界，得 0.2×(1+0.75+0.75²)=0.4625。由于偏差同号，例子恰达到界。"
+      ],
+      "answer": "三步误差为 (0.2,0.35,0.4625)，三步理论界也为 0.4625。",
+      "check": "第二步代理必须输入自己的 3.2。用真值替代会把长时误差变成单步测试。",
+      "cite": {
+        "source": "SC-G",
+        "at": "§2.2 General forecasting problem statement 与 §3.1 Generating a forecast；模型与数值为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "高分辨率测试通过，就能推广到任何网格或新的物理参数。",
+        "right": "要分别测试网格、初始条件、参数影响和有关不变量，并始终比较独立数值或观测基线。",
+        "cite": {
+          "source": "SC-F",
+          "at": "Introduction 的问题设定与 §5.4 Zero-shot super-resolution"
+        }
+      },
+      {
+        "wrong": "只要参考文件名是 obs，里面每个量都是直接观测。",
+        "right": "基准可把再分析作为参考，该标签不改变数据的生成方式。明确误差相对于哪个参考。",
+        "cite": {
+          "source": "SC-W",
+          "at": "评估教程开头的 forecast 和 ground truth 定义，结果中的 lead_time 与 region"
+        }
+      },
+      {
+        "wrong": "科学时序可随机打散相邻窗口后得到独立测试。",
+        "right": "相邻窗口可能共享状态与目标信息。按预报可用时间、样本族或设施独立划分。",
+        "cite": {
+          "source": "SC-G",
+          "at": "§5.1 的时间切分，§5.2 的同口径比较，§5.3 的技巧指标"
+        }
+      },
+      {
+        "wrong": "在有限样本上零残差的方程就唯一确定了定律。",
+        "right": "无额外假设时可有许多候选在训练点完全相同，加入量纲、结构和外部测量可减少歧义。",
+        "cite": {
+          "source": "SC-Y",
+          "at": "Introduction 的符号回归及 §II 关于单位、对称和可分离性的说明"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "按量纲、坐标或对称性设计表征，验证具体的单位转换和不变量。",
+    "推导并复算时间展开误差界，描述稳定性和访问域限制。",
+    "实现参考轨迹、加权误差和离散分辨率的独立比较。",
+    "核算代理训练、预测及独立复核的总预算和盈亏平衡。",
+    "设计匹配时间与组别的留出，复算覆盖和约束误差。",
+    "为符号关系或候选模型写出独立反例、观测及证据决策。"
+  ],
+  "coreTopics": [
+    "科学数据谱系与表征",
+    "物理单位、对称和约束",
+    "代理、算子与分辨率",
+    "迭代误差和稳定性",
+    "时序与组别留出",
+    "不确定性、效率和测量",
+    "符号发现与独立验证"
+  ],
+  "syllabus": [
+    {
+      "title": "科学表征与数据来源",
+      "topics": [
+        "记录量纲、坐标、样本单位和参考标签的产生方法。表征的对称性需与输出对象相符。",
+        "读 [SC-M] Introduction 与 [SC-Y] 单位和对称性，做 SC-E01、E02。"
+      ]
+    },
+    {
+      "title": "代理运算、分辨率和误差累计",
+      "topics": [
+        "神经算子拟合一族输入输出，长轨迹递推误差受到稳定性和访问域条件影响。",
+        "读 [SC-F] 引言、§5.4 和 [SC-G] §2.2、§3.1，做主例及 SC-E05、E06。"
+      ]
+    },
+    {
+      "title": "指标及科学基准",
+      "topics": [
+        "按变量、位置、网格与预测时距报告误差。固定同一参考数据，区分模拟、再分析和测量。",
+        "读 [SC-G] §5.2–5.3 和 [SC-W] 评估教程，做 SC-E03、E08、E09。"
+      ]
+    },
+    {
+      "title": "时间、分组与预算",
+      "topics": [
+        "按数据生成顺序和来源留出。训练、调参、执行和独立验证成本应分别记录。",
+        "读 [SC-G] §5.1、[SC-M] 的嵌套交叉验证，做 SC-E04、E07、E10。"
+      ]
+    },
+    {
+      "title": "候选规律、比较与独立验证",
+      "topics": [
+        "拟合关系只是候选。比较模型时寻找使两种候选预测明显不同的独立条件，并保留证据。",
+        "读 [SC-Y] Introduction 与物理先验部分，做 SC-E11、E12。"
+      ]
+    },
+    {
+      "title": "从评估到研究流程",
+      "topics": [
+        "在同预算下复现数值基线、代理与一个候选机制。把结论限定到验证过的分辨率、参考和适用域。",
+        "回看 [SC-G] 和 [SC-M] 的切分，做项目。可将这些验收环节用于自主科研系统。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[SC-G] GraphCast: Learning skillful medium-range global weather forecasting",
+      "institution": "Remi Lam 等",
+      "url": "https://arxiv.org/html/2212.12794",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SC-F] Fourier Neural Operator for Parametric Partial Differential Equations",
+      "institution": "Zongyi Li 等",
+      "url": "https://arxiv.org/pdf/2010.08895",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SC-M] Benchmarking Materials Property Prediction Methods: The Matbench Test Set and Automatminer Reference Algorithm",
+      "institution": "Alexander Dunn 等",
+      "url": "https://arxiv.org/pdf/2005.00707",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SC-Y] AI Feynman: A Physics-Inspired Method for Symbolic Regression",
+      "institution": "Silviu-Marian Udrescu、Max Tegmark",
+      "url": "https://arxiv.org/pdf/1905.11481",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[SC-W] WeatherBench 2 Evaluation Quickstart",
+      "institution": "WeatherBench 2",
+      "url": "https://weatherbench2.readthedocs.io/en/latest/evaluation.html",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "SC-G",
+      "sourceType": "其他",
+      "title": "[SC-G] GraphCast: Learning skillful medium-range global weather forecasting",
+      "institution": "Remi Lam 等",
+      "url": "https://arxiv.org/html/2212.12794",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "SC-F",
+      "sourceType": "其他",
+      "title": "[SC-F] Fourier Neural Operator for Parametric Partial Differential Equations",
+      "institution": "Zongyi Li 等",
+      "url": "https://arxiv.org/pdf/2010.08895",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "SC-M",
+      "sourceType": "其他",
+      "title": "[SC-M] Benchmarking Materials Property Prediction Methods: The Matbench Test Set and Automatminer Reference Algorithm",
+      "institution": "Alexander Dunn 等",
+      "url": "https://arxiv.org/pdf/2005.00707",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "SC-Y",
+      "sourceType": "其他",
+      "title": "[SC-Y] AI Feynman: A Physics-Inspired Method for Symbolic Regression",
+      "institution": "Silviu-Marian Udrescu、Max Tegmark",
+      "url": "https://arxiv.org/pdf/1905.11481",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "SC-W",
+      "sourceType": "官方文档",
+      "title": "[SC-W] WeatherBench 2 Evaluation Quickstart",
+      "institution": "WeatherBench 2",
+      "url": "https://weatherbench2.readthedocs.io/en/latest/evaluation.html",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "SC-E01｜题目：一个合成几何模型 A=3ℓ²。若 ℓ 输入为 50 cm，面积需以 m² 输出，求结果。若以 cm 作为数值输入但 A 仍以 m² 输出，新数值系数是多少？\n解析：50 cm=1/2 m，面积 3/4 m²。用 ℓ_cm 表示厘米数值时，A_m²=3(ℓ_cm/100)²=0.0003ℓ_cm²。若只替换单位名称，数值会错 10⁴ 倍。\n掌握检查：长度换算因子平方。元数据要写输入和输出分别是什么单位。"
+    },
+    {
+      "type": "证明题",
+      "description": "SC-E02｜题目：给平面两点 (0,1)、(3,5)。求以两点距离平方为表征的值，再同时平移 (2,−1) 并交换编号。解释为何结果保持。\n解析：初差 (3,4)，平方和为 25。平移后 (2,0)、(5,4)，差不变；交换使差取负，平方和仍 25。一般共同平移在差中抵消，交换不改变该标量。向量输出还需考虑等变关系。\n掌握检查：不变性只对该表征及所列变换。分量向量本身应随交换变号。"
+    },
+    {
+      "type": "编程题",
+      "description": "SC-E03｜题目：两个等经度宽的合成单元误差为 1、3，给定相对面积权重 (1,1/2)。实现加权 RMSE，并与等权比较。\n解析：加权平方和 1+9/2=11/2，权重和 3/2，均方 11/3，RMSE=√(11/3)≈1.914854。等权均方 (1+9)/2=5，RMSE≈2.236068。跨多个预报起点还应另说明平方根与平均的顺序。\n掌握检查：除以权重和。给出空间权重、误差平方与时距分别在哪一维处理。"
+    },
+    {
+      "type": "实验题",
+      "description": "SC-E04｜题目：目标窗口依次编号 0–9，候选切分训练 0–6、测试 6–9。各样本在预测前可访问交叠原始时段。找出最直接的泄漏并设计一个保守修正。\n解析：目标窗口 6 同时出现，至少有 1 个直接交叉。可用 0–5 拟合，6 验证，7–9 测试，并按原始时间段移除靠边界且共享目标或越过可用窗口的样本。调参完成后冻结评估过程。\n掌握检查：仅看目标 ID 消除重复还不够。每个特征应在其预测起点已可用。"
+    },
+    {
+      "type": "证明题",
+      "description": "SC-E05｜题目：某访问域的一步代理误差上界 0.05，G 的 Lipschitz 常数 L=1，初差 0.1。求六步误差上界，并解释若预测离域怎么办。\n解析：递推 eₜ₊₁≤eₜ+0.05，展开六次得 0.1+6×0.05=0.4。离域后统一界未给出，需以标记失败、回退或重新验证恢复证据，不能继续套用常数。\n掌握检查：误差界是最坏情况保证。模型实际误差可能更小，并非每步必加 0.05。"
+    },
+    {
+      "type": "编程题",
+      "description": "SC-E06｜题目：粗网格参考 (1,2)，预测 (1.1,1.8)；另一网格参考 (1,2,3,4)，预测 (1.1,1.8,3.3,3.6)。在每个网格独立算 ‖误差‖₂/‖参考‖₂。\n解析：粗格平方和为 0.05 与 5，细格为 0.30 与 30。比值的平方均 0.01，所以两个相对范数都是 0.1。这个指标不能区分误差分布或局部峰值；比较网格时还应固定物理区域和合适权重。\n掌握检查：归一化先在各个场独立进行。零参考范数时要设规则，不能除以零。"
+    },
+    {
+      "type": "综合题",
+      "description": "SC-E07｜题目：一次训练 200 秒。直接求解每项 5 秒，代理每项 0.25 秒且每项另做 1.5 秒复核。假定串行，求代理加复核严格开始省时所需的最少项数。\n解析：设 n 项，代理总 200+1.75n，基线 5n。要求 3.25n>200，即 n>800/13≈61.54，所以最小 n=62。实际比较还应确认两条路线达到同一误差标准。\n掌握检查：不能从 5/0.25 直接汇报项目加速。计一次训练和每次独立复核。"
+    },
+    {
+      "type": "编程题",
+      "description": "SC-E08｜题目：某中性合成动力学应保持两格总量 1。预测 A=(0.43,0.64)，B=(0.46,0.54)，真实记录 (0.4,0.6)。用阈值 0.01 检查守恒，并比较点误差。\n解析：A 守恒残差 |1.07−1|=0.07，失败；B 残差 0，通过。两者绝对误差均值分别 (0.03+0.04)/2=0.035 和 (0.06+0.06)/2=0.06。小点误差与物理约束未必同时更好。\n掌握检查：守恒和观察误差各算一次。若参考本身有测量噪声，先说明守恒应对哪层成立。"
+    },
+    {
+      "type": "实验题",
+      "description": "SC-E09｜题目：一个固定的 80% 名义预测区间，在原域覆盖 17/20，在移位域覆盖 10/20。算两个经验比例及差，写一个复验条件。\n解析：分别为 0.85 和 0.50，相差 0.35。按域冻结生成器、参考和时间切分后重复验证，报告每组宽度、分母及可能的依赖。两组账本不足以确定真实总体精确覆盖。\n掌握检查：差 0.35 为 35 个百分点。不要把名义概率和一次经验比例混用。"
+    },
+    {
+      "type": "综合题",
+      "description": "SC-E10｜题目：教学采样器为 A、B、C 的预计信息收益给 (0.3,0.24,0.9)，采样成本 (2,1,6)。用收益除成本排名，说明采样后如何保留独立验证。\n解析：比值为 0.15、0.24、0.15，先取 B。收益是代理估计，只服务于选点。事先保留未参与选点的测量条件，用独立数据比较预测与真实收益。\n掌握检查：单位是信息估计每个成本单位。贪心比值不能一般性保证整个批次最优。"
+    },
+    {
+      "type": "证明题",
+      "description": "SC-E11｜题目：训练点 x=0、1、2 的 y=x²。比较候选 f=x² 与 g=x²+x(x−1)(x−2)，找一个区分的预测。\n解析：附加项在三个训练点均为 0，两者都精确拟合。x=3 时 f=9、g=9+3×2×1=15。若条件允许，独立观测这个区域可以区分；没有新证据时单靠训练残差决定不了。\n掌握检查：x 的单位在这道代数题里已无量纲。拟合最简规则可作偏好，不能替代测量。"
+    },
+    {
+      "type": "实验题",
+      "description": "SC-E12｜题目：三组互异的同口径留出记录为模拟参考 (2,4,6)、代理 (2.1,3.9,6.1)、独立观测 (2.3,4.4,5.8)。分别计算代理对两种参考的 MAE，并说明支持的陈述。\n解析：对模拟绝对误差全 0.1，MAE=0.1；对观测误差 (0.2,0.5,0.3)，MAE=1/3。可报告代理在三件样本上更贴近其数值基线。是否有可信科学外推，还需重复独立测量、报告测量不确定并检验域外交叉。\n掌握检查：两种参考的误差不能相互替代。给出单位、样本数与独立校准状态。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "为合成衰减系统建立代理与独立证据链",
+      "description": "生成带不同初值和参数组的无量纲过程，保留生成方程作为数值基线。训练或构造一步代理，核对长程误差与边界条件。用独立的留出参数、网格和带标注的噪声数据分别验证在域、偏移与模拟到观测的差。另找一个与训练点等价的公式并设计区分条件。",
+      "deliverable": "可复验生成和评估脚本、种子、数据来源与切分表、时距与覆盖结果、成本及候选证据账本。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 SC-E01–E12 至少九题，SC-E03–E06、E08、E11 必须正确。",
+    "proficient": "完成 SC-E01–E12 和项目，能从独立组的轨迹复算误差界、计算预算和至少一个证据衰减案例。",
+    "researchReady": "用 SC-E09–E12 的约束和验证流程进入自主科研系统，说明模型建议、数值基准和观测证据的关系。合成实验或模拟器通过无法证明普遍科学规律或部署可靠性。"
+  }
+}

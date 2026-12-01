@@ -1791,6 +1791,80 @@
       "title": "同伦类型论",
       "aliases": [],
       "path": "./content/pages/homotopy-type-theory.json"
+    },
+    {
+      "slug": "adversarial-ml",
+      "title": "对抗机器学习",
+      "aliases": [],
+      "path": "./content/pages/adversarial-ml.json"
+    },
+    {
+      "slug": "ai-governance",
+      "title": "AI 治理",
+      "aliases": [],
+      "path": "./content/pages/ai-governance.json"
+    },
+    {
+      "slug": "ai-safety",
+      "title": "AI 安全",
+      "aliases": [
+        "AI Safety"
+      ],
+      "path": "./content/pages/ai-safety.json"
+    },
+    {
+      "slug": "interpretability",
+      "title": "可解释性",
+      "aliases": [],
+      "path": "./content/pages/interpretability.json"
+    },
+    {
+      "slug": "privacy-ml",
+      "title": "隐私机器学习",
+      "aliases": [],
+      "path": "./content/pages/privacy-ml.json"
+    },
+    {
+      "slug": "robustness",
+      "title": "鲁棒机器学习",
+      "aliases": [],
+      "path": "./content/pages/robustness.json"
+    },
+    {
+      "slug": "scientific-ml",
+      "title": "科学机器学习",
+      "aliases": [],
+      "path": "./content/pages/scientific-ml.json"
+    },
+    {
+      "slug": "ai-for-mathematics",
+      "title": "AI for Mathematics",
+      "aliases": [],
+      "path": "./content/pages/ai-for-mathematics.json"
+    },
+    {
+      "slug": "ai-for-science",
+      "title": "AI for Science",
+      "aliases": [],
+      "path": "./content/pages/ai-for-science.json"
+    },
+    {
+      "slug": "alignment",
+      "title": "AI 对齐",
+      "aliases": [],
+      "path": "./content/pages/alignment.json"
+    },
+    {
+      "slug": "trustworthy-ai",
+      "title": "可信人工智能",
+      "aliases": [],
+      "path": "./content/pages/trustworthy-ai.json"
+    },
+    {
+      "slug": "autonomous-science",
+      "title": "自主科研系统",
+      "aliases": [],
+      "path": "./content/pages/autonomous-science.json"
     }
   ]
 }
