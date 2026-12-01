@@ -3799,7 +3799,7 @@
       "cluster": "a-foundations",
       "stage": 1,
       "type": "course",
-      "summary": "AI 数据工程的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "从原始记录构建可复现的数据集（dataset）。用字段规则清洗和去重，用来源和版本追踪变化，按组划分训练与评估数据，并用质量计数发现异常。",
       "prerequisites": [
         "programming-fundamentals"
       ],
@@ -3820,7 +3820,7 @@
       "cluster": "a-foundations",
       "stage": 2,
       "type": "practice",
-      "summary": "数据治理与合规的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "记录数据的来源、可用目的及责任人，沿数据谱系（data lineage）追溯合成产物的使用限制。用合成数据练习隐私（privacy）审查、最少字段、授权校验、到期处理与审计记录。",
       "prerequisites": [
         "data-engineering-ai"
       ],
@@ -3839,7 +3839,7 @@
       "cluster": "a-foundations",
       "stage": 2,
       "type": "practice",
-      "summary": "机器学习实验设计的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用隔离的训练、验证与测试数据比较机器学习方案。学完能找出信息泄漏，设计基线和消融对照，并交付可重跑、可核对的实验报告。",
       "prerequisites": [
         "mathematical-statistics",
         "machine-learning"
@@ -3859,7 +3859,7 @@
       "cluster": "a-foundations",
       "stage": 3,
       "type": "practice",
-      "summary": "AI 评测的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把任务需求变成可核算的指标，比较模型在整体、各样本组及预设偏移场景中的表现。学完能写出区分指标、错误类型和覆盖范围的评测报告。",
       "prerequisites": [
         "ml-experiment-design",
         "mathematical-statistics"
@@ -3879,7 +3879,7 @@
       "cluster": "a-foundations",
       "stage": 3,
       "type": "course",
-      "summary": "机器学习优化的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "对可分解的训练损失，用小批量估计梯度，推导批量大小怎样改变噪声，手算并实现动量和 Adam 更新，再用受控实验判断学习率、采样和非凸地形各自造成的训练现象。",
       "prerequisites": [
         "optimization",
         "machine-learning"
@@ -3919,7 +3919,7 @@
       "cluster": "a-foundations",
       "stage": 3,
       "type": "course",
-      "summary": "概率建模的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把数据生成过程写成概率模型（probabilistic model），给观测值、潜变量与模型参数各自明确的角色。学完能构造似然、边缘化未观察状态，用简单模型计算预测不确定性，并在留出数据上检验建模假设。",
       "prerequisites": [
         "probability",
         "mathematical-statistics"
