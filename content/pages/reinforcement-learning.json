@@ -1,0 +1,375 @@
+{
+  "schemaVersion": 2,
+  "slug": "reinforcement-learning",
+  "title": "强化学习",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "强化学习（reinforcement learning）用与环境交互得到的轨迹学习决策策略。练习从样本估计价值、计算 Sarsa 与 Q-learning 更新、推导策略梯度（policy gradient），并通过受控实验区分探索、回报与目标是否达成。",
+  "why": "无模型、基于模型、离线和多智能体强化学习都有不同的数据和交互条件，具身智能也需要从动作反馈中更新策略。本页从马尔可夫决策过程继续，练习轨迹回报、价值更新、探索和直接策略优化，专门的模型规划、离线评价和控制各有后续节点。入门先算一个小 MDP 中两条轨迹的折扣回报，再对含单个参数的函数求导并写一次参数更新。每章先看公开课或教材，独立推 RL-E 的结果，再用解析和代码核对符号、终止与数据划分。习题与完成门槛为本项目编写的 draft，来源课程使用各自的作业与评分标准。",
+  "lesson": {
+    "intuition": "想象在游戏里反复从同一座小站出发。向左可能立刻拿到少量奖励，向右有时要多走几步，最后得到的奖励更多。只看一步得分会漏掉后面的影响，必须先记录整次尝试的结果。若当前以一定概率选左或右，想改善策略，就要知道怎样改变这两个概率。一次高回报的尝试提供了一个线索，记录其中出现的动作和它们原来的选择概率，可以计算沿哪个方向调整。一次尝试也可能只是运气，所以多个独立回合的平均结果才接近策略的真正变化趋势。同一地点有时本来就容易拿到奖励，先扣掉一个与本次动作无关的参照值，可以减少反馈起伏，同时保留平均更新方向。",
+    "definitions": [
+      {
+        "term": "采样更新的时序差分目标",
+        "english": "temporal-difference target",
+        "statement": "在固定策略价值评估中，对一次非终止转移把 r+γV(s′) 作为 V(s) 的一步目标，终止转移的后续贡献为 0。用当前估计作为下一状态价值称为自举（bootstrapping）。",
+        "cite": {
+          "source": "RL-V",
+          "at": "§5.3.2 Temporal Difference Learning"
+        }
+      },
+      {
+        "term": "同策略与异策略",
+        "english": "on-policy and off-policy",
+        "statement": "行为策略决定采集数据时怎么行动，目标策略决定要评价、改进哪套行动规则。两者相同时属于同策略设定，可以不同时属于异策略设定。",
+        "cite": {
+          "source": "RL-F",
+          "at": "Lecture 5 的 On and Off-Policy Learning"
+        }
+      },
+      {
+        "term": "策略的得分函数",
+        "english": "policy score function",
+        "statement": "对可微、正概率的策略 πθ，给定状态 s 和动作 a，其得分为 ∇θ log πθ(a|s)。用它乘回报构造梯度估计，单条轨迹给的是有噪声的样本。",
+        "cite": {
+          "source": "RL-P",
+          "at": "Lecture 7 的 Likelihood Ratios 与 Monte-Carlo Policy Gradient (REINFORCE)"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从轨迹概率推导策略梯度的采样形式",
+      "claim": "设 J(θ)=Eτ∼pθ[R(τ)]。在有限时域、有限轨迹集合和给定条件下，∇θJ=Eτ∼pθ[R(τ)∑ₜ∇θ log πθ(aₜ|sₜ)]。",
+      "assumptions": [
+        "策略可微，对结构上可采样的动作给正概率。初始分布、环境转移和给定轨迹的回报函数不显式依赖 θ。",
+        "只对具有固定正环境概率的有限轨迹求和，按当前策略采样。R(τ) 可事先定义为整条轨迹的折扣回报。"
+      ],
+      "steps": [
+        "直接展开期望 J(θ)=∑τ pθ(τ)R(τ)。有限求和允许逐项求导，R(τ) 对给定轨迹是常数。",
+        "对正概率轨迹，用 ∇θpθ(τ)=pθ(τ)∇θ log pθ(τ) 改写概率的导数。",
+        "轨迹概率等于初始因子与每步动作、环境因子的乘积。取对数后变成和。环境与初始因子与 θ 无关，求导后只剩动作项。",
+        "于是 ∇θ log pθ(τ)=∑ₜ∇θ log πθ(aₜ|sₜ)。代回逐轨迹展开。",
+        "把含 pθ(τ) 的和再写回期望。对若干独立当前策略轨迹平均样本量 R(τ)∑ₜ∇θ log πθ(aₜ|sₜ)，得到此梯度的无偏估计。"
+      ],
+      "conclusion": "梯度可以用奖励和对数动作概率的梯度估计，无须对环境转移求导。此处用全轨迹回报，后续可用与时间和动作更贴合的回报或基线来改变估计方差。",
+      "cite": {
+        "source": "RL-P",
+        "at": "Lecture 7，Likelihood Ratios 恒等式与 Monte-Carlo Policy Gradient (REINFORCE)"
+      }
+    },
+    "example": {
+      "title": "在两动作终止环境中核对梯度与基线",
+      "problem": "只有一个决策，选 A 得奖励 2，选 B 得奖励 5，随后结束。令 P(B)=p=1/(1+e^(−θ))，P(A)=1−p。在 θ=0 处求目标梯度，并比较基线 b=7/2 前后的两个单样本估计。",
+      "steps": [
+        "J=2(1−p)+5p=2+3p，且 dp/dθ=p(1−p)，所以 θ=0 时 p=1/2，梯度为 3/4。",
+        "两动作得分分别为 −p、1−p。乘奖励后 A 给 −1，B 给 5/2，等概率平均 (−1+5/2)/2=3/4。",
+        "从奖励中扣 b=7/2。A 给 (2−7/2)(−1/2)=3/4，B 给 (5−7/2)(1/2)=3/4。",
+        "对固定状态，两动作得分平均为 (−1/2+1/2)/2=0，故常数基线不改变期望。此处基线把两个采样值变成相等，方差降到 0。"
+      ],
+      "answer": "真实梯度为 3/4。无基线样本为 −1 与 5/2，有基线时两样本都是 3/4。",
+      "check": "对 J(θ)=2+3p 做中心差分，再按两动作概率分别加权两套估计。这一例的零方差取决于给定奖励和 θ，需在其他情形重新核对。",
+      "cite": {
+        "source": "RL-P",
+        "at": "Lecture 7 的 Reducing Variance Using a Baseline，数据为本项目自编"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "只用眼前奖励最大的动作就能获得最大总回报。",
+        "right": "策略评价关注后续奖励。例如首步 −1、随后获奖的轨迹仍可有正折扣回报，计算见 RL-E01。",
+        "cite": {
+          "source": "RL-V",
+          "at": "§5.3.1 Direct Evaluation 中从状态累计回报的例子"
+        }
+      },
+      {
+        "wrong": "Q-learning 和 Sarsa 的下一个动作总可以写成同一个 max。",
+        "right": "Q-learning 目标用下一状态当前最大的动作值，Sarsa 需要轨迹给出的下一动作值。带探索时两个目标常不相同，如 RL-E04。",
+        "cite": {
+          "source": "RL-F",
+          "at": "Lecture 5 的 Updating Action-Value Functions with Sarsa 与 Q-Learning"
+        }
+      },
+      {
+        "wrong": "减去与动作无关的基线会把策略梯度朝另一个期望方向推。",
+        "right": "固定 s 后 ∑ₐπθ(a|s)∇θlogπθ(a|s)=∇θ∑ₐπθ(a|s)=0。把基线当作给定 s 的常数参与估计，基线项的期望为零。",
+        "cite": {
+          "source": "RL-P",
+          "at": "Reducing Variance Using a Baseline 的动作条件期望"
+        }
+      },
+      {
+        "wrong": "选择探索概率后，每个动作自动获得相同选择概率。",
+        "right": "ε 的随机部分可以均匀分给全部动作，另有 1−ε 的利用部分放到当前最优动作。RL-E05 还要求在并列最优时说明分配规则。",
+        "cite": {
+          "source": "RL-X",
+          "at": "§5.4.1 ε-Greedy Policies"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "对给定奖励轨迹计算折扣回报，并区分固定策略的评估与改进。",
+    "按给定终止状态和采样规模分别算蒙特卡洛均值、一步 TD 误差以及更新后的价值。",
+    "对同一条有探索动作的转移比较 Sarsa 与 Q-learning 的目标，并写可运行的表格更新。",
+    "按声明的并列规则计算 ε-贪心动作分布，判断给定数据有没有覆盖关键动作。",
+    "从有限轨迹引出得分函数策略梯度，核对两动作环境的梯度、基线和一个梯度步。",
+    "设计固定种子和评价轨迹的小实验，分别解释奖励、完成率、训练条件与未观察动作的限制。"
+  ],
+  "coreTopics": [
+    "轨迹、回报与策略评价",
+    "蒙特卡洛估计与 TD 自举",
+    "表格 Q 值和 Sarsa／Q-learning",
+    "探索、利用与行动覆盖",
+    "函数近似和一步回归目标",
+    "策略梯度、基线与更新方差",
+    "受控评价、回报定义与节点分工"
+  ],
+  "syllabus": [
+    {
+      "title": "从已知 MDP 到交互学习",
+      "topics": [
+        "环境每步反馈下一状态和奖励。策略给状态下的行动分布，价值用来评价按某种行动规则得到的未来回报。",
+        "给定转移与奖励模型时可先规划；只能采样时要从轨迹估计信息并报告探索分布。",
+        "阅读 [RL-B] §5.1–5.2 与 [RL-D] 第 1 讲入口，完成 RL-E01、E12。"
+      ]
+    },
+    {
+      "title": "固定策略下的回报估计",
+      "topics": [
+        "蒙特卡洛（Monte Carlo, MC）法用实际结束的回合回报估计均值；时序差分（temporal difference, TD）法用 r+γV(s′) 作一步目标。",
+        "每个回合第一次访问计一次和每次访问都计入需要分别说明。终止步不应引入不存在的后续价值。",
+        "阅读 [RL-V] §5.3.1–5.3.2，完成 RL-E02、E03。"
+      ]
+    },
+    {
+      "title": "表格动作价值与行为策略",
+      "topics": [
+        "用 Q(s,a) 记录动作价值，Sarsa 的目标按实际轨迹选择下一动作，Q-learning 用当前价值估计的最大动作。",
+        "两个算法可共享更新式 Q←Q+α(目标−Q)。具体目标、终止判断与探索分布需在代码中分别处理。",
+        "阅读 [RL-F] Sarsa 与 Q-Learning 讲义和 [RL-V] §5.3.3，完成 RL-E04、E06。"
+      ]
+    },
+    {
+      "title": "探索与数据覆盖",
+      "topics": [
+        "ε-贪心（ε-greedy）在随机探索和当前价值利用之间分配比例；并列最优时要规定怎么分。",
+        "探索可以改变看到的数据。固定轨迹只记录有执行的动作，未出现动作的价值需要额外数据或假设。",
+        "阅读 [RL-X] §5.4.1 和 [RL-D] 第 9 讲入口，完成 RL-E05、E12。"
+      ]
+    },
+    {
+      "title": "函数近似和一步目标",
+      "topics": [
+        "常用共享参数来表达多个状态动作的价值。对固定目标 y，可用 1/2(Q−y)² 定义误差并核对梯度。",
+        "目标来自当前估计时需明确停止梯度的约定。表格结果的收敛条件不能直接套给任意非线性近似。",
+        "阅读 [RL-V] §5.3.4 与 [RL-S] 的 Q-learning and function approximation 讲次，完成 RL-E09。"
+      ]
+    },
+    {
+      "title": "直接优化策略",
+      "topics": [
+        "策略梯度用对数动作概率的导数乘回报。基线不改变一个固定状态的期望梯度，但对方差的影响需验证。",
+        "演员–评论家（actor–critic）用估计的价值或优势辅助更新策略。此处先用按当前策略采样的原始估计建立基准。",
+        "阅读 [RL-P] 的 Likelihood Ratios、Monte-Carlo Policy Gradient 和 Reducing Variance Using a Baseline，完成 RL-E07、E08。"
+      ]
+    },
+    {
+      "title": "评价实验与节点分工",
+      "topics": [
+        "在固定环境、步数上限和同一批评价种子下对比，报告每回合结果和目标事件。训练的探索设定与评估策略分别记录。",
+        "无模型和基于模型方法、固定数据离线评价以及多智能体和具身任务在相应后续展开。",
+        "阅读 [RL-S] Policy Evaluation、Exploration 和 Offline RL 课程入口，再完成 RL-E10、E11、E12。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "公开课",
+      "title": "[RL-S] Stanford CS234 Reinforcement Learning（2026 年冬）：课程安排",
+      "institution": "Stanford University",
+      "url": "https://web.stanford.edu/class/cs234/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[RL-B] UC Berkeley CS188 在线教材：强化学习章节目录",
+      "institution": "University of California, Berkeley",
+      "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/rl/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[RL-D] David Silver 强化学习课：讲义目录",
+      "institution": "David Silver",
+      "url": "https://davidstarsilver.wordpress.com/teaching/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[RL-P] David Silver Lecture 7: Policy Gradient",
+      "institution": "David Silver",
+      "url": "https://davidstarsilver.wordpress.com/wp-content/uploads/2025/04/lecture-7-policy-gradient-methods.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[RL-V] Berkeley CS188 §5.3 Model-Free Learning",
+      "institution": "University of California, Berkeley",
+      "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/rl/mfl.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[RL-T] Sutton、Barto《Reinforcement Learning: An Introduction》第 2 版：出版社详情",
+      "institution": "MIT Press",
+      "url": "https://mitpress.mit.edu/9780262039246/reinforcement-learning/",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "RL-E01｜题目：一条回合连续获得奖励 −1、4、2，最后终止，γ=1/2。从三个决策时刻分别算折扣回报。\n解析：从后向前，末项只有 2，中间为 4+(1/2)·2=5，首项为 −1+(1/2)·5=3/2。相同策略也会采到不同轨迹，单一回报是样本。\n掌握检查：确认从首步开始的第一项折扣为 1。"
+    },
+    {
+      "type": "综合题",
+      "description": "RL-E02｜题目：两个回合里，状态 s 首次访问的回报分别为 3 和 5。第一回合稍后又访问一次 s，回报为 1，第二回合没有再访问。求首访和每访估计。\n解析：首访各回合一次，平均 (3+5)/2=4。每访共三次，平均 (3+1+5)/3=3。样本单位和分母不同。\n掌握检查：区分该位置起的回报与整回合的原始奖励。"
+    },
+    {
+      "type": "综合题",
+      "description": "RL-E03｜题目：V(s)=1，V(s′)=4，α=1/4，γ=3/4。观察 r=2。按一步 TD 算非终止与终止两种更新。\n解析：非终止目标 2+(3/4)·4=5，误差 5−1=4，更新 1+4/4=2。终止目标只有 2，误差为 1，更新 5/4。\n掌握检查：终止时没有后续价值，不沿用题给非终止状态值。"
+    },
+    {
+      "type": "综合题",
+      "description": "RL-E04｜题目：Q(s,a)=2，下一状态两个动作的值为 1、5，行为实际选择值为 1 的动作。r=0，γ=1/2，α=1/2。比较 Sarsa 与 Q-learning 的更新。\n解析：Sarsa 目标为 1/2，更新 2+(1/2)(1/2−2)=5/4。Q-learning 目标取 (1/2)·5=5/2，更新 9/4。两个算法遇到一样的奖励和状态，但目标动作不同。\n掌握检查：指出下一动作值为 1 时为何仍能算 Q-learning 更新。"
+    },
+    {
+      "type": "综合题",
+      "description": "RL-E05｜题目：三个动作的价值为 1、4、4。ε=3/10，探索均匀抽三个动作，利用均匀抽并列最优的两个。求动作概率。\n解析：探索各给 (3/10)/3=1/10。利用只给两个最优动作，各 (7/10)/2=7/20，所以总概率 1/10、9/20、9/20，总和为 1。\n掌握检查：探索分给全部动作，包括两个最优动作。"
+    },
+    {
+      "type": "编程题",
+      "description": "RL-E06｜题目：实现表格 Q-learning，初始所有 Q=0，α=γ=1/2。依次输入 (s,a,2,t)、(t,b,4,终止)、(s,a,2,t)。t 有动作 a、b。每步打印更新的 Q 条目。\n解析：第一步后 Q(s,a)=1。终止步目标 4，Q(t,b)=2。第三步用 max(0,2)=2，目标 2+1=3，Q(s,a)=1+(3−1)/2=2。输出更新值 1、2、2，别在终止状态查动作。\n掌握检查：输入按给定顺序处理，第三步使用第二步刚更新的表。"
+    },
+    {
+      "type": "证明题",
+      "description": "RL-E07｜题目：两动作策略以 p=3/4 选 B，A 随之概率 1/4。对 B 的单 logit 求导，动作回报分别为 A=5、B=1。核对平均得分为零，并求期望梯度。\n解析：得分为 A 的 −p=−3/4 和 B 的 1−p=1/4。平均 (1/4)(−3/4)+(3/4)(1/4)=0。乘各自奖励再平均得 −15/16+3/16=−3/4，和 (1−5)p(1−p) 一致。\n掌握检查：两个期望分别计算，第二个需要乘对应的奖励。"
+    },
+    {
+      "type": "综合题",
+      "description": "RL-E08｜题目：在正文两动作例子取 θ=0、α=1/5、基线 0，假设只看到一次 B。用梯度上升更新 θ，再计算若那次样本是 A 会怎样。\n解析：B 的样本梯度 5/2，所以 θ 加 (1/5)(5/2)=1/2。A 的样本梯度 −1，θ 变成 −1/5。同一策略的采样可给相反更新方向。\n掌握检查：因为是在最大化回报，用加号乘样本梯度。"
+    },
+    {
+      "type": "综合题",
+      "description": "RL-E09｜题目：近似动作值 Q=w·x，x=(2,−1)，w=(1,0)，目标 y=3 固定，损失为 1/2(Q−y)²。取 η=1/10 作一轮梯度下降。\n解析：Q=2，梯度为 (Q−y)x=(−2,1)。新 w=(6/5,−1/10)，新 Q=12/5+1/10=5/2，更接近固定目标 3。\n掌握检查：固定目标不反传，梯度下降用减号。"
+    },
+    {
+      "type": "实验题",
+      "description": "RL-E10｜题目：同样三个评估种子下，策略 A 的回报是 (2,8,5)，B 是 (6,4,8)。给出各自均值和按种子配对的 B−A。写一句报告中须保留的限制。\n解析：A 均值 5，B 均值 6。配对差为 4、−4、3，均值为 1。保留种子、步数上限、奖励规则和逐个回合结果。三个回合只能说明这组试验，不能单独确定稳定优势。\n掌握检查：第三个差为 8−5=3，报告不能隐藏第二个回合的负差。"
+    },
+    {
+      "type": "实验题",
+      "description": "RL-E11｜题目：玩具游戏中，路线 A 用三步真正完成任务，奖励序列 (0,0,4)。路线 B 循环五步并超时，奖励为 (1,1,1,1,1)。取 γ=1，设计评价报告并比较两个结果。\n解析：回报 A=4、B=5，完成标记分别为 1、0；只按奖励给 B 更高分。将完成率、超时和回报一起报告，再检查奖励设计是否鼓励未达成目标时的循环。\n掌握检查：固定相同环境规则，区分累计数值和外部可验证的完成事件。"
+    },
+    {
+      "type": "实验题",
+      "description": "RL-E12｜题目：一状态、一步结束的环境，旧日志只记录动作 L 的奖励恒为 2，另一合法动作 R 从未出现。构造两个都符合日志、最佳动作却不同的环境。\n解析：环境一令 R 的奖励恒为 0，则 L 更优；环境二令 R 的奖励恒为 4，则 R 更优。两环境在日志里都只产生 L:2，现有记录无法区分。若要比较新策略，需要有覆盖 R 的交互数据或陈述可检验的额外模型假设。\n掌握检查：写两张表并核对所有已观察项相同，勿将缺数据填成奖励 0。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "在小环境比较表格更新与策略评价",
+      "description": "在 Python 建一个有限回合环境，状态不超过四个，每个非终止状态至少有两个动作，记录奖励和是否完成。实现 RL-E06 的表格更新，至少使用三组配对训练种子比较两个探索设定。在固定评价策略、相同步长和独立评价种子下报告回报、完成率与动作覆盖，再跑一个已知最优的小例校验。",
+      "deliverable": "环境、学习更新和独立评价代码，复现实验配置、逐回合记录、覆盖表及一段不能从结果推出的边界解释。"
+    }
+  ],
+  "completion": {
+    "basic": "独立做对 RL-E01–E12 至少 9 道，RL-E03、E04、E06、E07 必须正确。",
+    "proficient": "完成 RL-E01–E12 及小环境项目，增加一个改奖励的输入，分别记录动作覆盖、回报和完成率。",
+    "researchReady": "能复写 RL-E07 的条件期望、RL-E10 的配对和 RL-E12 的数据边界，结合必要前置可进入无模型、基于模型或离线强化学习。本页的有限实验不能证明真实环境上的收敛或安全部署。"
+  },
+  "sources": [
+    {
+      "id": "RL-S",
+      "sourceType": "大学课程",
+      "title": "[RL-S] Stanford CS234 Reinforcement Learning（2026 年冬）：课程安排",
+      "institution": "Stanford University",
+      "url": "https://web.stanford.edu/class/cs234/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RL-B",
+      "sourceType": "大学课程",
+      "title": "[RL-B] UC Berkeley CS188 在线教材：强化学习章节目录",
+      "institution": "University of California, Berkeley",
+      "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/rl/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RL-D",
+      "sourceType": "大学课程",
+      "title": "[RL-D] David Silver 强化学习课：讲义目录",
+      "institution": "David Silver",
+      "url": "https://davidstarsilver.wordpress.com/teaching/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RL-P",
+      "sourceType": "大学课程",
+      "title": "[RL-P] David Silver Lecture 7: Policy Gradient",
+      "institution": "David Silver",
+      "url": "https://davidstarsilver.wordpress.com/wp-content/uploads/2025/04/lecture-7-policy-gradient-methods.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RL-V",
+      "sourceType": "大学课程",
+      "title": "[RL-V] Berkeley CS188 §5.3 Model-Free Learning",
+      "institution": "University of California, Berkeley",
+      "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/rl/mfl.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RL-T",
+      "sourceType": "教材",
+      "title": "[RL-T] Sutton、Barto《Reinforcement Learning: An Introduction》第 2 版：出版社详情",
+      "institution": "MIT Press",
+      "url": "https://mitpress.mit.edu/9780262039246/reinforcement-learning/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RL-F",
+      "sourceType": "大学课程",
+      "title": "[RL-F] David Silver Lecture 5: Model-Free Control",
+      "institution": "David Silver",
+      "url": "https://davidstarsilver.wordpress.com/wp-content/uploads/2025/04/lecture-5-model-free-control-.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RL-X",
+      "sourceType": "大学课程",
+      "title": "[RL-X] Berkeley CS188 §5.4 Exploration and Exploitation",
+      "institution": "University of California, Berkeley",
+      "url": "https://inst.eecs.berkeley.edu/~cs188/textbook/rl/eae.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RL-BOOK-PENDING",
+      "sourceType": "教材",
+      "title": "[RL-BOOK-PENDING] Sutton、Barto 第 2 版作者教材入口",
+      "url": "https://incompleteideas.net/book/the-book-2nd.html",
+      "verification": "待核验"
+    }
+  ]
+}

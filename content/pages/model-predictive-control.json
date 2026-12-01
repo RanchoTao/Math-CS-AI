@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 2,
+  "slug": "model-predictive-control",
+  "title": "模型预测控制",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "每次观测状态后重新求带约束的有限时域控制问题。学完能构造线性二次规划、核对下一步可行性和代价下降条件，并设计明确求解时限的闭环数值实验。",
+  "why": "最优控制给定动力学、代价和时间段，模型预测控制将这类有限问题反复求解，用新状态形成反馈。数值分析提供离散化、线性求解和误差检查。入门应能对线性状态方程推进两步，并解带一个变量的二次最小化。本页专注给定名义模型下的滚动优化、状态和输入约束、终端条件及执行时限。基于模型的强化学习侧重从交互拟合模型，状态估计与滤波侧重如何获得当前状态。先读 [PC-T]、[PC-B] 完成 PC-E01–E04，再读 [PC-R]、[PC-O] 核对终端条件和运行循环，完成余题并查解析。习题和完成门槛为本项目编写的 draft，各课程另有考核。",
+  "lesson": {
+    "intuition": "控制器可以先想好接下来几步，但只把第一步交给系统。下一次观测可能与预测不同，此时从新状态重新求解。为了让滚动过程不走进死角，每个有限计划除了让眼前的轨迹可行，还可以要求末端进入一个以后容易处理的区域。求解器也有时限。即使数学目标和约束正确，如果控制器晚于采样截止拿到结果，仍要事先知道能否继续使用已有的候选动作。",
+    "definitions": [
+      {
+        "term": "滚动时域控制",
+        "english": "receding-horizon control",
+        "statement": "从当前状态 xₖ 解长度 N 的计划，执行首个输入 u₀*。观测下一状态后重新解长为 N 的问题。预测时域和实际运行时长是不同量。",
+        "cite": {
+          "source": "PC-T",
+          "at": "Receding-horizon MPC 及其前一段的四步反馈循环"
+        }
+      },
+      {
+        "term": "有限时域名义问题",
+        "english": "finite-horizon nominal control problem",
+        "statement": "在预测递推 xᵢ₊₁=f(xᵢ,uᵢ) 和状态输入约束下，最小化 Σ_{i=0}^{N−1}ℓ(xᵢ,uᵢ)+V_f(x_N)。可另加末端条件 x_N∈X_f。",
+        "cite": {
+          "source": "PC-T",
+          "at": "Direct Transcription and Direct Shooting 的离散优化问题；终端约束见 [PC-R] §2.4"
+        }
+      },
+      {
+        "term": "线性二次模型预测控制",
+        "english": "linear-quadratic MPC",
+        "statement": "线性递推、凸二次代价与线性不等式约束给出凸二次规划（QP）。可把状态作为优化变量，也可用递推消去状态。",
+        "cite": {
+          "source": "PC-O",
+          "at": "Model predictive control (MPC) 开头的线性二次问题与代码中的 QP 构造"
+        }
+      },
+      {
+        "term": "终端集合、控制律和代价",
+        "english": "terminal set, terminal controller and terminal cost",
+        "statement": "X_f 限制末端位置。若 κ_f 在 X_f 内满足输入约束并使 f(x,κ_f(x))∈X_f，则末端计划能再延长一步。V_f 可通过末端代价下降条件提供分析工具。",
+        "cite": {
+          "source": "PC-R",
+          "at": "§2.4 Assumption 2.14 (Basic stability assumption)"
+        }
+      },
+      {
+        "term": "递归可行性",
+        "english": "recursive feasibility",
+        "statement": "从一初始可行状态出发，只执行首个控制后，下次优化仍有满足约束的候选。在名义模型中可以将剩余序列左移并附加终端控制来验证。",
+        "cite": {
+          "source": "PC-R",
+          "at": "§2.4 的下降证明与 Theorem 2.19 的可行域结论"
+        }
+      },
+      {
+        "term": "实时求解与热启动",
+        "english": "real-time solution and warm start",
+        "statement": "在线求解的用时应放进采样预算。热启动是复用上一轮的迭代信息作为初始猜测；当前状态的等式、约束残差与求解状态仍须核对。",
+        "cite": {
+          "source": "PC-B",
+          "at": "Fast MPC 页的近似求解、warm-start 和迭代限制；运行循环见 [PC-O]"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用移位候选证明名义递归可行与代价下降",
+      "claim": "若名义模型准确、初始问题可行并使用最优首步控制，且终端集合可由 κ_f 保持、终端代价满足下降条件，则下一轮仍可行，V_N(x⁺)−V_N(x)≤−ℓ(x,u₀*)。",
+      "assumptions": [
+        "离散时不变模型 x⁺=f(x,u)，固定状态集合 X、输入 U，X_f⊆X。假定在考虑的状态上有最优解。",
+        "对任意 z∈X_f，κ_f(z)∈U，f(z,κ_f(z))∈X_f，且 V_f(f(z,κ_f(z)))−V_f(z)≤−ℓ(z,κ_f(z))。"
+      ],
+      "steps": [
+        "记旧的最优序列为 (u₀*,…,u_{N−1}*)，预测状态为 x₀*=x,…,x_N*。执行 u₀*，按名义假设新状态就是 x₁*。",
+        "新优化中试用 (u₁*,…,u_{N−1}*,κ_f(x_N*))。前 N−1 步与旧轨迹重合，均满足原约束。",
+        "末尾 x_N* 属于 X_f，附加输入和新末态都满足要求。故该候选可行，递归可行从这一移位得到。",
+        "新候选费用减去旧最优费用，等于 −ℓ(x,u₀*)+ℓ(x_N*,κ_f(x_N*))+V_f(f(x_N*,κ_f(x_N*)))−V_f(x_N*)。",
+        "用末端下降条件消去最后三项的正贡献。新最优值不大于候选费用，所以得到所需不等式。"
+      ],
+      "conclusion": "可行性和下降依赖模型、终端区域及实际用到的控制。进一步的渐近稳定结论还要用正定性等条件。",
+      "cite": {
+        "source": "PC-R",
+        "at": "§2.4 Assumption 2.14 与 Theorem 2.19 前的最优值下降推导"
+      }
+    },
+    "example": {
+      "title": "带终端集合的一步滚动闭环",
+      "problem": "标量模型 x⁺=x+u，|x|≤2、|u|≤1、X_f=[−1,1]，ℓ=x²+u²、V_f=2x²。用 N=1，从 x=2 求前两次控制，并核对移位候选。",
+      "steps": [
+        "在 X_f 取 κ_f(x)=−x，使下一状态 0，且终端代价差 −2x² 等于 −ℓ(x,−x)，满足假设。",
+        "从 x=2，要让 x⁺≤1 且 u≥−1，只能取 −1。得到 x⁺=1，费用 V₁(2)=4+1+2=7。",
+        "从 x=1，目标 J=1+u²+2(1+u)²，导数 6u+4，最优 u=−2/3 落在约束内。于是新状态 1/3，V₁(1)=5/3。",
+        "移位候选只剩 κ_f(1)=−1，其费用 2，故 V₁(1)=5/3≤2=V₁(2)−ℓ(2,−1)。"
+      ],
+      "answer": "控制依次 −1、−2/3，状态 2→1→1/3，两个最优费用 7、5/3。移位候选费用为 2。",
+      "check": "移位只给下轮的一份可行控制。新优化可以找到比移位更低的代价。",
+      "cite": {
+        "source": "PC-R",
+        "at": "§2.4 的终端集合与代价条件；标量模型和初值为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "求解一次 N 步计划后就按整条序列执行，这就是反馈 MPC。",
+        "right": "标准滚动做法只实施首个输入，再从新观测重求计划，能对模型外变化做出响应。",
+        "cite": {
+          "source": "PC-T",
+          "at": "Receding-horizon MPC 的执行与重规划"
+        }
+      },
+      {
+        "wrong": "当前问题有可行解，所以以后每步的递推也必然可行。",
+        "right": "需要对续接计划证明可行。模型受扰动或终端要求变化时，旧轨迹移位可能不能满足当前约束。",
+        "cite": {
+          "source": "PC-T",
+          "at": "Receding-horizon MPC 中关于递归可行性的段落"
+        }
+      },
+      {
+        "wrong": "一旦写入终端代价，就自动证明了闭环稳定。",
+        "right": "须验证终端集合不变性、终端控制可行、代价下降与相应正定性，或者采用另一套适用的稳定性分析。",
+        "cite": {
+          "source": "PC-R",
+          "at": "§2.4 Assumption 2.14、§2.6 关于不同终端条件"
+        }
+      },
+      {
+        "wrong": "用热启动或固定迭代次数，求解后就可以无条件发出首动作。",
+        "right": "热启动改善起始猜测。实际控制应在时间预算内检查可行性、求解状态及执行条件，提前规定超时处理。",
+        "cite": {
+          "source": "PC-O",
+          "at": "Python 例子的 warm_starting、Check solver status 与 Update initial state"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给定离散模型和初始状态，写出有限时域的递推、约束及目标。",
+    "消去状态以建立低维二次规划，并验证求解结果和残差。",
+    "计算饱和输入、输入速率与终端约束何时使问题不可行。",
+    "用移位候选推导名义递归可行性及最优费用下降。",
+    "实现小型闭环仿真，分别记录预测、扰动后的观测和重新计划。",
+    "设计求解时限、尾部用时、约束违例及名义与扰动对照。"
+  ],
+  "coreTopics": [
+    "有限时域、反馈与滚动优化",
+    "线性二次问题和直接转录",
+    "状态、输入与输入增量约束",
+    "终端集合、终端代价及递归可行性",
+    "约束松弛与单步扰动裕度",
+    "实时求解、热启动与残差",
+    "闭环实验与执行记录"
+  ],
+  "syllabus": [
+    {
+      "title": "计划和反馈的边界",
+      "topics": [
+        "按采样时刻记录状态、模型和预测时域。优化可产生多个未来输入，执行只使用首个。",
+        "读 [PC-T] Receding-horizon MPC，做 PC-E01、E03。"
+      ]
+    },
+    {
+      "title": "线性模型到二次规划",
+      "topics": [
+        "把线性递推作为等式，或消去中间状态，显式构造 Hessian。用同一轨迹核对两个表示的代价。",
+        "读 [PC-T] Direct Transcription、Direct Shooting 与 [PC-B] MPC problem structure，做 PC-E04、E09。"
+      ]
+    },
+    {
+      "title": "硬约束、松弛和输入变化",
+      "topics": [
+        "在模型里同时写状态和执行器限制。软化时引入非负松弛量并付代价，硬性输入边界保持在模型中。",
+        "读 [PC-R] Getting Started 的硬软约束讨论、[PC-O] 的约束式，做 PC-E02、E07、E08。"
+      ]
+    },
+    {
+      "title": "末端条件与递归可行性",
+      "topics": [
+        "验证终端控制在末端集合里保持状态并改善代价。对比名义可行移位和受到额外扰动后的实际轨迹。",
+        "读 [PC-R] §2.4 Assumption 2.14 与 [PC-T] Receding-horizon MPC，做主例、PC-E05、E06。"
+      ]
+    },
+    {
+      "title": "求解时限与有界扰动",
+      "topics": [
+        "每步记录求解和执行的时间边界，检查按时且可行的结果。用一维给定扰动界复算单步约束裕度。",
+        "读 [PC-B] Fast MPC、[PC-O] 的运行循环及 [PC-E] 课程的 constraint satisfaction 范围，做 PC-E10、E11。"
+      ]
+    },
+    {
+      "title": "闭环实验和节点边界",
+      "topics": [
+        "比较几个预测时域、不同初值和名义模型失配。鲁棒、多阶段约束、部分可观测与复杂设备执行需要进一步建模。",
+        "对照 [PC-O] 的时间步循环，做 PC-E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[PC-R] Model Predictive Control: Theory, Computation, and Design",
+      "institution": "James B. Rawlings、David Q. Mayne、Moritz M. Diehl",
+      "url": "https://sites.engineering.ucsb.edu/~jbraw/mpc/MPC-book-2nd-edition-5th-printing.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[PC-B] EE364b：Model Predictive Control",
+      "institution": "Stephen Boyd，Stanford University",
+      "url": "https://web.stanford.edu/class/ee364b/lectures/mpc_slides.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[PC-T] Underactuated Robotics：Trajectory Optimization",
+      "institution": "Russ Tedrake，MIT",
+      "url": "https://underactuated.mit.edu/trajopt.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[PC-O] OSQP：Model Predictive Control Example",
+      "institution": "OSQP 项目",
+      "url": "https://osqp.org/docs/examples/mpc.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[PC-E] Model Predictive Control",
+      "institution": "ETH Zürich Institute for Dynamic Systems and Control",
+      "url": "https://idsc.ethz.ch/education/lectures/model-predictive-control.html",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "PC-R",
+      "sourceType": "教材",
+      "title": "[PC-R] Model Predictive Control: Theory, Computation, and Design",
+      "institution": "James B. Rawlings、David Q. Mayne、Moritz M. Diehl",
+      "url": "https://sites.engineering.ucsb.edu/~jbraw/mpc/MPC-book-2nd-edition-5th-printing.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PC-B",
+      "sourceType": "教师讲义",
+      "title": "[PC-B] EE364b：Model Predictive Control",
+      "institution": "Stephen Boyd，Stanford University",
+      "url": "https://web.stanford.edu/class/ee364b/lectures/mpc_slides.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PC-T",
+      "sourceType": "教师讲义",
+      "title": "[PC-T] Underactuated Robotics：Trajectory Optimization",
+      "institution": "Russ Tedrake，MIT",
+      "url": "https://underactuated.mit.edu/trajopt.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PC-O",
+      "sourceType": "其他",
+      "title": "[PC-O] OSQP：Model Predictive Control Example",
+      "institution": "OSQP 项目",
+      "url": "https://osqp.org/docs/examples/mpc.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PC-E",
+      "sourceType": "大学课程",
+      "title": "[PC-E] Model Predictive Control",
+      "institution": "ETH Zürich Institute for Dynamic Systems and Control",
+      "url": "https://idsc.ethz.ch/education/lectures/model-predictive-control.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "PC-E01｜题目：x⁺=x/2+u，初始 x=4。一步费用 x²+3u²+2(x⁺)²，无约束。求最优输入、下一状态与最小费用。\n解析：目标为 16+3u²+2(2+u)²，导数 10u+8，二阶导为 10。唯一最优 u=−4/5，x⁺=6/5，费用 16+3·16/25+2·36/25=104/5。\n掌握检查：对输入求导时，下一状态随输入改变。"
+    },
+    {
+      "type": "综合题",
+      "description": "PC-E02｜题目：标量模型 x⁺=x+u，|u|≤3/5，要求下一状态 |x⁺|≤1。判断 x=9/5、3/2 的可行性，再写可行初态区域。\n解析：x=9/5 需 u≤−4/5，超出输入范围，故不可行。x=3/2 时可选 u∈[−3/5,−1/2]。一般两个区间 [−3/5,3/5] 与 [−1−x,1−x] 相交当且仅当 |x|≤8/5。\n掌握检查：要同时满足两侧终端不等式和输入约束。"
+    },
+    {
+      "type": "编程题",
+      "description": "PC-E03｜题目：对 xᵢ₊₁=xᵢ/2+uᵢ，实现递推与消元。输入 x₀=2、u₀=0、u₁=−1/4，求 x₁、x₂，核对两种计算。\n解析：代入得 x₁=x₀/2+u₀=1；x₂=x₀/4+u₀/2+u₁=1/4。逐步递推也给第二状态 (1/2)·1−1/4=1/4。\n掌握检查：第一个输入在第二步被 A=1/2 传播。只把第二个输入直接加到第二状态。"
+    },
+    {
+      "type": "证明题",
+      "description": "PC-E04｜题目：取 x⁺=x+u，x₀=1，无约束，J=x₀²+x₁²+x₂²+u₀²+u₁²。消去状态求 Hessian、最优输入和费用。\n解析：x₁=1+u₀、x₂=1+u₀+u₁。H 的两行为 (6,2)、(2,4)，梯度常数项 (4,2)。H 首主子式 6、行列式 20，正定。解 H u=−(4,2) 得 (−3/5,−1/5)，状态为 (2/5,1/5)，代价 8/5。\n掌握检查：二次规划若写为 uᵀHu/2，H 是实际二阶导数。"
+    },
+    {
+      "type": "证明题",
+      "description": "PC-E05｜题目：终端域 |x|≤1/2，模型 x⁺=(4/5)x+u，κ_f=−3x/10，约束 |u|≤1/5，V_f=2x²、ℓ=x²+u²。判断不变性和下降，并在 x=1/2 复算。\n解析：末端控制幅度≤3/20，下一状态 x/2 仍在域内。V_f 差为 −3x²/2，ℓ=109x²/100，故前者≤−ℓ。在边界 x=1/2，u=−3/20、x⁺=1/4，代价差 −3/8，阶段费 109/400。\n掌握检查：不变性既要检查新状态，也要检查终端控制满足输入限幅。"
+    },
+    {
+      "type": "综合题",
+      "description": "PC-E06｜题目：取 x⁺=x+u、|x|≤3、|u|≤1、|x_N|≤1、κ_f=−x。从 5/2 使用三步可行计划 (−1,−1,−1/2)。比较名义移位和首步额外扰动 +3/2 后直接沿移位。\n解析：名义预测状态 (3/2,1/2,0)，从 3/2 移位为 (−1,−1/2,0)，得 (1/2,0,0)，可行。扰动后实际状态为 3，移位给 (2,3/2,3/2)，末态越界。重新计算可用 (−1,−1,−1)，得到末态 0。\n掌握检查：旧尾部只是从旧预测状态出发的证书。用观测值重检再执行。"
+    },
+    {
+      "type": "综合题",
+      "description": "PC-E07｜题目：在 PC-E02 的不可行初态 x=9/5，把终端条件软化为 |x⁺|≤1+ε、ε≥0，输入硬限制不变。最小化 u²+10ε，求输入、松弛和费用。\n解析：可行输入下 x⁺≥6/5>1，故最小松弛为 ε=4/5+u。代入得到 u²+10u+8，导数 2u+10 在输入区间全正。最优 u=−3/5，ε=1/5，费用 9/25+2=59/25。\n掌握检查：松弛只加到给定的终端条件，输入边界仍需满足。"
+    },
+    {
+      "type": "综合题",
+      "description": "PC-E08｜题目：x⁺=x+u，从 x₀=2 开始，上一输入 u₋₁=0，|uᵢ|≤1，|uᵢ−uᵢ₋₁|≤2/5。用两步最小化 x₂²，求最优输入与费用。\n解析：u₀ 最低 −2/5，u₁ 最低 −4/5，可以同时达到。于是所有 x₂≥2−2/5−4/5=4/5>0。选择 (−2/5,−4/5) 达到下界，目标为 16/25。\n掌握检查：第一期的输入变化相对于上一次实际输入。不能任意从 −1 开始。"
+    },
+    {
+      "type": "综合题",
+      "description": "PC-E09｜题目：x⁺=x+u，从 0 跟踪固定参考 1。只比较两计划 A=(1,0)、B=(1/2,1/2)，代价是两步未来状态跟踪平方误差加 λ 倍输入平方和，λ≥0。比较 λ=1/5、1 并找交点。\n解析：A 状态 (1,1)，代价 λ；B 状态 (1/2,1)，代价 1/4+λ/2。λ=1/5 时费用 1/5、7/20，选 A。λ=1 时费用 1、3/4，选 B。两者在 λ=1/2 相同。\n掌握检查：只比较题设两计划，结论不涉及所有连续输入的全局最优解。"
+    },
+    {
+      "type": "综合题",
+      "description": "PC-E10｜题目：实际下一状态 x⁺=x+u+w，|w|≤1/5，要求 |x⁺|≤1。写出名义 x+u 的单步约束，取 x=9/10 对照 u=1/10、−1/10。\n解析：扰动可沿名义值同号达到最坏绝对值 |x+u|+1/5，因此要求 |x+u|≤4/5。首个输入使名义为 1，实际落在 [4/5,6/5]，会越界。次个使名义为 4/5，实际在 [3/5,1]。\n掌握检查：只建立单步裕度，后续仍需分析扰动如何累计。"
+    },
+    {
+      "type": "实验题",
+      "description": "PC-E11｜题目：单次允许求解时间 10 ms，包含结果检查，五个完整耗时为 (6,8,10,13,15) ms。把相等视为按时，算按时比例并设计实时诊断。\n解析：三次按时，比例 3/5。按时还需检查约束残差和可用动作。重复相同轨迹记录求解状态、残差、输入、违例和耗时分布，并在实验中定义无可行候选时的处理。\n掌握检查：延迟从求解和检查开始计到可用结果。未核对的上次动作不能直接算当前可行。"
+    },
+    {
+      "type": "编程题",
+      "description": "PC-E12｜题目：从 x₀=2，以 u∈{−1,0,1}、x⁺=x+u、|x|≤2、终端 x_N=0 实现枚举。比较 N=1、2、3 的可行候选数和最优 Σ(xᵢ²+uᵢ²)。\n解析：N=1 无法到 0。N=2 只有 (−1,−1)，费用 (4+1)+(1+1)=7。N=3 有两次 −1 与一次 0 的三种排列，费用为 7、8、11，最优 (−1,−1,0)。\n掌握检查：算阶段费时用动作前的 xᵢ，终端费另列。没有可行候选时要报告不可行。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "从一次求解到可复查的闭环实验",
+      "description": "实现小型离散控制问题，分别用枚举或 QP 与独立递推验证。对比至少两个时域与两个初态，记录名义与扰动后的状态、硬约束残差和时限失败。给一组可行终端控制，并指出哪一轮旧计划移位仍可用、哪一轮需要重新验证。",
+      "deliverable": "可运行程序、动态与约束参数、每步输入和状态日志、求解时间及残差表、移位可行性证明和受扰动对照。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 PC-E01–E10 至少八题，PC-E02、E04、E05、E06 必须正确。写清状态约束、输入约束和时域。",
+    "proficient": "完成 PC-E01–E12 和项目，用额外的一种控制变化限制或扰动重跑，再报告可行性和求解时限。",
+    "researchReady": "能用 PC-E05、E06、E10、E11 说明约束、不变性和实时执行的边界。研究鲁棒控制、状态估计与机器人闭环时需要相应的模型验证。"
+  }
+}

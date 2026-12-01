@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 2,
+  "slug": "model-based-rl",
+  "title": "基于模型的强化学习",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "从真实交互估计动力学，再用模型预测后果、改进策略。学完能实现小规模规划和 Dyna 更新（Dyna update），计算模型误差怎样进入价值，并设计对照检验模型何时可靠。",
+  "why": "世界模型要用预测到的状态支持规划或策略学习，首先需要判断预测误差是否会改变动作选择。强化学习提供折扣、价值和策略评估，动力系统提供状态递推和多步响应。入门应能用一个转移表算一次 Bellman 更新，并把同一个动力学函数连续作用两次。本页围绕从交互学习动力学、短程规划和模型误差。不确定性用离散例和集成度量表达，模型预测控制的约束与闭环稳定性、世界模型的潜变量表示由相应节点展开。先读 [MB-B]、[MB-D] 并做 MB-E01–E05，再读 [MB-K]、[MB-P]、[MB-J]，完成其余练习并对照解析。习题和完成门槛为本项目编写的 draft，各课程另有考核。",
+  "lesson": {
+    "intuition": "在格子里练习搬运时，每次真的移动都能得到一条经验。把已走过的路线和代价记成模型，便可在计算中试走几步，再决定实际向哪走。这个捷径有一个代价：模型少见的状态上可能很不准确，而按照模型挑出来的好路线恰好会走向这些地方。观测新状态后重新规划，可以减少沿错误旧路线继续前进的风险。另一种做法是在真实经验附近展开很短的模拟，再用真实数据重新检查策略改进。",
+    "definitions": [
+      {
+        "term": "动力学模型与一步拟合",
+        "english": "dynamics model and one-step fitting",
+        "statement": "用交互记录 (s,a,r,s′) 学习条件转移 P̂(s′|s,a) 和需要时的奖励模型 r̂(s,a)。监督目标可为离散对数似然、实数预测误差或条件密度损失。",
+        "cite": {
+          "source": "MB-B",
+          "at": "Section 8 的 Algorithm 1–2 与概率动力学拟合"
+        }
+      },
+      {
+        "term": "基于模型的规划",
+        "english": "model-based planning",
+        "statement": "用给定模型计算或比较未来的回报，可直接应用价值递推，也可在候选动作序列上模拟有限步。模型来源和规划深度是两项独立选择。",
+        "cite": {
+          "source": "MB-B",
+          "at": "§2 Planning 的目标和有限段优化"
+        }
+      },
+      {
+        "term": "Dyna 与真实、模拟更新",
+        "english": "Dyna and real versus simulated updates",
+        "statement": "把真实状态转移用于学习策略或价值及更新模型，再用模型生成假想转移做额外的强化学习更新。应分别统计两种样本。",
+        "cite": {
+          "source": "MB-D",
+          "at": "§4 Dyna-Q: Dyna by Q-learning"
+        }
+      },
+      {
+        "term": "滚动时域规划",
+        "english": "receding-horizon planning",
+        "statement": "从当前观测状态优化有限步动作序列，只执行首个动作。观测新状态后重新规划，使决策响应实际轨迹。",
+        "cite": {
+          "source": "MB-P",
+          "at": "Algorithm 1 的模型预测控制循环"
+        }
+      },
+      {
+        "term": "模型不确定性与环境随机性",
+        "english": "epistemic and aleatoric uncertainty",
+        "statement": "由于数据少而对真实动力学不了解，是认识不确定性。即便状态动作足够表征系统，结果仍可能随机，是固有随机性。模型间分歧可作为前者的诊断，需用新数据核验。",
+        "cite": {
+          "source": "MB-P",
+          "at": "Figure 1 的不确定性区分与概率集成模型段落"
+        }
+      },
+      {
+        "term": "模型偏差与短分支展开",
+        "english": "model bias and short branched rollouts",
+        "statement": "模型的多步预测误差可能因反复使用预测而累积。可从已观测状态启动短模拟，减少状态长期偏离数据支撑区的机会。",
+        "cite": {
+          "source": "MB-J",
+          "at": "Algorithm 2 与从 replay buffer 状态进行 k-step rollout 的说明"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从一步模型误差推出固定策略的价值差界",
+      "claim": "有限状态、固定策略 π，真实和模型奖励都在 [0,R]，折扣 γ∈[0,1)。若奖励最大差为 εᵣ，转移最大总变差为 εₚ，则 ‖V−V̂‖∞≤εᵣ/(1−γ)+γRεₚ/(1−γ)²。",
+      "assumptions": [
+        "P、P̂ 和 r、r̂ 都已对同一 π 平均。εᵣ=‖r−r̂‖∞，εₚ=maxₛ TV(P(·|s),P̂(·|s))，TV(p,q)=Σⱼ|pⱼ−qⱼ|/2。",
+        "每期回报有上界 R；奖励依状态的期望值已计入 r。"
+      ],
+      "steps": [
+        "两者分别满足 V=r+γPV、V̂=r̂+γP̂V̂。相减并加减 γPV̂，得到 V−V̂=(r−r̂)+γ(P−P̂)V̂+γP(V−V̂)。",
+        "对任意 f，两概率分布的差 p−q 的正、负总质量都等于 TV。先从 f 减去其最小值，再用该质量界住内积，得 |(p−q)·f|≤TV(p,q)(max f−min f)。",
+        "因奖励介于 0 与 R，V̂ 介于 0 与 R/(1−γ)，所以 ‖(P−P̂)V̂‖∞≤εₚR/(1−γ)。",
+        "概率转移矩阵是每行的凸组合，故 ‖P(V−V̂)‖∞≤‖V−V̂‖∞。",
+        "设 D=‖V−V̂‖∞，代入得 D≤εᵣ+γRεₚ/(1−γ)+γD。移项除以 1−γ 得结论。"
+      ],
+      "conclusion": "在同一策略的评估中，模型误差会被折扣时间尺度放大。上界取最坏状态并可能较松，分布覆盖与真实回报仍需独立检查。",
+      "cite": {
+        "source": "MB-K",
+        "at": "§5.2 的 Lemma 4 Simulation Lemma；这里的固定策略总变差形式用 Bellman 方程独立推导"
+      }
+    },
+    "example": {
+      "title": "把同一策略的真实价值与模型价值算出来",
+      "problem": "状态 A 每步即时奖励为 0，以概率 p 转到吸收状态 G，否则留在 A。G 每步奖励 1，γ=4/5。真实 p=1/4，学到的模型 p̂=1/2。计算 A 的价值差与误差上界。",
+      "steps": [
+        "G 的价值是 1/(1−4/5)=5。A 的 Bellman 方程为 V_A=γ[(1−p)V_A+pV_G]。",
+        "解得 V_A=5γp/[1−γ(1−p)]。真实模型的分子为 1、分母 2/5，给 5/2。",
+        "学习模型的分子为 2、分母 3/5，给 10/3；绝对差 10/3−5/2=5/6。",
+        "两种转移在 A 处的总变差为 1/4，G 处为零，且即时奖励相同。上界 γ·1·(1/4)/(1−γ)²=5，覆盖实际误差。"
+      ],
+      "answer": "真实 A 价值 5/2，模型 A 价值 10/3，差 5/6。固定策略的总变差上界为 5。",
+      "check": "进入 G 的当前一步从 A 出发，仍然只发 A 的即时奖励。G 的奖励从下一步开始折扣。",
+      "cite": {
+        "source": "MB-K",
+        "at": "§5.2 Simulation Lemma 的模型价值比较；状态、概率与折扣为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "一步预测误差低，多步预测与真实策略回报就一定高。",
+        "right": "多步回路反复输入模型输出，且新策略访问的状态可能偏离训练分布。应单独测不同步数和真实回报。",
+        "cite": {
+          "source": "MB-B",
+          "at": "Algorithm 1 后的累计模型误差与分布偏移讨论"
+        }
+      },
+      {
+        "wrong": "模型生成的一千条转移可算成一千次真实交互。",
+        "right": "真实经验决定了外部信息，模拟经验复用模型信息并增加计算。实验分别报告环境步、模型步与耗时。",
+        "cite": {
+          "source": "MB-D",
+          "at": "§4 的真实经验更新与 hypothetical experience"
+        }
+      },
+      {
+        "wrong": "集成模型对一个动作意见一致，说明模型没有误差。",
+        "right": "相似训练数据与共有结构可能让模型一起偏离真实预测。模型间分歧是认识不确定性的近似信号，应在新样本上检查。",
+        "cite": {
+          "source": "MB-P",
+          "at": "Figure 1、§4 的 epistemic uncertainty 与 ensemble 讨论"
+        }
+      },
+      {
+        "wrong": "从当前状态计算一次长动作序列，就等同于滚动时域控制。",
+        "right": "滚动执行第一步，观测新状态后重做有限步求解。计划的名义轨迹与实际闭环轨迹可以不同。",
+        "cite": {
+          "source": "MB-P",
+          "at": "Algorithm 1 的计划、执行和再收集数据步骤"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "把真实交互汇总成离散模型并检查稀疏状态的估计结果。",
+    "给定转移、奖励和折扣，实现模型里的价值更新及带规划的模拟更新。",
+    "手算有限规划和滚动重规划，比较规划时域及动作改变。",
+    "从一步转移误差推导固定策略价值误差界，验证其在示例中的保守性。",
+    "计算不同预测步数的误差和集成分歧，解释模型优化的偏差风险。",
+    "在同一真实交互预算下比较样本效率、实际回报和额外计算。"
+  ],
+  "coreTopics": [
+    "动力学、奖励与转移数据",
+    "模型内价值递推和有限步规划",
+    "Dyna 的真实和模拟经验",
+    "滚动时域及任务时域",
+    "一步误差、分布偏移与价值界",
+    "集成不确定性和短展开",
+    "对照评估与样本效率"
+  ],
+  "syllabus": [
+    {
+      "title": "由交互构造模型",
+      "topics": [
+        "用离散频数或回归拟合一步模型。区分真实环境、学习模型，以及未观察到的转移。",
+        "读 [MB-B] Algorithm 1–2，做 MB-E01。"
+      ]
+    },
+    {
+      "title": "模型内价值递推和有限步规划",
+      "topics": [
+        "用转移概率给后继价值加权。短时域与长时域会选择不同动作，评估时固定终端回报约定。",
+        "读 [MB-B] §2 Planning，做 MB-E02、E04、E12。"
+      ]
+    },
+    {
+      "title": "Dyna 与滚动决策",
+      "topics": [
+        "分别记录真实和假想的更新次序。规划序列只执行首步，观测新的实际状态后重新计算。",
+        "读 [MB-D] §4、[MB-P] Algorithm 1，做 MB-E03、E05。"
+      ]
+    },
+    {
+      "title": "模型错误的传播",
+      "topics": [
+        "对固定策略用总变差限制一步误差，区分真环境价值和模型价值。递推偏差可以改变动作最优性。",
+        "读 [MB-K] §5.2、[MB-B] Algorithm 1 后的讨论，做主例与 MB-E06–E08。"
+      ]
+    },
+    {
+      "title": "不确定性、分支与可靠性",
+      "topics": [
+        "分别对照单个模型中的随机性与多个模型的分歧。在真实状态附近短展开，另测多步误差及真实回报。",
+        "读 [MB-P] Figure 1、[MB-J] Algorithm 2，做 MB-E09–E11。"
+      ]
+    },
+    {
+      "title": "实验与节点边界",
+      "topics": [
+        "在同一环境和真实步预算下比较规划增量，记录真实、模拟和计算三种成本。潜在状态、表征学习及复杂序列模型后续单独展开。",
+        "对照 [MB-B] Algorithm 5 的 Dyna 小节和 [MB-J] 的 replay 起点，完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "公开课",
+      "title": "[MB-B] CS 185/285 Section 8：Model Based Reinforcement Learning",
+      "institution": "UC Berkeley",
+      "url": "https://rail.eecs.berkeley.edu/deeprlcourse/static/sections/section-8.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MB-D] Integrated Modeling and Control Based on Reinforcement Learning and Dynamic Programming",
+      "institution": "Richard S. Sutton",
+      "url": "https://papers.nips.cc/paper_files/paper/1990/file/d9fc5b73a8d78fad3d6dffe419384e70-Paper.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MB-K] Near-Optimal Reinforcement Learning in Polynomial Time",
+      "institution": "Michael Kearns、Satinder Singh",
+      "url": "https://www.cis.upenn.edu/~mkearns/papers/KearnsSinghE3.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MB-P] Deep Reinforcement Learning in a Handful of Trials Using Probabilistic Dynamics Models",
+      "institution": "Kurtland Chua 等",
+      "url": "https://arxiv.org/pdf/1805.12114",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MB-J] When to Trust Your Model: Model-Based Policy Optimization",
+      "institution": "Michael Janner 等",
+      "url": "https://arxiv.org/pdf/1906.08253",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "MB-B",
+      "sourceType": "大学课程",
+      "title": "[MB-B] CS 185/285 Section 8：Model Based Reinforcement Learning",
+      "institution": "UC Berkeley",
+      "url": "https://rail.eecs.berkeley.edu/deeprlcourse/static/sections/section-8.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MB-D",
+      "sourceType": "其他",
+      "title": "[MB-D] Integrated Modeling and Control Based on Reinforcement Learning and Dynamic Programming",
+      "institution": "Richard S. Sutton",
+      "url": "https://papers.nips.cc/paper_files/paper/1990/file/d9fc5b73a8d78fad3d6dffe419384e70-Paper.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MB-K",
+      "sourceType": "其他",
+      "title": "[MB-K] Near-Optimal Reinforcement Learning in Polynomial Time",
+      "institution": "Michael Kearns、Satinder Singh",
+      "url": "https://www.cis.upenn.edu/~mkearns/papers/KearnsSinghE3.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MB-P",
+      "sourceType": "其他",
+      "title": "[MB-P] Deep Reinforcement Learning in a Handful of Trials Using Probabilistic Dynamics Models",
+      "institution": "Kurtland Chua 等",
+      "url": "https://arxiv.org/pdf/1805.12114",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MB-J",
+      "sourceType": "其他",
+      "title": "[MB-J] When to Trust Your Model: Model-Based Policy Optimization",
+      "institution": "Michael Janner 等",
+      "url": "https://arxiv.org/pdf/1906.08253",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "MB-E01｜题目：观察固定 (s,a) 的 8 条转移，三个候选后继计数为 (5,3,0)。求频率模型与每类加 1 的平滑模型。\n解析：频率为 (5/8,3/8,0)。加一后计数 (6,4,1)、总数 11，模型为 (6/11,4/11,1/11)。第三类在给定样本未出现，概率零只适用于这份频率模型。\n掌握检查：平滑后三类的分母都改变，结果应加总为 1。"
+    },
+    {
+      "type": "综合题",
+      "description": "MB-E02｜题目：在 s 有两动作，后继状态的当前价值为 (2,6)，γ=9/10。A 的即时奖励 1、后继概率 (3/4,1/4)；B 的奖励 0、概率 (1/4,3/4)。求一次 Bellman 更新。\n解析：两条件后继期望是 3、5，动作价值为 1+(9/10)·3=37/10、(9/10)·5=9/2。选择 B，更新值为 9/2。\n掌握检查：先对后继按分布求期望，再在当前动作之间取最大。"
+    },
+    {
+      "type": "综合题",
+      "description": "MB-E03｜题目：同一表项旧 Q=0，步长 α=1/2、γ=1/2。真实样本奖励 2，后继最大 Q 为 1；接下来从随机模型抽到奖励 1、后继最大 Q 为 2。依次作两次 Q 学习更新。\n解析：第一次目标 2+1/2=5/2，更新 Q=5/4。第二次目标 1+1=2，以上次的新 Q 为基准，得 5/4+(1/2)(2−5/4)=13/8。两次更新只消耗一条真实转移。\n掌握检查：第二次以 5/4 为旧值。真实样本和模型样本的目标各自计算。"
+    },
+    {
+      "type": "综合题",
+      "description": "MB-E04｜题目：初始状态可选直接终止拿 2，或当前得 0 并进入 G。G 下一步拿 4 后终止，γ=3/4。比较一步、两步规划的动作。\n解析：一步时后续截断，两个目标是 2、0，选直接终止。两步时第二动作的价值为 0+(3/4)·4=3，超过 2，选进入 G。\n掌握检查：第二步奖励乘一次折扣因子。任务终止和规划截断分别定义。"
+    },
+    {
+      "type": "编程题",
+      "description": "MB-E05｜题目：模型 x下一步=x+u，u∈{−1,0,1}，优化未来两步的状态平方和。从 x=2 枚举动作。执行首步后实际另有 −2 的失配，观测新 x 后重规划。\n解析：从 2 选 (−1,−1)，模型状态 (1,0)，代价 1。执行 −1 后实际 x=2−1−2=−1。从 −1 选 (+1,0) 令两状态都为 0，代价 0；沿旧计划继续 −1 会到 −2，下一状态代价 4。\n掌握检查：只有首步执行。再次优化的初值要用实际观测 −1。"
+    },
+    {
+      "type": "证明题",
+      "description": "MB-E06｜题目：真实动力学 xₜ₊₁=2xₜ，模型 x̂ₜ₊₁=2x̂ₜ+1/10，初值都为 0。求前四步误差并说明为何不能只按步数乘一步误差。\n解析：令 eₜ=x̂ₜ−xₜ，满足 eₜ₊₁=2eₜ+1/10，故 eₜ=(2ᵗ−1)/10。前四个误差为 1/10、3/10、7/10、3/2；模型反复输入自己的预测，旧误差每步加倍。\n掌握检查：在比较一步误差时输入同一状态；比较滚动误差时两条状态轨迹分开递推。"
+    },
+    {
+      "type": "综合题",
+      "description": "MB-E07｜题目：在两步任务中，安全动作立刻拿 2 后终止；风险动作首步 0，以概率 p 进入好状态，次步奖励 4，否则 0。γ=9/10。真实 p=2/5，模型 p̂=4/5。比较模型选择和真实损失。\n解析：模型给风险动作 (9/10)·(4/5)·4=72/25=2.88，大于 2。实际风险价值 (9/10)·(2/5)·4=36/25=1.44，小于 2。模型会选风险动作，按真实值损失 2−36/25=14/25。\n掌握检查：用真实模型评估已经在学习模型上选出的动作，不能用后者的估计自证。"
+    },
+    {
+      "type": "综合题",
+      "description": "MB-E08｜题目：两转移分布 p=(1/2,3/10,1/5)、q=(1/4,7/20,2/5)，后继值 f=(0,2,4)。计算 TV、期望差的绝对值和上界。\n解析：绝对概率差之和为 1/4+1/20+1/5=1/2，TV=1/4。两值为 7/5、23/10，差 9/10。值域跨度为 4，TV×跨度为 1，界成立。\n掌握检查：总变差是 L¹ 差的一半。期望差沿给定后继取值计算。"
+    },
+    {
+      "type": "实验题",
+      "description": "MB-E09｜题目：三成员集成对两个动作的模拟回报分别为 (1,2,4) 与 (2,2,3)。算均值、以 3 作分母的方差，并比较评分 mean−variance。\n解析：两组均值都是 7/3。第一组方差 14/9，评分 7/9；第二组方差 2/9，评分 19/9，选第二组。这是给定的保守评分，仍需在新环境轨迹检查。\n掌握检查：分歧小只说明这批模型相近。检查方差分母是 3。"
+    },
+    {
+      "type": "实验题",
+      "description": "MB-E10｜题目：同一初态和动作下，真实四步状态是 (1,2,3,4)。两模型各自滚动预测 (1,1.9,2.6,3.2) 和 (0.8,1.8,2.8,3.8)。比较一步、四步误差及平均绝对误差，提出独立评价。\n解析：一步绝对误差是 0 和 0.2，第四步是 0.8 和 0.2。第一模型各步损失 0、0.1、0.4、0.8，平均 0.325；第二个恒 0.2，平均 0.2。应在多个独立初态与动作序列报告逐步误差，再用同一环境测规划策略回报。\n掌握检查：四步误差是第四步的单点误差；平均绝对误差另算。测试滚动时不要偷偷给模型真实中间状态。"
+    },
+    {
+      "type": "实验题",
+      "description": "MB-E11｜题目：同样的独立评价达到平均回报 6 时，方法 A 用 1500 个真环境步、6000 个模型步、60 s。方法 B 用 3000 个真环境步、没有模型步、40 s。比较真实样本成本和用时。\n解析：真实步数比 A/B 为 1/2，节省 1500 步。计时比为 60/40=3/2，A 更耗时。A 的模型步与环境步之比为 4。要复现需固定环境、资源和评价协议，重复不同随机种子并记录回报分布。\n掌握检查：模型步不能计入真实预算。真实样本效率和墙钟时间要分开报告。"
+    },
+    {
+      "type": "编程题",
+      "description": "MB-E12｜题目：实现同步值迭代。终止态价值 0，γ=1/2。A 可拿 2 终止，或拿 0 去 B；B 可拿 5 终止，或拿 1 留 B。由所有状态值为零开始，输出前两轮 V_A、V_B 和策略变化。\n解析：第一轮 V=(2,5)，A 选择终止，B 选择终止。用整份旧向量更新，第二轮 A 的去 B 值为 (1/2)·5=5/2，超过 2，B 的留存值为 1+5/2=7/2，仍小于 5。因此 V=(5/2,5)，A 改去 B，之后向量保持。\n掌握检查：同步更新时每个状态都用同一轮的旧向量。终止态后续价值是零。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "核对一个小环境中模型精度与策略改进",
+      "description": "构造有随机转移的有限环境，固定训练和评估种子。比较只用真实更新和加入两种模拟步数的 Dyna，保持真实交互预算与价值更新规则一致。跟踪新状态覆盖、一步及多步预测误差，最后在真实环境评估各策略。给一个模型错误改变首次动作的可复算诊断。",
+      "deliverable": "运行代码、明确的环境与真实步预算、模型步骤和计时表、独立回报及误差曲线、一个动作改变的手算对照。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 MB-E01–E10 中至少八题，MB-E02、E05、E07、E08 必须正确。逐题标清数据来自真实还是模型。",
+    "proficient": "完成 MB-E01–E12 和项目，换一个展开长度或真实采样方式，再比较预测误差与实际策略回报。",
+    "researchReady": "能够用 MB-E06、E08、E10、E11 评估世界模型中预测、规划和回报之间的关系。更复杂状态表征、长期不确定性传播与闭环性能需要进一步证明和实验。"
+  }
+}

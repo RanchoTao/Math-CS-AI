@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 2,
+  "slug": "embodied-ai",
+  "title": "具身智能",
+  "aliases": [],
+  "kind": "frontier",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "研究智能体怎样把视觉和语言目标转成受环境约束的动作，并用反馈修正后续决策。学完能复算部分可观察模型的信念、实现闭环仿真与成功判定，并设计仿真到目标域的迁移和在线适应对照。",
+  "why": "机器人学提供感知与动作接口，强化学习提供交互回报和策略，多模态学习提供视觉与语言融合。入门前应能写出一次观测、动作与奖励的记录，并能从短指令指出要满足的物体状态。本页聚焦局部观察、视觉语言动作、闭环执行和迁移证据；底层机械标定、优化控制与策略梯度各由邻近节点处理。先读 [EB-H]、[EB-A] 了解评价，再用 [EB-P] 推导信念，用 [EB-R]、[EB-D] 对照动作表示和跨域实验。习题和完成门槛为本项目编写的 draft，来源各有研究设定。",
+  "lesson": {
+    "intuition": "屏幕上看见杯沿，可能是目标杯，可能是旁边杯子的遮挡。直接按固定脚本夹取，会把一帧图像的歧义带到之后所有动作。多看一眼、对照上一步动作和物体状态，可以改变应执行的下一步。训练速度、相机观察、动作成败、终点条件和环境变化分别要记录，才能解释代理的闭环表现。",
+    "definitions": [
+      {
+        "term": "部分可观察交互",
+        "english": "partially observable interaction",
+        "statement": "状态含代理无法直接读取的环境变量。策略可使用历史观察与动作来推断状态，随环境反馈调整。",
+        "cite": {
+          "source": "EB-P",
+          "at": "§3.3 Computing belief states 的预测、似然与归一化，及 §3.4 的策略输入"
+        }
+      },
+      {
+        "term": "信念状态",
+        "english": "belief state",
+        "statement": "在给定模型下，b(s) 是依赖观察与动作历史的状态概率。递推先用动作预测，再用新观察校正。",
+        "cite": {
+          "source": "EB-P",
+          "at": "§3.3 Computing belief states 的预测、似然与归一化，及 §3.4 的策略输入"
+        }
+      },
+      {
+        "term": "视觉语言动作模型",
+        "english": "vision-language-action model",
+        "statement": "以视觉观测与语言目标为输入，输出动作或可解码的动作表示。接口明确定义允许的动作、量化及终止符。",
+        "cite": {
+          "source": "EB-R",
+          "at": "Figure 1(a) 和 Action tokenization 段落的视觉、指令和动作输出"
+        }
+      },
+      {
+        "term": "目标谓词",
+        "english": "goal predicate",
+        "statement": "用环境终态对所需条件逐一判真。任务成功要求全体谓词成立，部分条件比例可用于定位失效。",
+        "cite": {
+          "source": "EB-A",
+          "at": "§3.1 Expert Demonstrations 与 §5.1 Evaluation Metrics"
+        }
+      },
+      {
+        "term": "按路径长度加权的成功率",
+        "english": "success weighted by path length",
+        "statement": "对任务成功 S，给起点至目标的参考最短路长 ℓ 与实际移动长度 p，逐回合计算 Sℓ/max(ℓ,p) 再平均。",
+        "cite": {
+          "source": "EB-H",
+          "at": "§4 PointGoal Navigation at Scale 的 Task definition、Episode specification 和 Evaluation"
+        }
+      },
+      {
+        "term": "域随机化与在线适应",
+        "english": "domain randomization and online adaptation",
+        "statement": "域随机化在训练中改变环境参数。模型在评估中用当前可见信息调整内部状态或参数，需要声明更新时间、真值权限与重置。",
+        "cite": {
+          "source": "EB-D",
+          "at": "§III.A Domain randomization 与 §IV.C Ablation study；在线评估协议为本页实验约定"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "在已知有限模型中递推信念",
+      "claim": "令 T(s′|s,a) 为转移，O(o|s′,a) 为发射概率。观察 o 之后 b′(s′)=O(o|s′,a)∑ₛT(s′|s,a)b(s)/Z，Z 是分子对所有 s′ 的和。",
+      "assumptions": [
+        "状态集合有限；先执行 a 令状态发生转移，再见到 o。",
+        "给定新状态与已执行动作后，观察在模型内独立于过去，且这次观察的 Z>0。"
+      ],
+      "steps": [
+        "对旧状态 s 作全概率求和，得到执行 a 后未见 o 时的预测质量 m(s′)=∑ₛT(s′|s,a)b(s)。",
+        "以观察似然 O(o|s′,a) 乘 m(s′)，成为新状态与所见观察的联合质量。",
+        "对新状态求和得到边缘概率 Z，再除以 Z 归一化。新分布中的各项应非负、总和为一。",
+        "如果某次观察在所有可能状态中概率相同，归一化保留预测分布。",
+        "策略选择动作时可以用整个 b′；只记最可能的一项会丢掉余下不确定性。"
+      ],
+      "conclusion": "动作改变预测的状态分布，观察再修正质量。给模型指定的概率与先后时序是推导成立的条件。",
+      "cite": {
+        "source": "EB-P",
+        "at": "§3.3 Computing belief states 的预测、似然与归一化，及 §3.4 的策略输入"
+      }
+    },
+    "example": {
+      "title": "根据新视角更新两个候选位置",
+      "problem": "小型仿真中执行扫描动作后的预测为 P(A)=7/10、P(B)=3/10。出现某提示的似然分别为 1/5、4/5。求后验和是否能通过 P(B)≥2/3 的锁定条件。",
+      "steps": [
+        "A、B 的联合质量分别为 7/50、12/50，总提示概率 Z=19/50。",
+        "除以总质量得 P(A|提示)=7/19、P(B|提示)=12/19。",
+        "B 变为较可能的位置，且 12×3=36 小于 2×19=38，未达到 2/3，需继续观察。"
+      ],
+      "answer": "后验 (7/19,12/19)。B 优先，当前不能锁定。",
+      "check": "先用预测乘似然再统一归一化；最可能的位置仍可能达不到动作门槛。",
+      "cite": {
+        "source": "EB-P",
+        "at": "§3.3 Computing belief states 的预测、似然与归一化，及 §3.4 的策略输入；候选位置、数值和锁定条件为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "仿真器知道坐标，策略评估时也能读坐标。",
+        "right": "场景状态、传感器和评价信号用途不同。列出策略能见到的字段，指标可由独立评价器读取终态。",
+        "cite": {
+          "source": "EB-H",
+          "at": "§4 PointGoal Navigation at Scale 的 Task definition、Episode specification 和 Evaluation"
+        }
+      },
+      {
+        "wrong": "合理的文字规划能证明物体已经处于目标状态。",
+        "right": "用执行反馈和终态谓词确定结果。表面描述正确也可能选中了别的物体。",
+        "cite": {
+          "source": "EB-A",
+          "at": "§3.1 Expert Demonstrations 与 §5.1 Evaluation Metrics"
+        }
+      },
+      {
+        "wrong": "动作 token 与执行命令的物理语义天然对应。",
+        "right": "检查时间步、输出维度、边界、量化、终止与动作模式。跨实体更换接口时按新语义验证。",
+        "cite": {
+          "source": "EB-R",
+          "at": "Figure 1(a) 和 Action tokenization 段落的视觉、指令和动作输出"
+        }
+      },
+      {
+        "wrong": "仿真训练中加了随机性便可宣布现实迁移成功。",
+        "right": "控制训练和留出的变化，单独报告独立目标域表现和资源。仿真抗扰结果只支持已测试条件。",
+        "cite": {
+          "source": "EB-D",
+          "at": "§III.A Domain randomization 与 §IV.C Ablation study"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "为给定仿真任务分别画出隐藏状态、可见观测、动作与评价接口。",
+    "从转移表和观察似然推导两态信念并核对置信门槛。",
+    "实现离散动作编码与解码，给出可检验的量化界。",
+    "对短轨迹计算成功、SPL 以及终态谓词完成比例。",
+    "在有限模拟中比较开环和闭环执行，记录重试条件与开销。",
+    "用留出环境和受控资讯设计迁移、在线适应与失败分析。"
+  ],
+  "coreTopics": [
+    "观察与隐藏状态",
+    "信念递推",
+    "视觉语言动作接口",
+    "动作量化与反馈",
+    "目标谓词与终止",
+    "导航成功与 SPL",
+    "仿真迁移和域随机化",
+    "在线适应与留出"
+  ],
+  "syllabus": [
+    {
+      "title": "交互接口与部分可观测性",
+      "topics": [
+        "仿真器内部状态供转移与评价使用，策略从指定传感器与历史接收输入。先约定交互时序。",
+        "读 [EB-H] §4 的任务说明和 [EB-P] §3.3，完成 EB-E01–E03 与主例。"
+      ]
+    },
+    {
+      "title": "视觉、语言和动作语义",
+      "topics": [
+        "将语义目标映射到可执行接口，规定动作模式与离散量化。用当前反馈校验后续动作。",
+        "读 [EB-R] Figure 1(a) 与 Action tokenization，完成 EB-E04、E05。"
+      ]
+    },
+    {
+      "title": "导航轨迹、停止和效率",
+      "topics": [
+        "显式记录是否满足停止条件，并用参考最短距离度量效率。移动距离与动作数量各有口径。",
+        "读 [EB-H] §4 Evaluation，完成 EB-E06、E07。"
+      ]
+    },
+    {
+      "title": "物体状态和多步骤操作",
+      "topics": [
+        "用同一对象关联跨步骤谓词，部分完成指标帮助定位薄弱环节。每次重试受到反馈和预算限制。",
+        "读 [EB-A] §3.1、§5.1，做 EB-E08、E09。"
+      ]
+    },
+    {
+      "title": "仿真到目标域与消融",
+      "topics": [
+        "记录视觉、相机、动力学的变化范围。匹配训练样本和计算预算，在独立目标环境做对照。",
+        "读 [EB-D] §III.A 与 §IV.C，做 EB-E10。"
+      ]
+    },
+    {
+      "title": "在线适应、重置及节点边界",
+      "topics": [
+        "冻结与更新对照使用同样时序与同样可见数据。记录配置改变、动作约束与终止状态。",
+        "对照 [EB-H] §4 的感知配置与 [EB-R] Appendix B，完成 EB-E11、E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[EB-P] Planning and Acting in Partially Observable Stochastic Domains",
+      "institution": "Leslie P. Kaelbling、Michael L. Littman、Anthony R. Cassandra",
+      "url": "https://people.csail.mit.edu/lpk/papers/aij98-pomdp.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[EB-H] Habitat: A Platform for Embodied AI Research",
+      "institution": "Manolis Savva 等",
+      "url": "https://arxiv.org/pdf/1904.01201",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[EB-A] ALFRED: A Benchmark for Interpreting Grounded Instructions for Everyday Tasks",
+      "institution": "Mohit Shridhar 等",
+      "url": "https://arxiv.org/pdf/1912.01734",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[EB-R] RT-1: Robotics Transformer for Real-World Control at Scale",
+      "institution": "Anthony Brohan 等",
+      "url": "https://arxiv.org/html/2212.06817",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[EB-D] Domain Randomization for Transferring Deep Neural Networks from Simulation to the Real World",
+      "institution": "Josh Tobin 等",
+      "url": "https://arxiv.org/pdf/1703.06907",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "EB-P",
+      "sourceType": "其他",
+      "title": "[EB-P] Planning and Acting in Partially Observable Stochastic Domains",
+      "institution": "Leslie P. Kaelbling、Michael L. Littman、Anthony R. Cassandra",
+      "url": "https://people.csail.mit.edu/lpk/papers/aij98-pomdp.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "EB-H",
+      "sourceType": "其他",
+      "title": "[EB-H] Habitat: A Platform for Embodied AI Research",
+      "institution": "Manolis Savva 等",
+      "url": "https://arxiv.org/pdf/1904.01201",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "EB-A",
+      "sourceType": "其他",
+      "title": "[EB-A] ALFRED: A Benchmark for Interpreting Grounded Instructions for Everyday Tasks",
+      "institution": "Mohit Shridhar 等",
+      "url": "https://arxiv.org/pdf/1912.01734",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "EB-R",
+      "sourceType": "其他",
+      "title": "[EB-R] RT-1: Robotics Transformer for Real-World Control at Scale",
+      "institution": "Anthony Brohan 等",
+      "url": "https://arxiv.org/html/2212.06817",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "EB-D",
+      "sourceType": "其他",
+      "title": "[EB-D] Domain Randomization for Transferring Deep Neural Networks from Simulation to the Real World",
+      "institution": "Josh Tobin 等",
+      "url": "https://arxiv.org/pdf/1703.06907",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "EB-E01｜题目：虚拟桌面有两个外观完全相同的箱，目标 token 标出应拿右边箱中的蓝块。策略仅见局部图像和上次动作结果，仿真器另有全局格子。写出可见字段和成功条件。\n解析：局部图像、指令与上一步动作反馈可传策略；全局格子和真实物体 ID 供环境与独立评估使用。终态须满足拿起右箱对应蓝块的 ID 和持有状态，并记录显式停止。\n掌握检查：同一物体可跨帧关联。不能让策略直接读仅供评价的 ID。"
+    },
+    {
+      "type": "编程题",
+      "description": "EB-E02｜题目：两个位置先验各 1/2。静止下正提示的似然 P(+|A)=3/4、P(+|B)=1/4。假设两次提示给定状态独立，算连续出现正提示时的两个后验 P(A)。\n解析：第一次权重 (3/8,1/8)，归一化得 3/4。第二次质量 (9/16,1/16)，归一化得 9/10。\n掌握检查：重复使用同一帧不满足条件独立。用新提示时保留上一轮后验。"
+    },
+    {
+      "type": "证明题",
+      "description": "EB-E03｜题目：先验 (3/4,1/4)，动作后 A→B 概率 1/5，B→A 概率 2/5。求预测，再求似然对两状态均为 1/2 的提示所产生的后验。\n解析：预测 A 为 (3/4)(4/5)+(1/4)(2/5)=7/10，B 为 3/10。各预测同乘 1/2 后归一化，后验不变。\n掌握检查：转移矩阵的每个条件行和为 1。只有两状态似然相等的观察才有此结论。"
+    },
+    {
+      "type": "编程题",
+      "description": "EB-E04｜题目：在范围 [−1,1) 用 8 个等宽区间，以中心解码。对 a=0.36 算从 0 起的编码、解码值与误差上界。\n解析：宽度 1/4，索引 floor((0.36+1)/(1/4))=5，中心 −1+(5+1/2)/4=0.375。绝对误差 0.015，最坏不超过半格 1/8。\n掌握检查：区间右端未包含 1，域外值要有额外处理；误差上界只在定义域内成立。"
+    },
+    {
+      "type": "编程题",
+      "description": "EB-E05｜题目：仿真任务有三个候选动作，语言相关分为 (0.9,0.6,0.2)，预测完成率 (0.7,0.5,0.9)，合法性标记 (0,1,1)。过滤禁用项后按乘积选动作。\n解析：候选 1 不进入排名。候选 2、3 的乘积 0.30、0.18，选 2。若全部禁用，应返回已约定的安全停止。\n掌握检查：合法性是准入条件，不能以更高相关性抵消。保留过滤日志。"
+    },
+    {
+      "type": "编程题",
+      "description": "EB-E06｜题目：在 x∈{0,1,2}、y∈{0,1} 的四邻接网格，从 (0,0) 去 (2,0)，(1,0) 不可通行。求参考长度。一次成功轨迹移动 6 格并在目标停止，算 SPL。\n解析：合法最短路线先到 y=1，沿 x 走两步再回 y=0，长度 4。到目标显式停，S=1，SPL=4/6=2/3；停止动作不增加移动距离。\n掌握检查：参考长度沿可通行边算。直线距离 2 忽略障碍。"
+    },
+    {
+      "type": "基础题",
+      "description": "EB-E07｜题目：三回合的成功标记 (1,1,0)，最短长度 (2,3,4)，实际长度 (2,6,4)。计算成功率和平均 SPL。\n解析：成功率 2/3；逐回合 SPL 为 1、1/2、0，平均 1/2。失败即使移动长度与最短一致也记零。\n掌握检查：逐回合加权再平均，不能先聚合所有路径距离。"
+    },
+    {
+      "type": "实验题",
+      "description": "EB-E08｜题目：终态目标为已识别蓝块、盒内有物体、且盒内物体 ID 是蓝块，三条都是必要。日志显示蓝块 ID=b 已识别，盒内仅有红块 ID=r。给出两种成功指标。\n解析：谓词取 (真,真,假)，部分目标完成 2/3，全任务成功为 0。第三项要求同一个标识，不能把识别和放置看成无关事件。\n掌握检查：比较实例 ID 和状态。记录哪一谓词失败。"
+    },
+    {
+      "type": "证明题",
+      "description": "EB-E09｜题目：模拟的两个顺序子动作各有独立 4/5 成功概率。开环各试一次；闭环能可靠见到失败并允许各再试一次，每次概率相同且独立。算全任务成功率。\n解析：开环 (4/5)²=16/25。闭环每个子动作成功至少一次的概率 1−(1/5)²=24/25，全任务 (24/25)²=576/625=0.9216。重试会增加资源消耗。\n掌握检查：公式依赖独立、没有不可逆失败和完美反馈等条件。实测应报告重试次数。"
+    },
+    {
+      "type": "实验题",
+      "description": "EB-E10｜题目：两方案在正常条件都成功 9/10，固定训练量下，未做视觉随机化和做随机化者在同样的留出视觉变化上分别成功 5/10、8/10。报告差异并设计下一组。\n解析：正常到留出下降 0.4 与 0.1，留出差 0.3。下一组冻结训练数量和任务，分别扰动视觉及动作动力学，并测试两者联合。按场景切分并配对初态。\n掌握检查：这组仅支持已测试视觉变化；不要把 10 回合当成现实部署的证据。"
+    },
+    {
+      "type": "编程题",
+      "description": "EB-E11｜题目：为仿真相机偏移设 m′=(3/4)m+(1/4)x，从 m=0 用两个许可到达值 4、2 更新。第三个值 3 先用旧 m 去偏，求两个状态和第三次去偏值。\n解析：m₁=1，m₂=3/4+1/2=5/4。第三次先输出 3−5/4=7/4。跟踪每回合状态，评估重置和持续版本。\n掌握检查：先预测再更新的时序不应被当前样本更新穿越。记录可见的测量而非真值偏移。"
+    },
+    {
+      "type": "实验题",
+      "description": "EB-E12｜题目：给定仿真日志 [接受 A,停止,尝试 B,重复停止]。规定停止后禁止新动作且保留已有记录。给验收判定和一次失败诊断。\n解析：只 A 可进入已接收列表；B 必须被拒。重复停止应保持已停。若日志记录了 B 的状态变化，则有停机之后的违规执行；还应验证已排队动作的处理规则。\n掌握检查：检查执行记录和终止状态。仅看到「停止成功」文本没有给出动作层证据。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "可重放的闭环桌面仿真",
+      "description": "实现二维网格和带实例 ID 的终态谓词，定义观察遮挡、动作反馈和停止。比较开环与闭环，做至少两种留出变化，每组报告成功、SPL、重试数和明确的停止原因，使用共同种子。",
+      "deliverable": "纯仿真代码、场景和种子、逐步日志、传感器权限表、独立评价脚本与迁移范围说明。"
+    }
+  ],
+  "completion": {
+    "basic": "完成 EB-E01–E12 至少九题，且 EB-E02–E04、E06–E08、E11、E12 正确。",
+    "proficient": "完成 EB-E01–E12 与项目，使新场景中的成功、SPL、偏移适应及停止可由独立日志复现。",
+    "researchReady": "能以 EB-E09–E12 的对照比较具身策略、模仿学习或模型预测控制文献中的任务协议与结论。仿真指标无法认证物理设备的可靠性。"
+  }
+}
