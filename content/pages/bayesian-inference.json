@@ -1,0 +1,209 @@
+{
+  "schemaVersion": 2,
+  "slug": "bayesian-inference",
+  "title": "Bayesian 推断",
+  "aliases": ["贝叶斯推断"],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把先验与观测合成为后验，再将参数不确定性传入预测与决策。学完能推导共轭更新，计算可信区间和后验期望损失，并诊断先验或抽样假设对结论的影响。",
+  "why": "变分推断和 Monte Carlo 与 MCMC 都需要先明确所要近似的后验，不确定性量化还要区分参数和未来数据的分布。概率建模提供条件分布和观测模型，测度与积分提供密度的积分及期望。本页集中在有限假设和少量可精确计算的连续参数模型，先建立更新、预测、损失和诊断的完整流程。因果识别、变分近似、马尔可夫链采样和层级模型另由相应节点展开。开始前，应能从联合概率计算条件概率，并把一个非负密度核在有界区间归一化。先读 [BI1] 的离散和连续更新，完成前六题，再读 [BI4] 的决策与 [BI6] 的预测核查，带着自算结果对照解析。习题和完成门槛是本项目编写的草稿（draft），并非任何学校的作业或评分标准。",
+  "lesson": {
+    "intuition": "想预测一盒练习卡下一张印章是否完整。看过一批卡后，可以提高那些更能解释现有完整张数的成功率的权重。如果盒子里只抽了几张，多个成功率仍然说得通，预测接下来的卡时就得同时考虑这些可能性。一个成功率可以让两张都完整更可能，也可以让两张都不完整更可能。把它提前换成一个平均数，就会漏掉两个结果受到同一个未知量影响的事实。最后，是否应提示重新检查还取决于两种误判各会带来什么代价。相同的数据和后验可以支持不同的行动，只要所关心的代价确实不同。",
+    "definitions": [
+      {
+        "term": "先验、似然与后验",
+        "english": "prior, likelihood, and posterior",
+        "statement": "先验 π(θ) 表示看本组数据前对参数 θ 的分布。似然 L(θ;D)=p(D|θ) 是固定观测 D 后关于 θ 的函数。给定 0<Z=∫L(θ;D)π(θ)dθ<∞ 时，后验密度为 L(θ;D)π(θ)/Z。有限参数空间改用概率质量和求和。",
+        "cite": { "source": "BI1", "at": "MIT 18.05 Class 11 Terminology and Bayes’ theorem in tabular form 及 Class 13 Bayesian Updating with Continuous Priors 的密度公式。" }
+      },
+      {
+        "term": "共轭先验",
+        "english": "conjugate prior",
+        "statement": "对给定观测模型，若把一个分布族中的先验乘似然并归一化后，后验始终仍属同一分布族，则这个族对该模型共轭。以 Beta 为先验、以 Bernoulli 或二项观测为例，更新只改变两个形状参数。",
+        "cite": { "source": "BI2", "at": "Bayes Rules! §3.3 The Beta posterior model、§3.4 The Beta-Binomial model 的参数更新。" }
+      },
+      {
+        "term": "后验预测",
+        "english": "posterior predictive distribution",
+        "statement": "在给定 θ 后未来数据 Y 与已观测数据 D 条件独立时，后验预测是 p(y|D)=∫p(y|θ)π(θ|D)dθ。这是用后验权重对未来模型做平均。要预测多个结果，应对其条件联合分布做平均。",
+        "cite": { "source": "BI3", "at": "Bayes Rules! §8.3 Posterior prediction，式 (8.3)–(8.4) 的条件预测与后验混合。" }
+      },
+      {
+        "term": "后验可信区间",
+        "english": "posterior credible interval",
+        "statement": "对给定数据和模型，若区间 I 的后验概率 P(θ∈I|D) 为 1−α，就称它为相应水平的可信区间。等尾区间（equal-tailed interval）在两个端点以外各留 α/2 的后验概率，前提是相应分位点能取到这些概率。",
+        "cite": { "source": "BI1", "at": "MIT 18.05 Class 16b Probability Intervals，§2 Probability intervals 的区间概率与等尾做法。" }
+      },
+      {
+        "term": "后验风险与 Bayes 动作",
+        "english": "posterior risk and Bayes action",
+        "statement": "用 L(a,θ) 表示采取动作 a、参数为 θ 时的损失。给定观测后，后验风险是 R(a|D)=E[L(a,θ)|D]。当最小值可达时，令风险最小的动作称 Bayes 动作。该选择依赖允许的动作集和指定的损失。",
+        "cite": { "source": "BI4", "at": "CMU 36-705 Lecture 16，Theorem 16.4 前的 posterior risk 与其后的最优化说明。" }
+      }
+    ],
+    "derivation": {
+      "title": "从共轭更新推出共享未知概率的两次预测",
+      "claim": "用 Beta(a,b) 先验观测 s 次成功、f 次失败后，令 u=a+s、v=b+f、T=u+v。下一次的成功概率是 u/T。未来两次同时成功的概率是 u(u+1)/(T(T+1))，比把后验均值当作固定概率独立相乘多 uv/(T²(T+1))。",
+      "assumptions": [
+        "a,b>0。给定同一个 θ，观测和未来试验都独立，且每次成功概率都是 θ。",
+        "记 B(u,v)=∫₀¹ θᵘ⁻¹(1−θ)ᵛ⁻¹dθ。参数为正时这一归一化积分有限。"
+      ],
+      "steps": [
+        "似然中与 θ 有关的部分是 θˢ(1−θ)ᶠ。乘先验核后指数变为 a+s−1 与 b+f−1，归一化常数为 1/B(u,v)，所以后验为 Beta(u,v)。",
+        "把 B(u,v) 的被积式乘 θ+(1−θ)，得到 B(u,v)=B(u+1,v)+B(u,v+1)。",
+        "对 θᵘ(1−θ)ᵛ 求导并从 0 积到 1。两个导数项都因 u,v>0 可积，原函数两端为零，得 uB(u,v+1)=vB(u+1,v)。和上式联立，得 B(u+1,v)/B(u,v)=u/T。",
+        "一次预测是在后验下积分 θ，得到 u/T。两次同时成功的条件概率是 θ²，故积分给 B(u+2,v)/B(u,v)=u(u+1)/(T(T+1))。",
+        "从联合预测减去 (u/T)²，通分后分子是 uT−u²=uv，分母为 T²(T+1)。这个正差也等于 θ 在后验下的方差。"
+      ],
+      "conclusion": "给定 θ 时两次独立。只给定已观察数据时，两次仍共享同一个未知 θ，联合概率必须经同一次积分处理。",
+      "cite": { "source": "BI2", "at": "Bayes Rules! §3.1.1 Beta foundations、§3.4 The Beta-Binomial model。预测平均公式见 [BI3] 式 (8.4)。正文另写矩的积分递推与联合预测差值。" }
+    },
+    "example": {
+      "title": "从四张练习卡预测接下来的两张",
+      "problem": "某种练习卡的印章完整概率是 θ，先验为 Beta(2,3)。同批独立检查四张，三张印章完整。计算后验、下一张完整概率与下两张都完整的概率，并与固定用后验均值的做法比较。",
+      "steps": [
+        "给定 θ 的似然核是 θ³(1−θ)，先验核是 θ(1−θ)²，后验核为 θ⁴(1−θ)³。",
+        "归一化后为 Beta(5,4)，故下一张完整的预测概率为 5/9。",
+        "下两张都完整的概率是 5×6/(9×10)=1/3。固定用 5/9 独立相乘得到 25/81，少了 2/81。"
+      ],
+      "answer": "后验 Beta(5,4)，单张完整概率 5/9，两张都完整概率 1/3。两种联合预测相差 2/81。",
+      "check": "先确认三次成功、一次失败分别加到不同参数。也可将两张的联合概率与后验方差 5×4/(9²×10)=2/81 对照。",
+      "cite": { "source": "BI2", "at": "Bayes Rules! §3.4 的共轭更新与 [BI3] §8.3 式 (8.4)。纸卡设定与数值为本项目编写。" }
+    },
+    "misconceptions": [
+      {
+        "wrong": "似然是一条参数密度曲线，积分后本来就该等于一。",
+        "right": "似然固定数据并改变参数，本身并未给参数分布。乘上先验并以证据 Z 归一化，才得到参数的后验。",
+        "cite": { "source": "BI1", "at": "MIT 18.05 Class 13 Bayesian Updating with Continuous Priors，似然、归一化和证据的定义。" }
+      },
+      {
+        "wrong": "未来给定参数独立，所以用后验均值预测两次时也能直接相乘。",
+        "right": "同一个 θ 会同时改变两次的条件概率。主例里先乘后积分得 1/3，分别计算后再相乘只得 25/81。",
+        "cite": { "source": "BI3", "at": "Bayes Rules! §8.3 的联合数据预测与式 (8.4) 的积分。差值见本页推导。" }
+      },
+      {
+        "wrong": "一个 95% 后验可信区间自动有 95% 的重复抽样覆盖率。",
+        "right": "后验概率是在模型和数据给定时计算。重复抽样覆盖率要固定参数、反复生成数据并重算区间，是否相等需单独论证。",
+        "cite": { "source": "BI1", "at": "MIT 18.05 Class 20 Comparison of Frequentist and Bayesian Inference 的区间对照。" }
+      },
+      {
+        "wrong": "参数的后验均值是唯一应该用的决策，无论损失怎么算。",
+        "right": "均值对应平方损失。绝对损失可选后验中位数，不对称的误判代价会另行改变动作阈值。",
+        "cite": { "source": "BI4", "at": "CMU 36-705 Lecture 16 Theorem 16.5 及后接的绝对损失说明。" }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "对有限或有密度的参数分布写出归一化常数，并计算指定事件的后验概率。",
+    "推导 Beta 与二项观测的共轭更新，复核新批次与合并数据的更新结果。",
+    "构造后验预测分布并检验归一化，解释共享参数造成的预测关联。",
+    "用后验分位数计算等尾可信区间，区分它和重复抽样覆盖率。",
+    "依据指定损失推导后验风险、最优估计和误判阈值。",
+    "用同一数据或同一模型设计先验敏感性与预测尾部对照，解释差异来源。",
+    "实现有限权重稳定归一化和共轭预测计算，并排查舍入、下溢及条件错误。"
+  ],
+  "coreTopics": [
+    "先验、似然、后验与证据",
+    "Beta 共轭更新与顺序数据",
+    "后验预测和联合试验",
+    "可信区间与分位数",
+    "损失、后验风险和决策阈值",
+    "先验敏感性与预测核查",
+    "有限权重的数值归一化"
+  ],
+  "syllabus": [
+    {
+      "title": "写清观测事件并归一化",
+      "topics": [
+        "先验乘似然给各参数的相对权重。对全部参数求和或积分得到证据（evidence）。按观测样本空间选择质量或密度。",
+        "证据比较需要同一个观测事件。把有顺序的序列改成成功总数时，须处理二项系数。读 [BI1] Classes 11、13，做 BI-E01、BI-E02、BI-E05。"
+      ]
+    },
+    {
+      "title": "用同一个分布族完成共轭更新",
+      "topics": [
+        "Beta(a,b) 经 s 次成功、f 次失败更新成 Beta(a+s,b+f)。各批给定同一参数且条件独立时，可以用上一批后验作下一批先验。",
+        "合并应包含各条观测恰好一次。读 [BI2] §3.4 和 [BI5] §4.4 Sequential analysis: Evolving with data，做 BI-E03。"
+      ]
+    },
+    {
+      "title": "将参数不确定性传给未来数据",
+      "topics": [
+        "下一次成功的预测概率是后验均值。对未来 m 次的成功总数 K，Beta 后验得到 P(K=k|D)=C(m,k)B(u+k,v+m−k)/B(u,v)。",
+        "条件独立不保证积分后独立。读 [BI3] §8.3 式 (8.4) 与 BI-E04 的离散归一化，实现精确预测。"
+      ]
+    },
+    {
+      "title": "用区间表达参数的不确定性",
+      "topics": [
+        "等尾可信区间由两个后验分位点夹出指定质量。同一后验可有不止一个达到同一质量的区间。",
+        "后验区间针对参数，预测区间针对未来量。重复抽样覆盖也另有定义。读 [BI1] Classes 16b、20 或 [BI3] §8.1，做 BI-E06。"
+      ]
+    },
+    {
+      "title": "用损失函数选择行动",
+      "topics": [
+        "先在已知后验下对损失做平均，再在允许的动作中选风险最小者。平方损失对应均值，绝对损失对应中位数。",
+        "若误判代价不同，最优动作依赖后验概率和代价比。读 [BI4] Lecture 16 Theorems 16.4–16.5，做 BI-E07、BI-E08、BI-E12。"
+      ]
+    },
+    {
+      "title": "检验结论怎样依赖先验与观测模型",
+      "topics": [
+        "保留同一似然与数据，对比合理的不同先验。预测核查则在同一模型下计算复现数据的特征分布，比较观察到的统计量。",
+        "先验敏感性和模型拟合是不同问题。一项核查没有发现偏离，并不能保证所有假设成立。读 [BI5] §4.1、[BI6] §6.3，做 BI-E09、BI-E10。"
+      ]
+    },
+    {
+      "title": "先校验精确基准，再考虑近似",
+      "topics": [
+        "离散对数权重先减同一个最大对数权重，再指数化和归一化，避免很小的数全变成零。",
+        "共轭模型和有限枚举可作为近似方法的基准。读 [BI7] Log sum of exponentials 小节，做 BI-E11。非共轭采样与变分目标由后续节点展开。"
+      ]
+    }
+  ],
+  "resources": [
+    { "type": "讲义", "title": "[BI1] MIT 18.05 Spring 2022：Bayesian updating 与区间", "institution": "MIT", "url": "https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/mit18_05_s22_statistics.pdf", "verification": "已核验" },
+    { "type": "主教材", "title": "[BI2] Bayes Rules! 第 3 章：Beta-Binomial", "url": "https://www.bayesrulesbook.com/chapter-3", "verification": "已核验" },
+    { "type": "主教材", "title": "[BI3] Bayes Rules! 第 8 章：后验区间和预测", "url": "https://www.bayesrulesbook.com/chapter-8", "verification": "已核验" },
+    { "type": "讲义", "title": "[BI4] CMU 36-705 第 16 讲：决策理论", "institution": "Carnegie Mellon University", "url": "https://stat.cmu.edu/~siva/teaching/705/lec16.pdf", "verification": "已核验" },
+    { "type": "主教材", "title": "[BI5] Bayes Rules! 第 4 章：先验影响与顺序更新", "url": "https://www.bayesrulesbook.com/chapter-4.html", "verification": "已核验" },
+    { "type": "进阶教材", "title": "[BI6] Bayesian Data Analysis 3e：第 6 章模型检查", "url": "https://sites.stat.columbia.edu/gelman/book/BDA3.pdf", "verification": "已核验" }
+  ],
+  "exercises": [
+    { "type": "基础题", "description": "BI-E01｜题目：未知成功率 θ 只能取 1/4、1/2、3/4，先验权重依次为 1/2、1/3、1/6。给定 θ 两次独立试验，观察到先成功后失败。求证据和后验三项权重。\n解析：似然为 θ(1−θ)，三值为 3/16、1/4、3/16。乘先验得到 3/32、1/12、1/32，和为 5/24。三项分别除以此和，得到 9/20、2/5、3/20。\n掌握检查：题目观测的是指定顺序。若只观测恰一次成功，应给似然乘 2，证据会随之倍增。" },
+    { "type": "证明题", "description": "BI-E02｜题目：在 [0,1] 上取先验密度 3θ²。给定 θ 的两次 Bernoulli 试验中成功总数为 1。求归一化的后验密度及 P(θ>1/2|D)。\n解析：总数的似然为 2θ(1−θ)，乘先验得 6θ³(1−θ)。其积分 6(1/4−1/5)=3/10，故后验为 20θ³(1−θ)，即 Beta(4,2)。在 [0,1/2] 上的积分为 5/16−1/8=3/16，所求上尾为 13/16。\n掌握检查：先检验后验密度在 [0,1] 的积分等于 1。θ=1/2 的单点概率为 0。" },
+    { "type": "基础题", "description": "BI-E03｜题目：Beta(3,2) 先验。第一批四次有一次成功，第二批三次有两次成功，各次给定 θ 条件独立。分别做顺序更新与一次合并更新。\n解析：第一批加 (1,3)，得 Beta(4,5)。第二批再加 (2,1)，得 Beta(6,6)。合并数据七次有三次成功，添 (3,4)，仍是 Beta(6,6)。同一似然核的两批乘积给相同指数。\n掌握检查：用第一批后验更新第二批时，只乘第二批似然。合并更新才从最初先验出发。" },
+    { "type": "编程题", "description": "BI-E04｜题目：已得到 Beta(3,2) 后验。预测未来三次成功数 K，实现读取正整数 u、v、m 的 Beta-Binomial 概率表程序，用此例核对归一化与均值。\n解析：对每个 k=0,1,2,3，计算 C(3,k)B(3+k,2+3−k)/B(3,2)。对整数形状用 B(i,j)=(i−1)!(j−1)!/(i+j−1)!，以 Python Fraction 保存比值。四项为 4/35、9/35、12/35、2/7，相加为 1。用 Σk·P(K=k) 得 9/5，也等于 3×3/5。\n掌握检查：输出须包含 k=0 和 k=m。漏掉二项系数会导致总数事件的概率表不能正确归一化。" },
+    { "type": "综合题", "description": "BI-E05｜题目：两个假设先验权重相同。模型 A 将 θ 固定为 1/4，模型 B 对 θ 取 Beta(2,2) 先验。两者给定 θ 时试验独立。观测三次恰有两次成功，求各证据及模型后验权重。\n解析：A 的证据是 3×(1/4)²×(3/4)=9/64。B 的证据为 3·B(4,3)/B(2,2)=3/10。两条证据等先验归一化后，A 权重为 15/47，B 为 32/47。若改用同一个指定成功顺序，两证据同除以 3，权重比不变。\n掌握检查：不能让一个模型用总数事件，另一个用某条序列。证据要对同一观测口径计算。" },
+    { "type": "综合题", "description": "BI-E06｜题目：θ 的后验为 Beta(2,1)。验证 [1/2,1] 是否是 75% 可信区间，并给出另一个等尾的 75% 区间。\n解析：密度 2θ 对应分布函数 F(t)=t²，0≤t≤1。区间 [1/2,1] 质量 1−1/4=3/4，符合可信质量。等尾需各留 1/8，所以端点的分布函数值为 1/8 和 7/8，端点分别为 √2/4、√14/4。\n掌握检查：同一可信度可以有多个区间。等尾只是额外规定左右尾各占一样的概率。" },
+    { "type": "证明题", "description": "BI-E07｜题目：后验在 θ=1、4、6 上的权重为 1/4、1/2、1/4。对平方损失找允许任何实数的 Bayes 动作。若动作只能取 1、4、6 呢？\n解析：后验均值 μ=15/4，二阶矩 69/4，方差 51/16。展开 θ−a=(θ−μ)+(μ−a)，交叉项期望为 0，故风险等于 51/16+(a−15/4)²。实数域选 15/4，风险 51/16。三项离散风险为 43/4、13/4、33/4，故离散时选 4。\n掌握检查：方差本身不随动作改变。若均值不是合法动作，要比较候选的实际风险。" },
+    { "type": "综合题", "description": "BI-E08｜题目：后验给某张合成卡片缺标的概率 p=2/7。动作是送复查或直接通过。误送正常卡损失 2，放过缺标卡损失 7，正确动作损失 0。给出一般决策阈值和当前动作。\n解析：复查风险是 2(1−p)，通过的风险是 7p。前者较低当且仅当 p>2/9，等于 2/9 时同优。p=2/7 时风险依次为 10/7 与 2，故送复查，即使 p 小于 1/2。\n掌握检查：两项分别乘导致损失的后验事件概率。不能只看哪个状态概率超过一半。" },
+    { "type": "实验题", "description": "BI-E09｜题目：比较两个均值相同的先验 Beta(2,2)、Beta(8,8)。先用四次一次成功，再另以四十次十次成功重复，记录每次的后验均值差，并说明控制了什么。\n解析：在四次数据上，两均值为 3/8、9/20，差 3/40。四十次上为 3/11、9/28，差 15/308。两次分别共享同一组数据和似然，先验均值均为 1/2，观测比例均为 1/4；改变的是先验集中程度与数据量。此例较多数据使两种结果更接近。\n掌握检查：四十次数据是独立的对照样本规模，不是接着四次再更新。只凭这一对先验不能断言所有先验都同速失去影响。" },
+    { "type": "编程题", "description": "BI-E10｜题目：某合成模型的后验是 Beta(2,2)，要复现一组四次同参数试验。用 BI-E04 的程序求 K=0 或 K=4 的总概率。比较固定 θ=1/2 的尾部，并解释若已观测到同样长度的全败序列，可以怎样报告。\n解析：两端概率对称，每端为 B(2,6)/B(2,2)=1/7，合计 2/7。固定 θ=1/2 时两端总质量为 2×(1/2)⁴=1/8。若事先定义统计量为是否全同，可以将全败与复制数据的两端总质量作对照，报告这个特征在模型下的概率。\n掌握检查：要说明为何选全同而不是只选全败。一个尾部概率是诊断信息，不能单凭它证明模型正确或错误。" },
+    { "type": "编程题", "description": "BI-E11｜题目：给三项未归一化的自然对数权重 −1000、−1001、−1003。用 Python math.exp 和 math.fsum 实现稳定归一化，报告至小数后六位并证明平移不改结果。\n解析：令 c 为最大值，把每项 ℓᵢ 换成 ℓᵢ−c 后指数化，得到 1、e⁻¹、e⁻³。相对原权重每一项都共同乘 e⁻ᶜ，除以权重和时抵消。归一化后约为 0.705385、0.259496、0.035119。原始指数在常见的二进制双精度下会变成零。\n掌握检查：先减最大值再取指数。输出要非负、总和接近 1，给所有对数权重添加相同常数后结果也应相同。" },
+    { "type": "证明题", "description": "BI-E12｜题目：某参数的后验支撑为 0、2、8，对应概率 2/5、2/5、1/5。计算绝对损失 |a−θ| 的 Bayes 动作，再与平方损失的动作比较。允许任意实数动作。\n解析：绝对损失风险为 (2/5)|a|+(2/5)|a−2|+(1/5)|a−8|。它在 0 以下、(0,2)、(2,8)、8 以上的线性斜率分别为 −1、−1/5、3/5、1，故在 2 处唯一最小，风险 2。平方损失由 BI-E07 的分解取均值 12/5。两个动作不同，虽然后验相同。\n掌握检查：不要把概率最大的单个支撑点等同于中位数。检查 2 左边风险下降、右边上升。" }
+  ],
+  "projects": [
+    {
+      "title": "为合成抽检设计可复核的 Bayesian 决策",
+      "description": "自设一组二项观测及两个先验，写出更新、不同未来样本量的预测分布、后验可信区间和一条指定损失的决策。固定数据只改变先验做敏感性对照。再选择一个预先说明的复制数据特征，比较精确的后验预测及固定均值的近似结果。",
+      "deliverable": "数据和模型说明、可运行 Python 脚本、可复查的概率表和决策表、以及记录诊断能说明什么的一页报告。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 BI-E01 至 BI-E12 至少 9 题，并且 BI-E02、BI-E04、BI-E05、BI-E06、BI-E07、BI-E08 正确。能写出条件、归一化及相应损失。",
+    "proficient": "完成全部 12 题和抽检项目。在不同先验下复现 BI-E09，并用 BI-E11 的平移测试检查有限精度程序。",
+    "researchReady": "在新模型上重做 BI-E04、BI-E08、BI-E10 与 BI-E12，给出预测基准、决策和核查口径。可进入变分推断、Monte Carlo 与 MCMC 或不确定性量化。采样收敛与近似误差需要各节点的专门验证。"
+  },
+  "sources": [
+    { "id": "BI1", "sourceType": "大学课程", "title": "[BI1] MIT 18.05 Spring 2022 All Statistics Reading", "institution": "MIT", "url": "https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/mit18_05_s22_statistics.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "BI2", "sourceType": "教材", "title": "[BI2] Johnson、Ott、Dogucu，Bayes Rules! Chapter 3 The Beta-Binomial Bayesian Model", "url": "https://www.bayesrulesbook.com/chapter-3", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "BI3", "sourceType": "教材", "title": "[BI3] Bayes Rules! Chapter 8 Posterior Inference & Prediction", "url": "https://www.bayesrulesbook.com/chapter-8", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "BI4", "sourceType": "大学课程", "title": "[BI4] Sivaraman Balakrishnan，CMU 36-705 Lecture 16: Decision Theory Basics", "institution": "Carnegie Mellon University", "url": "https://stat.cmu.edu/~siva/teaching/705/lec16.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "BI5", "sourceType": "教材", "title": "[BI5] Bayes Rules! Chapter 4 Balance and Sequentiality in Bayesian Analyses", "url": "https://www.bayesrulesbook.com/chapter-4.html", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "BI6", "sourceType": "教材", "title": "[BI6] Gelman 等，Bayesian Data Analysis 3e，§6.3 Posterior predictive checking", "url": "https://sites.stat.columbia.edu/gelman/book/BDA3.pdf", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "BI7", "sourceType": "官方文档", "title": "[BI7] Stan User’s Guide，Finite Mixtures，Log sum of exponentials", "url": "https://mc-stan.org/docs/stan-users-guide/finite-mixtures.html", "verification": "已核验", "checkedAt": "2026-11-30" }
+  ]
+}

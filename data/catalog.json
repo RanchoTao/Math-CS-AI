@@ -4224,7 +4224,7 @@
       "cluster": "a-theory",
       "stage": 4,
       "type": "course",
-      "summary": "统计学习理论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "区分总体风险、有限样本上的经验风险和选模带来的误差。学完能证明有限假设类的泛化界，计算经验风险最小化的超额风险上界，并用标记能力比较假设类的复杂度。",
       "prerequisites": [
         "machine-learning",
         "probability",
@@ -4245,7 +4245,7 @@
       "cluster": "a-theory",
       "stage": 5,
       "type": "course",
-      "summary": "PAC 学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用精度、失败概率和样本预算刻画二分类的可学习性。学完能写对 PAC 量词，证明一类布尔规则可以高效学习，并用 VC 维和反例分析更一般的假设类。",
       "prerequisites": [
         "statistical-learning-theory",
         "complexity-theory"
@@ -4265,7 +4265,7 @@
       "cluster": "a-theory",
       "stage": 5,
       "type": "course",
-      "summary": "在线学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "研究逐轮作出预测或选择，再从本轮反馈中更新的方法。学完能证明专家指数权重的遗憾界，实现全信息和部分反馈更新，并比较随机奖励和对抗损失下的基线。",
       "prerequisites": [
         "statistical-learning-theory",
         "online-algorithms"
@@ -4285,7 +4285,7 @@
       "cluster": "a-theory",
       "stage": 6,
       "type": "frontier",
-      "summary": "深度学习泛化理论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "解释深度模型在能拟合训练数据时，哪些数据、优化和尺度条件决定新样本上的风险。学完能推导稳定性期望界，复现优化选择的插值解，并用控制实验检验间隔和双下降解释。",
       "prerequisites": [
         "statistical-learning-theory",
         "deep-learning"
@@ -4305,7 +4305,7 @@
       "cluster": "a-theory",
       "stage": 4,
       "type": "course",
-      "summary": "Bayesian 推断的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把先验与观测合成为后验，再将参数不确定性传入预测与决策。学完能推导共轭更新，计算可信区间和后验期望损失，并诊断先验或抽样假设对结论的影响。",
       "prerequisites": [
         "probabilistic-modeling",
         "measure-theory"
@@ -4325,7 +4325,7 @@
       "cluster": "a-theory",
       "stage": 5,
       "type": "course",
-      "summary": "变分推断的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "将难算的后验近似写成分布族上的最优化。学完能推导证据下界和坐标更新，复算随机梯度与摊销误差，并用精确小模型识别近似分布的偏差。",
       "prerequisites": [
         "bayesian-inference",
         "optimization"
@@ -4345,7 +4345,7 @@
       "cluster": "a-theory",
       "stage": 5,
       "type": "course",
-      "summary": "Monte Carlo 与 MCMC的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用随机样本估计积分和后验期望。学完能比较独立采样、马尔可夫链和粒子更新，构造小型采样器，并分别检查波动、混合和权重退化。",
       "prerequisites": [
         "rigorous-probability",
         "bayesian-inference",
@@ -4366,7 +4366,7 @@
       "cluster": "a-theory",
       "stage": 5,
       "type": "course",
-      "summary": "因果推断的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用潜在结果和结构因果模型刻画行动改变后的结果。学完能写出目标效应、判断可识别条件，并用调整与逆概率加权复算因果差异。",
       "prerequisites": [
         "probability",
         "mathematical-statistics",
@@ -4387,7 +4387,7 @@
       "cluster": "a-theory",
       "stage": 5,
       "type": "course",
-      "summary": "不确定性量化的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把点预测扩展为可评估的概率、区间或预测集合。学完能复算预测方差、校准指标和有限样本覆盖，解释它们需要的假设，并设计分布变化下的复验。",
       "prerequisites": [
         "bayesian-inference",
         "mathematical-statistics"
@@ -4407,7 +4407,7 @@
       "cluster": "a-theory",
       "stage": 5,
       "type": "course",
-      "summary": "信息论学习视角的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用互信息（mutual information）、预测损失和编码长度分析表示与学习算法。学完能区分压缩率、标签相关信息与模型描述代价，推导信息瓶颈目标，并核对有限样本中的估计偏差。",
       "prerequisites": [
         "information-theory",
         "statistical-learning-theory"

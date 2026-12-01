@@ -1559,6 +1559,70 @@
       "title": "零知识证明",
       "aliases": [],
       "path": "./content/pages/zero-knowledge.json"
+    },
+    {
+      "slug": "bayesian-inference",
+      "title": "Bayesian 推断",
+      "aliases": [
+        "贝叶斯推断"
+      ],
+      "path": "./content/pages/bayesian-inference.json"
+    },
+    {
+      "slug": "statistical-learning-theory",
+      "title": "统计学习理论",
+      "aliases": [
+        "Statistical Learning Theory"
+      ],
+      "path": "./content/pages/statistical-learning-theory.json"
+    },
+    {
+      "slug": "causal-inference",
+      "title": "因果推断",
+      "aliases": [],
+      "path": "./content/pages/causal-inference.json"
+    },
+    {
+      "slug": "information-theoretic-learning",
+      "title": "信息论学习视角",
+      "aliases": [],
+      "path": "./content/pages/information-theoretic-learning.json"
+    },
+    {
+      "slug": "monte-carlo-methods",
+      "title": "Monte Carlo 与 MCMC",
+      "aliases": [],
+      "path": "./content/pages/monte-carlo-methods.json"
+    },
+    {
+      "slug": "online-learning",
+      "title": "在线学习",
+      "aliases": [],
+      "path": "./content/pages/online-learning.json"
+    },
+    {
+      "slug": "pac-learning",
+      "title": "PAC 学习",
+      "aliases": [],
+      "path": "./content/pages/pac-learning.json"
+    },
+    {
+      "slug": "uncertainty-quantification",
+      "title": "不确定性量化",
+      "aliases": [],
+      "path": "./content/pages/uncertainty-quantification.json"
+    },
+    {
+      "slug": "variational-inference",
+      "title": "变分推断",
+      "aliases": [],
+      "path": "./content/pages/variational-inference.json"
+    },
+    {
+      "slug": "generalization-theory",
+      "title": "深度学习泛化理论",
+      "aliases": [],
+      "path": "./content/pages/generalization-theory.json"
     }
   ]
 }

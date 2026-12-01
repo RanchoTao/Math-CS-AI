@@ -1,0 +1,357 @@
+{
+  "schemaVersion": 2,
+  "slug": "online-learning",
+  "title": "在线学习",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "研究逐轮作出预测或选择，再从本轮反馈中更新的方法。学完能证明专家指数权重的遗憾界，实现全信息和部分反馈更新，并比较随机奖励和对抗损失下的基线。",
+  "why": "在线算法给出输入的揭示顺序和可用对照，统计学习理论帮助区分样本分布假设和可证明的表现。本页用专家损失向量和多臂试验比较全信息与部分反馈；批静态泛化由统计学习理论讨论，带状态转移的长期控制留在强化学习。入门前应能从几轮损失中算最佳固定决策，并按离散分布计算期望。先读 [OL-C]、[OL-W] 做专家问题，再按 [OL-H] 做在线梯度，最后用 [OL-E]、[OL-U] 核对多臂问题并复查全部解析。习题和完成门槛是本项目编写的 draft，各课程另有考核。",
+  "lesson": {
+    "intuition": "每轮有几位专家或几种动作可选。开始时可以给它们相同权重。得到反馈后，昨天付出较大损失的一方，在今天会被选得更少。若反馈只告诉你所选动作的结果，其他动作的损失未曾观察到。此时可偶尔尝试其他动作，用被选概率修正观察，但很少被选的动作一旦出现又会产生很大的估计波动。我们通常让同一个专家充当整段比较对象。若关心环境变化，还需再和能分段切换的对照做比较。",
+    "definitions": [
+      {
+        "term": "专家建议与全信息",
+        "english": "prediction with expert advice and full information",
+        "statement": "先依据过去信息选分布 pₜ，之后观察所有专家的当轮损失 ℓₜ(i)。在混合期望口径下本轮损失是 pₜ·ℓₜ。",
+        "cite": {
+          "source": "OL-C",
+          "at": "第 2 章 Prediction with Expert Advice 的开头协议"
+        }
+      },
+      {
+        "term": "外部遗憾",
+        "english": "external regret",
+        "statement": "R(T)=Σₜ pₜ·ℓₜ−minᵢΣₜℓₜ(i)，对照在全部轮使用同一个专家。R(T)/T 趋于零表示单位时间超额损失可忽略。",
+        "cite": {
+          "source": "OL-H",
+          "at": "§1.1 The Online Convex Optimization Setting，式 (1.1)"
+        }
+      },
+      {
+        "term": "指数权重",
+        "english": "exponential weights or Hedge",
+        "statement": "以相同初始权重开始，在 t 轮按 pₜ(i)=wₜ(i)/Σⱼwₜ(j) 决策；看到损失后更新 wₜ₊₁(i)=wₜ(i)exp(−ηℓₜ(i))。",
+        "cite": {
+          "source": "OL-W",
+          "at": "§2.1 Updating with exponential factors: the Hedge algorithm"
+        }
+      },
+      {
+        "term": "投影在线梯度下降",
+        "english": "projected online gradient descent",
+        "statement": "在闭凸集合 K 中先选 xₜ，看到凸损失后取次梯度 gₜ，再更新 xₜ₊₁=Π_K(xₜ−ηgₜ)。欧氏投影让下一轮动作可行。",
+        "cite": {
+          "source": "OL-H",
+          "at": "§3.1 Online Gradient Descent，Algorithm 8"
+        }
+      },
+      {
+        "term": "多臂赌博机反馈",
+        "english": "multi-armed bandit feedback",
+        "statement": "在回合 t 从分布 pₜ 抽取 Aₜ，只观察 ℓₜ(Aₜ)。若 pₜ(i)>0 且本轮损失不依赖当前抽样，可用 ℓ̂ₜ(i)=𝟙[Aₜ=i]ℓₜ(Aₜ)/pₜ(i) 构造条件无偏估计。",
+        "cite": {
+          "source": "OL-E",
+          "at": "§3 Upper bounds on the weak regret 的 Figure 1 与估计器说明；用损失替换收益记号"
+        }
+      },
+      {
+        "term": "显式探索",
+        "english": "explicit exploration",
+        "statement": "可在当前权重分布与均匀分布间混合，pₜ=(1−γ)qₜ+γ·Uniform，因而 pₜ(i)≥γ/K。探索增加发现其他臂的机会，也直接影响本轮损失。",
+        "cite": {
+          "source": "OL-E",
+          "at": "§3 的 Figure 1、Theorem 3.1"
+        }
+      },
+      {
+        "term": "随机奖励与置信上界",
+        "english": "stochastic rewards and upper confidence bounds",
+        "statement": "在每臂独立生成固定分布奖励的模型中，UCB1 将该臂经验均值与随次数缩小的置信奖励项相加。固定环境的伪遗憾可写为最优均值之差乘各臂抽取次数再取期望。",
+        "cite": {
+          "source": "OL-U",
+          "at": "§1 的 regret 定义、§2 的 Figure 1 与 Theorem 1"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "两边夹住总权重，推出 Hedge 的遗憾界",
+      "claim": "对 N≥2 个专家，损失都在 [0,1]，w₁(i)=1 的 Hedge 满足 R(T)≤ln(N)/η+ηT/2。取 η=√(2ln(N)/T) 得 R(T)≤√(2Tln(N))。",
+      "assumptions": [
+        "每轮先发布概率，后得到全部 N 个损失。本证明的算法损失是 pₜ·ℓₜ。",
+        "时间范围 T 固定，η>0 对全程相同。比较者是在给定损失序列上表现最好的固定专家。"
+      ],
+      "steps": [
+        "令 Wₜ=Σᵢwₜ(i)、Lₜ=pₜ·ℓₜ。则 Wₜ₊₁/Wₜ=Σᵢpₜ(i)exp(−ηℓₜ(i))。",
+        "exp(−ηx) 在 x∈[0,1] 上位于连结端点的弦之下，即 ≤1−(1−exp(−η))x。加权后应用 ln(1−u)≤−u，得到 log(Wₜ₊₁/Wₜ)≤−(1−exp(−η))Lₜ。",
+        "由 1−exp(−η)≥η−η²/2 与 0≤Lₜ≤1，右边至多为 −ηLₜ+η²/2。对所有回合求和得到总权重比的对数上界。",
+        "任一专家 i 有 wₜ₊₁(i)=exp(−ηΣₛ₌₁ᵗℓₛ(i))。于是 log(Wₜ₊₁/W₁) 至少为 −ηΣₛ₌₁ᵗℓₛ(i)−ln N。",
+        "令 t=T，结合两界并重排，得相对于任意专家的差值 ≤ln(N)/η+ηT/2。令两项相等得到所给步长。"
+      ],
+      "conclusion": "这个保证比较固定专家。若实际按 pₜ 抽一个动作，在损失不预知当前随机结果时，实际损失的条件期望是该混合损失，单次实现可波动。",
+      "cite": {
+        "source": "OL-W",
+        "at": "§2.1 的指数更新及 Theorem 2.3 的势函数方法；本页使用 [0,1] 弦界推出所列常数"
+      }
+    },
+    "example": {
+      "title": "手算四轮指数更新和固定遗憾",
+      "problem": "两位专家 A、B，初始权重各 1，η=ln 2。四轮的 (A,B) 损失依次为 (1,0)、(0,1)、(0,1)、(1,0)。求每轮发布的分布、期望损失和最后遗憾。",
+      "steps": [
+        "第一轮 p=(1/2,1/2)，损失 1/2，更新后 w=(1/2,1)。",
+        "第二轮 p=(1/3,2/3)，损失 2/3，更新后 w=(1/2,1/2)。",
+        "第三轮 p=(1/2,1/2)，损失 1/2，更新后 w=(1/2,1/4)。第四轮 p=(2/3,1/3)，损失 2/3，更新后 w=(1/4,1/4)。",
+        "混合总损失是 7/3，两位专家各损失 2，所以固定对照遗憾为 1/3。"
+      ],
+      "answer": "四个分布依次为 (1/2,1/2)、(1/3,2/3)、(1/2,1/2)、(2/3,1/3)，总损失 7/3，遗憾 1/3。",
+      "check": "用更新之前的权重计算当轮损失。今天的完整损失只能在给出今天分布之后使用。",
+      "cite": {
+        "source": "OL-W",
+        "at": "§2.1 的 Hedge 更新；损失序列和参数为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "从每轮最低损失的专家拼接起来，仍是最佳固定专家。",
+        "right": "固定对照在回合之间不换专家。能逐轮换的对照更强，通常需要限制切换或描述环境变化。",
+        "cite": {
+          "source": "OL-H",
+          "at": "§1.1 式 (1.1)、§10.1 Dynamic Regret"
+        }
+      },
+      {
+        "wrong": "先看完当轮损失再算分布，可以复现在线算法的表现。",
+        "right": "先发布动作，然后依可用反馈更新下一轮。提前使用损失使评估条件改变。",
+        "cite": {
+          "source": "OL-C",
+          "at": "第 2 章开头的专家建议协议"
+        }
+      },
+      {
+        "wrong": "未选臂的估计是零，因此它的真实损失应视为零。",
+        "right": "零只是估计器在未选事件上的输出。依抽中概率加权并对抽样取期望，才能恢复相应分量。",
+        "cite": {
+          "source": "OL-E",
+          "at": "§3 Figure 1 的已选分量逆概率加权"
+        }
+      },
+      {
+        "wrong": "随机奖励下的对数遗憾界可以直接用于任意对抗损失。",
+        "right": "UCB1 的分析依赖固定奖励分布与有界性；对抗设定常用明确探索及部分反馈估计。",
+        "cite": {
+          "source": "OL-U",
+          "at": "§2 Theorem 1 对奖励分布的条件"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "按同一动作对照计算混合损失、固定遗憾和更强对照的差值。",
+    "构造简单反例解释追随历史最优的线性遗憾。",
+    "推导并实现指数权重，利用总权势函数给出可计算的遗憾上界。",
+    "算投影梯度的一步更新及固定对照界，选择适应时域的步长。",
+    "验证 bandit 逆概率估计的条件均值、方差和探索覆盖。",
+    "比较 UCB1 与对抗指数权重的反馈及统计假设，设计无未来信息的回放实验。"
+  ],
+  "coreTopics": [
+    "逐轮协议与反馈",
+    "最佳固定专家与外部遗憾",
+    "历史最优的失败",
+    "指数权重与势函数",
+    "在线梯度与投影",
+    "多臂部分反馈与逆概率",
+    "随机奖励的 UCB1",
+    "切换对照与回放"
+  ],
+  "syllabus": [
+    {
+      "title": "逐轮信息和对照",
+      "topics": [
+        "给出本轮决策前可见变量，写出损失和用于比较的固定专家。把逐轮选最小视为另一种对照。",
+        "读 [OL-C] 第 2 章的开头协议与 [OL-H] §1.1，做 OL-E01、E02。"
+      ]
+    },
+    {
+      "title": "指数权重和势函数",
+      "topics": [
+        "先取当前权重的归一化概率，再用已观察到的损失乘指数。通过累计权重的上、下界控制遗憾。",
+        "读 [OL-W] §2.1 与 Theorem 2.3，做主例及 OL-E03–E05。"
+      ]
+    },
+    {
+      "title": "投影在线梯度",
+      "topics": [
+        "给出欧氏范数下的非扩张关系，将线性化损失和距离的单步下降对应。检查直径、梯度界和时域对步长的约束。",
+        "读 [OL-H] §3.1 Online Gradient Descent，做 OL-E06、E07。"
+      ]
+    },
+    {
+      "title": "部分反馈与对抗多臂",
+      "topics": [
+        "只从已选臂得到一个损失，通过逆概率做条件无偏估计。显式探索控制极小概率，选择参数时需考虑估计方差与本轮成本。",
+        "读 [OL-E] §3 Figure 1、Theorem 3.1，做 OL-E08、E09。"
+      ]
+    },
+    {
+      "title": "随机多臂与置信上界",
+      "topics": [
+        "固定的随机奖励分布允许对均值的不确定性进行估计。给样本少的臂上置信加成，并分解累积伪遗憾。",
+        "读 [OL-U] §1、§2 Figure 1 与 Theorem 1，做 OL-E10、E11。"
+      ]
+    },
+    {
+      "title": "切换环境与适用范围",
+      "topics": [
+        "用固定和分段对照看同一个回放序列。回合的损失和反馈应由模拟器依时序提供；需要学习状态转移和多步回报时进入强化学习专题。",
+        "读 [OL-H] §10.1 Dynamic Regret，做 OL-E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[OL-H] Introduction to Online Convex Optimization",
+      "institution": "Elad Hazan",
+      "url": "https://arxiv.org/pdf/1909.05207",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[OL-W] The Multiplicative Weights Update Method: A Meta-Algorithm and Applications",
+      "institution": "Sanjeev Arora、Elad Hazan、Satyen Kale",
+      "url": "https://theoryofcomputing.org/articles/v008a006/v008a006.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "进阶教材",
+      "title": "[OL-C] Prediction, Learning, and Games：Prediction with Expert Advice",
+      "institution": "Nicolò Cesa-Bianchi、Gábor Lugosi，Cambridge University Press",
+      "url": "https://assets.cambridge.org/97805218/41085/excerpt/9780521841085_excerpt.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[OL-E] The Nonstochastic Multiarmed Bandit Problem",
+      "institution": "Peter Auer、Nicolò Cesa-Bianchi、Yoav Freund、Robert E. Schapire",
+      "url": "https://homepages.math.uic.edu/~lreyzin/papers/auer02.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[OL-U] Finite-time Analysis of the Multiarmed Bandit Problem",
+      "institution": "Peter Auer、Nicolò Cesa-Bianchi、Paul Fischer",
+      "url": "https://people.eecs.berkeley.edu/~russell/classes/cs294/s11/readings/Auer%2Bal:2002.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "OL-H",
+      "sourceType": "教材",
+      "title": "[OL-H] Introduction to Online Convex Optimization",
+      "institution": "Elad Hazan",
+      "url": "https://arxiv.org/pdf/1909.05207",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OL-W",
+      "sourceType": "其他",
+      "title": "[OL-W] The Multiplicative Weights Update Method: A Meta-Algorithm and Applications",
+      "institution": "Sanjeev Arora、Elad Hazan、Satyen Kale",
+      "url": "https://theoryofcomputing.org/articles/v008a006/v008a006.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OL-C",
+      "sourceType": "教材",
+      "title": "[OL-C] Prediction, Learning, and Games：Prediction with Expert Advice",
+      "institution": "Nicolò Cesa-Bianchi、Gábor Lugosi，Cambridge University Press",
+      "url": "https://assets.cambridge.org/97805218/41085/excerpt/9780521841085_excerpt.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OL-E",
+      "sourceType": "其他",
+      "title": "[OL-E] The Nonstochastic Multiarmed Bandit Problem",
+      "institution": "Peter Auer、Nicolò Cesa-Bianchi、Yoav Freund、Robert E. Schapire",
+      "url": "https://homepages.math.uic.edu/~lreyzin/papers/auer02.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OL-U",
+      "sourceType": "其他",
+      "title": "[OL-U] Finite-time Analysis of the Multiarmed Bandit Problem",
+      "institution": "Peter Auer、Nicolò Cesa-Bianchi、Paul Fischer",
+      "url": "https://people.eecs.berkeley.edu/~russell/classes/cs294/s11/readings/Auer%2Bal:2002.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "OL-E01｜题目：三个专家在三轮的损失向量依次为 (0,1,1/2)、(1,0,1/2)、(1,1,0)。若每轮分布均匀，算混合总损失、最佳固定专家的总损失、遗憾。逐轮可换的对照又是多少？\n解析：均匀混合的每轮损失是 1/2、1/2、2/3，和为 5/3。三专家总损失为 2、2、1，固定对照取第三个，遗憾 5/3−1=2/3。逐轮对照可每轮取零，总损失 0，与算法差 5/3。\n掌握检查：对照标明是在总和外取最小还是把每轮的最小再加起来。"
+    },
+    {
+      "type": "证明题",
+      "description": "OL-E02｜题目：追随历史最优（follow the leader，FTL）选择累计历史损失最小的专家，平手选 A。令损失向量 (1,0)、(0,1) 重复四次。求八轮算法损失和遗憾，并推广到任意偶数轮。\n解析：每个奇数轮之前两位专家累计相等，算法选 A，遇到 (1,0) 而损失 1。随后 B 的累计更低，所以偶数轮选 B，又在 (0,1) 得 1。八轮损失 8，任一专家固定损失 4，遗憾 4。T 为偶数时同理遗憾 T/2。\n掌握检查：历史选择只能用前一轮结束时的累计损失。交替输入可事先固定。"
+    },
+    {
+      "type": "综合题",
+      "description": "OL-E03｜题目：对 N=4、T=200 的专家任务，用推导的上界选择固定 η，并算界。与 η=0.2 对照。\n解析：令 ln 4/η=100η 可求 η=√(2ln 4/200)≈0.117741。此时界约为 23.5482；若取 0.2，界为 ln 4/0.2+20≈26.9315。两者都是对全输入的上界，实际遗憾需要观测。\n掌握检查：优化的是理论上界。对数为自然底，步长跟专家数与轮数都有关。"
+    },
+    {
+      "type": "证明题",
+      "description": "OL-E04｜题目：某一轮权重 (1,3)，损失 (1,0)，η=ln 2。求混合损失、更新后权重及总权重比。验证本轮弦界得到等号。\n解析：分布 (1/4,3/4)，损失 1/4，更新为 (1/2,3)，总权重比 (7/2)/4=7/8。弦界右边 1−(1−exp(−η))·1/4=7/8，正好等于真实比；因为该轮只有弦两端的损失。\n掌握检查：弦界对权重比给等号，并不意味着取对数之后的 ln(1−u)≤−u 也给等号。"
+    },
+    {
+      "type": "编程题",
+      "description": "OL-E05｜题目：实现主例的指数权重。输入二元损失且 η=ln 2 时可把损失 1 的分量乘 1/2。返回每轮分布、总损失和固定遗憾。测试各轮分布之和为 1，且所有专家损失相同的轮次结束后分布不变。\n解析：主例按四行顺序得到 p=(1/2,1/2)、(1/3,2/3)、(1/2,1/2)、(2/3,1/3)，累计 7/3，遗憾 1/3。相同损失使各权重乘同一因子，归一化比不变。浮点实现可用累计损失并减去对数权重的最大值。\n掌握检查：同一轮不要先用损失做更新，再把更新后的分布用于为旧动作计分。"
+    },
+    {
+      "type": "编程题",
+      "description": "OL-E06｜题目：一维 K=[−1,1]，起点 0，η=3/4。三轮线性损失梯度依次为 2、−1、−2。用投影在线梯度逐轮计算实际动作和损失，并求对最佳固定 u 的遗憾。\n解析：第一轮选 0，损失 0，更新到 −1。第二轮选 −1，损失 1，更新到 −1/4。第三轮选 −1/4，损失 1/2，再投影为 1。总损失 3/2。固定 u 的总损失是 (2−1−2)u=−u，最优 u=1，总损失 −1，遗憾 5/2。\n掌握检查：第三轮更新完的 1 只用于下一轮。局部梯度未必代表全部累计损失。"
+    },
+    {
+      "type": "证明题",
+      "description": "OL-E07｜题目：凸集合直径 D=2，次梯度范数界 G=3，T=25。推导固定 η 的投影在线梯度界 D²/(2η)+ηTG²/2，计算平衡步长与上界。\n解析：凸性给 fₜ(xₜ)−fₜ(u)≤gₜ·(xₜ−u)。因 u 可行，投影后的平方距离不超过 ||xₜ−ηgₜ−u||²。展开并移项，得到该内积至多为 (||xₜ−u||²−||xₜ₊₁−u||²)/(2η)+ηG²/2。求和消去中间距离，初始项≤D²，得到目标。η=D/(G√T)=2/15，两项各为 15，上界 30。若 η=0.1，界为 31.25。\n掌握检查：先对任意固定 u 证明，再选最佳 u。平方距离和梯度范数应使用同一欧氏范数。"
+    },
+    {
+      "type": "综合题",
+      "description": "OL-E08｜题目：给定损失 (1,1/2)，抽臂概率 (1/4,3/4)。对两个分量分别写 bandit 逆概率估计的可能值、期望和方差。\n解析：第一臂估计以 1/4 的概率为 4，否则 0。期望 1，二阶矩 4，方差 3。第二臂以 3/4 的概率为 2/3，否则 0，期望 1/2，二阶矩 1/3，方差 1/3−1/4=1/12。\n掌握检查：无偏性由重复抽样的期望得到。稀少臂对应的极端估计可以显著放大方差。"
+    },
+    {
+      "type": "综合题",
+      "description": "OL-E09｜题目：教学用损失版指数更新设 w=(3,1)，探索比例 γ=1/5。先算采样分布。若选择第二臂、损失 3/5，令 η=(ln 2)/2，用逆概率估计更新权重，再算下一轮分布。\n解析：混合采样 p=(7/10,3/10)。观察后估计为 (0,2)，所以第二权重变成 exp(−2η)=1/2，第一仍是 3。归一化为 (6/7,1/7)，再混合均匀探索，得到 (11/14,3/14)。\n掌握检查：逆概率因子使用实际抽样的混合概率 3/10，不能改用不含探索的权重比例 1/4。"
+    },
+    {
+      "type": "综合题",
+      "description": "OL-E10｜题目：UCB1 此刻以 t=20 写索引均值+√(2ln t/nᵢ)。臂 A、B 的已观测数为 4、16，经验均值为 0.55、0.60。计算索引及下一步选择。\n解析：A 的索引 0.55+√(2ln 20/4)≈1.774；B 为 0.60+√(2ln 20/16)≈1.212。A 的经验均值略低但样本少，加成更大，所以选 A。\n掌握检查：索引用于排序，不是概率；因上置信加成而超过 1 并不要求把它裁到 1。"
+    },
+    {
+      "type": "实验题",
+      "description": "OL-E11｜题目：模拟随机多臂中三臂固定均值为 (0.8,0.5,0.4)。某次完整运行把后两臂选了 3 次、2 次。求以该运行次数和真均值计算的伪遗憾量，并设计多次运行估计。\n解析：次优间隙为 0.3、0.4，运行的间隙和为 3·0.3+2·0.4=1.7。对同样时域的独立种子记录拉取计数，平均这些间隙和得到期望伪遗憾的估计。实际奖励总和有噪声，可单独记录；实机若不知道均值，不能直接使用这个算式得到真实数值。\n掌握检查：要区分均值造成的期望差和一次奖励样本。对照候选集合和时间范围一致。"
+    },
+    {
+      "type": "实验题",
+      "description": "OL-E12｜题目：给 η=ln 2 的 Hedge 两专家，先四轮损失 (0,1)，再四轮 (1,0)。核对各轮对照后，算混合总损失、固定遗憾和允许在中点换一次的对照差。\n解析：前四轮算法损失是 1/2、1/3、1/5、1/9。后四轮为 16/17、8/9、4/5、2/3，总损失 151/34。固定专家各损失 4，差 15/34。分段对照前选 A、后选 B，损失 0，差为 151/34。可重复改变切换位置，预先指定对照允许几次切换。\n掌握检查：用相同损失序列衡量两个对照。固定遗憾较小仍可能追不上环境变化。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "同一损失环境下比较全信息与部分反馈",
+      "description": "写可复现回放器，明确在发布分布前不返回本轮数据。在固定和切换两种自拟环境里，分别运行 Hedge、均匀策略和带探索的部分反馈算法。对多组种子报告固定对照遗憾、分段差和抽样波动。在固定随机奖励环境中再记录 UCB1 的拉取计数及间隙和，用相同奖励表做公平对照。",
+      "deliverable": "可运行代码、反馈协议测试、种子与损失表、基线与结果图、条件假设和误差来源。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 OL-E01–E12 中至少九题，OL-E02、E05、E07、E08 必须正确，能写明反馈发生在动作之后。",
+    "proficient": "完成 OL-E01–E12 与项目，加入一次有时间顺序的突变，报告固定和分段基线以及可观察量。",
+    "researchReady": "能用 OL-E07–E12 比较全信息、对抗 bandit 和固定随机奖励的假设，可继续读自适应遗憾或更复杂反馈模型。固定对照实验不能给出对任意切换策略或强化学习状态转移的保证。"
+  }
+}
