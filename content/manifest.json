@@ -98,6 +98,66 @@
         "统计推断"
       ],
       "path": "./content/pages/mathematical-statistics.json"
+    },
+    {
+      "slug": "elementary-algebra",
+      "title": "初等代数",
+      "aliases": [],
+      "path": "./content/pages/elementary-algebra.json"
+    },
+    {
+      "slug": "elementary-geometry",
+      "title": "初等几何",
+      "aliases": [],
+      "path": "./content/pages/elementary-geometry.json"
+    },
+    {
+      "slug": "sequences-recursion",
+      "title": "数列与递推",
+      "aliases": [],
+      "path": "./content/pages/sequences-recursion.json"
+    },
+    {
+      "slug": "trigonometry",
+      "title": "三角学",
+      "aliases": [],
+      "path": "./content/pages/trigonometry.json"
+    },
+    {
+      "slug": "discrete-structures",
+      "title": "基础离散结构",
+      "aliases": [],
+      "path": "./content/pages/discrete-structures.json"
+    },
+    {
+      "slug": "elementary-combinatorics",
+      "title": "初等组合计数",
+      "aliases": [],
+      "path": "./content/pages/elementary-combinatorics.json"
+    },
+    {
+      "slug": "set-maps",
+      "title": "集合与映射",
+      "aliases": [],
+      "path": "./content/pages/set-maps.json"
+    },
+    {
+      "slug": "logic-basics",
+      "title": "数理逻辑基础",
+      "aliases": [],
+      "path": "./content/pages/logic-basics.json"
+    },
+    {
+      "slug": "proof-methods",
+      "title": "数学证明",
+      "aliases": [],
+      "path": "./content/pages/proof-methods.json"
+    },
+    {
+      "slug": "mathematical-writing",
+      "title": "数学写作",
+      "aliases": [],
+      "path": "./content/pages/mathematical-writing.json"
     }
   ]
 }
