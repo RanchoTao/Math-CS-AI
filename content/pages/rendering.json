@@ -1,0 +1,372 @@
+{
+  "schemaVersion": 2,
+  "slug": "rendering",
+  "title": "基于物理的渲染",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用辐射度量、材质与几何解释光怎样从发光体传到像素，并用蒙特卡洛估计求解表面光传输。学完能实现小型路径积分器，复查遮挡、概率密度和终止策略，判断噪声来自方差还是偏差。",
+  "why": "计算机图形学给出相机、相交和可见性，概率论提供期望、方差和条件抽样，数值分析提供误差解释。入门前应能选出射线上参数为正的最近交点，并能计算离散加权估计的期望。本页在稳态、无参与介质的表面场景内从直接光照过渡到路径追踪，为同群的动画和仿真提供材质与光照验证方法。几何建模、实时管线和参与介质另学。先读 [RE-R]、[RE-L] 与 [RE-B] 做直接光照题，再读 [RE-M]、[RE-T] 复算权重和误差，最后用 [RE-H] 对照递归形式与答案。习题和完成门槛由本项目编写，处于 draft 状态，各来源另有考核。",
+  "lesson": {
+    "intuition": "同一盏灯直射一个平面时，平面摆正与倾斜接到的能量不同。材料又决定收到的能量会朝哪些方向散出，遮挡决定某个光路是否存在。把这些条件写入积分，就能从一个表面点推到多个反弹形成的整条路径。渲染器通常只抽有限条路径。如果抽样偏向某些方向，就要按相同测度下的密度给样本加权。漫反射遇恒定环境光时，余弦分布能恰好抵消积分的一项变化，适合作调试基准。面对小面积灯和高光，首先检查光源抽样、材质抽样与各自的权重，再用重复试验估计噪声。",
+    "definitions": [
+      {
+        "term": "辐照度与辐亮度",
+        "english": "irradiance and radiance",
+        "statement": "辐照度 E 是接收单位面积的功率，单位 W/m²。辐亮度 L 按投影面积和立体角定义，单位 W/(m²·sr)，无参与介质的自由传播段上沿光线保持。",
+        "cite": {
+          "source": "RE-R",
+          "at": "§4.1 的 Irradiance、Radiance；传播见 [RE-L] §13.1.1 Figure 13.1"
+        }
+      },
+      {
+        "term": "双向反射分布函数",
+        "english": "bidirectional reflectance distribution function",
+        "statement": "BRDF fᵣ(ωᵢ,ωₒ) 描述入射方向对指定出射方向的反射贡献，单位 sr⁻¹。理想 Lambert 漫反射取常数 ρ/π，反射能量比例为 ρ。",
+        "cite": {
+          "source": "RE-B",
+          "at": "BRDF 与 The Reflection Equation；Lambert 基准见 [RE-L] §13.1.2"
+        }
+      },
+      {
+        "term": "表面光传输方程",
+        "english": "surface light transport equation",
+        "statement": "仅反射情形中，Lₒ=Lₑ+∫Ω fᵣ Lᵢ cosθᵢ dωᵢ，Ω 为上半球，θᵢ 为法线和入射方向夹角。入射光沿射线来自下一个表面或边界环境。",
+        "cite": {
+          "source": "RE-L",
+          "at": "§13.1.1 式 (13.1) 及 Figure 13.1"
+        }
+      },
+      {
+        "term": "采样密度与测度",
+        "english": "sampling density and measure",
+        "statement": "面元 dA 在着色点张成 dω=|nₗ·(−ω)|dA/r²。在面积点和方向局部一一对应时，面积密度 p_A 转为 p_ω=p_A r²/|nₗ·(−ω)|。",
+        "cite": {
+          "source": "RE-L",
+          "at": "§13.1.3 The Surface Form of the LTE，式 (13.2)–(13.3)"
+        }
+      },
+      {
+        "term": "蒙特卡洛与重要性采样",
+        "english": "Monte Carlo and importance sampling",
+        "statement": "以密度 p 抽方向 Ω，把积分中的 f(Ω)/p(Ω) 作样本值。p 要覆盖非零贡献区域，选择与贡献吻合的密度有时能显著减少方差。",
+        "cite": {
+          "source": "RE-M",
+          "at": "§2.2 中 Importance Sampling 的估计式与方差讨论"
+        }
+      },
+      {
+        "term": "路径吞吐量与下一事件估计",
+        "english": "path throughput and next event estimation",
+        "statement": "吞吐量 β 乘上每次反射的 fᵣcosθ/p。下一事件估计在当前交点显式选择发光体并测试连接可见性，用于估计直接贡献。",
+        "cite": {
+          "source": "RE-T",
+          "at": "式 (13.7) 后的 Relationship to the RandomWalkIntegrator 与 next event estimation 段落"
+        }
+      },
+      {
+        "term": "多重重要性采样",
+        "english": "multiple importance sampling",
+        "statement": "MIS 可融合光源采样与材质采样。各取一份、密度以同一测度表示时，平衡启发式权重为 wᵢ=pᵢ/(Σⱼpⱼ)，以 wᵢ 乘 f/pᵢ 后累加。",
+        "cite": {
+          "source": "RE-M",
+          "at": "§2.2 的 Multiple Importance Sampling，式 (2.13)–(2.14)"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "推导直接反射的单样本估计",
+      "claim": "若入射光已给定，g(ω)=fᵣ(ω,ωₒ)Lᵢ(ω)cosθ，且采样密度 p 在 g 非零处为正，则 g(X)/p(X) 的期望等于该半球反射积分。",
+      "assumptions": [
+        "使用理想表面反射、同一点的上半球与立体角测度。入射 Lᵢ 已按可见性确定，样本在当前着色条件下服从给定的归一化密度。",
+        "为讨论平均值的方差，进一步假定样本独立、二阶矩有限。镜面 δ 分量需要单独的离散采样处理。"
+      ],
+      "steps": [
+        "固定着色点和出射方向。把材料、辐亮度和法线余弦合成每方向贡献 g(ω)，发射项 Lₑ 单独相加。",
+        "对样本 X 的权重求期望，得到 ∫Ω [g(ω)/p(ω)]p(ω)dω。密度抵消，p=0 的区间按假设没有遗漏贡献。",
+        "如果光源采样给的是面积密度，先用面元投影和距离平方转为 p_ω。将遮挡写为零贡献，再进入同一估计式。",
+        "对 N 个独立样本平均，期望仍为反射积分，方差为 Var[g(X)/p(X)]/N。支持匹配保证不漏积分，高方差区域仍可能需要更好的 p。",
+        "在路径追踪中，已抽到方向后的下一个交点再估计其入射贡献。每一步用相应条件密度加权，连续的乘法给路径吞吐量。"
+      ],
+      "conclusion": "每一次除法都对应实际抽样的密度。更换分布、改用光源面积或显式测试遮挡时，核对应加权的积分项及其测度。",
+      "cite": {
+        "source": "RE-B",
+        "at": "The Reflection Equation 与 Solving the Reflection Equation 的 Monte Carlo estimate；面积密度关联见 [RE-L] §13.1.3"
+      }
+    },
+    "example": {
+      "title": "用恒定环境光检查 Lambert 材质",
+      "problem": "无发射、无遮挡。漫反射率 ρ=2/5，上半球入射辐亮度恒为 3。比较余弦密度与均匀密度的单样本贡献；均匀例取法线余弦 1/4、3/4。",
+      "steps": [
+        "令 μ=cosθ∈[0,1]。按立体角的半球积分 ∫μdω=2π∫₀¹μdμ=π。材料 fᵣ=2/(5π)，因此出射辐亮度为 (2/(5π))·3·π=6/5。",
+        "余弦密度 p=μ/π，所有 μ>0 的样本都给 fᵣ·3·μ/p=6/5。",
+        "均匀密度 p=1/(2π)，样本贡献为 (12/5)μ。给定两值产生 3/5、9/5，其平均为 6/5。其他有限样本平均可以偏离该值。"
+      ],
+      "answer": "积分真值 6/5。余弦采样在本例零方差，均匀采样给定的两样本平均同为 6/5。",
+      "check": "余弦因子已经在积分的 g 里出现，再除以对应密度。用两相反偏差的样本恰好得到真值，并不证明均匀估计零方差。",
+      "cite": {
+        "source": "RE-L",
+        "at": "§13.1.2 Analytic Solutions to the LTE 的恒定辐亮度和 Lambert 模型；参数和采样为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "从表面到另一个表面，沿路的辐亮度也必定按距离平方衰减。",
+        "right": "均匀自由传播中的辐亮度沿射线不变。点光强度转辐照度，以及光源面元对着色点张开的立体角，才体现相应的几何距离因子。",
+        "cite": {
+          "source": "RE-L",
+          "at": "§13.1.1 Figure 13.1、§13.1.3 式 (13.2)"
+        }
+      },
+      {
+        "wrong": "取样器返回的面积 PDF 可直接用于立体角积分。",
+        "right": "先算面积到立体角的 Jacobian，或把整个待估积分改成面积形式。概率密度的分母须与积分测度一致。",
+        "cite": {
+          "source": "RE-L",
+          "at": "§13.1.3 The Surface Form of the LTE，式 (13.2)–(13.3)"
+        }
+      },
+      {
+        "wrong": "只要提高采样数，固定最大反弹数的偏差也会自动消失。",
+        "right": "增样降低独立样本平均的方差。固定截断遗漏后续路径，除非尾项为零或另外估计，目标仍是截断积分。",
+        "cite": {
+          "source": "RE-H",
+          "at": "§1.1 的算子迭代与反弹级数"
+        }
+      },
+      {
+        "wrong": "采用轮盘赌终止时，只需丢弃路径，保留的贡献照用。",
+        "right": "存活概率 q>0 的分支需用 1/q 修正。轮盘赌节约计算，单次的方差可能上升。",
+        "cite": {
+          "source": "RE-M",
+          "at": "§2.2.4 Russian Roulette 的权重及方差说明"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "从强度、照射距离和法线余弦计算直接辐照度，并检查单位。",
+    "求最近射线交点及着色法线，并用遮挡测试限定光源贡献。",
+    "从表面传输方程推导重要性采样估计和面积到立体角的密度变换。",
+    "用恒定环境光校验漫反射材质和均匀、余弦两种方向采样。",
+    "复算路径吞吐量、轮盘赌及两策略 MIS，并解释对应的期望和方差。",
+    "设计可重复的路径追踪对照实验，区分采样误差与固定反弹截断偏差。"
+  ],
+  "coreTopics": [
+    "辐射度量与射线交点",
+    "可见性与双向反射分布",
+    "表面光传输积分",
+    "面积与立体角密度",
+    "重要性采样与方差",
+    "路径吞吐量与显式直接光",
+    "轮盘赌与多重重要性采样",
+    "误差、路径深度与复现"
+  ],
+  "syllabus": [
+    {
+      "title": "几何、辐射度量与材质",
+      "topics": [
+        "对射线与场景取正参数下的最近有效交点。区分点光源的强度、表面辐照度与沿方向的辐亮度，测试漫反射能量归一。",
+        "读 [RE-R] §4.1 和 [RE-B] BRDF，做 RE-E01–E03。"
+      ]
+    },
+    {
+      "title": "直接光照与测度转换",
+      "topics": [
+        "根据表面传输方程，把材质、法线投影和可见性组成积分。先注明密度的测度，再判断光源样本的贡献。",
+        "读 [RE-L] §13.1.1、§13.1.3 及 [RE-B] Direct Lighting Pseudocode，做主例、RE-E04、E07。"
+      ]
+    },
+    {
+      "title": "蒙特卡洛积分与取样",
+      "topics": [
+        "一份方向样本的权重为 g/p，独立重复均值的方差缩为原来的 1/N。对简单分布明确其归一化、支持与方差差异。",
+        "读 [RE-M] Importance Sampling 和 [RE-B] Solving the Reflection Equation，做 RE-E05、E06、E11。"
+      ]
+    },
+    {
+      "title": "路径追踪与反弹次数",
+      "topics": [
+        "通过光线交点展开多次反射，沿路径累乘每步的 fᵣcosθ/p。另行负责显式直连光源时，须用分项或 MIS 处理同一类光路。",
+        "读 [RE-H] §1.1 与 [RE-T] 式 (13.7)，做 RE-E08、E12。"
+      ]
+    },
+    {
+      "title": "轮盘赌和 MIS",
+      "topics": [
+        "保留部分路径并按存活概率重权可以保留平均值。光源和材质两种密度都应转到同一测度，再合成平衡权重。",
+        "读 [RE-M] 式 (2.13)–(2.14)、§2.2.4，做 RE-E09、E10。"
+      ]
+    },
+    {
+      "title": "参考图、误差与节点边界",
+      "topics": [
+        "用解析 Lambert 基准和带遮挡的小场景分别检查材质、可见性和采样。否则某些偏差会在高样本数图像中持续存在。",
+        "读 [RE-L] §13.1.2 和 [RE-B] Path Tracing Overview，完成项目。体渲染、双向路径追踪和实时近似作为后续选读。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[RE-L] Physically Based Rendering, 4th ed.: The Light Transport Equation",
+      "institution": "Matt Pharr、Wenzel Jakob、Greg Humphreys",
+      "url": "https://pbr-book.org/4ed/Light_Transport_I_Surface_Reflection/The_Light_Transport_Equation",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[RE-T] Physically Based Rendering, 4th ed.: Path Tracing",
+      "institution": "Matt Pharr、Wenzel Jakob、Greg Humphreys",
+      "url": "https://pbr-book.org/4ed/Light_Transport_I_Surface_Reflection/Path_Tracing",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[RE-M] Physically Based Rendering, 4th ed.: Improving Efficiency",
+      "institution": "Matt Pharr、Wenzel Jakob、Greg Humphreys",
+      "url": "https://pbr-book.org/4ed/Monte_Carlo_Integration/Improving_Efficiency",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[RE-R] Physically Based Rendering, 4th ed.: Radiometry",
+      "institution": "Matt Pharr、Wenzel Jakob、Greg Humphreys",
+      "url": "https://pbr-book.org/4ed/Radiometry,_Spectra,_and_Color/Radiometry",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[RE-B] CS 184/284A Lecture 13: Global Illumination and Path Tracing",
+      "institution": "James F. O’Brien，UC Berkeley",
+      "url": "https://cs184.eecs.berkeley.edu/sp26/assets/lectures/13-global-illumination-path-tracing.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[RE-H] Monte Carlo Path Tracing",
+      "institution": "Stanford CS348B 课程档案",
+      "url": "https://graphics.stanford.edu/courses/cs348b-01/course29.hanrahan.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "RE-L",
+      "sourceType": "教材",
+      "title": "[RE-L] Physically Based Rendering, 4th ed.: The Light Transport Equation",
+      "institution": "Matt Pharr、Wenzel Jakob、Greg Humphreys",
+      "url": "https://pbr-book.org/4ed/Light_Transport_I_Surface_Reflection/The_Light_Transport_Equation",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RE-T",
+      "sourceType": "教材",
+      "title": "[RE-T] Physically Based Rendering, 4th ed.: Path Tracing",
+      "institution": "Matt Pharr、Wenzel Jakob、Greg Humphreys",
+      "url": "https://pbr-book.org/4ed/Light_Transport_I_Surface_Reflection/Path_Tracing",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RE-M",
+      "sourceType": "教材",
+      "title": "[RE-M] Physically Based Rendering, 4th ed.: Improving Efficiency",
+      "institution": "Matt Pharr、Wenzel Jakob、Greg Humphreys",
+      "url": "https://pbr-book.org/4ed/Monte_Carlo_Integration/Improving_Efficiency",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RE-R",
+      "sourceType": "教材",
+      "title": "[RE-R] Physically Based Rendering, 4th ed.: Radiometry",
+      "institution": "Matt Pharr、Wenzel Jakob、Greg Humphreys",
+      "url": "https://pbr-book.org/4ed/Radiometry,_Spectra,_and_Color/Radiometry",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RE-B",
+      "sourceType": "教师讲义",
+      "title": "[RE-B] CS 184/284A Lecture 13: Global Illumination and Path Tracing",
+      "institution": "James F. O’Brien，UC Berkeley",
+      "url": "https://cs184.eecs.berkeley.edu/sp26/assets/lectures/13-global-illumination-path-tracing.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RE-H",
+      "sourceType": "教师讲义",
+      "title": "[RE-H] Monte Carlo Path Tracing",
+      "institution": "Stanford CS348B 课程档案",
+      "url": "https://graphics.stanford.edu/courses/cs348b-01/course29.hanrahan.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "RE-E01｜题目：理想点光源朝表面方向的辐射强度是 24 W/sr，距离 2 m，接收法线与指向光源方向的余弦为 3/4，无遮挡。求该光源贡献的辐照度。\n解析：从光源看，微小面元张开正比于 (3/4)dA/2² 的立体角。每单位面积功率为 Icosθ/r²=24·(3/4)/4=9/2 W/m²。若被遮挡，直接贡献为零。\n掌握检查：这里从点光辐射强度换算表面辐照度，余弦属于接收面。"
+    },
+    {
+      "type": "编程题",
+      "description": "RE-E02｜题目：射线 o=(0,1,−5)、d=(0,0,2)，球心在原点、半径 √5。实现参数根与最近有效交点，给两个 t、最近交点位置、从起点到它的距离和单位法线。\n解析：代入球方程得 1+(−5+2t)²=5，两个根为 3/2、7/2。取最近正根得到 (0,1,−2)，走过的距离是 ‖d‖t=3，外法线 (0,1,−2)/√5。代码还应筛掉低于设定正阈值的参数根。\n掌握检查：方向未归一化时，参数 t 和物理距离不同。法线由球心指向交点并归一化。"
+    },
+    {
+      "type": "证明题",
+      "description": "RE-E03｜题目：固定入射方向，检查两个方向常数反射 BRDF：2/(3π) 和 3/(2π)。求各自的反射能量比例并判断是否守恒。\n解析：反射比例为 ∫上半球 fᵣcosθₒdωₒ。由 dω=sinθdθdφ 得余弦积分 π，两者分别反射 2/3 与 3/2。第一种剩余 1/3 可吸收，第二种产生超出入射能量的反射，所以不适合作被动反射材料。\n掌握检查：要乘出射方向余弦。只积分 fᵣ 的立体角值并非反射能量比例。"
+    },
+    {
+      "type": "综合题",
+      "description": "RE-E04｜题目：在面积为 2 m² 的灯面均匀抽点。某个抽中点距着色点 3 m，灯面法线与指回着色点方向的余弦为 3/5。给以面积和立体角计的局部 PDF。若该连线被遮挡，该样本如何处理？\n解析：p_A=1/2 m⁻²。由 dω=(3/5)dA/9 得 p_ω=(1/2)·9/(3/5)=15/2 sr⁻¹。被遮挡时当前方向的直接光贡献记零，仍按原采样分布保留该样本。若改成只抽可见点，密度需按新分布计算。\n掌握检查：p_ω 可以大于 1，因为它是每立体角的密度。遮挡改变贡献，在原抽样方案中不随意改密度。"
+    },
+    {
+      "type": "综合题",
+      "description": "RE-E05｜题目：一个离散方向模型有两个箱，积分贡献质量为 (1,3)。比较均匀抽箱和按贡献比例抽箱的单样本估计、期望及方差。\n解析：均匀下 f/p 取值为 2、6，各半，均值 4，方差 [(2−4)²+(6−4)²]/2=4。按 (1/4,3/4) 抽时，不论抽到哪个箱估计都是 4，均值 4、方差 0。\n掌握检查：箱内积分质量已经包含测度。不能把质量当成概率直接用作抽样分布。"
+    },
+    {
+      "type": "编程题",
+      "description": "RE-E06｜题目：沿用主例。证明均匀半球抽样时 μ 在 [0,1] 上均匀，并给单样本贡献方差与 64 个独立样本平均的理论标准误。设计一次可固定种子的模拟检查。\n解析：由 dω=dφdμ 与 p=1/(2π)，边缘密度为 1。均匀采样的 Y=(12/5)μ，故方差 (12/5)²/12=12/25。64 个样本的均值标准误为 √[(12/25)/64]=√3/20。模拟时固定种子与重复次数，对每次独立重抽 64 个 μ，比较这些平均的经验方差与 3/400。\n掌握检查：只用一个 64 样本平均不能估计平均值的经验波动。均匀抽 θ 也不会给均匀立体角。"
+    },
+    {
+      "type": "综合题",
+      "description": "RE-E07｜题目：两灯的已换算直接贡献分别为 6 和 4。第二盏被挡。每次按概率 (1/4,3/4) 只抽一盏，给输出值、期望和方差，再与均匀抽灯比较。\n解析：将第二项用可见性设为 0。除抽灯概率后，输出为 24、0，概率分别为 1/4、3/4。均值 6，二阶矩 144，方差 108。均匀抽灯时输出为 12、0，各半，均值同为 6，方差 36。\n掌握检查：这里的选择概率与光源内部位置密度可以同时存在。题目给的贡献已经做过光源内换算。"
+    },
+    {
+      "type": "综合题",
+      "description": "RE-E08｜题目：从相机起，计算一条已采样路径。第一表面发射为 1，连续两次反射的 fᵣcosθ/p 分别为 3/5、1/2，中间表面无发射，末端发射为 8。求这条路径上依次加入的贡献。\n解析：初始 β=1，第一发射贡献 1。第一反射后 β=3/5，中间发射 0。第二反射后 β=3/10，末端贡献 (3/10)·8=12/5。若只累加这些命中发射，样本总和 17/5。\n掌握检查：吞吐量连乘。末端发射应乘到达它以前的全部反射权重。"
+    },
+    {
+      "type": "证明题",
+      "description": "RE-E09｜题目：一个给定状态的未来贡献在教学模型中固定为 5。用存活率 3/5 做轮盘赌，若终止返回 0。求存活返回、期望、方差，并算无重权时的偏差。\n解析：存活需返回 5/(3/5)=25/3，故期望 (3/5)·(25/3)=5。二阶矩为 (3/5)·(25/3)²=125/3，方差 50/3。不重权时存活只返回 5，期望 3，偏差 −2。\n掌握检查：这里用的是存活率 q。即使终止提高每单位时间的效率，单次方差也可以增加。"
+    },
+    {
+      "type": "证明题",
+      "description": "RE-E10｜题目：在两箱 f=(1,3) 上，策略 A 的概率为 (3/4,1/4)，B 为 (1/4,3/4)，独立各抽一次。用平衡启发式求合并估计的结果、均值和方差。\n解析：每箱 p_A+p_B=1，单样本的加权 f·pᵢ/(p_A+p_B)/pᵢ=f，所以合并为两次 f 值相加。得到 2、4、6 的概率分别是 3/16、10/16、3/16，均值 4，方差 3/2。两次抽样合并后不再另除 2。\n掌握检查：各策略抽一次时，权重分母同时考虑两种生成途径。不能对加权结果再取普通平均。"
+    },
+    {
+      "type": "实验题",
+      "description": "RE-E11｜题目：均匀半球中发光小帽覆盖 1/10 的立体角。为简化，单样本的重要性估计命中帽时为 10，其他为 0。计算用 100、400 个独立样本平均的标准误，写一个命中计数实验的验收方式。\n解析：单次均值 1、二阶矩 10、方差 9。两种均值标准误为 3/10 和 3/20。每组多次独立运行并统计均值的方差或标准误，报告置信区间与总射线预算。样本增至四倍时理论标准误折半。\n掌握检查：验收的是重复平均的波动。一次图像更平滑不足以证明估计无偏或误差恰好折半。"
+    },
+    {
+      "type": "证明题",
+      "description": "RE-E12｜题目：每类 k 次反弹的总贡献是 2·(1/2)ᵏ，k 从 0 开始。若只纳入 k≤3，求全和、截断和与偏差。给一个保留尾项期望的策略。\n解析：全和 2/(1−1/2)=4，截断和 2+1+1/2+1/4=15/4，偏差 −1/4。固定深度遗漏每个后续非零项，增加像素样本不能修复。可在路径到达该深度后以正概率继续估计剩余贡献，存活时按概率倒数校正，如 RE-E09。\n掌握检查：先确认最大深度是否计入零次反弹。正性和有限级数真值可用于构造单元测试。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "两套直接光采样与一个路径基准",
+      "description": "写最小 CPU 路径追踪器，支持圆球或平面求交、Lambert 材质、无遮挡环境和一盏可遮挡灯。先通过主例和 RE-E02、E04，再比较均匀方向与余弦采样，记录相同射线数时的重复误差。实现固定深度与轮盘赌，检查弱尾项截断和存活权重。",
+      "deliverable": "可运行代码、场景和种子、解析测试、至少两张可比渲染或误差表、采样及终止参数。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 RE-E01–E12 中至少九题，RE-E02、E04、E06、E08、E09、E10 必须正确。",
+    "proficient": "完成 RE-E01–E12 和项目，提交同一场景的两种采样及两种终止方案，并能解释观察到的误差差异。",
+    "researchReady": "能用 RE-E07–E12 检查动画或仿真结果的光路、采样与验证假设。本页的表面及理想材质基准不覆盖复杂光谱、参与介质和实时成本。"
+  }
+}

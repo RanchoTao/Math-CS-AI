@@ -3228,7 +3228,7 @@
       "cluster": "c-graphics",
       "stage": 3,
       "type": "course",
-      "summary": "计算机图形学的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把场景中的三角形变换并投影为图像，逐样本计算覆盖、插值、深度和颜色。学完能实现小型软件光栅器，并复现采样和射线求交。",
       "prerequisites": [
         "linear-algebra",
         "analytic-geometry",
@@ -3249,7 +3249,7 @@
       "cluster": "c-graphics",
       "stage": 5,
       "type": "course",
-      "summary": "基于物理的渲染的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用辐射度量、材质与几何解释光怎样从发光体传到像素，并用蒙特卡洛估计求解表面光传输。学完能实现小型路径积分器，复查遮挡、概率密度和终止策略，判断噪声来自方差还是偏差。",
       "prerequisites": [
         "computer-graphics",
         "probability",
@@ -3270,7 +3270,7 @@
       "cluster": "c-graphics",
       "stage": 5,
       "type": "course",
-      "summary": "几何处理的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把三角网格的连接、角度和面积变成可计算的曲面算子。学完能组装离散 Laplace 矩阵，求带边界的平滑或参数化，并检查简化算法的局部风险。",
       "prerequisites": [
         "computer-graphics",
         "differential-geometry",
@@ -3291,7 +3291,7 @@
       "cluster": "c-graphics",
       "stage": 4,
       "type": "course",
-      "summary": "计算机动画的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用关键帧、骨骼关节和物理状态生成随时间变化的姿态。学完能插值、计算双连杆的两类运动学、用骨骼权重变形顶点，并量化离散模拟的误差。",
       "prerequisites": [
         "computer-graphics",
         "dynamical-systems"
@@ -3311,7 +3311,7 @@
       "cluster": "c-graphics",
       "stage": 5,
       "type": "course",
-      "summary": "物理仿真的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把刚体、流体和布料的运动方程转成可逐步推进的动画模型。学完能计算基本接触冲量、实现一维平流与压力投影的检验算例，并用误差、散度及穿透量评估仿真。",
       "prerequisites": [
         "numerical-analysis",
         "pde",
@@ -3332,7 +3332,7 @@
       "cluster": "c-graphics",
       "stage": 3,
       "type": "course",
-      "summary": "人机交互的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "从用户任务发现需求，借认知模型（cognitive model）分析操作和反馈，再以原型和可用性测试（usability testing）检查设计。记录任务成功率与耗时，用次序平衡比较两个方案。",
       "prerequisites": [
         "software-engineering",
         "mathematical-statistics"
@@ -3352,7 +3352,7 @@
       "cluster": "c-graphics",
       "stage": 3,
       "type": "course",
-      "summary": "交互设计的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把用户的任务变成可找到的入口、可操作的流程和可感知的反馈。学完可以用导航树和状态表说明设计，用原型（prototype）重现成功与失败路径，并检查键盘、表单及状态提示的无障碍（accessibility）。",
       "prerequisites": [
         "hci"
       ],
@@ -3371,7 +3371,7 @@
       "cluster": "c-graphics",
       "stage": 4,
       "type": "course",
-      "summary": "可视分析的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "可视分析把数据计算与交互视图用于逐步提问、校验和决策。学完后，你能追踪跨视图筛选如何改变样本、分母和排序，复现分析路径，并按任务验证发现是否经得起核查。",
       "prerequisites": [
         "data-visualization",
         "hci"
@@ -3391,7 +3391,7 @@
       "cluster": "c-graphics",
       "stage": 5,
       "type": "course",
-      "summary": "虚拟现实与增强现实的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "虚拟现实（virtual reality，VR）呈现可交互的虚拟环境，增强现实（augmented reality，AR）将内容配准到实际环境。学完能复算坐标、视差、命中和帧时序，并设计可检验的空间交互与舒适度评估。",
       "prerequisites": [
         "computer-graphics",
         "hci",
