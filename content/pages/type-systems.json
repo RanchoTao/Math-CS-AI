@@ -1,0 +1,400 @@
+{
+  "schemaVersion": 2,
+  "slug": "type-systems",
+  "title": "类型系统",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用语法规则导出表达式的类型，并证明求值保留这些类型。学完能做小型类型检查，实现函数和记录的子类型判定，并用多态、依赖索引与线性约束表达不同的程序接口。",
+  "why": "形式化验证会把运行行为和逻辑判断放到同一个证明中。这里承接编程语言原理的绑定与求值，以及数理逻辑的判断和归纳证明，讲简单类型、类型安全、多态、子类型、依赖和线性类型。一般程序的行为规格、时序逻辑和工具验证由后续节点展开。开始前应能区分自由与绑定变量，并能用给定推理规则逐条列出一棵推导树。先做 TS-E01–E05 的简单类型，再用 TS-E06–E11 分析不同类型约束，最后用 TS-E12 测试检查器。习题与完成门槛为本项目编写的 draft，各校课程独立制订作业与考核方式。",
+  "lesson": {
+    "intuition": "拿到一个写着「可翻转布尔值」的函数时，调用者只需要给它布尔值，便能把结果继续交给下一个布尔函数。检查器要把这个承诺落实到程序的每个构造上，包括条件分支是否都给同类结果、变量究竟由哪层函数绑定。还要问求值是否会破坏这个承诺，否则程序一开始通过检查，几步之后仍可能失去依据。换一种接口时，要先问究竟让什么可以变化：同一实现能接收多种类型，记录可以提供调用者没用到的字段，返回值的类型可以记住输入长度，某个资源也可能被要求只消费一次。这些约束需要各自的推导规则。",
+    "definitions": [
+      {
+        "term": "类型判断",
+        "english": "typing judgment",
+        "statement": "Γ ⊢ e : T 表示在上下文 Γ 中，表达式 e 能按类型规则推出 T。Γ 为自由变量提供类型。变量由查表得到类型，函数体在加入参数类型后检查，应用需要把 A 型实参传给 A→B 的函数，条件需要 Bool 守卫和同型的两条分支。",
+        "cite": {
+          "source": "TS-T",
+          "at": "Typing 的 Contexts、Typing Relation，T_Var、T_Abs、T_App、T_If"
+        }
+      },
+      {
+        "term": "小步求值",
+        "english": "small-step evaluation",
+        "statement": "e→e′ 表示求值一步。本文核心按值调用，应用先求函数，再求实参，值参数用捕获规避替换 (λx:A.e)v→e[v/x]。条件先求守卫，读到 true 或 false 后选择对应分支。布尔字面和 λ 抽象是值。",
+        "cite": {
+          "source": "TS-T",
+          "at": "Operational Semantics 中的 Values、Substitution 与 Reduction"
+        }
+      },
+      {
+        "term": "进展与保持",
+        "english": "progress and preservation",
+        "statement": "在本文简单类型演算中，若空上下文能推出 e:T，则 e 是值或存在下一步。若此外 e→e′，则空上下文也能推出 e′:T。对每步归纳合用，良类型闭项求值无法到达既非值又无下一步的卡住状态。",
+        "cite": {
+          "source": "TS-P",
+          "at": "Progress 的 progress、Preservation 下 Main Theorem 的 preservation、Type Soundness"
+        }
+      },
+      {
+        "term": "参数多态",
+        "english": "parametric polymorphism",
+        "statement": "System F 的类型抽象 ΛA.e 把类型变量 A 绑定起来，产生 ∀A.T。实例化 e[S] 将量化的类型变量换为良构的 S。该规则适用于显式类型抽象。",
+        "cite": {
+          "source": "TS-F",
+          "at": "Lecture #28 §1.1 Polymorphic λ-calculus、§1.3 Type system"
+        }
+      },
+      {
+        "term": "let 多态",
+        "english": "let polymorphism",
+        "statement": "在本文无可变状态的模型中，let 绑定把推得类型中没有与环境共享的自由类型变量泛化成方案。每次用到这名字时独立实例化方案，用统一后的类型约束做检查。",
+        "cite": {
+          "source": "TS-H",
+          "at": "§10.6.5 Let Polymorphism 的 generalize 和 instantiate 规则"
+        }
+      },
+      {
+        "term": "子类型及变型",
+        "english": "subtyping and variance",
+        "statement": "若 S<:T，S 型值可在只要求 T 的上下文中使用。只读记录可增加字段。函数子类型条件是 T₁<:S₁ 且 S₂<:T₂ 时，有 (S₁→S₂)<:(T₁→T₂)，即入参逆变，结果协变。",
+        "cite": {
+          "source": "TS-S",
+          "at": "Concepts 的 Subsumption、The Subtype Relation 下 Arrows 与 Records"
+        }
+      },
+      {
+        "term": "依赖函数类型",
+        "english": "dependent function type",
+        "statement": "Π(x:A).B(x) 允许结果类型提及实参。实参 a:A 传入后，应用的类型变为 B(a)。例如把长度 n 记入 Vec(A,n)，函数可用类型表达返回向量的长度关系。",
+        "cite": {
+          "source": "TS-D",
+          "at": "Lecture 12 的 Function Types 与 Example of Judgemental Equality"
+        }
+      },
+      {
+        "term": "线性类型约束",
+        "english": "linear type constraint",
+        "statement": "在线性模型中，绑定资源需在每条合法执行分支承担一次消费义务。本文的直线及条件玩具规则分别记录消费次数、逐分支检查。GHC 的线性箭头进一步表述为结果恰消费一次时，参数也恰消费一次。",
+        "cite": {
+          "source": "TS-L",
+          "at": "§6.4.21 Linear types 开头的 linear arrow 与每分支说明"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从捕获规避替换证明简单类型的单步保持",
+      "claim": "对只有 Bool、函数、应用与条件的带标注核心，若 ∅ ⊢ t:T 且按值小步 t→t′，则 ∅ ⊢ t′:T。",
+      "assumptions": [
+        "类型为 Bool 或 A→B。Γ 是词法作用域下的名字到类型映射，内层同名绑定覆盖外层。求值不进入 λ 体，先函数后实参。只在实参 v 为值时执行 β 步。",
+        "唯一规则是变量、λ、应用、Bool 字面和条件的类型规则。证明中作替换的 v 是闭值，替换只针对表达式里自由出现的目标变量。"
+      ],
+      "steps": [
+        "先证明闭值替换引理。如果 Γ,x:A ⊢ e:B 且 ∅ ⊢ v:A，则 Γ ⊢ e[v/x]:B。按 e 的构造归纳，并用上下文扩展不会改变闭项类型这一事实，因为规则仅查找自由变量。",
+        "e 为变量时，若 e=x，替换为原来就有类型 A 的 v；若 e=y 且 y≠x，移除或恢复 x 的绑定不改变 Γ 对 y 的查询。布尔字面与替换无关。",
+        "e 为 λy:C.b 时，若 y=x，内层绑定遮蔽待替换的外层 x，体不变，内层类型 C 仍覆盖上下文。若 y≠x，则可在 Γ,y:C 下对 b 应用归纳假设，v 闭合故没有自由变量被 y 捕获，再用 λ 规则得原箭头类型。",
+        "e 为应用或条件时，替换分别作用于子项。归纳假设保持每个子项的类型，重新使用原应用规则或条件规则，就得到同一结果类型 B。至此替换引理覆盖全部构造。",
+        "再对 t→t′ 的规则归纳。若是应用的 β 步，由应用和 λ 类型规则反推，实参原为 A 型，函数体在参数 x:A 下为结果类型 T。使用闭值替换引理，得到 t′=e[v/x] : T。",
+        "若应用只推进函数或实参，则相应归纳假设保留箭头或入参类型，重用应用规则。若条件只推进守卫，则 Bool 类型保留，可重用条件规则；若直接挑选分支，由原规则知分支本来就是 T。字面和 λ 没有独立小步。"
+      ],
+      "conclusion": "所有闭项小步都保持类型。再用规范形（canonical forms）说明 Bool 值只能是布尔字面、函数型值必为 λ，即可按类型推导归纳证出进展，与保持一起排除运行卡住。",
+      "cite": {
+        "source": "TS-P",
+        "at": "Preservation 下 The Substitution Lemma 的 substitution_preserves_typing 与 Main Theorem 的 preservation"
+      }
+    },
+    "example": {
+      "title": "用四个保持 Bool 的小步化简高阶布尔调用",
+      "problem": "设 N=λz:Bool. if z then false else true。检查 (λf:(Bool→Bool). f (if false then true else false)) N 的类型，并列出所有小步。",
+      "steps": [
+        "N 的守卫 z 为 Bool，两分支都是 Bool，故 N:Bool→Bool。外层函数体的实参 if false then true else false 为 Bool，应用 f 后仍为 Bool。",
+        "外层抽象有类型 (Bool→Bool)→Bool。初始应用类型为 Bool，且 N 已是值。第一步用 N 替换 f，得到 N (if false then true else false)。",
+        "第二步先求实参的条件，得到 N false。第三步执行内层 β，把 z 换成 false，得到 if false then false else true。",
+        "第四步条件取后分支 true。各步从应用语法或条件规则重建类型，包括初始项在内的五个状态都是 Bool。"
+      ],
+      "answer": "初始和每个中间表达式的类型均为 Bool，四步得到 true。",
+      "check": "逐条写出使用的规则。第一次 β 时 N 已是值，替换 f 后再求函数应用的实参。",
+      "cite": {
+        "source": "TS-T",
+        "at": "Typing Relation 的 T_Abs、T_App、T_If 与 Reduction 的应用和条件规则；表达式由本页构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "能运行到一个值，就一定能通过静态类型检查。",
+        "right": "条件在运行时只选一条分支，本文的静态规则检查两条。分支类型冲突的例子可能在给定输入下仍返回值，见 TS-E02。",
+        "cite": {
+          "source": "TS-T",
+          "at": "Typing Relation 的 T_If 与 Reduction 的 ST_IfTrue、ST_IfFalse"
+        }
+      },
+      {
+        "wrong": "类型保持本身说明所有程序都会结束。",
+        "right": "保持描述已发生的一步。进展另说明闭项若非值就能推进。可扩展带递归的语言，让良类型计算不断执行；终止需单独论证。",
+        "cite": {
+          "source": "TS-P",
+          "at": "Progress、Preservation 和 Type Soundness"
+        }
+      },
+      {
+        "wrong": "函数入参和返回子类型都沿同一方向。",
+        "right": "接收更一般的输入能覆盖调用方的承诺，因而比较入参时交换方向。返回更具体的结果可以当成更一般的结果使用。",
+        "cite": {
+          "source": "TS-S",
+          "at": "The Subtype Relation 下 Arrows 的 S_Arrow"
+        }
+      },
+      {
+        "wrong": "线性约束数的是变量在整个程序文本里出现几次。",
+        "right": "两个互斥分支各消费一次可以成立，即使文本总共两次。一个分支消费两次，另一个分支丢掉会出错；在有高阶函数时还要追踪消费如何传递。",
+        "cite": {
+          "source": "TS-L",
+          "at": "§6.4.21 开头对结果消费、参数消费和每个分支的说明"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "为带类型标注的 Bool 和函数表达式构造类型推导或定位首个失败规则。",
+    "按词法作用域执行闭值替换，手证小步保持并列出进展所需的规范形。",
+    "给定显式多态的函数，逐次实例化类型，并区分用法和 let 泛化。",
+    "判定只读记录、箭头与可写位置的子类型关系，给出方向的依据。",
+    "用输入长度写返回类型索引，并判断某个对象能否满足签名。",
+    "逐分支核查一个资源的消费次数，并在有限表达式上复跑检查器及求值器。"
+  ],
+  "coreTopics": [
+    "判断、上下文与类型规则",
+    "按值小步与捕获规避替换",
+    "进展、保持与类型安全",
+    "System F 与 let 多态",
+    "子类型、函数变型与引用",
+    "依赖类型和长度索引",
+    "线性消费与程序验证边界"
+  ],
+  "syllabus": [
+    {
+      "title": "简单类型和推导树",
+      "topics": [
+        "类型上下文记录自由变量类型。λ 的入参用于检查函数体，应用要求实参匹配，条件的两分支结果同型。",
+        "读 [TS-T] Typing Relation，做 TS-E01、E02、E05。"
+      ]
+    },
+    {
+      "title": "求值、替换和安全性",
+      "topics": [
+        "按值小步只在实参为值时替换，内层同名变量仍绑定到内层。闭项进展与单步保持一起排除卡住。",
+        "读 [TS-T] Operational Semantics 和 [TS-P] Progress、Preservation，做 TS-E03、E04、E12。"
+      ]
+    },
+    {
+      "title": "参数多态与实例化",
+      "topics": [
+        "System F 用 Λ 抽象类型，并用 ∀ 标出可变的类型位置。纯语言的 let 可泛化未被环境约束的类型变量，同一绑定的各次使用独立实例化。",
+        "读 [TS-F] §1.1–1.3、[TS-H] §10.6.5，做 TS-E06、E07。"
+      ]
+    },
+    {
+      "title": "子类型与变型",
+      "topics": [
+        "函数入参按逆变检查，输出按协变检查。可变位置同时提供读和写，把只读记录的字段兼容直接用到引用会破坏写入后的承诺。",
+        "读 [TS-S] Arrows、Records 和 [TS-R] §1.3 References，做 TS-E08、E09。"
+      ]
+    },
+    {
+      "title": "依赖类型的值索引",
+      "topics": [
+        "依赖函数 Π(x:A).B(x) 的返回规格随输入值改变。向量长度等索引可计算，但类型中的等式也需要说明为何成立。",
+        "读 [TS-D] Function Types 与 Example of Judgemental Equality，做 TS-E10。"
+      ]
+    },
+    {
+      "title": "线性类型与分支资源",
+      "topics": [
+        "线性箭头对参数施加消费约束，分支可以分别使用资源但每条执行路径都应履约。异常、并发及完整的语言实现需要更丰富的规则。",
+        "读 [TS-L] §6.4.21 开头，做 TS-E11；进一步的正确性规格在形式化验证展开。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[TS-T] Software Foundations · Stlc: The Simply Typed Lambda-Calculus",
+      "institution": "Software Foundations",
+      "url": "https://softwarefoundations.cis.upenn.edu/plf-current/Stlc.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[TS-P] Software Foundations · StlcProp: Properties of STLC",
+      "institution": "Software Foundations",
+      "url": "https://softwarefoundations.cis.upenn.edu/plf-current/StlcProp.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[TS-S] Software Foundations · Subtyping",
+      "institution": "Software Foundations",
+      "url": "https://softwarefoundations.cis.upenn.edu/plf-current/Sub.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[TS-F] CS 4110 · Lecture #28: Polymorphism",
+      "institution": "Cornell University",
+      "url": "https://www.cs.cornell.edu/courses/cs4110/2025fa/lectures/lecture28.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[TS-D] Types · Lecture 12: Introduction to the Theory of Dependent Types",
+      "institution": "Neel Krishnaswami，University of Cambridge",
+      "url": "https://www.cl.cam.ac.uk/teaching/2223/Types/lec-12-handout.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[TS-L] GHC 9.12.2 User’s Guide · Linear types",
+      "institution": "Glasgow Haskell Compiler",
+      "url": "https://downloads.haskell.org/~ghc/9.12.2/docs/users_guide/exts/linear_types.html",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "TS-T",
+      "sourceType": "教材",
+      "title": "[TS-T] Software Foundations · Stlc: The Simply Typed Lambda-Calculus",
+      "institution": "Software Foundations",
+      "url": "https://softwarefoundations.cis.upenn.edu/plf-current/Stlc.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "TS-P",
+      "sourceType": "教材",
+      "title": "[TS-P] Software Foundations · StlcProp: Properties of STLC",
+      "institution": "Software Foundations",
+      "url": "https://softwarefoundations.cis.upenn.edu/plf-current/StlcProp.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "TS-S",
+      "sourceType": "教材",
+      "title": "[TS-S] Software Foundations · Subtyping",
+      "institution": "Software Foundations",
+      "url": "https://softwarefoundations.cis.upenn.edu/plf-current/Sub.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "TS-F",
+      "sourceType": "教师讲义",
+      "title": "[TS-F] CS 4110 · Lecture #28: Polymorphism",
+      "institution": "Cornell University",
+      "url": "https://www.cs.cornell.edu/courses/cs4110/2025fa/lectures/lecture28.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "TS-H",
+      "sourceType": "教材",
+      "title": "[TS-H] OCaml Programming: Correct + Efficient + Beautiful · Type Inference",
+      "institution": "Cornell CS 3110",
+      "url": "https://cs3110.github.io/textbook/chapters/interp/inference.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "TS-R",
+      "sourceType": "教师讲义",
+      "title": "[TS-R] CS 4110 · Lecture #26: Advanced Types",
+      "institution": "Cornell University",
+      "url": "https://www.cs.cornell.edu/courses/cs4110/2025fa/lectures/lecture26.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "TS-D",
+      "sourceType": "教师讲义",
+      "title": "[TS-D] Types · Lecture 12: Introduction to the Theory of Dependent Types",
+      "institution": "Neel Krishnaswami，University of Cambridge",
+      "url": "https://www.cl.cam.ac.uk/teaching/2223/Types/lec-12-handout.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "TS-L",
+      "sourceType": "官方文档",
+      "title": "[TS-L] GHC 9.12.2 User’s Guide · Linear types",
+      "institution": "Glasgow Haskell Compiler",
+      "url": "https://downloads.haskell.org/~ghc/9.12.2/docs/users_guide/exts/linear_types.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "TS-E01｜题目：令 F=λb:Bool.λk:(Bool→Bool). if b then k false else k true。写 F 的闭类型，并用主例中的布尔翻转 N 求 F false N 的值。\n解析：在 b:Bool、k:Bool→Bool 下，两次对 k 的应用都给 Bool，守卫也为 Bool。先收掉 k 得 (Bool→Bool)→Bool，再收掉 b 得 Bool→((Bool→Bool)→Bool)。应用 false 和 N 后，外层条件选 k true，实际 N true 得 false。\n掌握检查：箭头右结合。不要把调用 F false 得到的高阶函数误写成 Bool。"
+    },
+    {
+      "type": "证明题",
+      "description": "TS-E02｜题目：考察 if true then (λb:Bool.b) else false。按静态规则能推类型吗？单步求值能到哪里？说明它能反驳什么逆命题。\n解析：条件的守卫有 Bool 类型，但前分支为 Bool→Bool，后分支为 Bool，不能用 T_If 得出类型。求值只根据守卫选择分支，一步到闭值 λb:Bool.b。后继可定型而前项不可定型，说明保持定理不能反向读。\n掌握检查：先检查哪条语法树规则失配，再进行动态求值。到达一个值无法反推出另外一个分支的类型。"
+    },
+    {
+      "type": "综合题",
+      "description": "TS-E03｜题目：按值化简 ((λx:Bool.λx:Bool. if x then false else true) true) false，列出每步及内层 x 的绑定对象。\n解析：外部初始先求函数项。第一步应用外 λ 到 true，内层同名 x 遮蔽外层，所以得到 (λx:Bool. if x then false else true) false。第二步才把内层 x 替换为 false，得到 if false then false else true。第三步取后分支 true。\n掌握检查：如果第一步已经把内层守卫写成 true，说明替换越过了遮蔽。"
+    },
+    {
+      "type": "证明题",
+      "description": "TS-E04｜题目：写出一个能在非空上下文中定型、但自身非值且没有小步的开项。再证明闭应用 f a 在 f、a 都已是值且类型匹配时必有小步。\n解析：变量 x 可在 {x:Bool} 下定型。规则不给裸变量小步，也不把它列入值，故脱离绑定会卡住。若闭应用类型为 T，T_App 给出 f:S→T 与 a:S。一个闭值若有箭头类型，检查字面和 λ 两类值可知它只能是 λ，且 a 已是值，故可做 β 步。\n掌握检查：闭应用中没有可被求值的自由名字。用值形态排除布尔值出现在函数位置。"
+    },
+    {
+      "type": "编程题",
+      "description": "TS-E05｜题目：用抽象语法树实现第 1 章的检查规则。分别检查 (λb:Bool.b) false、(λf:(Bool→Bool).f true) false、if false then true else y 在空上下文中的类型。\n解析：从根按构造递归，把参数放进内层上下文，取函数入参与实参进行结构比较。第一项是 Bool；第二项要求 Bool→Bool 却传 Bool，应拒绝；第三项要检查两条分支，且 y 未绑定，也应拒绝。输出类别和错误位置。\n掌握检查：不能把所有可解析的抽象语法树都返回 Bool。检查未选中的分支时仍要查 y。"
+    },
+    {
+      "type": "综合题",
+      "description": "TS-E06｜题目：在 System F 中令 K₂=ΛA.ΛB.λx:A.λy:B.y，求 K₂ 的类型。实例化 A=Bool、B=Bool→Bool，再依次传 true、N 和 false，求输出。\n解析：体 y 属于 B，两层项抽象得到 A→B→B，再用两层类型抽象得到 ∀A.∀B.A→B→B。替换类型 A、B 后，前两个实参把结果化为 N，类型 Bool→Bool。最后 N false 是 true，类型 Bool。\n掌握检查：Λ 的实参是类型，λ 的实参是表达式。用相同的 B 替换所有受该全称量化绑定的位置。"
+    },
+    {
+      "type": "综合题",
+      "description": "TS-E07｜题目：在无可变状态的 let 多态语言中，用 let bind = λf.λx.f x 绑定一个纯函数，再构造 (bind N true, bind (λn:Int.n+1) 7)。分别写方案、两次实例化和结果。\n解析：给 x 类型 a，令 f:a→b，使 f x:b。闭的纯 let 值可泛化 a、b，得到 ∀a b.(a→b)→a→b。第一次 a=b=Bool，N true=false；第二次 a=b=Int，7+1=8，结果 (false,8) 的类型为 Bool×Int。\n掌握检查：两次 bind 各自用新类型变量实例化。λ 参数的类型变量不自动得到相同的 let 泛化待遇。"
+    },
+    {
+      "type": "证明题",
+      "description": "TS-E08｜题目：令 S={code:Int}、D={code:Int, active:Bool} 为只读记录。判定 (S→D)<:(D→S) 与反向是否成立，并说明实际调用方可依赖什么。\n解析：D 具有 S 所有字段且类型同样，故 D<:S。前向比较的入参要 D<:S，结果也需 D<:S，因此成立。反向至少需要 S<:D，失败于 active 字段。期望 D→S 的调用方会提供 D，所以接收 S 的实现可以接受；它只读取返回的 code，而实现提供 D。\n掌握检查：比较入参时把需要的参数类型放左边。记录判断只限字段可读的模型。"
+    },
+    {
+      "type": "证明题",
+      "description": "TS-E09｜题目：考虑可读可写 Ref[T]。沿用 S、D，抽象位置 r:Ref[D] 初始保存 {code=4, active=true}。若把同一位置同时视为 Ref[S]，说明一次普通替换写后为什么无法维持 Ref[D] 原有读类型。\n解析：以 Ref[S] 视角可写入 {code=5}。如果两个名字是同一位置，Ref[D] 视角的下一次读就不再有 Bool 型 active，违背原先承诺。读接口要求内容协变，写接口要求参数逆变。只要两方向约束同时存在，不能沿宽度子类型方向把 D 的可变引用自动提升。\n掌握检查：反例依赖同一位置可被读写。把它换成只读快照或复制新位置，已改变题设。"
+    },
+    {
+      "type": "综合题",
+      "description": "TS-E10｜题目：向量拼接签名为 append : Vec(Int,n)→Vec(Int,m)→Vec(Int,n+m)。给长度 2 的 [7,9] 与长度 3 的 [4,6,2]，求返回类型和内容。再用 head : Vec(Int,k+1)→Int 判定能否读首项，以及 k 是多少。\n解析：实参把 n、m 分别定为 2、3，长度表达式约简为 5，结果 [7,9,4,6,2] : Vec(Int,5)。解 k+1=5 得 k=4，满足非空向量签名，首项是 7。若向量长 0，自然数 k 无法满足 k+1=0。\n掌握检查：索引 5 是类型的一部分。先实例化值索引，再化简自然数表达式。"
+    },
+    {
+      "type": "编程题",
+      "description": "TS-E11｜题目：实现简化线性资源检查，令 use(r) 消费 r 一次，skip 不消费，顺序组合把次数相加，条件的两个分支都必须恰消费一次。分类 use(r)、skip、seq(use(r),use(r))、if b then use(r) else use(r)、if b then use(r) else skip。\n解析：对每个执行路径维护消费次数。五式的路径计数依次 [1]、[0]、[2]、[1,1]、[1,0]，只有第一式和第四式通过。分支选其一，所以第四式的消费次数不能把两个分支合为 2。\n掌握检查：不把条件守卫算作资源消费。此模型关心路径，完整线性语言还定义函数传递和结果消费。"
+    },
+    {
+      "type": "实验题",
+      "description": "TS-E12｜题目：枚举大小不超过 5 的核心语法树，每个构造节点计 1。字面 true、false 和唯一名字 x 可用，λ 的参数标注从 Bool、Bool→Bool 取，应用与条件的子树按大小拆分。检查每个可定型闭项能否推进或为值，以及有小步时类型是否保持。给拒绝和已定型两类统计口径。\n解析：按大小生成语法树，递归用空上下文检查；语法正确但未定型的单记为拒绝。其余对值和单步分别统计，断言每个非值都有下一步，且下一步检查得到原类型。每个大小都报告总数、拒绝数、值数、进展数和不变量失败数。以 (true false) 作拒绝的校准；它既不是值也没有小步。\n掌握检查：大小上限 5 的枚举只复核实现和该有限样本。全称结论仍需推导。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "实现并核对一个小型类型检查器",
+      "description": "实现核心语法树、类型计算、闭值替换与按值求值。打印主例每步及其类型，枚举有限小项核对进展与保持。再加只读记录和箭头的子类型判定，构造两个入参方向错误的对照样本。文档写明各扩展的语言边界。",
+      "deliverable": "检查器、求值器、命令、分大小样本统计、规则失败示例和原始推导。用断言记录每步保持及一次遮蔽回归。"
+    }
+  ],
+  "completion": {
+    "basic": "独立做对 TS-E01–E12 中至少 9 题，TS-E02、E03、E04、E05、E08、E11 必须正确，能复写主例四步。",
+    "proficient": "完成 TS-E01–E12 与项目。给另一条高阶应用写逐步类型，用闭项样例和不定型样例核对规则分支。",
+    "researchReady": "复做 TS-E04、E08、E09、E12，提交闭项与类型规则假设，以及扩展新构造后进展和保持要新增的证明分支。满足其他前置后进入形式化验证，验证目标应另外写成具体规格。"
+  }
+}

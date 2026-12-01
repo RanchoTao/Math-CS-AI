@@ -1,0 +1,338 @@
+{
+  "schemaVersion": 2,
+  "slug": "api-design",
+  "title": "API 与接口设计",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把应用程序接口（application programming interface）的输入、结果、失败与副作用写成可测试的契约（contract）。用旧客户端的行为检查变更兼容性，设计清楚的版本、迁移与重试方式。",
+  "why": "工具使用与程序执行需要看懂可以传给工具的请求，以及如何处理结果或失败。本页从函数契约走到小型 HTTP 接口，强调调用者可见的行为、兼容演进和可运行用例。软件架构处理系统职责及依赖，软件测试专题扩展更完整的测试策略。开始前，能给一个列表操作写出参数和返回值约定，并写出输入越界的回归用例。先读契约，再按章运行 API-E 题里的测试，最后用旧版客户端夹具对照新版。习题和完成门槛是本项目编写的 draft，与所引课程的作业和评分标准各自独立。",
+  "lesson": {
+    "intuition": "一家库房让各个部门用固定表格查柜子。柜号填在哪里、缺货怎么写、找不到柜子时回什么，部门会照这些规则安排自己的流程。库房可以换一套内部记账系统，只要交回来的表格仍满足承诺。如果某次更新在表尾加一列备注，读旧表的部门可能照常办事，也可能因为它的读表程序要求列数刚好相等而停下。还有些变化不改表格格式，比如把可用件数换成含预留的总件数，财务仍能读表，却会报出不同的数。要检验一次升级，就保存真实旧表的规则和代表性用法，拿同一张申请单看两版怎样答，再单独记录哪些变化需要调用者主动迁移。",
+    "definitions": [
+      {
+        "term": "前置条件与后置条件",
+        "english": "precondition and postcondition",
+        "statement": "前置条件说明调用者要提供什么且处于什么状态。满足前置时，接口完成后要满足后置条件，包括可观察的输出或状态改变。",
+        "cite": {
+          "source": "API-M",
+          "at": "Reading 4，Specification structure 的 precondition 与 postcondition 段落"
+        }
+      },
+      {
+        "term": "向后兼容",
+        "english": "backwards compatibility",
+        "statement": "旧调用者在约定的支持范围内仍能使用新实现。请求受理、编码解码和原先承诺的结果含义都需要检查。",
+        "cite": {
+          "source": "API-C",
+          "at": "AIP-180，Guidance 中的 source、wire 和 semantic compatibility"
+        }
+      },
+      {
+        "term": "幂等",
+        "english": "idempotence",
+        "statement": "对同样的请求执行多次，服务器的预期作用与执行一次相同。某些日志、计数记录或响应码仍可不同。",
+        "cite": {
+          "source": "API-H",
+          "at": "RFC 9110 §9.2.2 Idempotent Methods"
+        }
+      },
+      {
+        "term": "接口版本",
+        "english": "API version",
+        "statement": "用可明确选择的版本标识表达接口契约版本。必须更换旧承诺时，可让两版共存一段时间，并公告旧版下线安排。",
+        "cite": {
+          "source": "API-V",
+          "at": "AIP-185，Guidance 关于 major version、共存和弃用的段落"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "为什么只增加未知字段可以保留一类旧客户端的结果",
+      "claim": "对指定旧客户端，若新响应保留状态和旧客户端观察的字段及含义，只附加该客户端会忽略的字段，则此次读取的旧客户端结果不变。",
+      "assumptions": [
+        "对同一快照和任何约定内旧请求，两版都接受原表示，按同一规则产生一个状态值和 JSON 对象，键无重复。",
+        "测试夹具中的旧客户端按状态选择固定必读字段，检查类型，只读取这些字段的值，忽略额外字段。两版原字段的值与含义相同。",
+        "命题比较一次读取的解析结果，客户端可见的其他接口保证另作检查。"
+      ],
+      "steps": [
+        "任选一个受支持的旧请求 r。在同一快照上取旧响应 (s,b) 与新响应 (s,b′)，状态 s 被保留。",
+        "旧客户端按 s 选择需要读的键集合 K(s)，所以两次使用完全相同的 K(s)。",
+        "按条件，b 和 b′ 在每个 k∈K(s) 上的值相同，且编码与类型约定一致。因此解析检查同样通过，并得到同样的旧字段值。",
+        "对所有新增键，旧客户端没有读取或拒绝它们的分支，所以这些键不会改变前一步构造的结果。",
+        "r 是任取的，所以在假设覆盖的请求范围内，结果保持。若有客户端拒绝未知键，需换用它的解码规则重测。"
+      ],
+      "conclusion": "用旧客户端的可观察输出描述兼容性，可以把添加字段的检查写成同请求、同状态、同投影的回归测试。",
+      "cite": {
+        "source": "API-C",
+        "at": "AIP-180，Guidance 的 wire、semantic compatibility 与 Adding components"
+      }
+    },
+    "example": {
+      "title": "在库存响应中加一个仓位字段",
+      "problem": "旧接口查询 A 得 (200,{id:\"A\",stock:4})，查询不存在的 Z 得 (404,{code:\"ITEM_NOT_FOUND\"})。新版成功体只加 bins:1，失败体只加 message:\"找不到\"。比较一个忽略未知键的旧客户端与一个要求键集合完全相同的旧客户端。",
+      "steps": [
+        "状态 200 的旧键是 id、stock，状态 404 的旧键只有 code。新版两个状态均未变。",
+        "宽松客户端查 A 仍读出 (\"A\",4)，查 Z 仍读出 ITEM_NOT_FOUND。它只看原来那几列。",
+        "严格客户端以精确键集合检查响应，查询 A 时遇到新增的 bins，查询 Z 时遇到 message，都拒绝。",
+        "将两个状态各作一条旧版本回归测试，记录宽松和严格客户端的结果，再决定是否在现有版本开放新字段。"
+      ],
+      "answer": "给定 2 个请求，宽松客户端两次都兼容，严格客户端两次都因未知键而拒绝。",
+      "check": "成功和错误体各测一次。用旧客户端的真实解码条件验证，不能由服务端的字段定义直接猜客户端行为。",
+      "cite": {
+        "source": "API-C",
+        "at": "AIP-180，Guidance 的 wire compatibility 与 Adding components"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "类型签名没改，契约就没有变。",
+        "right": "同一整数类型可以表示可售库存或总库存，单位和含义要写进契约并回归原业务样例。",
+        "cite": {
+          "source": "API-C",
+          "at": "AIP-180，Guidance 对 semantic compatibility 的说明"
+        }
+      },
+      {
+        "wrong": "给接口多要求一个参数有助于防止出错，所以旧客户端也能直接用。",
+        "right": "旧请求以前合格，新规则可能将它拒绝。可增加带默认值的可选参数，并核对缺省时复现旧行为。",
+        "cite": {
+          "source": "API-C",
+          "at": "AIP-180，Adding components 关于 required fields 和默认行为的段落"
+        }
+      },
+      {
+        "wrong": "只要响应码每次都相同，请求就具有幂等性。",
+        "right": "重放一次增量操作即使同样返回成功，也可能又改写状态。判断时比较服务器的预期作用。",
+        "cite": {
+          "source": "API-H",
+          "at": "RFC 9110 §9.2.2 Idempotent Methods"
+        }
+      },
+      {
+        "wrong": "给新的实现编号就完成了迁移。",
+        "right": "接口使用者还需要明确选择新版本、找出旧版停止的时刻，并能在过渡期对照两版。",
+        "cite": {
+          "source": "API-V",
+          "at": "AIP-185，Guidance 中版本共存与弃用段落"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "为一个读取或更新接口写出输入条件、返回字段、失败和副作用约定。",
+    "给定两版响应和旧客户端条件，分别检验原字段、状态、类型和含义。",
+    "为旧请求加入可选参数的默认值，并编写省略参数的兼容测试。",
+    "对给定的重试序列计算更新次数和最终状态，区分覆盖写与累加写。",
+    "列出固定数据快照下分页切分、错误码和版本选择的可重复用例。",
+    "用旧客户端夹具设计兼容矩阵，写出一次不兼容修改的过渡与退役安排。"
+  ],
+  "coreTopics": [
+    "前置与后置条件",
+    "失败与副作用",
+    "响应投影",
+    "字段兼容",
+    "幂等与重试",
+    "稳定分页",
+    "版本迁移",
+    "旧客户端回归"
+  ],
+  "syllabus": [
+    {
+      "title": "调用契约",
+      "topics": [
+        "契约把参数和状态条件交给调用者，把结果和可见作用交给实现者。类型以外的单位、范围、顺序和失败也需要写明。",
+        "先读 [API-M] Specification structure 和 [API-W] A specification for a method，做 API-E01、E02。"
+      ]
+    },
+    {
+      "title": "向后兼容与调用者观察",
+      "topics": [
+        "固定旧输入和快照，比较请求是否受理、编码和响应含义。新增字段的结果取决于旧调用者是否接受未知字段。",
+        "阅读 [API-C] Guidance、Adding components 和 [API-W] Meeting a specification，做 API-E03、E04。"
+      ]
+    },
+    {
+      "title": "可重试的更新",
+      "topics": [
+        "重放同一请求时追踪状态变化。覆盖一个指定值和将当前值加上一段增量可能有不同重试效果，重复键需要定义处理规则。",
+        "阅读 [API-H] §9.2.2，做 API-E05、E06、E10。"
+      ]
+    },
+    {
+      "title": "错误和可用性",
+      "topics": [
+        "以稳定机器可读标识帮助调用者识别错误，并说明哪些输入得到空结果或明确失败。示例应让调用者直接测出差异。",
+        "阅读 [API-M] Testing and specifications 与 [API-H] §15.5.5，做 API-E07。"
+      ]
+    },
+    {
+      "title": "分页与缺省行为",
+      "topics": [
+        "为多页结果规定排序、快照和游标边界。给旧接口引入分页时，还要检验旧客户端是否曾假定一份响应包含所有结果。",
+        "阅读 [API-C] Adding components 中 pagination 的例子，做 API-E08。"
+      ]
+    },
+    {
+      "title": "版本选择与迁移",
+      "topics": [
+        "识别不能复现旧约定的变更，明确分配新版本，写出并存、替换、退役的操作可验条件。版本标识也要给客户端测试。",
+        "阅读 [API-V] Guidance 与 [API-C] Removing or renaming components，做 API-E09、E11。"
+      ]
+    },
+    {
+      "title": "兼容矩阵与边界",
+      "topics": [
+        "选用已知旧调用行为设计回归矩阵，记录请求、观察结果和结果是否满足原承诺。并行负载与组织级发布策略留给软件架构和系统专题。",
+        "阅读 [API-W] Meeting a specification 与 [API-M] Testing and specifications，做 API-E12。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "公开课",
+      "title": "[API-M] MIT 6.102 · Reading 4: Specifications",
+      "institution": "MIT",
+      "url": "https://web.mit.edu/6.102/www/sp24/classes/04-specifications/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[API-W] CSE 331 · Procedural abstraction and specification",
+      "institution": "University of Washington",
+      "url": "https://courses.cs.washington.edu/courses/cse331/26au/lectures/lecture02-specifications/notes.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[API-C] Google AIP-180: Backwards compatibility",
+      "institution": "Google",
+      "url": "https://google.aip.dev/180",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[API-V] Google AIP-185: API Versioning",
+      "institution": "Google",
+      "url": "https://google.aip.dev/185",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[API-H] RFC 9110: HTTP Semantics",
+      "institution": "RFC Editor",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110.html",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "API-E01｜题目：为 prefix(ids,n) 写契约。只接受整数 n 且 0≤n≤列表长，返回前 n 项的新列表。用 [\"a\",\"b\"] 及 n=0、2、3 举例。\n解析：调用者保证列表和范围；合法调用保持原顺序且不更改输入，返回独立列表。n=0 得 []，n=2 得 [\"a\",\"b\"]，n=3 得本题约定的范围错误。\n掌握检查：新列表内容可与原列表相同，别用相同引用交付。"
+    },
+    {
+      "type": "编程题",
+      "description": "API-E02｜题目：实现一个响应校验器。id 为非空字符串，stock 为非负整数，拒绝布尔值。给 id=\"A\" 时分别传 stock=0、\"0\"、缺失、−1、True，返回通过与否。\n解析：依次是通过、拒绝、拒绝、拒绝、拒绝。分开检查存在、严格整数和范围，最后返回一个通过标记。\n掌握检查：缺失的 stock 不填 0，布尔值也不当作库存数。"
+    },
+    {
+      "type": "综合题",
+      "description": "API-E03｜题目：旧响应是 {id:\"A\",stock:4}，旧读者会忽略额外字段且要求 stock 为整数。改成 {id:\"A\",stock:4,priority:false}、{id:\"A\",stock:\"4\"}、{id:\"A\",stock:6}，分别检查。最后一版将可售库存换成总库存。\n解析：第一版仍读 (\"A\",4)，兼容。第二版因类型变化而无法读取。第三版能解析，却将旧承诺的可售值 4 改成了总值 6，语义不兼容。\n掌握检查：分别记解析结果和旧业务的含义，区分第二、第三个失败原因。"
+    },
+    {
+      "type": "编程题",
+      "description": "API-E04｜题目：旧 list_items 在固定快照输出 A 到 G 全部 7 项。加可选 limit 后，请分别测试缺省表示全量，和缺省改为 3 的两种实现。\n解析：对请求省略 limit 时比较旧结果。第一种仍输出 A…G，兼容；第二种只给 A、B、C，旧读者少得 4 项，破坏原保证。两种若显式 limit=3 都可返回 A、B、C。\n掌握检查：回归时必须包含旧请求的实际参数省略形式。"
+    },
+    {
+      "type": "综合题",
+      "description": "API-E05｜题目：库存初始 3。分别执行设置为 7、增加 4，各自从初始状态执行一次和连续两次，比较最终值。\n解析：设置一次与两次都得 7，题设的预期状态作用相同。增加一次得 7，两次得 11，故重放会产生额外作用。\n掌握检查：四个实验各自从 3 开始，并在两次请求的实验保留中间状态。"
+    },
+    {
+      "type": "编程题",
+      "description": "API-E06｜题目：模拟增量接口。每个新键用一次，绑定增量并保存状态码和旧响应；相同键同增量返回保存的结果；键同而增量异返回 409。库存初始 0，依次发 (K,5)、(K,5)、(K,2)、(L,2)，新键返回 201。\n解析：库存依次为 5、5、5、7，状态码为 201、201、409、201。键查找命中时先比较增量，只有新键累加并存结果。\n掌握检查：原键重试返回保存的结果。可把第一条再放到最后一次，检查 5 的保存结果与当前实际 7 可以同时成立。"
+    },
+    {
+      "type": "综合题",
+      "description": "API-E07｜题目：旧接口查找不存在的记录时返回 (404,{code:\"NOT_FOUND\",message:\"无此项\"})。旧客户端用状态和 code 判定缺失。比较只改 message 为 \"记录不存在\"，和只改状态为 200。\n解析：只改 message 仍进入 404 且读到原 code，给定客户端判定保持。改成 200 会绕过其失败分支，旧调用结果变化。\n掌握检查：若产品文档还承诺了 message 文本内容，也要检测该承诺。"
+    },
+    {
+      "type": "编程题",
+      "description": "API-E08｜题目：固定按编号升序读取 [2,4,7,9,11,15,20]，页大小 3。游标给上一页最后编号，下一页仅取更大的编号。求各页和返回游标。还有下一页才返回游标。\n解析：第 1 页 [2,4,7] 游标 7，第 2 页 [9,11,15] 游标 15，第 3 页 [20]，无游标。迭代串接各页可恢复全部有序列表。\n掌握检查：边界比较用严格大于，避免重复 7 和 15；页不足 3 也可合法。"
+    },
+    {
+      "type": "综合题",
+      "description": "API-E09｜题目：v1 保证 stock 是可售件数。某物品有 4 件可售、2 件预留。v2 返回 available、reserved、total。写出两版输出，并说明 v2 何时能与旧读者共存。\n解析：v1 应继续返回 stock:4；v2 可返回 available:4、reserved:2、total:6。让旧、新读者明确选取 v1、v2，在迁移前保持 v1 原含义。若把旧 stock 改成 6 或删掉，旧契约改变。\n掌握检查：检查读者固定的是契约版本，别把总库存回填进可售旧字段。"
+    },
+    {
+      "type": "实验题",
+      "description": "API-E10｜题目：初始库存 0，模拟一条增量 2 第一次已经执行但响应丢失。对比重试使用原键和使用全新键，给出最终值与用例验收条件。\n解析：原键重放按保存结果确认，库存为 2；全新键被视为新的更新，库存为 4。两组测试分别从 0 开始，日志中原键情形只有一次实际累计。\n掌握检查：错误模拟要在更新成功之后丢响应，否则没有覆盖最危险的重复执行情况。"
+    },
+    {
+      "type": "编程题",
+      "description": "API-E11｜题目：迁移规则规定从日号 0 公告起至少过 14 天，且关停前刚过去的 7 个完整自然日调用量都为 0。第 13 日还有 1 次，第 14–20 日都为 0。写出最早关停日号。\n解析：第 14 日虽满足最小公告等待，但前一日仍有调用。完整的连续零调用是第 14 至 20 日，最早在第 21 日开始时关停。\n掌握检查：日期用已经结束的日号；若当天还未完成，不能把当天 0 算入七天。"
+    },
+    {
+      "type": "实验题",
+      "description": "API-E12｜题目：旧版测试有成功、资源缺失和非法输入三类。新版仅在成功体新增 bins。兼容矩阵含一个忽略额外键客户端和一个拒绝额外键客户端。两者都依状态选择相同旧字段。求同一版本的通过数，并设计放行门槛。\n解析：宽松客户端三例通过，严格客户端两类失败响应不受影响，成功体因为额外字段而拒绝。共 5/6，未满足本题的全矩阵通过门槛。可维持 v1 响应，给新版本增加 bins，再测成功和失败体。\n掌握检查：失败单元要写明是严格客户端的成功请求，不能只看总通过率。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "为库存 API 做一次契约变更验收",
+      "description": "用两个独立客户端夹具实现旧版投影和精确键检查。为成功、缺失、非法输入、同键重试分别写旧约定和最小回归测试，比较在同版加字段与在新版加字段的结果。",
+      "deliverable": "两版请求和响应约定、可运行夹具、对照矩阵、可重复的重试日志及一份迁移说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 API-E01–E12 至少 9 题，API-E02、E03、E05、E06、E08、E12 正确。",
+    "proficient": "完成 API-E01–E12 和项目。加一个旧客户端依赖响应含义的用例，演示它能识别虽能解析却不兼容的修改。",
+    "researchReady": "给一项新契约重复 API-E03、E10、E12 的对照并解释测试覆盖范围。可在达到其他前置后进入工具使用与程序执行；少量夹具无法证明所有消费者都能直接升级。"
+  },
+  "sources": [
+    {
+      "id": "API-M",
+      "sourceType": "大学课程",
+      "title": "[API-M] MIT 6.102 · Reading 4: Specifications",
+      "institution": "MIT",
+      "url": "https://web.mit.edu/6.102/www/sp24/classes/04-specifications/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "API-W",
+      "sourceType": "大学课程",
+      "title": "[API-W] CSE 331 · Procedural abstraction and specification",
+      "institution": "University of Washington",
+      "url": "https://courses.cs.washington.edu/courses/cse331/26au/lectures/lecture02-specifications/notes.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "API-C",
+      "sourceType": "官方文档",
+      "title": "[API-C] Google AIP-180: Backwards compatibility",
+      "institution": "Google",
+      "url": "https://google.aip.dev/180",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "API-V",
+      "sourceType": "官方文档",
+      "title": "[API-V] Google AIP-185: API Versioning",
+      "institution": "Google",
+      "url": "https://google.aip.dev/185",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "API-H",
+      "sourceType": "官方文档",
+      "title": "[API-H] RFC 9110: HTTP Semantics",
+      "institution": "RFC Editor",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}

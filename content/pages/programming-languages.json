@@ -1,0 +1,376 @@
+{
+  "schemaVersion": 2,
+  "slug": "programming-languages",
+  "title": "编程语言原理",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用小语言的求值规则解释词法作用域（lexical scope）、闭包（closure）、严格求值与延迟求值（lazy evaluation），再用环境与存储区分名字和对象。学完能手推函数调用，在 Python 中实现一个最小求值器，并用可达性检查哪些对象可回收。",
+  "why": "类型系统需要知道静态规则约束哪些运行行为，程序语义需要精确描述求值，自动微分也依赖程序中的运算及其依赖。本页用带 let、匿名函数和函数调用的小语言学习词法绑定、传参求值和内存模型，编译原理另讲代码生成，类型系统与程序语义继续研究一般定理。开始前，试着写出一个返回函数的 Python 函数，描述两个变量引用同一对象时一次写入会影响哪些读值，再手算有限关系中的一条复合路径。每章先读指定课文，画环境图或运行 PL-E 题，最后用解析核对取值、步骤和异常。习题及完成门槛是本项目编写的 draft，各来源课程有自己的作业与评分标准。",
+  "lesson": {
+    "intuition": "设你在厨房写了一张配方，注明“加本店小勺的两勺糖”，后来把配方送到另一家店。对方的勺子大小可以决定他们称出的原料，比如给配方传入的面粉重量，但配方里“本店的小勺”依然由配方写下时的地点决定。程序也会面对这两个地点。调用表达式里的实参由调用现场求值，函数定义里没有被形参或局部变量绑定的名字则来自定义地点。函数即使被返回、存起来或传到别处，仍然需要找到这些绑定。闭包把代码与定义环境一同保存，使这条规则成为可执行的查找过程。给每一帧写出父环境，比凭直觉猜哪个同名变量更新更可靠。",
+    "definitions": [
+      {
+        "term": "环境与环境帧",
+        "english": "environment and frame",
+        "statement": "一个帧（frame）保存当前一层的名字绑定，并可指向外层帧。对某个名字，从当前帧沿外层链查找最近的绑定，整条链都没有则报告未绑定。纯表达式模型把名字绑定到值，涉及可变绑定时可以改为绑定到存储位置。",
+        "cite": {
+          "source": "PL-S",
+          "at": "§3.2.1 The Rules for Evaluation，创建调用帧的规则及其两条总结"
+        }
+      },
+      {
+        "term": "词法作用域",
+        "english": "lexical scope",
+        "statement": "在函数体里，自由变量（free variable）的名字沿函数定义处的环境查找。函数调用现场负责提供实参的值；在使用动态作用域的模型中，函数体反而会沿调用现场的环境查找。",
+        "cite": {
+          "source": "PL-C",
+          "at": "§10.4.2 Lexical vs. Dynamic Scope"
+        }
+      },
+      {
+        "term": "闭包",
+        "english": "closure",
+        "statement": "在本页求值器中，闭包是一个三元组 ⟨形参，函数体，定义环境⟩。函数表达式求值产生该对象；调用时先求出实参，再把形参绑到实参值，由定义环境扩展一帧计算函数体。",
+        "cite": {
+          "source": "PL-C",
+          "at": "§10.4.3 A Second Attempt at Evaluating the Lambda Calculus in the Environment Model"
+        }
+      },
+      {
+        "term": "根可达的对象",
+        "english": "root-reachable object",
+        "statement": "把引用看成从对象到对象的有向边。根（root）持有的对象和经有限条引用边能从这些对象到达的对象都叫根可达。简单追踪式垃圾回收（tracing garbage collection）保留根可达对象。",
+        "cite": {
+          "source": "PL-G",
+          "at": "§11.4.1 Overview"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从词法作用域推出函数应用的两套环境",
+      "claim": "设 val(E,e) 表示在环境 E 中成功求值得到表达式 e 的值。在按值求值的小语言中，若 val(E,f)=⟨p,b,D⟩，val(E,a)=v，则 val(E,f(a))=val(D[p↦v],b)。",
+      "assumptions": [
+        "表达式语言包含常量、变量、不可变 let、单参匿名函数和函数应用。val 的讨论限于成功终止的求值。",
+        "函数采用词法作用域，环境帧不可变。D[p↦v] 指新建一帧，仅在该帧绑定 p，其父环境为 D。"
+      ],
+      "steps": [
+        "在 E 里求值调用者写出的 f，取得某个函数值。由于函数表达式将定义时的环境一并保存，这个值确切包含其形参 p、函数体 b 和定义环境 D。",
+        "同样在 E 中计算实参表达式 a，得到 v。a 写在调用式中，a 的自由名字来自调用环境 E。",
+        "把 p 绑定到 v 的帧放在 D 前面。函数体每次引用 p，都先找到这次调用的形参绑定，对 b 内部再出现的局部绑定照常向里遮蔽。",
+        "对函数体 b 在当前子表达式处的其他名字，先检查 b 内部的局部帧。如果名字在函数处仍是自由的，形参帧不含该名，于是查找进入 D，符合词法查找。",
+        "按这些查找规则运行 b 即得到整个应用的值。如果误把父帧设成 E，b 的自由名字会沿调用者的帧链寻找。当 E 和 D 有不同的同名绑定时，这一步就可能改变结果。"
+      ],
+      "conclusion": "调用环境负责求 f 和 a；定义环境负责给函数体中的自由变量提供绑定。固定同一个闭包和同一个实参值后，在这门无可变状态的小语言中，调用处的额外同名绑定不能改变结果。",
+      "cite": {
+        "source": "PL-C",
+        "at": "§10.4.3 的匿名函数规则与应用规则"
+      }
+    },
+    "example": {
+      "title": "制造一个加法闭包，再从别处调用",
+      "problem": "求 let make=λoffset.(λn.offset+n) in let f=make(8) in let offset=30 in f(offset−25) 的值，再比较只把应用帧的父帧改成调用现场的结果。",
+      "steps": [
+        "求 make 得到外层函数闭包。调用 make(8) 创建 offset↦8 的参数帧，再对内部 λn.offset+n 求值，得到捕获该帧的闭包 f。",
+        "最内层把调用处的 offset 绑定为 30。f 调用式的实参 offset−25 在该环境求值，得到 5。",
+        "进入 f 的函数体时创建 n↦5 的帧，其父环境为创建 f 时捕获的 offset↦8 帧。offset+n 得到 8+5=13。",
+        "只改应用规则，让 n↦5 的帧接到调用现场，体内 offset 就会找到调用处的 30。这一改动得到 30+5=35。"
+      ],
+      "answer": "词法作用域下为 13，改成调用现场查找后为 35。实参在两次计算中都等于 5。",
+      "check": "单独画出实参求值的 offset↦30 和函数体访问的 offset↦8，两个绑定所在的帧不同。用 Python 编写的例子与小语言解释器均可复算 13。",
+      "cite": {
+        "source": "PL-F",
+        "at": "§7.3 Implementing Closures，保存定义环境与选择应用环境"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "闭包只保存源代码，调用函数时查找最近执行过的同名定义。",
+        "right": "在词法作用域中，函数值同时保存定义环境。最近执行的同名绑定可能位于调用者的独立环境中，例题给出的实参仍为 5，而体内从定义环境查找到 8。",
+        "cite": {
+          "source": "PL-C",
+          "at": "§10.4.2 与 §10.4.3"
+        }
+      },
+      {
+        "wrong": "未被函数体读取的实参不会被求值。",
+        "right": "按值调用先求实参再进入函数体，即使形参未用也会发生运算或报错。传名和传需求值可以推迟未用实参，具体规则见 PL-E05、E06。",
+        "cite": {
+          "source": "PL-E",
+          "at": "§4.2.1 关于 strict 与 non-strict 的定义"
+        }
+      },
+      {
+        "wrong": "只要对象所在的函数返回，对象一定立刻可释放。",
+        "right": "若返回值或闭包仍可通过根到达该对象，回收会改变后续读值。以根和引用关系判断可达性，同样能识别整个不可达的引用环。",
+        "cite": {
+          "source": "PL-G",
+          "at": "§11.4.1 Overview"
+        }
+      },
+      {
+        "wrong": "每个对象的引用次数都大于零，说明它们仍可访问。",
+        "right": "从根断开的两对象环中，两边各有一个内部引用，朴素计数无法释放。追踪从根出发，两对象都不会被标记。",
+        "cite": {
+          "source": "PL-G",
+          "at": "§11.3.2 Reference Counting；§11.4.1 Overview"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "对含嵌套 let 和匿名函数的表达式标出绑定出现与自由出现，按词法和调用现场查找分别计算结果。",
+    "写出按值函数应用的环境规则，并在一个返回函数的例子中画出实参环境、定义环境和新参数帧。",
+    "用 Python 实现支持整数、变量、算术、let、λ 和应用的解释器，通过闭包、变量遮蔽与未绑定报错三个测试。",
+    "给定纯表达式和解释器计数器，比较按值、传名、传需对未用实参或重复使用实参的求值次数。",
+    "给定绑定与存储位置表，跟踪共享引用的读写，并在有环的堆引用图上计算标记集和回收集。",
+    "在给定简单类型规则下分别判断静态类型是否成立、运行会访问哪个分支，并设计能区分两种求值策略的可复现实验。"
+  ],
+  "coreTopics": [
+    "抽象语法树与求值规则",
+    "绑定、遮蔽与环境链",
+    "词法作用域、动态作用域与闭包",
+    "按值、传名与传需要求值",
+    "名字绑定、存储位置与共享引用",
+    "栈帧、堆对象、根可达与垃圾回收",
+    "静态规则与运行规则的分工"
+  ],
+  "syllabus": [
+    {
+      "title": "抽象语法和环境",
+      "topics": [
+        "抽象语法树（abstract syntax tree, AST）的每个节点表示一种表达式，名字由环境帧查出，语法节点本身没有运行值。",
+        "使用 let x=e in b 时，先在外层求 e，再以 x 的新绑定计算 b，这样内外同名的含义就能分开。",
+        "阅读 [PL-S] §3.2.1 对帧与绑定的定义，以及 [PL-C] §10.4.1 的模型，完成 PL-E01、E03。"
+      ]
+    },
+    {
+      "title": "词法绑定与闭包",
+      "topics": [
+        "词法作用域让函数体的自由名字沿函数定义位置查找。保存函数体和定义环境，使函数可作为返回值。",
+        "对于函数调用，E 中求出的实参值被绑定到定义环境 D 上新的一帧。若把父帧接到 E，模型就会用调用者的名字绑定来解释函数体。",
+        "阅读 [PL-C] §10.4.2–10.4.3 与 [PL-F] §7.3，完成 PL-E02、E04。"
+      ]
+    },
+    {
+      "title": "函数应用中的求值策略",
+      "topics": [
+        "按值（call by value）先得到值。传名（call by name）推迟实参，每次用到形参时再计算。传需（call by need）也推迟，但会缓存第一次求出的值。",
+        "严格函数调用也可以和只求选中分支的条件式共存。评估次数的计量点设在解释器，避免向做对照的纯表达式引入可变状态。",
+        "阅读 [PL-E] §4.2.1 与 [PL-L] §4.2.2 的缓存讨论后完成 PL-E05–E07，并用 PL-E12 比较差异。"
+      ]
+    },
+    {
+      "title": "绑定、位置与对象共享",
+      "topics": [
+        "在小型存储模型里，环境 E 把名字映到位置，存储 S 把位置映到内容。重绑定改变查找所得的位置，原地更新改变该位置的内容。",
+        "两个名字指同一个位置时，经一个名字修改会影响另一个名字的读取；创建新位置后，这个性质要重新核对。",
+        "阅读 [PL-S] §3.2.1 关于赋值查找的段落与 [PL-M] §8.1.4 的盒子例子，完成 PL-E08。"
+      ]
+    },
+    {
+      "title": "对象生存期与垃圾回收",
+      "topics": [
+        "调用帧的进入与返回遵循调用栈。返回的闭包如还需要某个绑定，运行时就得用合适的表示维持它的生存期。",
+        "标记清扫（mark and sweep）的简化模型先从根沿引用标记对象，再回收未标记对象；只维护引用计数时，孤立环可能留在堆上。",
+        "阅读 [PL-G] §11.3.2、§11.4.1，完成 PL-E09、E10。"
+      ]
+    },
+    {
+      "title": "静态检查与运行边界",
+      "topics": [
+        "静态规则可要求分支结果有同一类型；运行时的条件式只执行被选中的分支。两条规则回答不同问题，需要分别执行。",
+        "本页把环境、求值和存储写成可以逐步检查的规则。完整编译管线留给编译原理，静态安全性定理及形式语义分别由相应专题展开。",
+        "阅读 [PL-C] §10.4.4 的环境解释器规则，并用 PL-E11、E12 把静态诊断、运行结果和求值次数分别记录。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[PL-C] Cornell CS 3110 教材 §10.4 Environment Model",
+      "institution": "Cornell University",
+      "url": "https://cs3110.github.io/textbook/chapters/interp/environment.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[PL-B] PLAI 第 6 章、§7.3、§8.1 与第 11 章目录",
+      "institution": "Brown University",
+      "url": "https://cs.brown.edu/courses/cs173/2012/book/",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[PL-S] SICP 比较版 §3.2.1 The Rules for Evaluation",
+      "institution": "Source Academy",
+      "url": "https://sicp.sourceacademy.org/chapters/3.2.1.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[PL-E] SICP 比较版 §4.2.1 Normal Order and Applicative Order",
+      "institution": "Source Academy",
+      "url": "https://sicp.sourceacademy.org/chapters/4.2.1.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[PL-G] PLAI 第 11 章 Memory Management",
+      "institution": "Brown University",
+      "url": "https://cs.brown.edu/courses/cs173/2012/book/Memory_Management.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[PL-F] PLAI 第 7 章 Functions Anywhere",
+      "institution": "Brown University",
+      "url": "https://cs.brown.edu/courses/cs173/2012/book/higher-order-functions.html",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "PL-E01｜题目：计算 let a=7 in let add=λn.n+a in let a=20 in add(6)，并在函数体从调用现场查找自由变量时重算。\n解析：函数定义时保存的 a 为 7。调用把 n 绑定到 6，故词法结果 6+7=13。改成从调用现场查找时 a=20，得到 26。两个同名绑定都存在，父帧的选择决定用哪个。\n掌握检查：为两个 a 画出不同的帧，再标明 add 当前使用的 a。"
+    },
+    {
+      "type": "综合题",
+      "description": "PL-E02｜题目：令 step=λseed.(λv.seed−v)，f=step(10)，g=step(4)。求 f(3)−g(−2)，指出闭包共享与分开的东西。\n解析：两次调用 step 求出了两份函数值，函数体结构相同，捕获的 seed 参数帧分别含 10 和 4。f(3)=7，g(−2)=6，差为 1。绑定 v 的帧分别在各自定义环境前建立。\n掌握检查：分别列出两个 seed 和两个 v，重点核对 g 的实参带负号。"
+    },
+    {
+      "type": "编程题",
+      "description": "PL-E03｜题目：用 Python 实现 find(frame,name)。帧表示为 (bindings,parent)，空链是 None。测试外层 {\"a\":1,\"b\":8}，内层 {\"a\":4}；查 a、b、c。\n解析：从内向外循环，只在当前字典里查 name。找到就返回，走到 None 则抛出 NameError(name)。所以 a 返回 4，b 返回 8，c 报错。实现要先判断键存在，因为 0 也是合法值。\n掌握检查：补测内层 a=0、外层 a=1，find 必须返回 0。"
+    },
+    {
+      "type": "编程题",
+      "description": "PL-E04｜题目：用 Python 给 PL-E03 的环境加求值器。AST 用整数、字符串变量，或 (\"+\",left,right)、(\"let\",name,init,body)、(\"lambda\",par,body)、(\"call\",fun,arg) 四种元组。运行 let y=4 in let f=λz.y+z in let y=90 in f(y+3)。\n解析：整数直接返回，名字调用 find。加法先对两操作数求值。let 先在原环境求 init，再建一帧求 body。lambda 返回 (par,body,env)。call 在当前环境求 fun 和 arg，再用保存环境前的新帧求体。实参 y+3=93，体内原 y=4，结果 97。\n掌握检查：若得到 183，检查函数体是否误连到调用环境；若得到 11，检查实参是否误在定义环境计算。"
+    },
+    {
+      "type": "综合题",
+      "description": "PL-E05｜题目：给出按值与传名对 (λunused.7)(4÷0) 的结果。假定除零报告错误，函数参数可被推迟，整数常量可直接返回。\n解析：按值在进入函数体前先做 4÷0，报告除零。传名将实参表达式及其环境延迟，函数体直接返回 7，从未强制计算该实参。传需在这里也返回 7。\n掌握检查：记录除法是否执行，对比报错发生在哪条规则。"
+    },
+    {
+      "type": "综合题",
+      "description": "PL-E06｜题目：给解释器的 tick(6) 节点加一次计数，每次实际对该节点求值就计一次。对 (λx.x+x)(tick(6)) 与 (λx.9)(tick(6))，比较按值、传名、传需的值和计数。\n解析：第一式三种值都是 12，按值实参先算一次，传名两次读取各算一次，传需在第二次读取时用缓存，计数依次 1、2、1。第二式都得到 9，按值算一次，另两种从未强制实参，计数 1、0、0。\n掌握检查：分别记录值和计数，传需重复使用同一个形参只计算一次。"
+    },
+    {
+      "type": "基础题",
+      "description": "PL-E07｜题目：语言用 if0 c then a else b，先求 c，等于 0 时只求 a。严格函数调用下比较 if0 0 then 9 else 3÷0 与 (λa.λb.a)(9)(3÷0)。\n解析：条件式求出 0 后只运行 then，值是 9。第二式先把 a 绑定为 9，返回捕获 a 的闭包；但它的外层调用仍须先求 b 的实参 3÷0，因此报错。\n掌握检查：区分函数实参与条件分支，并能指出第二式在哪次调用失败。"
+    },
+    {
+      "type": "综合题",
+      "description": "PL-E08｜题目：名字 x,y 同指位置 L0，内容为 3。新建位置 L1 放 y+1，绑定 z 指向 L1。执行 set y←9 再读 (x,y,z)，然后不修改旧位置，重绑定 y 到存有 2 的新位置 L2，再读一次。\n解析：z 建立时 y=3，所以 L1 存 4。set y←9 写 L0，第一次读取 (9,9,4)。重绑定改 y↦L2，旧 L0 仍存 9，第二次读取 (9,2,4)。\n掌握检查：提供每个时刻的名字到位置表、位置到整数表。"
+    },
+    {
+      "type": "综合题",
+      "description": "PL-E09｜题目：对象图 A→B,C，B→D，C→A，D 无出边，E→F，F→E，G→D。根为 {A} 时列出标记、可回收和朴素计数会滞留的环；根改为 {E} 后重算标记。\n解析：从 A 可沿边到 B、C、D，标记 {A,B,C,D}，可回收 {E,F,G}。E 和 F 仍互相持有引用，朴素计数不能先释放其中一个。根改为 E 时只到 E、F。G 指向 D 不会让 G 变成从根可达。\n掌握检查：核对边方向，画出 A/B/C/D 与 E/F 两部分哪个与根相连。"
+    },
+    {
+      "type": "编程题",
+      "description": "PL-E10｜题目：用 Python 写 trace(heap,roots)，heap 的键是全部对象，值为它引用的对象名列表，各边和根均指向有效键。返回标记集合与回收集合。测试 {\"P\":[\"Q\"],\"Q\":[\"P\"],\"R\":[\"Q\"],\"S\":[]}、根 [\"R\"] 和空根。\n解析：以栈保存根，每次弹出 u，若未见则加入 marked 并把出边终点压栈。栈空后返回 (marked,set(heap)−marked)。根 R 时结果分别 {R,Q,P}、{S}；空根时标记为空，全部为回收候选。每个已标记节点只展开一次，环不会使循环停不下来。\n掌握检查：检查重复根、空根，以及 P↔Q 时能正常终止。"
+    },
+    {
+      "type": "综合题",
+      "description": "PL-E11｜题目：约定 if0 的条件必须为整数，两个分支类型须一致，加法只接受整数。判断 if0 0 then (2+3) else (\"red\"+1) 是否通过静态检查，并手推直接解释的结果。\n解析：静态规则需要检查两个分支，\"red\"+1 中左操作数为字符串，故拒绝。若绕过静态检查直接解释，条件值是 0，只求 2+3，结果为 5。静态结果在执行选择之前给出。\n掌握检查：说明两种判断为何可以同时成立，拒绝的位置应落在 else 的加法。"
+    },
+    {
+      "type": "实验题",
+      "description": "PL-E12｜题目：设计三个探针区分词法与调用现场绑定、按值与传名、传名与传需。可读到求值器返回值、异常和 tick 次数。挑选 PL-E01、E05、E06 各一条输入，给出预期观察和控制条件。\n解析：用 E01 固定按值，仅换函数体父帧，观察 13 对 26。用 E05 固定词法作用域，只换是否提前求实参，观察除零对 7。用 E06 的 x+x 输入固定词法与延迟实参，记录重复求值为 2 次对缓存的 1 次，两次都返回 12。每个探针只换一条规则，输入与观测点不变。\n掌握检查：保留异常和计数数据。如果只查看 E06 的返回值，两种延迟策略无法区分。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "带闭包和求值计数的小型解释器",
+      "description": "在 Python 中完成 PL-E04 的表达式子集，加上 if0、除法和 tick。让函数参数按值、传名、传需三种方式可切换，默认使用词法作用域。给同一组表达式逐一比较返回值、异常类型和 tick 次数。至少覆盖遮蔽、返回闭包、未绑定名字、延迟避开除零、两次读取的缓存五种情形。",
+      "deliverable": "解释器源文件、五类可运行测试、三种策略下同一输入的结果表，以及一张包含调用者环境和捕获环境的调用轨迹。"
+    }
+  ],
+  "completion": {
+    "basic": "独立做对 PL-E01–E12 中至少 9 道，其中 PL-E01、E04、E06、E09 都正确。能在纸上标出实参和函数体查找的两个父帧。",
+    "proficient": "独立完成 PL-E01–E12，交付小型解释器的源文件与测试，在新写的两个含嵌套函数的输入上复核返回值、异常和计数。",
+    "researchReady": "完整写出 PL-E04 的规则并复跑 PL-E12 的三组对照，解释根集合改变时 PL-E09 的可达范围。此后可结合图谱前置进入类型系统或程序语义。本页的解释器实例不足以证明通用语言的类型安全或优化正确性。"
+  },
+  "sources": [
+    {
+      "id": "PL-C",
+      "sourceType": "教材",
+      "title": "[PL-C] Cornell CS 3110 教材 §10.4 Environment Model",
+      "institution": "Cornell University",
+      "url": "https://cs3110.github.io/textbook/chapters/interp/environment.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "PL-B",
+      "sourceType": "教材",
+      "title": "[PL-B] PLAI 第 6 章、§7.3、§8.1 与第 11 章目录",
+      "institution": "Brown University",
+      "url": "https://cs.brown.edu/courses/cs173/2012/book/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "PL-S",
+      "sourceType": "教材",
+      "title": "[PL-S] SICP 比较版 §3.2.1 The Rules for Evaluation",
+      "institution": "Source Academy",
+      "url": "https://sicp.sourceacademy.org/chapters/3.2.1.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "PL-E",
+      "sourceType": "教材",
+      "title": "[PL-E] SICP 比较版 §4.2.1 Normal Order and Applicative Order",
+      "institution": "Source Academy",
+      "url": "https://sicp.sourceacademy.org/chapters/4.2.1.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "PL-G",
+      "sourceType": "教材",
+      "title": "[PL-G] PLAI 第 11 章 Memory Management",
+      "institution": "Brown University",
+      "url": "https://cs.brown.edu/courses/cs173/2012/book/Memory_Management.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "PL-F",
+      "sourceType": "教材",
+      "title": "[PL-F] PLAI 第 7 章 Functions Anywhere",
+      "institution": "Brown University",
+      "url": "https://cs.brown.edu/courses/cs173/2012/book/higher-order-functions.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "PL-CI",
+      "sourceType": "教材",
+      "title": "[PL-CI] Crafting Interpreters：Garbage Collection",
+      "url": "https://craftinginterpreters.com/garbage-collection.html",
+      "verification": "待核验"
+    },
+    {
+      "id": "PL-L",
+      "sourceType": "教材",
+      "title": "[PL-L] SICP 比较版 §4.2.2 An Interpreter with Lazy Evaluation",
+      "institution": "Source Academy",
+      "url": "https://sicp.sourceacademy.org/chapters/4.2.2.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "PL-M",
+      "sourceType": "教材",
+      "title": "[PL-M] PLAI 第 8 章 Mutation: Structures and Variables",
+      "institution": "Brown University",
+      "url": "https://cs.brown.edu/courses/cs173/2012/book/mut-struct-vs-var.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    }
+  ]
+}

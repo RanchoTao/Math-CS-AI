@@ -347,6 +347,84 @@
       "title": "AI 评测",
       "aliases": [],
       "path": "./content/pages/ai-evaluation.json"
+    },
+    {
+      "slug": "programming-languages",
+      "title": "编程语言原理",
+      "aliases": [],
+      "path": "./content/pages/programming-languages.json"
+    },
+    {
+      "slug": "software-engineering",
+      "title": "软件工程",
+      "aliases": [],
+      "path": "./content/pages/software-engineering.json"
+    },
+    {
+      "slug": "api-design",
+      "title": "API 与接口设计",
+      "aliases": [],
+      "path": "./content/pages/api-design.json"
+    },
+    {
+      "slug": "compilers",
+      "title": "编译原理",
+      "aliases": [],
+      "path": "./content/pages/compilers.json"
+    },
+    {
+      "slug": "software-testing",
+      "title": "软件测试",
+      "aliases": [
+        "Software Testing",
+        "系统化测试"
+      ],
+      "path": "./content/pages/software-testing.json"
+    },
+    {
+      "slug": "dynamic-analysis",
+      "title": "动态程序分析",
+      "aliases": [
+        "Dynamic Program Analysis",
+        "Dynamic Analysis"
+      ],
+      "path": "./content/pages/dynamic-analysis.json"
+    },
+    {
+      "slug": "software-architecture",
+      "title": "软件架构",
+      "aliases": [],
+      "path": "./content/pages/software-architecture.json"
+    },
+    {
+      "slug": "type-systems",
+      "title": "类型系统",
+      "aliases": [],
+      "path": "./content/pages/type-systems.json"
+    },
+    {
+      "slug": "program-semantics",
+      "title": "程序语义",
+      "aliases": [],
+      "path": "./content/pages/program-semantics.json"
+    },
+    {
+      "slug": "static-analysis",
+      "title": "静态程序分析",
+      "aliases": [],
+      "path": "./content/pages/static-analysis.json"
+    },
+    {
+      "slug": "formal-verification",
+      "title": "形式化验证",
+      "aliases": [],
+      "path": "./content/pages/formal-verification.json"
+    },
+    {
+      "slug": "theorem-proving",
+      "title": "定理证明与证明助手",
+      "aliases": [],
+      "path": "./content/pages/theorem-proving.json"
     }
   ]
 }
