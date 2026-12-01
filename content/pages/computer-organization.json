@@ -1,0 +1,210 @@
+{
+  "schemaVersion": 2,
+  "slug": "computer-organization",
+  "title": "计算机组成原理",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "沿程序计数器、寄存器、运算部件和存储器追踪一条指令。用时钟周期、访存轨迹与设备寄存器解释单周期处理器、五级流水线、缓存和输入输出的基本工作方式。",
+  "why": "系统程序设计要辨认地址和内存读写，编译原理要理解机器指令如何移动数据，操作系统会管理设备事件与内存。本页用教学指令说明取指、运算、访存和写回，比较单周期与五级流水线，再从字节寻址讲到一级缓存与设备寄存器。指令集体系结构会详讲真实指令编码及其约定，流水线与缓存会展开冒险处理与更复杂的缓存组织。入门前试着画出二选一选择器的真值表，再用循环累加一个整数列表。先读 [CO1] 的数据通路和 [CO3] 的时间模型，再做 CO-E01 至 CO-E12，逐次对照地址、写入目标和时序。习题和完成门槛是本项目编写的草稿（draft），并非任何学校的作业或评分标准。",
+  "lesson": {
+    "intuition": "把一份小程序想成接连交来的工作单。先按单号取单，读明要做的操作和所用零件，再到柜子拿零件。在工作台上算好结果后，有些单子要去仓库取货，有些只需把结果记回柜子。工序可以同属一个工作台，也可以分给几组人接力。分组以后，后一份单子可在前一份还未完工时开始处理。如果后一份要用前一份从仓库拿回的零件，就得等零件到手。柜边的小架子还可以暂放常用零件，省下反复跑仓库的时间。判断一种摆法快不快，先说清要完成一份单子要等多久，以及整批能多快做完。",
+    "definitions": [
+      {
+        "term": "指令集与机器可见状态",
+        "english": "instruction set architecture and architectural state",
+        "statement": "指令集体系结构（ISA）规定程序能使用的指令、操作数和可观察行为。对本页的简化机器，一条指令读取程序计数器（PC）、寄存器或存储器，并按规定更新可见状态。两种实现可用不同的周期数完成相同的状态更新。",
+        "cite": { "source": "CO1", "at": "§13.1 第 1–3 张 CPU Design Tradeoffs、Processor Performance 和 Reminder: Beta ISA" }
+      },
+      {
+        "term": "数据通路与控制信号",
+        "english": "datapath and control signal",
+        "statement": "数据通路让指令、操作数、地址和结果经过寄存器堆（register file）、算术逻辑单元（ALU）和存储器等部件。控制器（control unit）根据指令选择运算、选择多路选择器的数据来源，并决定是否写寄存器或存储器。",
+        "cite": { "source": "CO1", "at": "§13.1 第 5、8–10、13–16、30 张，寄存器堆、取指、读写与控制逻辑" }
+      },
+      {
+        "term": "有效地址与自然对齐",
+        "english": "effective address and natural alignment",
+        "statement": "本页一格地址标记一个字节，访存指令的有效地址等于基址寄存器的值加上以字节计的偏移。按 4 字节取一个字（word）时，本页只接收起始地址是 4 的倍数的字访问。",
+        "cite": { "source": "CO1", "at": "§13.1 第 13–16 张 Load Instruction I–II、Store Instruction I–II 的地址加法。本页另明定 4 字节对齐检查" }
+      },
+      {
+        "term": "流水线、延迟与吞吐量",
+        "english": "pipeline, latency and throughput",
+        "statement": "流水线用级间寄存器保存中间结果，让不同指令在同一周期占据不同阶段。单条指令从开始到完成的用时叫延迟。单位时间完成的指令数叫吞吐量。按照本页五级模型，第一条在第 5 周期结束时完成，之后条件满足时可每周期完成一条。",
+        "cite": { "source": "CO3", "at": "Pipelined Processors、Performance of Pipelined Processors 两节及周期比较表" }
+      },
+      {
+        "term": "缓存命中与缺失",
+        "english": "cache hit and miss",
+        "statement": "缓存（cache）在靠近处理器的较小存储器里留下下层数据的副本。一条缓存行保存一块连续字节和用于识别原地址块的标记。访问所需的块就在有效缓存行中时是命中，否则是缺失。本页用只读的直接映射模型，每个块只能去指定的一行。",
+        "cite": { "source": "CO2", "at": "§14.1 第 21、24–27 张 Cache Access、Basic Cache Algorithm、Direct-Mapped Caches 与 Block Size" }
+      }
+    ],
+    "derivation": {
+      "title": "数出五级流水线从填充到排空的时钟周期",
+      "claim": "五级流水线从空开始执行 N≥1 条指令，若每周期能接收一条且无暂停，则到最后一条完成一共用 N+4 个周期。",
+      "assumptions": [
+        "指令依次经过取指（IF）、译码与读寄存器（ID）、执行（EX）、访存（MEM）、写回（WB）。每级占一个周期，不需要访存或写回的指令也经过对应阶段槽位。",
+        "指令按序经过流水线，没有数据依赖等待、资源抢占、分支清除和访存缺失。完成时刻按 WB 周期结束计。"
+      ],
+      "steps": [
+        "第一条在第 1 周期取指，每过一周期前进一级，于第 5 周期完成。",
+        "第二条在第 2 周期取指，并与第一条不同级重叠。它在第 6 周期完成。",
+        "第 i 条从第 i 周期起依次通过五个阶段，WB 所处的周期比 IF 大 4，所以完成于 i+4。",
+        "把 i 取为 N，最后完成时钟号为 N+4。流水线总时间等于这个周期数乘以时钟周期长度。",
+        "若五个阶段的最长组合延迟分别为 t₁ 至 t₅，且每个周期还留同样的级间寄存器开销 δ，则流水线周期至少为 max(t₁,…,t₅)+δ。单周期模型须容纳最慢完整路径。"
+      ],
+      "conclusion": "理想长指令流的平均每条指令周期数 (N+4)/N 趋近 1。短指令流仍需填充，分段实现中单条指令的延迟依然是 5 个流水线周期。",
+      "cite": { "source": "CO3", "at": "Performance of Pipelined Processors 节列出的 n+4 周期、最慢阶段及级间寄存器开销" }
+    },
+    "example": {
+      "title": "紧邻的取数和加法怎样跨过一个等待周期",
+      "problem": "教学模型中 PC 初始为 100，每条 4 字节。执行 LW r2,8(r1) 与 ADD r3,r2,r4，初始 r1=40、r4=7、存储器 M[48]=12。数据存储器在 MEM 阶段结束时出数，允许从随后周期的级间寄存器向 EX 前递。求可见结果、两个阶段表及总周期数。",
+      "steps": [
+        "第一条从 PC=100 取指。EX 计算有效地址 40+8=48，MEM 读 M[48]=12，WB 把 12 写入 r2。",
+        "取数指令的 IF、ID、EX、MEM、WB 位于第 1、2、3、4、5 周期。第二条正常于第 2 周期 IF、第 3 周期 ID。",
+        "若第二条第 4 周期进 EX，它会比第 4 周期末到达的取数结果更早需要 r2。让第二条在 ID 多等一个周期，第 4 周期的 EX 留空。",
+        "第二条改在第 5 周期 EX，通过前递（forwarding）得到 12，算出 12+7=19。第 6 周期只通过 MEM 槽位，第 7 周期 WB 写入 r3。两条顺序指令之后的 PC 为 108。"
+      ],
+      "answer": "r2=12，r3=19，M[48] 仍为 12，后继 PC=108。按 IF、ID、EX、MEM、WB 排列，LW 是 (1,2,3,4,5)，ADD 是 (2,3–4,5,6,7)。两条指令共用 7 个周期，含一次暂停（stall）。",
+      "check": "画两个从第 1 至第 7 周期的格子行，圈出取数结果在第 4 周期末才可用的位置，并核对加法 EX 的格子在第 5 周期。",
+      "cite": { "source": "CO4", "at": "§4.3 Forwarding Paths、§5.1 Approach 1: Stall；地址、数据和两条指令为本项目原创" }
+    },
+    "misconceptions": [
+      {
+        "wrong": "LW 的 ALU 输出会直接写到目标寄存器。",
+        "right": "LW 的 ALU 输出是地址。该地址送到数据存储器，寄存器写回的来源是读出的内容。示例的地址为 48，写回值为 12。",
+        "cite": { "source": "CO1", "at": "§13.1 第 13–14 张 Load Instruction I–II" }
+      },
+      {
+        "wrong": "时钟频率更高就表示任何任务都更快完成。",
+        "right": "总时间还取决于共用多少个周期。流水线在短任务里要填充，也可能暂停，应该比较周期数与周期长度的乘积。",
+        "cite": { "source": "CO3", "at": "Performance of Pipelined Processors 与 Single-Cycle vs. Multi-Cycle vs. Pipelined 两节的时钟周期、CPI 对照" }
+      },
+      {
+        "wrong": "有前递就不需要处理紧跟加载的依赖。",
+        "right": "本页的 MEM 末端才拿到取数值，无法直接满足同周期 EX 对操作数的要求。让后指令多等一个周期，再用前递。",
+        "cite": { "source": "CO4", "at": "§5 Load Data Hazards、§5.1 Approach 1: Stall" }
+      },
+      {
+        "wrong": "缓存两次使用同一行，就说明第二次肯定命中。",
+        "right": "多个内存块可映到同一行，必须同时核对有效位和标记。同一行的标记可能刚被另一块替换。",
+        "cite": { "source": "CO2", "at": "§14.1 第 25–26、29 张的直接映射、有效位和冲突缺失" }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "对给定的加载、存储、整数加法和分支，分别列出读取与更新的机器状态。",
+    "由基址、字节偏移和对齐要求计算有效地址，并说明哪个地址可用于整字访问。",
+    "用 Python 实现三种教学指令的顺序解释器，核对最终寄存器和存储器。",
+    "按五级时间表分别数出无等待、一次加载依赖、一次取指端口冲突时的完成周期。",
+    "比较单周期和流水线时钟周期、单条延迟和一批指令的总时间。",
+    "从直接映射缓存的地址序列算出行、标记与命中情况，并计算平均访存时间。",
+    "用设备寄存器的状态值追踪轮询读入，并说明中断何时通知处理器。"
+  ],
+  "coreTopics": [
+    "指令与可见状态",
+    "取指、数据通路与控制",
+    "字节寻址和自然对齐",
+    "单周期时序",
+    "五级流水线与吞吐量",
+    "结构、数据和控制冒险",
+    "存储层次、局部性和缓存",
+    "设备寄存器、轮询与中断"
+  ],
+  "syllabus": [
+    {
+      "title": "用指令说明程序可见的机器状态",
+      "topics": [
+        "用 PC 找当前指令，区分操作码（opcode）、寄存器编号、立即数（immediate）和实际操作数。默认顺序取指，分支条件成立时用指定目标覆盖下一 PC。",
+        "本页代码统一采用自定的四字节教学指令，示例只使用指定的 ADD、LW、SW 和 BEQ 约定。读 [CO1] §13.1 第 1–3、8、19–20 张，对照数据流完成 CO-E01、CO-E03。"
+      ]
+    },
+    {
+      "title": "单周期数据通路与对齐",
+      "topics": [
+        "从寄存器堆读取基址或算术操作数，指令若含偏移则把偏移接入 ALU。加载读存储器后写寄存器，存储把另一个寄存器的值写进指定地址。",
+        "地址标出存取位置，实际内容经过另一条数据线。读 [CO1] §13.1 第 5、8–10、13–16、30 张，完成 CO-E02、CO-E04、CO-E05。"
+      ]
+    },
+    {
+      "title": "时钟、流水线填充与批量时间",
+      "topics": [
+        "单周期按完整关键路径定周期，典型五级流水线按最慢的一级加寄存器开销定周期。分别算每指令周期数（CPI）与时钟周期长度，再计算总用时。",
+        "短指令流要计入填充和排空，单条延迟与批量吞吐量分别比较。读 [CO3] 的 Single-Cycle Processors、Performance of Pipelined Processors，完成 CO-E07、CO-E08。"
+      ]
+    },
+    {
+      "title": "流水线等待的三个原因",
+      "topics": [
+        "数据冒险（data hazard）来自结果尚未就绪，结构冒险（structural hazard）来自同时争用一个部件，控制冒险（control hazard）来自下一条要执行的地址尚未确定。",
+        "对一条加载后紧跟的依赖，只从可用周期起前递数据。对共用单口存储器的 IF 与 MEM，给数据访问优先权。读 [CO4] §4.3、§5.1、[CO5] §1.2 及 [CO3] Hazards，完成 CO-E09、CO-E12。"
+      ]
+    },
+    {
+      "title": "局部性与存储层次",
+      "topics": [
+        "寄存器、缓存、主存与长期存储各有不同的容量和访问代价。时间局部性（temporal locality）表示近期用过的地址可能再次使用，空间局部性（spatial locality）表示附近地址也可能很快使用。",
+        "在一级模型中，每次先付命中时间，缺失时另加代价。平均访存时间等于命中时间加缺失率乘缺失额外代价。读 [CO2] §14.1 第 14–23 张，完成 CO-E06。"
+      ]
+    },
+    {
+      "title": "读一次直接映射的缓存",
+      "topics": [
+        "以行块大小 B 将字节地址 a 除出块号和块内偏移，块号再除以缓存行数 L 得到标记和行索引。命中要求目标行有效且标记吻合。",
+        "两个地址可以同属一块，也可以同索引但不同块，后者会造成替换。读 [CO2] §14.1 第 24–29 张，完成 CO-E10。"
+      ]
+    },
+    {
+      "title": "输入输出与节点边界",
+      "topics": [
+        "内存映射输入输出（memory-mapped I/O）把某些地址交给设备接口。可用轮询（polling）反复检查状态位，或由设备用中断（interrupt）通知处理器。",
+        "设备寄存器的读写可能附有清除状态等行为，须按给定接口逐次核对。读 [CO6] §18.1 第 1–3 张，完成 CO-E11。真实编码、分支预测、缓存写策略和虚拟内存机制留给后续节点。"
+      ]
+    }
+  ],
+  "resources": [
+    { "type": "讲义", "title": "[CO1] MIT 6.004 第 13 讲：Building the Beta", "institution": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/6-004-computation-structures-spring-2017/pages/c13/c13s1/", "verification": "已核验" },
+    { "type": "讲义", "title": "[CO2] MIT 6.004 第 14 讲：Caches and the Memory Hierarchy", "institution": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/6-004-computation-structures-spring-2017/pages/c14/c14s1/", "verification": "已核验" },
+    { "type": "讲义", "title": "[CO3] Cornell CS 3410：Pipelining & Performance", "institution": "Cornell University", "url": "https://www.cs.cornell.edu/courses/cs3410/2026sp/notes/pipelining.html", "verification": "已核验" },
+    { "type": "讲义", "title": "[CO4] UC Berkeley CS 61C：Data Hazards", "institution": "UC Berkeley", "url": "https://notes.cs61c.org/content/pipeline-hazards/data-hazards/", "verification": "已核验" },
+    { "type": "讲义", "title": "[CO5] UC Berkeley CS 61C：Structural Hazards", "institution": "UC Berkeley", "url": "https://notes.cs61c.org/content/pipeline-hazards/structural-hazards/", "verification": "已核验" },
+    { "type": "讲义", "title": "[CO6] MIT 6.004 第 18 讲：Devices and Interrupts，第 1–3 张", "institution": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/6-004-computation-structures-spring-2017/pages/c18/c18s1/", "verification": "已核验" }
+  ],
+  "exercises": [
+    { "type": "基础题", "description": "CO-E01｜题目：规则甲说 ADD r3,r1,r2 把两个源寄存器之和写入 r3。规则乙说同一条 ADD 在某处理器上从取指到写回占 5 周期。若 r1=6、r2=11，分辨哪条是指令约定，并写出一台单周期实现和一台五级实现的共同结果。\n解析：甲规定软件可观察的状态变化，是指令约定。乙给出某个实现的阶段延迟。两台都写 r3=17，并保留两个源寄存器的值。按题设，一台用 1 周期，另一台用 5 周期完成这一条。\n掌握检查：切换实现可以改变指令所占周期。若软件看到 r3 被写成别的数，已经不满足这条指令约定。" },
+    { "type": "基础题", "description": "CO-E02｜题目：令 r1=100。对偏移 −8、4、6 分别求字节有效地址，并判断题设四字节自然对齐检查是否通过。列出第一个通过的访问覆盖哪些字节。\n解析：三个地址是 92、104、106，除以 4 的余数分别为 0、0、2。前两个通过，最后一个按本页规则拒绝。地址 92 开始的四字节是 92、93、94、95。\n掌握检查：地址已经按字节计，偏移量直接加到基址。不要把偏移再乘 4。" },
+    { "type": "综合题", "description": "CO-E03｜题目：PC 从 0 开始，普通指令之后加 4。地址 4 的 BEQ 比较 r2、r3，若相等则本例用当前 PC 加 12 作目标。其他地址均为普通指令。分别写出相等与不相等时前四次取指地址。\n解析：两种情况先读 0、4。相等时从 4 加 12，接着读 16、20，序列为 [0,4,16,20]。不相等时顺序读 8、12，序列为 [0,4,8,12]。\n掌握检查：按题设从当前 PC 计算目标，只选择顺序地址或分支目标之一，分支成立时不执行地址 8 的指令。" },
+    { "type": "综合题", "description": "CO-E04｜题目：每个情形都从 r1=80、r2=9、r4=6、M[84]=23 开始。分别跟踪 ADD r3,r2,r4、LW r3,4(r1)、SW r2,4(r1) 的 ALU 输出、数据存储器动作、寄存器写回来源和最终写入。\n解析：ADD 输出 15，不访问数据存储器，从 ALU 写 r3=15。LW 的 ALU 输出 84，读 M[84] 得 23，从数据存储器写 r3=23。SW 的 ALU 输出 84，将 r2 的 9 写入 M[84]，关闭寄存器写入。\n掌握检查：LW 和 SW 用相同方式算地址，数据的方向相反。SW 没有寄存器写回值。" },
+    { "type": "编程题", "description": "CO-E05｜题目：在 Python 中实现顺序解释器。指令元组为 ('LW',目标,基址,偏移)、('ADD',目标,源1,源2)、('SW',源,基址,偏移)，寄存器与内存都用字典保存有效项。输入 [('LW',2,1,4),('ADD',3,2,4),('SW',3,1,8)]，初始寄存器 {1:64,4:9}、内存 {68:20}、PC=0，输出最后状态。对未对齐的 LW 或 SW 抛出 ValueError。\n解析：逐元组解包。LW 与 SW 先由基址值加偏移并检查余数是否为 0，分别进行内存到寄存器和寄存器到内存的赋值。ADD 读两个源后写和。每次执行成功把 PC 加 4。先读 M[68] 写 r2=20，再写 r3=29，最后写 M[72]=29，PC 为 12。\n掌握检查：另用 ('LW',2,1,2) 测未对齐异常。题设中寄存器值与编号不同，形成地址时要读寄存器字典。" },
+    { "type": "基础题", "description": "CO-E06｜题目：一级缓存设计甲的命中时间 2 ns、命中率 90%，设计乙的命中时间 3 ns、命中率 95%。两种设计的缺失额外代价均为 30 ns。求平均访存时间并比较。\n解析：甲是 2+0.10×30=5 ns。乙是 3+0.05×30=4.5 ns，乙平均少 0.5 ns。缺失时仍已付出探查的命中时间。\n掌握检查：检查代入的是缺失率及额外时间。甲的一次缺失访问总时间是 32 ns。" },
+    { "type": "基础题", "description": "CO-E07｜题目：三条相互独立的指令从空五级流水线开始，每周期可以有效取指一条。列出每条 IF、EX、WB 的周期，计算该段的平均 CPI。\n解析：三条分别在 (1,3,5)、(2,4,6)、(3,5,7) 周期经历这些阶段。到第 7 周期末全部完成，平均 CPI 为 7/3。第 5 周期三条分别在 WB、MEM、EX。\n掌握检查：从第 1 周期算到最后一条写回，不能只数出现写回的 3 个周期。" },
+    { "type": "综合题", "description": "CO-E08｜题目：五段组合延迟是 [210,150,185,230,120] ps。单周期只加一次 20 ps 边界开销，流水线每个周期加 20 ps 的级间开销。忽略等待，比较单条指令和六条指令的耗时，并求流水线首次更快所需的指令数。\n解析：单周期为 895+20=915 ps。流水线周期为 230+20=250 ps。单条分别用 915、1250 ps，六条分别用 5490、2500 ps。比较 915N 与 250(N+4)，流水线更快须有 665N>1000，最小整数 N=2。\n掌握检查：以 N=1、N=2 分别验证不等式两侧。流水线每个周期只经过一个阶段，单条则要经过五个阶段。" },
+    { "type": "综合题", "description": "CO-E09｜题目：三条指令顺序为 LW r2,0(r1)、ADD r3,r2,r4、ADD r5,r6,r7。使用正文有前递的五级模型。算原顺序和交换后两条的总周期，并说明若最后一句改成 ADD r5,r3,r7 是否仍可交换。\n解析：原顺序的第 2 条紧接加载，插一个空 EX，故 N+4+1=8。第三条与前两条读写无关，移到中间后加载和消费者隔开一条，从 WB 向 EX 前递就绪结果，共 7 周期。若最后一句读 r3，先执行它会读到旧值，不能交换。\n掌握检查：对比三个指令的读集合和写目标。重排后结果相同是优化成立的前提。" },
+    { "type": "编程题", "description": "CO-E10｜题目：用 Python 模拟 4 行、每行 8 字节的空直接映射缓存，输入读地址 [0,4,8,32,4,12,36]，输出每步行号、标记与是否命中。\n解析：先用 a//8 得块号 b，再用 b%4 选行、b//4 算标记。各步 (行,标记) 为 (0,0)、(0,0)、(1,0)、(0,1)、(0,0)、(1,0)、(0,1)。各行存一个已装入的标记，初值 None。比较后若不相等就记录缺失并写入新标记。结果为 缺失、命中、缺失、缺失、缺失、命中、缺失，共 2 次命中。\n掌握检查：地址 32 与 0 同用第 0 行但标记不同，32 装入之后对 4 的访问应当缺失。" },
+    { "type": "综合题", "description": "CO-E11｜题目：教学设备把状态寄存器放在地址 240，把数据寄存器放在地址 244。状态前三次读依次为 0、0、1；状态为 1 时读数据得 65 并清除状态。轮询读取一项需要访问哪些地址，返回什么？若设备就绪时触发中断，何时再读数据？\n解析：先按 [240,240,240] 检查，第三次看到就绪后读 244，总共 4 次设备寄存器读，返回 65，此次读后状态清零。若采用中断，程序无需持续重复查询，处理器收到就绪通知后由处理程序按设备规则读取 244。\n掌握检查：状态是可读条件，数据才是返回值。状态被清除是这台教学设备的约定，不能从地址大小推知。" },
+    { "type": "综合题", "description": "CO-E12｜题目：从空流水线执行四条无数据依赖的指令，第一条是 LW，其余为 ADD。设计 A 取指与数据访存用不同端口，设计 B 共用一个端口，冲突时 MEM 优先且只推迟 IF。没有其他等待。求两种设计的四次有效 IF 周期和最后完成周期。\n解析：A 在 [1,2,3,4] 取指，最后一条在第 8 周期末写回。B 的第一条在第 4 周期用 MEM，与第四条的 IF 争用端口，故取指为 [1,2,3,5]，最后在第 9 周期末写回。前三条按原计划前进。\n掌握检查：第 4 周期空的是 IF 槽，已经进入的第一条继续访存。补记有单口这一假设才会出现此结构冒险。" }
+  ],
+  "projects": [
+    {
+      "title": "把顺序指令解释与流水线时间表并排检查",
+      "description": "实现 CO-E05 的解释器，再为顺序的 ADD、LW、SW 记录每条指令的五级周期。只模拟存储器总能在一次访问内完成与紧接加载读到 EX 的一种等待。选两个可安全重排且包含同一组指令的程序，对比等待次数和最终寄存器、内存。再用两个不能交换的指令演示结果变化。",
+      "deliverable": "可执行的 Python 文件、原程序与重排程序、逐指令的数据读写和时序表、最终状态断言，以及一段写明模型条件的说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 CO-E01 至 CO-E12 至少 9 道，且 CO-E02、CO-E04、CO-E06、CO-E07、CO-E09、CO-E11 正确。能把一条加载的地址与写回值分别标在数据通路上。",
+    "proficient": "完成 CO-E01 至 CO-E12 全部习题，通过 CO-E05、CO-E10 的运行检查，完成项目的两组安全重排与不能交换示例，并写明访存和前递的周期假设。",
+    "researchReady": "以 CO-E08 和 CO-E12 的方式比较两种实现，并用 CO-E09 的读写关系证明重排是否保留结果。在满足其他前置后可继续指令集体系结构、流水线与缓存或系统程序设计。本页的简化模型不能预测真实机器的流水线宽度、缓存缺失延迟或设备中断成本。"
+  },
+  "sources": [
+    { "id": "CO1", "sourceType": "大学课程", "title": "[CO1] MIT 6.004 春季 2017 §13.1 Annotated Slides", "institution": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/6-004-computation-structures-spring-2017/pages/c13/c13s1/", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "CO2", "sourceType": "大学课程", "title": "[CO2] MIT 6.004 春季 2017 §14.1 Annotated Slides", "institution": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/6-004-computation-structures-spring-2017/pages/c14/c14s1/", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "CO3", "sourceType": "大学课程", "title": "[CO3] Cornell CS 3410 春季 2026：Pipelining & Performance", "institution": "Cornell University", "url": "https://www.cs.cornell.edu/courses/cs3410/2026sp/notes/pipelining.html", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "CO4", "sourceType": "大学课程", "title": "[CO4] UC Berkeley CS 61C：Data Hazards", "institution": "UC Berkeley", "url": "https://notes.cs61c.org/content/pipeline-hazards/data-hazards/", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "CO5", "sourceType": "大学课程", "title": "[CO5] UC Berkeley CS 61C：Structural Hazards", "institution": "UC Berkeley", "url": "https://notes.cs61c.org/content/pipeline-hazards/structural-hazards/", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "CO6", "sourceType": "大学课程", "title": "[CO6] MIT 6.004 春季 2017 §18.1 Annotated Slides", "institution": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/6-004-computation-structures-spring-2017/pages/c18/c18s1/", "verification": "已核验", "checkedAt": "2026-11-29" }
+  ]
+}

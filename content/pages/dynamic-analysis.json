@@ -1,0 +1,380 @@
+{
+  "schemaVersion": 2,
+  "slug": "dynamic-analysis",
+  "title": "动态程序分析",
+  "aliases": [
+    "Dynamic Program Analysis",
+    "Dynamic Analysis"
+  ],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用程序执行时的事件、覆盖率和性能数据检查实际行为。能为本地程序设计插桩、验证事件顺序，比较逐事件记录与采样分析，并说明结论受输入、观测范围和测量误差怎样限制。",
+  "why": "同样的输出可能来自不同的执行路径，偶发的延迟也要结合当时的调用和输入才能解释。本页用插桩（instrumentation）观察执行，用运行时监测（runtime monitoring）检查轨迹，用性能剖析（profiling）缩小耗时问题。软件测试侧重挑选输入和期待结果，静态程序分析与形式化验证从代码或模型推导性质。本页从已选输入的实际记录入手，能据此定位需要补测的路径与异常耗时所在的阶段。入门自检时，写一段含条件和函数调用的小程序，并为一项测试列出输入、返回值和失败标准。先读实测与监测讲义，再手算主例并做 DA-E03–DA-E09，最后对照解析和脚本。习题与完成门槛是本项目编写的 draft，供学习者自行检验。",
+  "lesson": {
+    "intuition": "两个任务可以同时处理中，完成顺序也能和开始顺序不同。为了弄清它们何时进入、何时离开，可以在每次变化时记下动作、任务名和位置，再按记录重走一次。若每隔一会儿才查看运行中的程序，记录会少得多，可是碰巧总看在同一阶段，就会把常见程度估偏。即使记录齐全，测试中漏掉的输入也可能走另一条路。动态分析需要说清观察了什么、观察过程对程序有何影响，以及这批证据能回答哪一个问题。",
+    "definitions": [
+      {
+        "term": "运行轨迹与插桩",
+        "english": "execution trace and instrumentation",
+        "statement": "给定一次具体运行和一组观察点，轨迹是按所采用的事件顺序得到的有限记录序列。插桩将这些观察点接入运行过程，例如在函数进入、返回或状态转移时记录标识和所需字段。该序列只包含选定且成功采集的事件。",
+        "cite": {
+          "source": "DA1",
+          "at": "第 9/74 页 Definition (Runtime Verification) 与 Monitoring Systems/Logging: Overview 的插桩、日志图"
+        }
+      },
+      {
+        "term": "分支覆盖率",
+        "english": "branch coverage",
+        "statement": "对给定构建版本，先枚举计入的分支决策结果集合 B，例如条件为真与假各计一项。若测试运行实际观察到其中的 A⊆B，且 |B|>0，则按本页分支口径计算覆盖率 |A|/|B|。跨次运行对 A 取并集。",
+        "cite": {
+          "source": "DA2",
+          "at": "Branch coverage measurement 的 How it works 与 How to measure branch coverage"
+        }
+      },
+      {
+        "term": "运行时监测",
+        "english": "runtime monitoring",
+        "statement": "给定一条性质和一条运行轨迹，监测器按明示的事件语义与边界评估性质。如果得出违反、待结束或通过，结论指向本次观测。尾部仍可能增长时，继续收到事件可能改变未判定的结果。",
+        "cite": {
+          "source": "DA1",
+          "at": "第 9/74 页 Definition (Runtime Verification)，第 26–27/74 页 LTL on finite, but not completed words"
+        }
+      },
+      {
+        "term": "自身时间与累计时间",
+        "english": "internal time and cumulative time",
+        "statement": "对没有递归且采用同一计时口径的一次调用，自身时间只累计本函数本身的时段，累计时间包含该调用期间嵌套子调用的时段。汇总一张表时，多层调用的累计时间会重复覆盖同一时段。",
+        "cite": {
+          "source": "DA3",
+          "at": "Python 3.14 The Python Profilers 的 Instant User’s Manual，tottime 与 cumtime 两栏"
+        }
+      },
+      {
+        "term": "候选不变式",
+        "english": "likely invariant",
+        "statement": "对选定的程序点和样本，候选不变式是所有已观察的取值都满足、准备进一步检查的性质。评估时要保存程序点、输入范围和所用样本。",
+        "cite": {
+          "source": "DA5",
+          "at": "第 1 节 Introduction 与 §3.1.3 Understanding the invariants"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用活动集合验证任务事件的先后",
+      "claim": "从活动集合 S 为空开始，在每个 begin(i) 上要求 i∉S 并加入，在每个 end(i) 上要求 i∈S 并移除。事件完整时，该检查恰好接受每个编号都符合成对事件顺序的前缀。对已闭合的运行再要求 S 为空，即接受扫描范围内所有任务均完整结束的轨迹。",
+      "assumptions": [
+        "初始没有运行中的任务。每条逻辑事件属于已定义的 begin(i) 或 end(i)，同一编号可以在结束后再次使用。",
+        "插桩在对应状态转移点发出事件。日志完整，顺序与转移一致，并能区分运行仍在继续和明确闭合的观测区间。"
+      ],
+      "steps": [
+        "把原轨迹按编号 i 投影，只保留该编号的事件。正确的前缀由任意多对 begin/end 组成，最后可以多一个尚未配对的 begin。",
+        "归纳不变式是处理过的前缀对每个编号都符合同一规则，且 S 恰收录最后一个 begin 尚未配对的编号。空轨迹与空集合满足不变式。",
+        "若新事件是 begin(i)，i 不在 S 时可开启下一对并入集合。若 i 已在 S，投影的最后一个 begin 尚未结束，新增 begin 立即违反规则。",
+        "若新事件是 end(i)，i 在 S 时可以配对并移除它。若 i 不在 S，投影没有未配对的 begin，新增 end 立即违反规则。",
+        "每个步骤只改变该编号的投影，其他编号保持不变。归纳可知第一处不能延长合法前缀的事件恰为监测器第一次报告的违反。",
+        "若运行闭合，从归纳不变式可知 S 为空恰好意味着所有投影均没有悬而未配对的 begin。若运行还在继续，S 只给出当前活动编号。"
+      ],
+      "conclusion": "监测器在这些观察条件下准确区分事件顺序错误、闭合时的未完成项和完整通过。观测若漏失或重排，须先记录采集质量，否则报告只对应收到的序列。",
+      "cite": {
+        "source": "DA1",
+        "at": "第 26–27/74 页有限增长轨迹的判定条件，以及 Monitoring LTL on finite but expanding words。活动集合的规格与归纳为自编"
+      }
+    },
+    "example": {
+      "title": "从本地任务记录计算活动集合",
+      "problem": "完整闭合的日志依序是 begin(A)、begin(B)、end(A)、begin(C)、end(B)、end(C)。计算逐事件的活动集合、峰值和最终判定。再把第 4 项改成 end(C)，指出首个不合规位置。",
+      "steps": [
+        "从空集合开始，第 1、2、3 项后分别得到 {A}、{A,B}、{B}。第 3 项只结束 A，B 仍活动。",
+        "第 4、5、6 项后分别得到 {B,C}、{C}、空集。活动数的峰值是 2。",
+        "完整日志各项均合规且闭合时为空，所以通过。改写后的第 4 项试图结束一个尚未开始的 C，立刻报告第 4 项违反，之前活动集合为 {B}。"
+      ],
+      "answer": "正常日志通过，活动集合大小依次为 1、2、1、2、1、0，峰值为 2。改写日志第一次违反在第 4 项。",
+      "check": "把正常日志按 A、B、C 分成三个子序列，每个都恰为 begin/end 一对。对改写日志，在首个 end(C) 前找不到 begin(C)。",
+      "cite": {
+        "source": "DA1",
+        "at": "Monitoring LTL on finite but expanding words 的逐事件监测。本例的事件、编号和顺序为自编"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "分支覆盖率满了，就遍历了完整路径。",
+        "right": "覆盖率按决策结果计数。每个结果各被观察一次还可能漏掉某些结果组合，DA-E02 给出可枚举的例子。",
+        "cite": {
+          "source": "DA2",
+          "at": "Branch coverage measurement 的 How it works"
+        }
+      },
+      {
+        "wrong": "日志里先看到 end，就能断定程序把结束放到了开始前。",
+        "right": "若未观察到 begin，先确认窗口起点、顺序和采集完整性。在完整且从空状态开始的记录上，end 无对应的开始才是此模型的违反。",
+        "cite": {
+          "source": "DA1",
+          "at": "第 9/74 页 Definition (Runtime Verification) 与 Monitoring Systems/Logging: Overview 的插桩、日志图"
+        }
+      },
+      {
+        "wrong": "调用表中的累计时间加起来就是程序总时间。",
+        "right": "同一段子调用时间也计入父调用，直接逐行相加会重复统计。先确定指标是在按自身耗时归类、还是在看某个函数所触发的整棵调用子树。",
+        "cite": {
+          "source": "DA3",
+          "at": "Python 3.14 The Python Profilers 的 Instant User’s Manual，tottime 与 cumtime 两栏"
+        }
+      },
+      {
+        "wrong": "样本里总成立的条件，可以直接写成全程序定理。",
+        "right": "候选性质只覆盖观察过的程序点和输入。先尝试补测未覆盖的输入，再根据行为规范确定它是否应当在其他情况下成立。",
+        "cite": {
+          "source": "DA5",
+          "at": "第 1 节 Introduction 与 §9.1.15 Bigger traces cause invariants to appear"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "为本地程序指定观测点和最小事件字段，在插桩前后核对相同输入的返回值。",
+    "根据固定分支集合和多次运行的记录计算覆盖率，举例区分分支覆盖与路径组合。",
+    "实现任务状态监测并证明活动集合不变式，分别处理闭合、继续运行和采集不全。",
+    "从非递归调用树分别计算自身时间、累计时间与调用数。",
+    "设计配对测量并报告插桩增量，判断周期采样相位和输入构成怎样影响估计。",
+    "给出满足已观测样本的候选性质，用合法的新输入独立复核。"
+  ],
+  "coreTopics": [
+    "插桩与事件日志",
+    "分支计数与路径组合",
+    "运行时顺序监测",
+    "前缀与闭合判定",
+    "自身时间与累计时间",
+    "周期采样和观测误差",
+    "测量开销与对照",
+    "样本内候选不变式"
+  ],
+  "syllabus": [
+    {
+      "title": "从要检查的性质选择事件",
+      "topics": [
+        "明确运行边界与观测点。事件模式包括种类、逻辑编号、单调序号和需要比较的少量字段。插桩前后用相同输入比较可见输出。",
+        "转移先后由适合该模型的次序标记表示。若只靠时间戳，精度不足或不同来源时钟未对齐都可能让排序失真。",
+        "阅读 [DA6] 第 9–10 页 Dynamic analysis 与 What to measure?，再读 [DA1] Monitoring Systems/Logging: Overview，完成 DA-E05、DA-E09。"
+      ]
+    },
+    {
+      "title": "执行覆盖与结果组合",
+      "topics": [
+        "先固定版本和计入的分支决策，运行后汇总观察到的结果集合。行覆盖、分支覆盖和整条路径覆盖使用不同分母。",
+        "连续两处条件都见过真和假，也可能漏掉若干路径组合。coverage.py 把语句与分支都列为覆盖机会，查看报告时要核对实际列的口径。",
+        "阅读 [DA2] 的 How it works 与 How to measure branch coverage，完成 DA-E01、DA-E02。"
+      ]
+    },
+    {
+      "title": "流式状态检查与运行边界",
+      "topics": [
+        "监测器可为活动标识保存状态，并在每个事件上更新。只求活动集合结论时，额外状态随同时活动的任务数变化。若需复查中间状态，可另存快照。",
+        "某条前缀暂时符合顺序，只能说明还没观察到违反。结论要明确终止、等待、违反或采集不足的区别。",
+        "阅读 [DA1] 第 26–27/74 页有限增长轨迹的判定条件，完成主例、DA-E03、DA-E04。"
+      ]
+    },
+    {
+      "title": "观测质量和可复验报告",
+      "topics": [
+        "核对开始边界、结束边界、来自同一流的序号以及记录时间。若日志采用连续编号，跳号能发现部分内部漏失。尾部完整性还需要结束标记或外部计数。",
+        "报告应保留首个异常事件和此前状态，并区分程序违反与观测不足。重放时使用同一版本和同一事件模式。",
+        "阅读 [DA1] Monitoring Systems/Logging: Overview 和 [DA5] §3.1.1 的记录过程，完成 DA-E05、DA-E09。"
+      ]
+    },
+    {
+      "title": "调用剖析和运行采样",
+      "topics": [
+        "逐事件剖析记录调用及返回并汇总自身和累计时间。采样剖析（sampling profiling）在观察时刻统计活动位置，给出运行分布的估计。",
+        "父子调用的累计时间通常重叠。固定周期采样还可能反复落在同一相位，因此样本比例要连同采样规则说明。",
+        "阅读 [DA3] 的 Instant User’s Manual 与 What Is Deterministic Profiling?，完成 DA-E06、DA-E07。"
+      ]
+    },
+    {
+      "title": "插桩开销和对照测量",
+      "topics": [
+        "先确定一次计时覆盖的代码和输入，再将插桩组与基线组配对、重复。记录输出是否一致，分开报告增量时间和采集条数。",
+        "内容构成改变时，总平均时间会随类别占比变化。同权重对照能减少由输入构成带来的误读。",
+        "阅读 [DA4] 第 27 页 Basic Performance-Engineering Workflow 与第 28–29 页的背景噪声讨论，完成 DA-E08、DA-E11。"
+      ]
+    },
+    {
+      "title": "从轨迹提出候选性质",
+      "topics": [
+        "在一个固定程序点统计已经观察的值，提出可复查的候选条件。改变输入覆盖后，新增合法样本可能否定样本内性质。",
+        "性质是否应当对其他输入成立，需要回到规范。监测能直接判定约定范围内的观测，还可给相邻的静态程序分析与形式化验证提供待论证的条件。",
+        "阅读 [DA5] §3.1.3 与 §9.1.15，完成 DA-E10。"
+      ]
+    },
+    {
+      "title": "对照实验与节点边界",
+      "topics": [
+        "只为本地小程序采集覆盖、运行状态和计时数据。比较完全记录与汇总记录的开销和证据分辨率，检验返回值是否保持。",
+        "输入选择和预期输出由软件测试展开。动态分析把已有输入下的执行变成可回答具体问题的记录。",
+        "复读 [DA1] 第 26–27/74 页和 [DA4] 第 27–29 页，完成 DA-E12 与项目。"
+      ]
+    }
+  ],
+  "exercises": [
+    {
+      "type": "编程题",
+      "description": "DA-E01｜题目：实现本地函数 classify(n)。若 n<0 返回 negative。其余 n 被 3 整除时返回 multiple，否则返回 other。在 n≥0 与 n mod 3=0 的实际判定处各记一个真或假事件。输入 [0,6,−2] 时覆盖几项？再加输入 2。\n解析：0、6 都观测到两项为真，−2 只观测到 n≥0 为假，所以合计 3/4。2 通过非负判断，在整除处首次取假，合并后得 4/4。四个返回值依次是 multiple、multiple、negative、other。\n掌握检查：负数的记录必须没有整除结果。先按判断标识区分事件，再对所有运行取并集。"
+    },
+    {
+      "type": "综合题",
+      "description": "DA-E02｜题目：同一函数依序处理两个独立的布尔标志 large、urgent。每个标志分别有真、假两条分支，从开头到返回一定先后判定两次。先跑 (假,假)、(真,真)，计算分支覆盖和完整决策组合覆盖。补哪些输入可达到两个覆盖都满？\n解析：large 和 urgent 各观察到真、假，分支是 4/4。四条可能的完整组合只观察到 2 条，路径组合覆盖为 2/4。再补 (真,假)、(假,真)，四种组合全部出现。\n掌握检查：先明确路径在这道无循环小题中以两个决策结果的有序对界定。"
+    },
+    {
+      "type": "基础题",
+      "description": "DA-E03｜题目：事件依次为 begin(2)、begin(3)、end(2)。分别视作仍在继续的记录，和明确闭合的整段运行。给出峰值、最终活动集合与两种判定。\n解析：活动集合依次为 {2}、{2,3}、{3}，峰值 2。开放记录在当前顺序上合法，编号 3 仍待结束。闭合记录有编号 3 未结束，按完整结束的规格应报告未完成。\n掌握检查：写清最后一个状态由观测边界决定。最后一行到达本身没有提供运行闭合的信息。"
+    },
+    {
+      "type": "编程题",
+      "description": "DA-E04｜题目：写函数读取 begin/end 和任务编号，输出接受状态和首个顺序错误位置。从 1 计数，核对 begin(X)、begin(X)、end(X) 与 begin(X)、end(X)、begin(X)、end(X) 两条闭合日志。\n解析：选择活动集合，当 begin 的编号已在集合时报告违反，当 end 的编号不在时也报告违反。第一条在第 2 项违反，第二条重复使用了编号，但两次区间不重叠，四项都合规且最终集合为空。\n掌握检查：确保同一编号允许在已经结束后重新使用。实现还应对空闭合日志给出通过。"
+    },
+    {
+      "type": "综合题",
+      "description": "DA-E05｜题目：本地规范生成 (1,begin,L)、(2,end,L)、(3,begin,L)、(4,end,L)。收集结果里没有序号 2，其余不变。检查收集质量与运行判定，并说明如果只删除最后一项该怎样发现。\n解析：序号在 1 后跳到 3，能指出缺失编号 2。收到的顺序呈现重复 begin，但这个证据只能说明记录不全。只删末项时内部没有跳号，需用可信结束标记或独立已发计数检查尾部。\n掌握检查：输出采集不足与缺失位置。只在确认完整采集时再把顺序检查归因于运行。"
+    },
+    {
+      "type": "基础题",
+      "description": "DA-E06｜题目：假设一次无递归调用的合成成本如下。根调用自身 5，调用 parse 与第二次 convert 以及 save。parse 自身 7，且调用第一次 convert。两次 convert 自身分别为 3、4，save 自身 11。求调用次数与各函数的累计时间。\n解析：parse 累计 7+3=10，两次 convert 共计 3+4=7，save 累计 11。根累计 5+10+4+11=30。convert 调用 2 次，其余各 1 次。把四个函数的汇总累计列相加会得到 58，因为子调用时段被重复算入。\n掌握检查：检查根累计 30 等于所有自身时段 5+7+3+4+11。注意 convert 的一次调用还在 parse 内。"
+    },
+    {
+      "type": "实验题",
+      "description": "DA-E07｜题目：用长度为 6 的固定时刻序列 [X,X,X,Y,Y,空闲] 无限重复，时刻从 0 开始。比较时刻 0、6、12、18 的采样比例与一个完整周期的比例，再令 0–5 各采一次。\n解析：间隔 6 总落在第一个位置，X 占 4/4，Y 与空闲为 0。完整周期的比例是 1/2、1/3、1/6，X 被高估 1/2。0–5 各取一个采样点恰好覆盖完整周期，得到真实比例。\n掌握检查：说明改变相位能帮助发现这个模型的偏差。结论依赖已经给定的固定周期。"
+    },
+    {
+      "type": "综合题",
+      "description": "DA-E08｜题目：同输入的五次配对观测中，基线耗时 [100,102,98,100,104]，插桩耗时 [112,114,115,108,119]，单位毫秒。求配对差的中位数、基线耗时中位数，以及两中位数之比。\n解析：逐对减得到 [12,12,17,8,15]，排序后中位数 12。基线排序为 [98,100,100,102,104]，中位数 100。所求比率为 12/100=12%。\n掌握检查：先配对作差，再单独排序求中位数。相对值的分母是题设的基线中位数。"
+    },
+    {
+      "type": "编程题",
+      "description": "DA-E09｜题目：给本地作业的合成时间序列 begin(A,0)、begin(B,3)、end(A,5)、begin(C,6)、end(B,7)、end(C,8)。以相同单调时钟计，写函数按编号配对并求三个持续时长、其中位数及整段跨度。\n解析：每条开始记录保存时间，结束时查出并移除。三个持续时长 A=5、B=4、C=2，中位数 4，合计 11。整段从 0 到 8，跨度 8，合计更大是因为活动时段重叠。\n掌握检查：以编号为键配对，确认三个 end 都先找到对应 begin。跨度用末尾时间减开头时间。"
+    },
+    {
+      "type": "综合题",
+      "description": "DA-E10｜题目：函数返回 len(text.strip())。在观测输入 'a'、' bb'、' c  ' 上发现返回值大于零。计算三次输出，再输入由空格和制表符组成的字符串，判断候选不变式。\n解析：前三次长度依次是 1、2、1，都满足候选。仅有空白字符的输入被 strip 清空，返回 0。若这种文本合法，候选式不能写成对全部输入成立的结论。\n掌握检查：只统计调用返回的长度，并明确空白字符串是否在本题的有效输入域。"
+    },
+    {
+      "type": "实验题",
+      "description": "DA-E11｜题目：两种输入类别记快、慢。基线测到 90 个快输入各 2 ms、10 个慢输入各 12 ms。改动组含 50 个快输入各 1 ms、50 个慢输入各 10 ms。各算原样本均值，再给两组都按基线比例加权的结果。\n解析：基线共 90×2+10×12=300 ms，均值 3 ms。改动组的原组合共 50×1+50×10=550 ms，均值 5.5 ms。用基线的 9/10、1/10 重新加权，基线为 3 ms，改动为 1.9 ms。两类别各自均变快。\n掌握检查：报告原样本权重与共同权重，确保比较相同输入构成。"
+    },
+    {
+      "type": "实验题",
+      "description": "DA-E12｜题目：给本地函数输入 [1,−2,3]、[−1,−2,−3,−4]，返回所有非负数之和。实验 A 为每个元素记一次 take 或 skip，实验 B 每次调用只记录最后的汇总。每条记录的虚拟开销计 4。写程序比较输出、记录数和总虚拟开销。\n解析：两个版本都返回 4、0。A 的事件数分别为 3、4，合计 7。B 分别是 1、1，合计 2。开销分别为 28 与 8，差 20。A 能区分逐项决策，B 能确认每次汇总返回。\n掌握检查：写两个独立断言比较返回值和记录数。虚拟开销由本题指定的常数模型得到。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "记录并验证本地任务的生命周期",
+      "description": "制作一段可重放的本地事件程序，提供正常闭合、开放前缀、顺序违反、采集不足四种合成输入。实现活动集合与序号检查，并将同一计算在详细和汇总模式各运行一次，保留两种模式的输出、事件数和插桩开销。",
+      "deliverable": "可直接执行的 Python 脚本、四个事件文件或固定样本、逐例判定表与两种模式的开销对照。"
+    }
+  ],
+  "completion": {
+    "basic": "独立正确完成 DA-E01–DA-E12 至少 9 题，且 DA-E02、DA-E03、DA-E06、DA-E08 必须正确，能说明每条结论的记录范围。",
+    "proficient": "完成 DA-E01–DA-E12 与项目，另给 DA-E04 补一次两个编号交织且重复使用的正例和一次未开始就结束的例子，断言判定和首个错误位置。",
+    "researchReady": "用 DA-E05、DA-E07、DA-E10、DA-E12 描述记录质量、采样偏差和证据边界，然后可对照同群的静态程序分析与形式化验证研究全输入性质。此页的执行证据只覆盖已观测的运行。"
+  },
+  "sources": [
+    {
+      "id": "DA1",
+      "sourceType": "教师讲义",
+      "title": "Martin Leucker：Tutorial on Runtime Verification and Runtime Reflection",
+      "institution": "吕贝克大学",
+      "url": "https://phmsociety.org/wp-content/uploads/2011/08/Tutorial_slides_Leucker.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DA2",
+      "sourceType": "官方文档",
+      "title": "Coverage.py：Branch coverage measurement",
+      "institution": "Coverage.py 项目",
+      "url": "https://coverage.readthedocs.io/en/latest/branch.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DA3",
+      "sourceType": "官方文档",
+      "title": "Python 3.14：The Python Profilers",
+      "institution": "Python 官方文档",
+      "url": "https://docs.python.org/3.14/library/profile.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DA4",
+      "sourceType": "教师讲义",
+      "title": "MIT 6.172 第 10 讲：Measurement and Timing",
+      "institution": "麻省理工学院",
+      "url": "https://ocw.mit.edu/courses/6-172-performance-engineering-of-software-systems-fall-2018/4d7f4bb31bf1ed90c669a11867d36d36_MIT6_172F18_lec10.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DA5",
+      "sourceType": "官方文档",
+      "title": "The Daikon Invariant Detector User Manual",
+      "institution": "华盛顿大学 Daikon 项目",
+      "url": "https://plse.cs.washington.edu/daikon/download/doc/daikon.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DA6",
+      "sourceType": "教师讲义",
+      "title": "UW CSE 503：Static and dynamic analysis",
+      "institution": "华盛顿大学",
+      "url": "https://courses.cs.washington.edu/courses/cse503/19sp/lectures/lecture01-static-dynamic.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[DA1] Martin Leucker：Tutorial on Runtime Verification and Runtime Reflection",
+      "institution": "吕贝克大学",
+      "url": "https://phmsociety.org/wp-content/uploads/2011/08/Tutorial_slides_Leucker.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[DA2] Coverage.py：Branch coverage measurement",
+      "institution": "Coverage.py 项目",
+      "url": "https://coverage.readthedocs.io/en/latest/branch.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[DA3] Python 3.14：The Python Profilers",
+      "institution": "Python 官方文档",
+      "url": "https://docs.python.org/3.14/library/profile.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[DA4] MIT 6.172 第 10 讲：Measurement and Timing",
+      "institution": "麻省理工学院",
+      "url": "https://ocw.mit.edu/courses/6-172-performance-engineering-of-software-systems-fall-2018/4d7f4bb31bf1ed90c669a11867d36d36_MIT6_172F18_lec10.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[DA5] The Daikon Invariant Detector User Manual",
+      "institution": "华盛顿大学 Daikon 项目",
+      "url": "https://plse.cs.washington.edu/daikon/download/doc/daikon.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[DA6] UW CSE 503：Static and dynamic analysis",
+      "institution": "华盛顿大学",
+      "url": "https://courses.cs.washington.edu/courses/cse503/19sp/lectures/lecture01-static-dynamic.pdf",
+      "verification": "已核验"
+    }
+  ]
+}

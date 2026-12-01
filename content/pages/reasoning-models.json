@@ -1,0 +1,330 @@
+{
+  "schemaVersion": 2,
+  "slug": "reasoning-models",
+  "title": "推理模型",
+  "aliases": [],
+  "kind": "frontier",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "研究语言模型如何用额外推理时计算生成、比较与修订候选答案。学完能分开量化候选覆盖、筛选质量和纠错收益，并实现带确定性检查的有预算推理流程。",
+  "why": "大语言模型提供条件生成，自动规划提供搜索与分解，AI 评测提供冻结任务和适当对照。长程规划智能体会用本页的候选与验证接口推进多步环境动作。开始前先为一个有限算式写独立答案验证，再解释一次采样与多次搜索的预算怎样比较。本页研究单题推理，复杂环境的状态更新留给长程规划。先读 [RM-W]、[RM-S] 做 RM-E01–E06，再读 [RM-V]、[RM-H] 做 E07–E12，最后复核覆盖和最终正确率。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "给一个模型四次机会，它可能生成一个正确答案，却被评分器放在最后。也可能四次都犯同样的错，连完美检查器也无从选起。实验要分开记录候选中有没有正确解、选出的解是否通过检查及开销。这三个量能解释为什么同样增加采样，有的题进步，有的题开始反复选到同一种错误。",
+    "definitions": [
+      {
+        "term": "推理时计算",
+        "english": "test-time compute",
+        "statement": "模型和任务条件给定后，在作答期间用额外调用、生成 token 或验证来改变结果。",
+        "cite": {
+          "source": "RM-S",
+          "at": "§2 A Unified Perspective on Test-Time Computation"
+        }
+      },
+      {
+        "term": "候选生成器",
+        "english": "proposer",
+        "statement": "从题目或部分解生成一个或若干延续。并行采样和顺序修订诱导的候选分布可以不同。",
+        "cite": {
+          "source": "RM-S",
+          "at": "§2–3"
+        }
+      },
+      {
+        "term": "自一致性",
+        "english": "self-consistency",
+        "statement": "采样多条路径并按可比的最终答案汇聚，常用投票选最高频答案。",
+        "cite": {
+          "source": "RM-W",
+          "at": "§2、Figure 1"
+        }
+      },
+      {
+        "term": "结果监督",
+        "english": "outcome supervision",
+        "statement": "训练验证器时用整个候选的最终正确性作为监督目标。",
+        "cite": {
+          "source": "RM-V",
+          "at": "§2.5 Outcome-supervised Reward Models"
+        }
+      },
+      {
+        "term": "过程监督",
+        "english": "process supervision",
+        "statement": "用中间步骤的标签提供局部反馈。标签协议决定错误可定位到什么程度。",
+        "cite": {
+          "source": "RM-V",
+          "at": "§2.6 Process-supervised Reward Models"
+        }
+      },
+      {
+        "term": "内生纠错",
+        "english": "intrinsic self-correction",
+        "statement": "没有外部或人工正确性反馈时，模型根据当前上下文自己判断和修订。",
+        "cite": {
+          "source": "RM-H",
+          "at": "§2 的 intrinsic self-correction 定义"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "候选覆盖与成功选择的概率分解",
+      "claim": "若一题的 n 次采样独立同分布，每次正确概率 p，则至少一个正确候选的概率 Cₙ=1−(1−p)ⁿ。选出正确候选的概率为 Cₙqₙ，其中 qₙ 是有正确候选时的条件选中率。",
+      "assumptions": [
+        "选择器必须从生成的 n 个候选中选择，或输出拒答。n≥1，p>0。",
+        "独立同分布只用于覆盖的闭式。概率乘法依赖选中事件包含于候选覆盖。"
+      ],
+      "steps": [
+        "令 F 表示至少有一个正确候选，则 Fᶜ 表示全部错误。",
+        "在独立假设下乘各次失败概率得 P(Fᶜ)=(1−p)ⁿ，再取补集。",
+        "令 G 是最终选中正确答案。因为候选选择器无法输出候选之外的答案，G⊂F。",
+        "由条件概率 P(G)=P(F)P(G∣F)=Cₙqₙ。",
+        "完美验证有正确解时一定选中，qₙ=1。近似验证器的 qₙ 随候选数可能改变。"
+      ],
+      "conclusion": "观察到最终表现变化时，应先用独立检查器诊断是覆盖变了，还是正确候选的选取率变了。",
+      "cite": {
+        "source": "RM-S",
+        "at": "§2、§5.2 Figure 2 的候选与验证，概率分解为本站推导"
+      }
+    },
+    "example": {
+      "title": "四次采样的覆盖与误选",
+      "problem": "单次采样正确率为 1/4，各次独立，n=4。如果有正确候选，选择器选中的条件概率为 4/5。求覆盖与最终正确率。",
+      "steps": [
+        "全部错误概率 (3/4)⁴=81/256。",
+        "至少一个正确为 1−81/256=175/256。",
+        "最终正确为 (175/256)·(4/5)=35/64，低于候选覆盖。"
+      ],
+      "answer": "覆盖为 175/256，最终正确率为 35/64。",
+      "check": "4/5 是给定候选集合中有正确解时的成功率。",
+      "cite": {
+        "source": "RM-S",
+        "at": "§2 的两轴与 §5.2 Best-of-N，数值为本站构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "多路径给同一答案即可当成证明。",
+        "right": "投票频率反映生成分布。可检验推理还要满足独立的规则或测试。",
+        "cite": {
+          "source": "RM-W",
+          "at": "§2 的答案汇聚"
+        }
+      },
+      {
+        "wrong": "一步局部得分高代表整条推理正确。",
+        "right": "过程评分用于导引搜索，终点与步骤各自需要正确性证据。",
+        "cite": {
+          "source": "RM-V",
+          "at": "§2.5–2.6 与 §3 Figure 3"
+        }
+      },
+      {
+        "wrong": "把同一个采样复制多次也能使用独立覆盖公式。",
+        "right": "重复结果高度相关。应在每个任务和候选快照上实测覆盖。",
+        "cite": {
+          "source": "RM-S",
+          "at": "§5.2 Best-of-N weighted 的独立采样"
+        }
+      },
+      {
+        "wrong": "要求再想一次总能改进。",
+        "right": "记录错转对和对转错，区分给定真值反馈和无外部反馈的条件。",
+        "cite": {
+          "source": "RM-H",
+          "at": "§3 与 Tables 2–3"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "写出独立采样下覆盖和条件选中率的概率分解。",
+    "实现答案规范化、同值聚合与独立验证。",
+    "对比 Best-of-N、固定宽度束搜索和顺序修订。",
+    "用局部合法性规则指出过程的首个错误。",
+    "在配对样本上量化对转错与错转对。",
+    "按任务难度与等推理预算设计留出评测。"
+  ],
+  "coreTopics": [
+    "推理时预算",
+    "多候选覆盖",
+    "自一致投票",
+    "结果验证",
+    "步骤验证",
+    "束搜索和自我修订",
+    "等预算评测"
+  ],
+  "syllabus": [
+    {
+      "title": "候选和推理时预算",
+      "topics": [
+        "从每次独立生成、重试或顺序修订得到候选池。分别统计生成和检查成本。",
+        "阅读 [RM-S] §2–3，完成 RM-E01、E02。"
+      ]
+    },
+    {
+      "title": "自一致性和答案归一",
+      "topics": [
+        "把等值答案归为同一个键再求频率。生成概率与可证明正确性分别计算。",
+        "阅读 [RM-W] §2 Figure 1，完成 RM-E03、E04。"
+      ]
+    },
+    {
+      "title": "可验证结果与覆盖诊断",
+      "topics": [
+        "冻结规则验证器，给每条候选打是否正确。用有正确候选与实际选中两列诊断损失。",
+        "阅读 [RM-S] §5.2、[RM-V] §2.5，复算主例与 RM-E05、E06。"
+      ]
+    },
+    {
+      "title": "过程验证与分支搜索",
+      "topics": [
+        "过程评分可在中间步骤指导保留，最终验算用于独立接受。比较每层生成数和留下的状态。",
+        "阅读 [RM-V] §2.6、§3 Figure 3 与 [RM-S] §5.2，完成 RM-E07、E08。"
+      ]
+    },
+    {
+      "title": "纠错的双向变化",
+      "topics": [
+        "按有无外部反馈记录修订方法。比较配对基线的正向修复和负向回退。",
+        "阅读 [RM-H] §2–3，完成 RM-E09、E10。"
+      ]
+    },
+    {
+      "title": "预算报告与节点接口",
+      "topics": [
+        "保持同一验证条件，分题给正确率和预算曲线。长程规划另处理环境动作和剩余计划。",
+        "阅读 [RM-S] §3、[RM-H] Table 1，完成 RM-E11、E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[RM-W] Self-Consistency Improves Chain of Thought Reasoning in Language Models",
+      "institution": "Xuezhi Wang 等",
+      "url": "https://arxiv.org/html/2203.11171",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[RM-V] Let’s Verify Step by Step",
+      "institution": "Hunter Lightman 等",
+      "url": "https://arxiv.org/html/2305.20050",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[RM-S] Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters",
+      "institution": "Charlie Snell 等",
+      "url": "https://arxiv.org/html/2408.03314",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[RM-H] Large Language Models Cannot Self-Correct Reasoning Yet",
+      "institution": "Jie Huang 等",
+      "url": "https://arxiv.org/html/2310.01798",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "RM-W",
+      "sourceType": "其他",
+      "title": "[RM-W] Self-Consistency Improves Chain of Thought Reasoning in Language Models",
+      "institution": "Xuezhi Wang 等",
+      "url": "https://arxiv.org/html/2203.11171",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "RM-V",
+      "sourceType": "其他",
+      "title": "[RM-V] Let’s Verify Step by Step",
+      "institution": "Hunter Lightman 等",
+      "url": "https://arxiv.org/html/2305.20050",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "RM-S",
+      "sourceType": "其他",
+      "title": "[RM-S] Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters",
+      "institution": "Charlie Snell 等",
+      "url": "https://arxiv.org/html/2408.03314",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "RM-H",
+      "sourceType": "其他",
+      "title": "[RM-H] Large Language Models Cannot Self-Correct Reasoning Yet",
+      "institution": "Jie Huang 等",
+      "url": "https://arxiv.org/html/2310.01798",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "RM-E01｜题目：独立候选单次正确率 1/3，生成三次，完美验证。求覆盖与最终正确率。\n解析：全部错误率 (2/3)³=8/27。覆盖为 19/27，因完美验证总能选择正确候选，最终也为 19/27。\n掌握检查：先检查完美选择假设。"
+    },
+    {
+      "type": "证明题",
+      "description": "RM-E02｜题目：把一个随机候选复制四份。若原正确率 1/3，证明覆盖率仍为 1/3。\n解析：存在正确复制与原候选正确是同一个事件，因此概率相同。复制档案的长度不能当有效独立样本数。\n掌握检查：写清四次结果完全相关。"
+    },
+    {
+      "type": "编程题",
+      "description": "RM-E03｜题目：候选答案是 1/2、0.50、2/4、3/4。用精确有理数合并后投票。\n解析：前三个相等，归入 1/2 得 3 票，3/4 得 1 票。输出 1/2，同时保存每组原字符串。\n掌握检查：先解析，再归并。容许格式应事先确定。"
+    },
+    {
+      "type": "证明题",
+      "description": "RM-E04｜题目：二选一题每条独立作答正确概率 3/4，三次多数投票。求正确率。\n解析：两次正确或三次正确会获多数，概率 3(3/4)²(1/4)+(3/4)³=27/32。\n掌握检查：该式要求二选一。多种错误答案分票时情况不同。"
+    },
+    {
+      "type": "实验题",
+      "description": "RM-E05｜题目：20 道题中 14 道至少有一个正确候选，实际选中 11 道。算三个概率的经验估计。\n解析：覆盖 14/20=7/10，条件选中 11/14，最终 11/20。三道有解未选中，六道候选缺解。\n掌握检查：三项要对同一问题快照统计。"
+    },
+    {
+      "type": "编程题",
+      "description": "RM-E06｜题目：给目标 19，数字袋 {2,5,7}，只许 +、× 且每数用一次。核查 2×7+5 与 7+5+7。\n解析：第一个得 19 且多重集一致，接受。第二个也得 19，但重复用 7 并漏掉 2，拒绝。实现可解析表达树并分别检查运算和叶子多重集。\n掌握检查：答案整数正确还要检查构造是否合法。"
+    },
+    {
+      "type": "综合题",
+      "description": "RM-E07｜题目：一段推导写 8+4=12，12×2=26，26−2=24。题目真实值为 (8+4)×2。找首错和终点。\n解析：第一步正确，第二步应为 24，首错在第二步。第三步的等式本身为真，最后的 24 也等于真实值。过程验证需发现错误等式和未授权的减法。\n掌握检查：结果正确与推理有效分开打分。"
+    },
+    {
+      "type": "编程题",
+      "description": "RM-E08｜题目：束宽 2，第一步生成 3 个候选，之后每轮从每个保留项生成 3 个，做三轮。求总生成数。\n解析：第一轮 3，后两轮各 6，总数 15。若每个候选单独打分，还有 15 次评分。\n掌握检查：分开计算候选与轮次。"
+    },
+    {
+      "type": "实验题",
+      "description": "RM-E09｜题目：初次答对 12 道、答错 8 道。修订把 3 道错改对、把 2 道对改错。计算新准确率与净提升。\n解析：修订后 12+3−2=13 道对，准确率 13/20，净提升 1/20。双向变动分别是 3/8 和 2/12。\n掌握检查：分母分别是初始错和初始对的数量。"
+    },
+    {
+      "type": "实验题",
+      "description": "RM-E10｜题目：给修订器真值标记「原答案错误」，但不给参考解。可否把变化全归为内生纠错？\n解析：属于有外部正确性信息的反馈。另跑不给真值标记的版本并配对样本和资源。两种结果分别用于估计反馈与修订的贡献。\n掌握检查：即便仅一位正确性标签也是外部信息。"
+    },
+    {
+      "type": "实验题",
+      "description": "RM-E11｜题目：两方法均限 60 单位。一次生成花 10，验证每候选花 5。若每生成一次必验证一次，最多处理几个候选？怎样公平比较？\n解析：每候选用 15，最多 4 个。顺序修订或并行策略使用相同总预算，分别报告生成和验证的次数以及成功率。\n掌握检查：计入失败重试，不能按预算内仅计生成。"
+    },
+    {
+      "type": "研究型问题",
+      "description": "RM-E12｜题目：测试中难题覆盖低，易题覆盖高但被错误筛掉。如何分别验证调整方向？\n解析：冻结分组。在难题上对照候选生成策略并固定同一检查器，在易题上固定候选池对照选择器。比较覆盖、条件选中和总开销，并在留出题复核。\n掌握检查：候选池固定时覆盖不变，其变化只能来自采样条件。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "整数表达式的预算匹配推理",
+      "description": "生成已知有解和无解的合成表达式任务，以精确枚举作为独立真值。对照单次、投票和带验证选择，在相同开销记录覆盖及选中率，并注入共享错误检查独立性假设。",
+      "deliverable": "任务生成器、可运行选择器和精确验证器、按题难度与预算拆分的评测表。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 RM-E01–E12 至少九题，RM-E02、E04–E07、E09 正确。",
+    "proficient": "完成 RM-E01–E12 和项目，冻结一组新题重跑且说明方法对相关样本的敏感程度。",
+    "researchReady": "用 RM-E05–E12 的候选、验证和预算证据进入长程规划智能体。单题上的验证率只支持对应题型和检查器。"
+  }
+}

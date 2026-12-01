@@ -1,0 +1,331 @@
+{
+  "schemaVersion": 2,
+  "slug": "ramsey-theory",
+  "title": "Ramsey 理论",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "研究任意着色的组合结构中何时必然出现同色子结构。学完能证明经典递推和概率下界，验证小阶构造，并把对子着色的证明思路推广到三元组。",
+  "why": "极值组合提供了按邻域分类和从禁止子图推导计数限制的方法。开始前，先写出图与补图的度数关系，再说明为什么奇数个顶点不能全为奇度。本页研究无完整边密度条件时必然出现的同色结构，概率方法节点系统讨论随机存在性，本页使用其中的并集界与删点。先读 [RA-C]、[RA-D] 完成主例和 RA-E01–E05，再读 [RA-Z]、[RA-H] 完成 RA-E06–E12，逐项对照解析。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "把每一对顶点之间涂成红或蓝。你可以安排许多局部区域，让它们既没有足够大的红团也没有足够大的蓝团。选一个枢轴时，其余顶点已按和枢轴相连的边分成两班，在某一班找到更小的同色团就可把枢轴接上。保证这件事需要对所有着色成立；下界证明只需亮出一种逃过这两个目标的着色。",
+    "definitions": [
+      {
+        "term": "边着色",
+        "english": "edge colouring",
+        "statement": "将完全图每条无向边赋一个颜色，允许相邻边同色。顶点数必须和边数分开。",
+        "cite": {
+          "source": "RA-D",
+          "at": "§9.1 Theorem 9.1.1、Figure 9.1.1 及证明后的着色定义"
+        }
+      },
+      {
+        "term": "同色团",
+        "english": "monochromatic clique",
+        "statement": "一组顶点构成的所有两两边同色。对红边图而言，蓝团等价于独立集。",
+        "cite": {
+          "source": "RA-D",
+          "at": "§9.1 Theorem 9.1.1、Figure 9.1.1 及证明后的着色定义"
+        }
+      },
+      {
+        "term": "Ramsey 数",
+        "english": "Ramsey number",
+        "statement": "R(s,t) 是每个 Kₙ 红蓝着色都有红 Kₛ 或蓝 Kₜ 的最小 n。互换颜色给出 R(s,t)=R(t,s)。",
+        "cite": {
+          "source": "RA-C",
+          "at": "Lecture 1 Lemma 1 与 Theorem 2"
+        }
+      },
+      {
+        "term": "对角 Ramsey 数",
+        "english": "diagonal Ramsey number",
+        "statement": "红、蓝目标大小同为 k 的 R(k,k)，可以比较其经典递推上界和随机着色下界。",
+        "cite": {
+          "source": "RA-C",
+          "at": "Lecture 1 Lemma 1 与 Theorem 2"
+        }
+      },
+      {
+        "term": "删点法",
+        "english": "alteration method",
+        "statement": "随机着色后从每个坏团删去一个顶点。删除后的顶点集仍继承完全图着色，并避开原来的所有坏团。",
+        "cite": {
+          "source": "RA-Z",
+          "at": "§1.1 Theorem 1.1.6 及证明"
+        }
+      },
+      {
+        "term": "一致超图着色",
+        "english": "uniform hypergraph colouring",
+        "statement": "在 n 个顶点的每个 k 元子集上赋色。一个顶点集同色是指其所有 k 元子集同色。",
+        "cite": {
+          "source": "RA-H",
+          "at": "Lecture 4 开头的定义及 Theorem 1 的证明"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从一个顶点的两类邻域推出 Pascal 上界",
+      "claim": "对 s,t≥3，有 R(s,t)≤R(s−1,t)+R(s,t−1)，从而 R(s,t)≤C(s+t−2,s−1)。",
+      "assumptions": [
+        "有限完全图的每条边恰好红或蓝。边界 R(2,t)=t、R(s,2)=s。",
+        "若要同时得到存在性，按 s+t 归纳。右侧的两个量在前一步已经有限。"
+      ],
+      "steps": [
+        "令 n=R(s−1,t)+R(s,t−1)。固定一个顶点 v，按与 v 相邻的边色将剩余 n−1 个顶点分为红邻域和蓝邻域。",
+        "若红邻域至少有 R(s−1,t) 个顶点，其中有蓝 Kₜ 或红 Kₛ₋₁。后一种将 v 加入即得红 Kₛ。",
+        "若红邻域不足阈值，蓝邻域至少有 R(s,t−1) 个顶点。对称地得到红 Kₛ 或可补上 v 的蓝 Kₜ₋₁。",
+        "全红与全蓝着色分别给出边界下例，达到边界顶点数时由是否存在目标颜色的一条边即可决定。于是基例 R(2,t)=t、R(s,2)=s。",
+        "把归纳假设中的两个二项式界相加，用 Pascal 恒等式化成 C(s+t−2,s−1)。"
+      ],
+      "conclusion": "递推给出保证同色团出现的顶点数。要宣称等号还需独立验证下界着色。",
+      "cite": {
+        "source": "RA-C",
+        "at": "Lecture 1 Lemma 1 与 Theorem 2"
+      }
+    },
+    "example": {
+      "title": "用度数奇偶和八顶点构造求 R(3,4)",
+      "problem": "证明任意 K₉ 二色边着色含红三角形或蓝 K₄，并在 K₈ 给出避开二者的着色。",
+      "steps": [
+        "R(3,3)≤6 来自递推，C₅ 和其补图都无三角形，因此 R(3,3)=6。R(2,4)=4。",
+        "在九顶点反例里，任何红度至少 4 的顶点会通过红邻域得到蓝 K₄ 或红三角形。蓝度至少 6 同理。故红度必须为 3，度数和 27 与握手引理矛盾。",
+        "给 K₈ 的顶点按模 8 排成环，将环边和对径边染红，其余染蓝。红邻点的两两循环差都不在 {1,4,7}，所以无红三角形。",
+        "若有红独立四点，它在八环上没有相邻点，四个环向间隔都至少 2 且和为 8，于是四点在同一奇偶类。但该类含对径红边，矛盾。"
+      ],
+      "answer": "上界 9 与八顶点反例相合，R(3,4)=9。",
+      "check": "若只给出度数奇偶，就只有上界。复查八环独立四点的间隔必须全部等于 2。",
+      "cite": {
+        "source": "RA-C",
+        "at": "Lecture 1 Lemma 1 之后的 r(3,3) 与 r(3,4) 上界，本文另给八点下界"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "任意有许多顶点的红蓝稀疏图都含大同色团。",
+        "right": "说明底图是完全图，否则未着色边不提供两类互补候选。",
+        "cite": {
+          "source": "RA-D",
+          "at": "§9.1 Theorem 9.1.1、Figure 9.1.1 及证明后的着色定义"
+        }
+      },
+      {
+        "wrong": "证明 R(s,t)≤U 就找到了一个 U−1 顶点的反例。",
+        "right": "上界对所有着色成立，下界需要展示或证明存在反例。",
+        "cite": {
+          "source": "RA-C",
+          "at": "Lecture 1 Lemma 1 与 Theorem 2"
+        }
+      },
+      {
+        "wrong": "用并集界时，每个候选团同色的事件都要独立。",
+        "right": "独立边色用于计算单团事件的概率。两个团共享边时可相关，仍可用并集界。",
+        "cite": {
+          "source": "RA-Z",
+          "at": "§1.1 Theorem 1.1.2 及证明"
+        }
+      },
+      {
+        "wrong": "三元组着色中的同色要求只是边对同色。",
+        "right": "若三元组才有颜色，要查目标集的所有三元子集，并明确诱导的对子着色怎样产生。",
+        "cite": {
+          "source": "RA-H",
+          "at": "Lecture 4 开头的定义及 Theorem 1 的证明"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "从红蓝边表计算两色邻域、团和独立集并验证补图关系。",
+    "用极端着色与邻域分类证明边界及递推，再推导 Pascal 上界。",
+    "在八顶点上检查一个显式下界，并证明九顶点的奇偶障碍。",
+    "用独立边色和并集界计算给定参数的严格存在区间。",
+    "用删点法把坏团期望转为确定的顶点数下界。",
+    "从三元组着色构造稳定对子颜色，证明它可提升为同色三元组集合。"
+  ],
+  "coreTopics": [
+    "边着色与补图",
+    "极端着色与 Ramsey 数",
+    "邻域递推与二项式上界",
+    "小阶构造与度数奇偶",
+    "并集界与随机下界",
+    "删点法",
+    "均匀超图与稳定化"
+  ],
+  "syllabus": [
+    {
+      "title": "着色、阈值和反例",
+      "topics": [
+        "把红蓝着色编码成一个图和它的补图，明确所有着色与一个反例分别用于什么方向。交换颜色将 s,t 互换。",
+        "阅读 [RA-D] §9.1 定义和 Theorem 9.1.1、[RA-C] Lecture 1 的 r(s,t) 定义，做 RA-E01、E02。"
+      ]
+    },
+    {
+      "title": "邻域归纳与上界表",
+      "topics": [
+        "以枢轴为中心分两类邻域，用小参数的保证量推大参数。明确少一个顶点会怎样改变计数。",
+        "阅读 [RA-C] Lecture 1 Lemma 1、Theorem 2，做 RA-E03、E04。"
+      ]
+    },
+    {
+      "title": "精确小阶例与有限验证",
+      "topics": [
+        "上界可强化以利用度数和的奇偶，下界可用结构构造加小规模枚举。按图与补图两个方向核验。",
+        "阅读 [RA-C] Lecture 1 Lemma 1 后的两个小阶讨论，复算主例和 RA-E05、E06。"
+      ]
+    },
+    {
+      "title": "随机着色和删点法",
+      "topics": [
+        "独立抽边颜色使单团概率可乘，线性期望允许候选团重叠。比较直接并集界与先有坏团再删点的结论。",
+        "阅读 [RA-Z] §1.1 Theorems 1.1.2、1.1.6，做 RA-E07–E09。"
+      ]
+    },
+    {
+      "title": "多色和三元组的稳定化",
+      "topics": [
+        "在已选顶点的对子上固定后续顶点决定的三元组颜色，再在被诱导的对子着色中找同色集。多色边情形使用多类邻域。",
+        "阅读 [RA-D] §9.1 定义及推广、[RA-H] Lecture 4 Theorem 1 的构造，做 RA-E10、E11。"
+      ]
+    },
+    {
+      "title": "存在性证书与节点边界",
+      "topics": [
+        "比较图论中的显式见证、概率方法给的存在性和有限穷举给的保证。继续阅读超图层的定量估计时，单独检查参数、颜色数及一致度。",
+        "重读 [RA-Z] §1.1 Remark 1.1.4，做 RA-E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[RA-C] Graph Ramsey theory · Lecture 1",
+      "institution": "David Conlon",
+      "url": "https://www.its.caltech.edu/~dconlon/RamseyLecture1.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[RA-H] Graph Ramsey theory · Lecture 4",
+      "institution": "David Conlon",
+      "url": "https://www.its.caltech.edu/~dconlon/RamseyLecture4.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[RA-Z] MIT 18.226 · Probabilistic Methods in Combinatorics, Lectures 1–2",
+      "institution": "Yufei Zhao",
+      "url": "https://ocw.mit.edu/courses/18-226-probabilistic-methods-in-combinatorics-fall-2022/mit18_226_f22_lec01-02.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[RA-D] Graph Theory · §9.1 Ramsey’s original theorems",
+      "institution": "Reinhard Diestel",
+      "url": "https://www.maths.tcd.ie/EMIS/monographs/Diestel/en/GraphTheoryII.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "RA-C",
+      "sourceType": "教师讲义",
+      "title": "[RA-C] Graph Ramsey theory · Lecture 1",
+      "institution": "David Conlon",
+      "url": "https://www.its.caltech.edu/~dconlon/RamseyLecture1.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "RA-H",
+      "sourceType": "教师讲义",
+      "title": "[RA-H] Graph Ramsey theory · Lecture 4",
+      "institution": "David Conlon",
+      "url": "https://www.its.caltech.edu/~dconlon/RamseyLecture4.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "RA-Z",
+      "sourceType": "大学课程",
+      "title": "[RA-Z] MIT 18.226 · Probabilistic Methods in Combinatorics, Lectures 1–2",
+      "institution": "Yufei Zhao",
+      "url": "https://ocw.mit.edu/courses/18-226-probabilistic-methods-in-combinatorics-fall-2022/mit18_226_f22_lec01-02.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "RA-D",
+      "sourceType": "教材",
+      "title": "[RA-D] Graph Theory · §9.1 Ramsey’s original theorems",
+      "institution": "Reinhard Diestel",
+      "url": "https://www.maths.tcd.ie/EMIS/monographs/Diestel/en/GraphTheoryII.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "RA-E01｜题目：在 K₅ 上只将顶点 0 与其他点的边染红。求最大红团和最大蓝团的阶，给出见证。\n解析：红图是星图，任意两叶间蓝，故最大红团为 2，例如 {0,1}。四个叶子全蓝，任何包含中心的非单点集合都因红边失败，所以最大蓝团为 4。\n掌握检查：每组候选团要核对组内所有边，红度大只给红邻域。"
+    },
+    {
+      "type": "证明题",
+      "description": "RA-E02｜题目：用一份反例证明 R(3,5)≥9。取两个各为 4 的顶点组，将组间边染红、组内边染蓝。\n解析：红图是二分图，每个三点集有同组点对，因此没有红三角形。蓝团只能在一组内部，最大阶为 4。八点着色同时躲开两个目标，所以阈值至少为 9。\n掌握检查：上界需要所有着色的证明。这个构造只支持下界。"
+    },
+    {
+      "type": "证明题",
+      "description": "RA-E03｜题目：用 R(3,4)=9 与 R(4,3)=9，在 K₁₈ 二色边着色中证明有同色 K₄。\n解析：固定 v，其余有 17 点，红、蓝邻域至少一方有 9 点。红邻域给红 K₃ 可接 v，或者直接给蓝 K₄；蓝邻域互换红蓝即得同样结论。\n掌握检查：要求至少一个邻域有 9 点。把这个证明记为 R(4,4)≤18。"
+    },
+    {
+      "type": "编程题",
+      "description": "RA-E04｜题目：以 U(2,t)=t、U(s,2)=s，令 U(s,t)=U(s−1,t)+U(s,t−1)。计算 U(4,5) 和 U(5,5)。\n解析：缓存在 s+t 较小时的结果。由 Pascal 形式得 U(4,5)=C(7,3)=35，U(5,5)=C(8,4)=70。\n掌握检查：测试 U 对称，并标明 U 是证出的上界。"
+    },
+    {
+      "type": "证明题",
+      "description": "RA-E05｜题目：若八环去掉所有对径红边，只保留红环边，给出两个蓝 K₄ 的点集。为什么八点设计需加入对径边？\n解析：偶下标 {0,2,4,6} 和奇下标 {1,3,5,7} 各有 4 个点，内部没有环边，全为蓝。加入红对径边 (0,4)、(2,6)、(1,5)、(3,7) 后，两组都不再蓝。\n掌握检查：每条对径边连接同奇偶组，不能把这一步误成给所有同奇偶点对染红。"
+    },
+    {
+      "type": "编程题",
+      "description": "RA-E06｜题目：枚举 K₄ 的全部红蓝边染法。求有至少一个同色三角形的染法数。\n解析：总数 2⁶=64。四个三点集各在 16 种染法中同色。任意两三点集共享一条边，同色时它们颜色相同，固定五边，可得 4 个染法。任取三个或全取四个三点集都锁定全部边同色，均为 2 种。容斥得 4×16−6×4+4×2−2=46。\n掌握检查：每个无向边只存一次。枚举用任一三角形同色判定，避免重复计同一染法。"
+    },
+    {
+      "type": "基础题",
+      "description": "RA-E07｜题目：把 K₁₂ 的边独立等概率染红蓝，求同色 K₅ 数的期望。能证明什么下界？\n解析：单个 5 点集的 10 条边都同色的概率为 2⁻⁹=1/512。期望 C(12,5)/512=792/512=99/64，大于 1。这个参数的单次期望估计不推出 R(5,5)>12。\n掌握检查：大于 1 不排斥某个着色没有坏团。它只使这一充分条件失效。"
+    },
+    {
+      "type": "证明题",
+      "description": "RA-E08｜题目：在 K₁₂ 公平独立染边，目标为红 K₄ 或蓝 K₅。分别计算这两类坏团期望，写出合并的并集界。\n解析：红 K₄ 期望 C(12,4)/2⁶=495/64，蓝 K₅ 期望 C(12,5)/2¹⁰=99/128，和 1089/128。至少一坏团的概率不超过该和及 1 的较小者。\n掌握检查：两类事件各固定一个颜色，均无乘 2 因子。"
+    },
+    {
+      "type": "证明题",
+      "description": "RA-E09｜题目：对 K₁₁ 随机公平染边并对每个同色 K₅ 选一点删除。用期望给出剩余顶点数的保证。\n解析：坏团期望 C(11,5)/512=231/256。存在一个着色使保留数至少 11−231/256，整数至少 11。这也可直接由坏团期望小于 1 得到零坏团的着色。故 R(5,5)≥12。\n掌握检查：删点只能去掉已有坏团，不能产生原来不存在的同色团。向上取整所需的前提是找到了至少达到该实数下界的一次试验。"
+    },
+    {
+      "type": "证明题",
+      "description": "RA-E10｜题目：在 K₁₇ 的红、蓝、绿三色着色中改用一个枢轴，试说明是否能直接保证出现某色三角形。\n解析：固定 v，另 16 个顶点三分，至少一班有 6 个。不妨全由红边连 v。若这班有红边就得到红三角形，否则其边只有蓝绿，两色 K₆ 必有同色三角形。故该证明给出三色阈值至多 17。\n掌握检查：班内颜色不限于连向 v 的色。先排除红边才应用两色阈值。"
+    },
+    {
+      "type": "证明题",
+      "description": "RA-E11｜题目：已选 v₁,…,v₆,w，假设每对 i<j≤6 的三元组 {vᵢ,vⱼ,z} 对所有选点中位于 vⱼ 之后的 z 都同色。若诱导对子颜色中 v₂,v₄,v₅ 三点的三条边全蓝，给出一个蓝同色四点集并列出要核验的三元组。\n解析：取 {v₂,v₄,v₅,w}。三元组 245、24w 由对子 24 决定，25w 由 25 决定，45w 由 45 决定，四者均蓝。\n掌握检查：每个三元组取它最早的两个顶点。只检查含 w 的三元组会漏掉 245。"
+    },
+    {
+      "type": "研究型问题",
+      "description": "RA-E12｜题目：某枚举只生成红边恰为 4 条的 K₅ 染法。它有多少种？相比完整搜索缺少多少种？为什么全遍历仍可用颜色翻转减半？\n解析：K₅ 有 10 条边。固定红边数为 4 的有 C(10,4)=210 种，完整 2¹⁰=1024 种，少 814 种。对避免相同大小同色团的性质，交换所有边颜色给等价染法，且每个染法和其翻转不同。固定一条边为红即可取每对之一，得 512 种。\n掌握检查：只在性质受颜色交换保持时用这个去重，对不同大小的两个目标要另查对称性。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "小图的 Ramsey 见证与保证",
+      "description": "写独立验证器，扫描给定边表中的团，能返回首个见证或确认无目标团。复现对 K₅、K₆ 的单色三角形枚举和八点 R(3,4) 下界，记录全枚举与按颜色去重的计数并解释等价条件。",
+      "deliverable": "可运行的边表检查器、确定性见证文件、全枚举输出和一页上界证明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 RA-E01–E12 至少九题，RA-E02、E03、E06、E08、E11 正确。",
+    "proficient": "完成 RA-E01–E12 和项目，对一个别的颜色数和目标大小同时给出一条保证和一个明确的避开见证。",
+    "researchReady": "用 RA-E07–E12 解释概率存在性、显式构造与超图提升各自证明什么，并核对图论或概率方法文献中的参数。小阶数值的验证不会推出一般参数的精确增长率。"
+  }
+}

@@ -1,0 +1,362 @@
+{
+  "schemaVersion": 2,
+  "slug": "theorem-proving",
+  "title": "定理证明与证明助手",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "把定理写成证明助手能检查的命题，使用显式证明项、策略和自动搜索构造证明。学完能复现小型归纳证明、检查公理依赖，并定位失败的证明步骤。",
+  "why": "形式化验证提供从规范到证明义务的流程，类型论解释命题作为类型与构造子。本页动手使用 Lean，Rocq 与 Isabelle/HOL 用于比较教材路径。开始前，先说明 P→Q 的假设和结论，再区分运行几个样例与证明全称性质。程序语义另研究语言模型本身，神经符号 AI 和 AI for Mathematics 后续使用可检查的证明反馈。先读 [TP-P]、[TP-T] 复算主例，做 TP-E01–E04，再读 [TP-R]、[TP-S] 做 TP-E05–E08，读 [TP-I]、[TP-A] 做 TP-E09–E12 并逐项对照解析。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "如果目标是「有 P 和 Q 就有 Q 和 P」，证明助手把活跃假设和目标分别显示出来。你可以直接构造一对证明，也可使用策略将合取目标拆成两个洞，再逐个填上。库检索或外部搜索可以建议某条等式，最终仍要将建议重放成可检查的证明。通过了核验的表达式只回答代码中写明的命题，所以还要对照自然语言需求和公理依赖。",
+    "definitions": [
+      {
+        "term": "命题作为类型",
+        "english": "propositions as types",
+        "statement": "在 Lean 中命题 P 属于 Prop，证明是类型为 P 的项。蕴涵 P→Q 的证明可以接收 P 的证明并返回 Q 的证明。",
+        "cite": {
+          "source": "TP-P",
+          "at": "§3.1–3.2 Propositions as Types 与 Working with Propositions as Types"
+        }
+      },
+      {
+        "term": "证明状态",
+        "english": "proof state",
+        "statement": "由当前目标与各目标可用的局部上下文组成。对合取应用构造规则可产生两个分别待完成的子目标。",
+        "cite": {
+          "source": "TP-T",
+          "at": "§5.1 Entering Tactic Mode 的目标、apply、exact 和 #print"
+        }
+      },
+      {
+        "term": "策略",
+        "english": "tactic",
+        "statement": "构造或变换待填证明项的指令。其输出需要能组成通过类型检查的项。",
+        "cite": {
+          "source": "TP-T",
+          "at": "§5.1 Entering Tactic Mode 的目标、apply、exact 和 #print"
+        }
+      },
+      {
+        "term": "重写",
+        "english": "rewriting",
+        "statement": "用已证等式把目标或假设中的可匹配表达替换成另一端。化简器可反复使用所配置的定理。",
+        "cite": {
+          "source": "TP-T",
+          "at": "§5.6 Rewriting 与 §5.7 Using the Simplifier"
+        }
+      },
+      {
+        "term": "结构归纳",
+        "english": "structural induction",
+        "statement": "按归纳类型构造子分情况。在递归构造子分支中可对更小的子对象使用归纳假设。",
+        "cite": {
+          "source": "TP-R",
+          "at": "§8.3 Structural Recursion and Induction"
+        }
+      },
+      {
+        "term": "外部搜索与重放",
+        "english": "external proof search and replay",
+        "statement": "外部工具发现可用的推理或引理组合，本地证明系统再把这些建议重放为可接受的证明。",
+        "cite": {
+          "source": "TP-I",
+          "at": "§4.3 Proof Automation 与 §4.3.1 Sledgehammer"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从证明目标构造合取重组的项",
+      "claim": "对任意 P,Q,R : Prop，可证 (P∧Q)→(Q→R)→(R∧P)。Lean 项是 fun hpq hqr => And.intro (hqr hpq.right) hpq.left。",
+      "assumptions": [
+        "采用 Lean 核心命题与合取构造子。箭头右结合，因此证明可依次接收 hpq 和 hqr。",
+        "构造项需要保留 hqr 的类型 Q→R，保证其参数来自 hpq 的右分量。"
+      ],
+      "steps": [
+        "将两个箭头引入为局部 hpq : P∧Q 和 hqr : Q→R，目标成为 R∧P。",
+        "对合取目标应用 And.intro，需分别给出 R 的证明和 P 的证明。",
+        "从 hpq.right 取 Q 的证明，应用 hqr 得到 R。",
+        "从 hpq.left 取出 P 的证明，合成 And.intro (hqr hpq.right) hpq.left。",
+        "将局部假设抽象回两个函数参数。内核检查声明类型与证明项类型一致。"
+      ],
+      "conclusion": "策略路径显示目标如何分解，项写法直接列出两条证据。二者可用于同一个定理声明。",
+      "cite": {
+        "source": "TP-P",
+        "at": "§3.1–3.2 Propositions as Types 与 Working with Propositions as Types"
+      }
+    },
+    "example": {
+      "title": "从自然数的重写证明检查一个实例",
+      "problem": "给定 a,b:Nat 和 h:a=b，证明 2*a+3=2*b+3。再用 a=b=4 检查计算值。",
+      "steps": [
+        "目标两侧共享函数 f(x)=2*x+3，h 允许保留函数后替换参数。",
+        "用 Lean 证明项 congrArg (fun n : Nat => 2*n+3) h。策略版可用 by rw [h]。",
+        "实例把两边代成 2×4+3=11。形式证明不依赖此处选择 4。"
+      ],
+      "answer": "泛化证明使用 congrArg 传递等式，两侧的样例值均为 11。",
+      "check": "仅测试 (4,4) 检验一个实例。在助手里检查含 h 的全称声明。",
+      "cite": {
+        "source": "TP-T",
+        "at": "§5.6 Rewriting 对等式替换的说明，表达式为本站构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "自动策略超时就可断言命题是假。",
+        "right": "超时只表明这一配置未得到证明。先检查目标与资源，再找可核验的反例或证明。",
+        "cite": {
+          "source": "TP-I",
+          "at": "§4.3 Proof Automation 与 §4.3.1 Sledgehammer"
+        }
+      },
+      {
+        "wrong": "策略返回文本就等于内核接受了证明。",
+        "right": "把候选放入正确的目标环境重放，检查证明项与实际声明。",
+        "cite": {
+          "source": "TP-T",
+          "at": "§5.1 Entering Tactic Mode 的目标、apply、exact 和 #print"
+        }
+      },
+      {
+        "wrong": "某条程序求值得到了正确结果，就完成了对所有输入的证明。",
+        "right": "有限值可查规范和反例。递归性质通常要提交覆盖各构造子的归纳证明。",
+        "cite": {
+          "source": "TP-R",
+          "at": "§8.3 Structural Recursion and Induction"
+        }
+      },
+      {
+        "wrong": "通过编译就代表没有使用额外公理。",
+        "right": "查看声明传递依赖的公理，分别记录可接受的公理和临时占位。",
+        "cite": {
+          "source": "TP-A",
+          "at": "正文 Quot.sound 段对 #print axioms 的说明"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给含蕴涵与合取的命题构造 Lean 证明项和策略步骤。",
+    "在目标与假设中使用等式替换并区分定理与定义约化。",
+    "为递归数据选择归纳变量，给出基例、递推分支和必需的假设。",
+    "用一个具体输入证伪过强的自然数声明并重写规范。",
+    "在固定导入下重放自动化候选，并记录改动的重写和子目标。",
+    "用公理清单和无占位构建结果验收一个含辅助引理的证明文件。"
+  ],
+  "coreTopics": [
+    "命题作为类型",
+    "证明状态和上下文",
+    "显式项与策略",
+    "等式重写与化简",
+    "构造子归纳",
+    "外部证明搜索重放",
+    "公理依赖和证明验收"
+  ],
+  "syllabus": [
+    {
+      "title": "证明项、局部假设与合取",
+      "topics": [
+        "为蕴涵在上下文引入假设，用构造子组装证明；分别验收项的类型和自然语言声明。",
+        "阅读 [TP-P] §3.1–3.2、[TP-T] §5.1，完成 TP-E01–E03。"
+      ]
+    },
+    {
+      "title": "等式的定向重写",
+      "topics": [
+        "使用等式把函数参数替换成相等项，并比较显式 congrArg、rw 和有限求值。",
+        "阅读 [TP-T] §5.6，复算主例及 TP-E04、E05。"
+      ]
+    },
+    {
+      "title": "归纳结构与程序规范",
+      "topics": [
+        "按构造子分支，检查递归调用参数与归纳假设是否吻合。把未决定的状态放入归纳命题的量化范围。",
+        "阅读 [TP-R] §8.3、[TP-S] Proof by Induction 及 [TP-I] §2.4，完成 TP-E06–E08。"
+      ]
+    },
+    {
+      "title": "可重复化简与外部候选",
+      "topics": [
+        "固定输入的重写定理，再观察化简剩下什么。把外部搜索的发现交给本地证明检查。",
+        "阅读 [TP-T] §5.7 与 [TP-I] §4.3.1，完成 TP-E09。"
+      ]
+    },
+    {
+      "title": "可靠性、占位和公理",
+      "topics": [
+        "编译检查实际声明，审查基底与传递的公理。保存版本和导入，以便复现相同检查。",
+        "阅读 [TP-A] #print axioms 的说明、[TP-T] §5.1，完成 TP-E10、E11。"
+      ]
+    },
+    {
+      "title": "验收与节点边界",
+      "topics": [
+        "使用负例验证声明强度，记录一个未完成目标的修复过程。神经符号 AI 和 AI for Mathematics 后续使用自动建议及可检查反馈。",
+        "回读 [TP-I] §4.3.1 与 [TP-T] §5.1，完成 TP-E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[TP-P] Theorem Proving in Lean 4 · Propositions and Proofs",
+      "institution": "Jeremy Avigad 等",
+      "url": "https://lean-lang.org/theorem_proving_in_lean4/Propositions-and-Proofs/",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[TP-T] Theorem Proving in Lean 4 · Tactics",
+      "institution": "Jeremy Avigad 等",
+      "url": "https://lean-lang.org/theorem_proving_in_lean4/Tactics/",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[TP-R] Theorem Proving in Lean 4 · Induction and Recursion",
+      "institution": "Jeremy Avigad 等",
+      "url": "https://lean-lang.org/theorem_proving_in_lean4/Induction-and-Recursion/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[TP-A] Theorem Proving in Lean 4 · Axioms and Computation",
+      "institution": "Jeremy Avigad 等",
+      "url": "https://lean-lang.org/theorem_proving_in_lean4/Axioms-and-Computation/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[TP-S] Software Foundations · Logical Foundations · Induction",
+      "institution": "Benjamin C. Pierce 等",
+      "url": "https://softwarefoundations.cis.upenn.edu/lf-current/Induction.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[TP-I] Concrete Semantics with Isabelle/HOL",
+      "institution": "Tobias Nipkow、Gerwin Klein",
+      "url": "https://isabelle.in.tum.de/~nipkow/Concrete-Semantics/concrete-semantics.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "TP-P",
+      "sourceType": "教材",
+      "title": "[TP-P] Theorem Proving in Lean 4 · Propositions and Proofs",
+      "institution": "Jeremy Avigad 等",
+      "url": "https://lean-lang.org/theorem_proving_in_lean4/Propositions-and-Proofs/",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "TP-T",
+      "sourceType": "官方文档",
+      "title": "[TP-T] Theorem Proving in Lean 4 · Tactics",
+      "institution": "Jeremy Avigad 等",
+      "url": "https://lean-lang.org/theorem_proving_in_lean4/Tactics/",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "TP-R",
+      "sourceType": "教材",
+      "title": "[TP-R] Theorem Proving in Lean 4 · Induction and Recursion",
+      "institution": "Jeremy Avigad 等",
+      "url": "https://lean-lang.org/theorem_proving_in_lean4/Induction-and-Recursion/",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "TP-A",
+      "sourceType": "教材",
+      "title": "[TP-A] Theorem Proving in Lean 4 · Axioms and Computation",
+      "institution": "Jeremy Avigad 等",
+      "url": "https://lean-lang.org/theorem_proving_in_lean4/Axioms-and-Computation/",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "TP-S",
+      "sourceType": "教材",
+      "title": "[TP-S] Software Foundations · Logical Foundations · Induction",
+      "institution": "Benjamin C. Pierce 等",
+      "url": "https://softwarefoundations.cis.upenn.edu/lf-current/Induction.html",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "TP-I",
+      "sourceType": "教材",
+      "title": "[TP-I] Concrete Semantics with Isabelle/HOL",
+      "institution": "Tobias Nipkow、Gerwin Klein",
+      "url": "https://isabelle.in.tum.de/~nipkow/Concrete-Semantics/concrete-semantics.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "编程题",
+      "description": "TP-E01｜题目：对变量 P,Q:Prop 写 (P∧Q)→Q 的项，并解释目标引入后的类型。\n解析：写 fun h => h.right。引入后 h:P∧Q，右投影产生所需的 Q。也可用 intro h 后 exact h.right。\n掌握检查：投影的来源应是同一局部假设 h。"
+    },
+    {
+      "type": "编程题",
+      "description": "TP-E02｜题目：给 h:Q∧P，将它重排为 P∧Q，写 Lean 项并列出 And.intro 的两个子目标。\n解析：项为 And.intro h.right h.left。第一个目标需 P，由 h.right 给出；第二个需 Q，由 h.left 给出。\n掌握检查：混淆构造子的参数顺序会产生类型不匹配。"
+    },
+    {
+      "type": "证明题",
+      "description": "TP-E03｜题目：写出 P→¬P→False 的项。若误把第二个假设声明为 Q→False，原证明的哪步失效？\n解析：项为 fun hp hnp => hnp hp。¬P 表示 P→False，可以应用在 hp:P 上。改为 Q→False 时要求 Q 的证明，hp 的类型一般不合。\n掌握检查：类型中 P、Q 的名字只是变量，不能无条件把它们视为相等。"
+    },
+    {
+      "type": "编程题",
+      "description": "TP-E04｜题目：给 f:Nat→Nat、a,b:Nat、h:a=b，分别用 Lean 项和重写策略证 f b=f a。\n解析：项为 congrArg f h.symm。策略版在 by 后执行 rw [h]，将右边 f a 改成 f b。\n掌握检查：显式项中的 h.symm 和目标方向一致，策略则选择重写表达式的位置。"
+    },
+    {
+      "type": "编程题",
+      "description": "TP-E05｜题目：定义 toll : Nat→Nat，toll 0=3，toll (n+1)=toll n+2。计算 toll 4 并检查 Lean 中可否用 rfl。\n解析：用构造子模式 0 和 Nat.succ n 写递归等式，展开 toll 4 得 3+2+2+2+2=11。具体相等命题 toll 4=11 可用 rfl。\n掌握检查：rfl 验证的是定义约化可消去差别，程序在尚未确定的参数上可能无法同样约化。"
+    },
+    {
+      "type": "编程题",
+      "description": "TP-E06｜题目：对 List Bool 定义 stripes []=1、stripes (_::xs)=Nat.succ (stripes xs)。证明对任意 xs 有 stripes xs=Nat.succ xs.length。\n解析：对 xs 做 induction。nil 分支用 rfl，cons 分支命名 x、xs、ih 后用 simp [stripes, ih]。基例是一，递推把两边都向后继推进一次。\n掌握检查：归纳假设对应尾表 xs。测试 [true,false] 时两边均为 3。"
+    },
+    {
+      "type": "证明题",
+      "description": "TP-E07｜题目：若用 Lean 检查全称声明 ∀ n:Nat, n+1=n，请写出可重放的反驳。\n解析：假定 h 是这个全称命题的证明。取 h 2，得到 3=2；用 by decide 构造 2+1≠2 的证明，再应用于 h 2，得到 False。\n掌握检查：有限输入的失败可证伪全称命题。缺一个构造子分支与发现反例属于不同情况。"
+    },
+    {
+      "type": "证明题",
+      "description": "TP-E08｜题目：某递归函数定义 shiftCount [] a=a、shiftCount (_::xs) a=shiftCount xs (a+1)。要证 shiftCount xs a=a+xs.length，为什么归纳前要泛化 a？\n解析：若固定 a，归纳假设只说明 shiftCount xs a。递推分支却要用 shiftCount xs (a+1)。将目标写成 ∀ a, shiftCount xs a=a+xs.length 后，对 xs 归纳。在尾部调用处用 ih (a+1)，再用自然数加法重排 (a+1)+xs.length 为 a+(xs.length+1)。\n掌握检查：用头部为 true、尾部为空且 a=4 的实例得 5。实例只能自查递归，归纳假设还须覆盖任意 a。"
+    },
+    {
+      "type": "编程题",
+      "description": "TP-E09｜题目：用明确的一个 Lean 库定理证 (xs++ys).length=xs.length+ys.length，比较只用指定规则与默认化简。\n解析：在 List Bool 或泛型列表上用 by simp only [List.length_append]。默认 simp 也可完成此题，但规则更广。以长度为 2 和 1 的列表核对结果 3。\n掌握检查：保存实际导入和定理名。规则组越广，结果越依赖其默认配置。"
+    },
+    {
+      "type": "实验题",
+      "description": "TP-E10｜题目：比较常量 idNat : Nat→Nat 与 noncomputable def chooseOne {α : Type} (h : Nonempty α) : α := Classical.choice h。如何验证两者公理依赖？\n解析：定义 idNat 为 fun n => n。在同一 Lean 文件两次运行 #print axioms，前者不依赖公理，后者包含 Classical.choice。检查的是传递依赖，不只查源码关键字。\n掌握检查：经典选择与临时证明占位不同。验收时按项目允许的基底分别核对。"
+    },
+    {
+      "type": "证明题",
+      "description": "TP-E11｜题目：有人交付定理 ∀ n:Nat, n≤4→n≤4，声称它证明所有自然数都至多为 4。找出规范差异、完成条件版本并给反例。\n解析：条件版本接受 h:n≤4，返回 h，Lean 可写 fun n h => h。不带条件的命题取 n=5 时为假，可用 by decide 核对 ¬(5≤4)。\n掌握检查：条件版本合法且很弱，编译通过无法消去多余假设。"
+    },
+    {
+      "type": "研究型问题",
+      "description": "TP-E12｜题目：外部搜索同时提出 Nat.zero_add 和 Nat.add_zero，拟用于目标 ∀ n:Nat, 0+n=n。写可回放的选择依据和失败记录。\n解析：在指定命名空间检查两个定理类型。Nat.zero_add 的等式左边是 0+n，可直接写 fun n => Nat.zero_add n。Nat.add_zero 输出 n+0=n，直接 exact 不能把两个计算方向视作一样，需另给交换等式或选原候选。\n掌握检查：让同一文件真正重放，记录失败候选与其错误。成功与失败都不能改变验收用的原命题。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "带公理清单的小型列表证明",
+      "description": "编写一个带显式前置条件的列表函数和四条命题。至少一条使用归纳和泛化，一条使用有界规则组。保存一个因声明过强而失败的反例和一个因策略方向出错而失败的日志，成功声明全部用内核复查并输出公理列表。",
+      "deliverable": "Lean 文件、固定工具链说明、成功编译与反例日志、四条自然语言规范和公理清单。"
+    }
+  ],
+  "completion": {
+    "basic": "完成 TP-E01–E12 至少九题，TP-E04、E06、E08、E10、E11 正确。",
+    "proficient": "完成 TP-E01–E12 和项目，在新的列表函数上复现泛化，并逐条检查其中的公理和前置条件。",
+    "researchReady": "用 TP-E09–E12 的记录进入神经符号 AI 或 AI for Mathematics，量化候选的可重放率。通过检查的结论以文档写明的形式声明、前提和公理为范围。"
+  }
+}

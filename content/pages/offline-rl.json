@@ -1,0 +1,366 @@
+{
+  "schemaVersion": 2,
+  "slug": "offline-rl",
+  "title": "离线强化学习",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "在训练期间无法与环境交互时，利用固定轨迹学习决策策略并评估候选。学完能判断支持集和混杂条件，复算分步骤估计器，并比较行为约束和保守价值学习。",
+  "why": "强化学习给出价值、策略和 Bellman 更新，因果推断提供从观察记录推断干预后结果的识别条件。开始前应能计算两步折扣回报，并给出条件相关和干预效果不同的例子。本页聚焦固定日志训练、策略覆盖、保守估计与离线评测；模仿学习的示范收集、基于模型的规划及上线反馈由相应节点讨论。先读 [OR-L] 并做 OR-E01–E04，再比较 [OR-B]、[OR-C] 的学习目标，最后用 [OR-J]、[OR-K] 做评估与混杂检查并核对答案。习题和完成门槛为本项目编写的 draft，各来源另有考核。",
+  "lesson": {
+    "intuition": "日志记录了旧策略做过哪些选择，以及这些选择之后发生了什么。新策略如果总想做记录里少见的动作，价值模型也许给出一个很大的分数，但日志不足以解释这个分数。可以先模仿旧策略来建立基线，再用数据允许的动作和保守价值去找改进。即使动作在日志里有出现，还要问记录中是否缺少影响选择和回报的信息。评估器应该报告有多少有效证据支持推算，以及候选与旧策略究竟差多远。",
+    "definitions": [
+      {
+        "term": "固定日志与行为策略",
+        "english": "fixed dataset and behavior policy",
+        "statement": "行为策略 μ 给出采集时各历史下的动作分布。离线优化只用已有记录，提高候选 π 的回报，不向环境查询新样本来纠正训练期间的错误。",
+        "cite": {
+          "source": "OR-L",
+          "at": "§2 中的离线设置与 §2.3 Example Scenarios"
+        }
+      },
+      {
+        "term": "覆盖、重叠与分布偏移",
+        "english": "coverage, overlap, and distribution shift",
+        "statement": "若目标能到达某历史且会选某动作，供重要性估计的行为概率须在该处为正。正概率仍可能太小而没有足够样本；训练数据和目标访问分布会偏离。",
+        "cite": {
+          "source": "OR-L",
+          "at": "§3.1 Off-Policy Evaluation via Importance Sampling 与 §4.2 Distributional Shift"
+        }
+      },
+      {
+        "term": "行为克隆和行为约束",
+        "english": "behavioral cloning and behavior constraint",
+        "statement": "行为克隆从日志动作做有监督拟合。行为约束的策略改进还使用回报，但在候选动作或分布上限制偏离，以减少评估没有证据的动作。",
+        "cite": {
+          "source": "OR-L",
+          "at": "Theorem 2.1 关于行为克隆；§4.3 Policy Constraints for Off-Policy Evaluation and Improvement"
+        }
+      },
+      {
+        "term": "Bellman 外推误差",
+        "english": "Bellman extrapolation error",
+        "statement": "若备份在下一状态引用很少见或缺失动作的估计，误差可沿多次备份传播。最大化可能反复选中碰巧被高估的动作。",
+        "cite": {
+          "source": "OR-B",
+          "at": "§3 的 extrapolation error 定义、§3.1 Extrapolation Error in Deep Reinforcement Learning"
+        }
+      },
+      {
+        "term": "保守 Q 学习",
+        "english": "Conservative Q-Learning",
+        "statement": "离散动作的一种 CQL 目标在 Bellman 拟合之外加入 α·Eₛ[log Σₐexp Q(s,a)−E_{a∼μ̂}Q(s,a)]，使缺乏支持的高估面临代价。下界性质依赖分析条件。",
+        "cite": {
+          "source": "OR-C",
+          "at": "式 (4) 的 CQL(ℋ)、Theorem 3.3"
+        }
+      },
+      {
+        "term": "逐决策重要性估计",
+        "english": "per-decision importance sampling",
+        "statement": "为时刻 t 的奖励用从开始到 t 的动作概率比积加权，再按折扣相加、按轨迹平均。估计单项时无需乘该奖励之后的动作比。",
+        "cite": {
+          "source": "OR-L",
+          "at": "§3.1 Off-Policy Evaluation via Importance Sampling 的 per-decision estimator"
+        }
+      },
+      {
+        "term": "拟合 Q 评估与双重稳健评估",
+        "english": "fitted Q evaluation and doubly robust evaluation",
+        "statement": "拟合 Q 评估（FQE）冻结候选策略，回归其 Bellman 目标。双重稳健（DR）估计将值或奖励模型的基线与按策略比重加权的残差相加。",
+        "cite": {
+          "source": "OR-J",
+          "at": "§3.2.1 Regression Estimators、§3.3 式 (8)、§4.1 The Estimator；FQE 位置见 [OR-K] §3.1"
+        }
+      },
+      {
+        "term": "未观测混杂",
+        "english": "unobserved confounding",
+        "statement": "若记录外变量同时影响行为选择与结果，按记录变量条件化后，日志中的结果机制可能与干预后不同。此时覆盖表中的边缘正概率不足以作因果识别。",
+        "cite": {
+          "source": "OR-K",
+          "at": "§1 Introduction、§3 OPE under Memoryless Confounders 的 Theorem 1"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "取消不随策略变化的因子，得到逐步加权",
+      "claim": "固定时域 H，单回合回报为 Σ_{t=0}^{H−1}γᵗRₜ。满足识别和支持条件时，V(π)=Eμ[Σₜγᵗρ₀:ₜRₜ]，其中 ρ₀:ₜ=∏_{k=0}ᵗπ(Aₖ|hₖ)/μ(Aₖ|hₖ)。",
+      "assumptions": [
+        "给定日志记录的历史 hₖ，初始分布以及条件于历史和动作的环境奖励、转移在换策略时保持一致。Rₜ 在 Aₜ 执行后、下一决策前产生。",
+        "行为概率已知，且覆盖目标可达的动作前缀。候选策略在用于评估的样本开始前固定。"
+      ],
+      "steps": [
+        "把直到时刻 t 奖励发生的前缀概率分解为初始状态因子、每步策略动作概率与环境因子。",
+        "在相同的前缀对两策略取概率比。初始与环境因子抵消，只留下从开始直到已发生奖励的动作比相乘。",
+        "用该前缀比把 Eπ[Rₜ] 写为 Eμ[ρ₀:ₜRₜ]。若目标有质量而行为完全无法生成该前缀，此换测度失效。",
+        "乘折扣并对 t 求和。用多条轨迹的算术均值近似外层期望，得到逐决策估计。整轨迹估计则给所有即时奖励同一个末步权重。",
+        "多个小行为概率会产生很大的权重。有限日志中需要查看权重和、集中度与轨迹级不确定性，再决定是否依赖点估计。"
+      ],
+      "conclusion": "逐决策估计只用奖励发生之前的动作比，能去掉未来动作带来的额外波动。它依赖支持、行为概率及因果条件。",
+      "cite": {
+        "source": "OR-L",
+        "at": "§3.1 的整轨迹重要性式 (5) 与随后逐决策估计；亦见 [OR-J] §3.2.2"
+      }
+    },
+    "example": {
+      "title": "两个两步日志的加权结果",
+      "problem": "γ=1/2。轨迹 A 两步的 μ 为 (1/2,1/4)，π 为 (3/4,1/2)，奖励为 (2,4)。轨迹 B 的 μ 为 (1/2,3/4)，π 为 (1/4,1/2)，奖励为 (0,2)。给出逐决策和整轨迹样本均值。",
+      "steps": [
+        "A 两次动作比为 (3/2,2)，前缀累计是 (3/2,3)。逐决策加权结果 (3/2)·2+(1/2)·3·4=9。",
+        "B 两次比为 (1/2,2/3)，累计是 (1/2,1/3)。逐决策加权结果 (1/2)·0+(1/2)·(1/3)·2=1/3。",
+        "逐决策均值为 (9+1/3)/2=14/3。两条原始回报分别为 4、1，整轨迹分别乘 3、1/3，均值 37/6。",
+        "这是两个样本的点输出，大小不同源于权重分配。尤其 A 的末步权重 3 引起集中，不能用这个例子的两个数判定哪种估计总体更准。"
+      ],
+      "answer": "逐决策均值 14/3，整轨迹均值 37/6。",
+      "check": "第一步逐决策只用第一步的累计比。只有整轨迹版本用末步权重乘整条折扣回报。",
+      "cite": {
+        "source": "OR-J",
+        "at": "§3.2.2 Importance Sampling Estimators，式 (4)–(5)；日志概率与奖励为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "离策略算法已经能用旧样本训练，所以任意旧日志都可以改进策略。",
+        "right": "离线数据固定，训练不能探索纠错。先问目标访问的状态和动作是否落在数据可支撑的区域。",
+        "cite": {
+          "source": "OR-L",
+          "at": "§2.3 Example Scenarios、§4.2 Distributional Shift"
+        }
+      },
+      {
+        "wrong": "从未观察到某个动作，只要给它一个小的平滑概率就能做无偏评估。",
+        "right": "平滑改变的是估计的行为概率，并不补上未观察到的奖励或转移。结构性零覆盖必须单独报告。",
+        "cite": {
+          "source": "OR-B",
+          "at": "§3 extrapolation error 与 §4.1 的有限 MDP 讨论"
+        }
+      },
+      {
+        "wrong": "保守 Q 的每个数都天然是未来回报的置信下界。",
+        "right": "不同 CQL 形式的下界陈述不同，策略值下界取决于定理条件和估计误差。实际模型需要独立评估。",
+        "cite": {
+          "source": "OR-C",
+          "at": "式 (4) 与 Theorem 3.3 的条件及策略值陈述"
+        }
+      },
+      {
+        "wrong": "使用了双重稳健估计后，即使行为策略知道日志没记录的变量也能识别回报。",
+        "right": "双重稳健分析仍依赖识别条件。不可区分的混杂环境可能对同一候选有不同的值。",
+        "cite": {
+          "source": "OR-K",
+          "at": "§3 OPE under Memoryless Confounders 的 Theorem 1"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "用状态、动作、奖励和记录倾向描述固定日志及两种策略的分布。",
+    "通过支持集、不可区分环境和隐藏变量例子判断能否识别候选值。",
+    "计算朴素备份、行为约束及 CQL 正则在小状态空间的影响。",
+    "推导并实现整轨迹与逐决策重要性估计，报告权重集中度。",
+    "从给定模型和日志计算直接法、FQE 或双重稳健的一步结果。",
+    "设计训练、选择、评估分组及成对的轨迹重采样，解释不确定性。"
+  ],
+  "coreTopics": [
+    "固定日志和行为策略",
+    "覆盖、重叠及混杂",
+    "行为克隆与约束",
+    "Bellman 外推误差",
+    "保守 Q 学习",
+    "重要性权重与有效样本量",
+    "FQE 与双重稳健",
+    "分组拆分与评估"
+  ],
+  "syllabus": [
+    {
+      "title": "固定数据与问题设定",
+      "topics": [
+        "从日志写出目标、历史和采集策略。区分训练期无新增交互、学习候选和评估已固定候选。",
+        "读 [OR-L] §2.3 与 Theorem 2.1，做 OR-E01、E04。"
+      ]
+    },
+    {
+      "title": "支持不足与外推",
+      "topics": [
+        "覆盖需要目标策略下会遇到的状态及动作都能从行为策略看到。边缘动作直方图不足以验证这一条件。",
+        "读 [OR-B] §3–4.1、[OR-L] §4.2，做 OR-E02、E03。"
+      ]
+    },
+    {
+      "title": "策略约束和保守估计",
+      "topics": [
+        "拟合行为提供基线，约束策略后才在可比较区域寻求改进。CQL 直接压缩高估的动作与记录动作的价值差。",
+        "读 [OR-L] §4.3、[OR-B] §4.1、[OR-C] 式 (4) 和 Theorem 3.3，做 OR-E05、E06。"
+      ]
+    },
+    {
+      "title": "加权评估与方差",
+      "topics": [
+        "整条和逐决策的重要性估计使用不同权重。用归一化、截权和有效样本量检查集中程度，并记录引入的偏差。",
+        "读 [OR-L] §3.1、[OR-J] §3.2.2，复算主例及 OR-E07、E08。"
+      ]
+    },
+    {
+      "title": "直接估计、校正与混杂",
+      "topics": [
+        "用回归估计候选策略的价值，再用日志残差检验或校正。存在隐藏混杂时应说明需要哪些额外变量或识别假设。",
+        "读 [OR-J] §3.3、§4.1 和 [OR-K] §3、§3.1，做 OR-E09–E11。"
+      ]
+    },
+    {
+      "title": "独立评估与节点边界",
+      "topics": [
+        "用独立日志评估冻结策略，以回合为单位保存成对结果和不确定性。模拟器能复核估计器误差；线上决策验证有不同证据条件。",
+        "读 [OR-J] §3.3 的 Requirement of independence，做 OR-E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[OR-L] Offline Reinforcement Learning: Tutorial, Review, and Perspectives on Open Problems",
+      "institution": "Sergey Levine、Aviral Kumar、George Tucker、Justin Fu",
+      "url": "https://arxiv.org/pdf/2005.01643",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[OR-B] Off-Policy Deep Reinforcement Learning without Exploration",
+      "institution": "Scott Fujimoto、David Meger、Doina Precup，ICML 2019",
+      "url": "https://proceedings.mlr.press/v97/fujimoto19a/fujimoto19a.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[OR-C] Conservative Q-Learning for Offline Reinforcement Learning",
+      "institution": "Aviral Kumar、Aurick Zhou、George Tucker、Sergey Levine，NeurIPS 2020",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2020/file/0d2b2061826a5df3221116a5085a6052-Paper.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[OR-J] Doubly Robust Off-policy Value Evaluation for Reinforcement Learning",
+      "institution": "Nan Jiang、Lihong Li，ICML 2016",
+      "url": "https://proceedings.mlr.press/v48/jiang16.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[OR-K] Offline Policy Evaluation and Optimization Under Confounding",
+      "institution": "Chinmaya Kausik 等，AISTATS 2024",
+      "url": "https://proceedings.mlr.press/v238/kausik24a/kausik24a.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "OR-L",
+      "sourceType": "其他",
+      "title": "[OR-L] Offline Reinforcement Learning: Tutorial, Review, and Perspectives on Open Problems",
+      "institution": "Sergey Levine、Aviral Kumar、George Tucker、Justin Fu",
+      "url": "https://arxiv.org/pdf/2005.01643",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OR-B",
+      "sourceType": "其他",
+      "title": "[OR-B] Off-Policy Deep Reinforcement Learning without Exploration",
+      "institution": "Scott Fujimoto、David Meger、Doina Precup，ICML 2019",
+      "url": "https://proceedings.mlr.press/v97/fujimoto19a/fujimoto19a.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OR-C",
+      "sourceType": "其他",
+      "title": "[OR-C] Conservative Q-Learning for Offline Reinforcement Learning",
+      "institution": "Aviral Kumar、Aurick Zhou、George Tucker、Sergey Levine，NeurIPS 2020",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2020/file/0d2b2061826a5df3221116a5085a6052-Paper.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OR-J",
+      "sourceType": "其他",
+      "title": "[OR-J] Doubly Robust Off-policy Value Evaluation for Reinforcement Learning",
+      "institution": "Nan Jiang、Lihong Li，ICML 2016",
+      "url": "https://proceedings.mlr.press/v48/jiang16.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OR-K",
+      "sourceType": "其他",
+      "title": "[OR-K] Offline Policy Evaluation and Optimization Under Confounding",
+      "institution": "Chinmaya Kausik 等，AISTATS 2024",
+      "url": "https://proceedings.mlr.press/v238/kausik24a/kausik24a.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "OR-E01｜题目：某一状态 10 次日志的动作 A、B、C 计数为 8、2、0。候选策略的概率分别为 (1/2,1/4,1/4)。按经验支持集排除不可评估动作并同比例归一，写结果，说明可得的结论。\n解析：C 没有观察到，候选分给 C 的质量是 1/4。把剩余 A、B 的质量除以 3/4，得到 (2/3,1/3,0)。这个受限策略在该状态上只用已见动作，但与原候选不同；有限样本的零计数也不能直接判定真实行为概率恰为零。\n掌握检查：比对整条策略涉及的状态。目标出发后可能到未覆盖的历史。"
+    },
+    {
+      "type": "证明题",
+      "description": "OR-E02｜题目：只有一个状态、一个动作时刻。行为必选 A，A 奖励 2。构造两个同样产生这些日志、但对必选 B 的候选给不同价值的环境。\n解析：环境一设 B 的奖励为 −1，环境二设 B 为 3。采集始终选 A，两个环境里的观测一律 (A,2)，日志分布相同。候选只选 B，真实值分别 −1、3。任何观察数据函数在两环境有同样分布，无法同时准确识别两个不同值。\n掌握检查：反例的差异只放在行为不访问的部分。样本增加仍不能解决结构性缺失。"
+    },
+    {
+      "type": "综合题",
+      "description": "OR-E03｜题目：一次更新的即时奖励为 1，γ=0.9。下一状态已观察动作 A 的 Q 预测是 2，未观察动作 B 的外推值是 9。算普通最大化备份和只准 A 的备份。\n解析：普通备份取 9，得到 1+0.9·9=9.1。只允许已观察动作时取 2，得 2.8。因此单个无依据的大值可多传播 6.3。真实 B 价值仍未知。\n掌握检查：这里计算备份输入的结果，不能用它证明 B 本身好或坏。"
+    },
+    {
+      "type": "综合题",
+      "description": "OR-E04｜题目：同一状态的四条行为日志为 A、A、A、B。用分类负对数似然做行为克隆，求最优概率和平均损失；与均匀策略比较。\n解析：设 p=P(A)，损失为 −[3ln p+ln(1−p)]/4。导数为零时 3/p=1/(1−p)，解 p=3/4；二阶导为正且边界发散，故最优分布 (3/4,1/4)。损失约 0.562335，均匀模型为 ln 2≈0.693147。\n掌握检查：目标只用了动作标签。拟合日志较好并不直接度量策略的真实回报。"
+    },
+    {
+      "type": "综合题",
+      "description": "OR-E05｜题目：行为对 (A,B) 的概率为 (0.9,0.1)。候选 (0.4,0.6) 与行为的总变差是多少？若限定总变差 ≤0.2，且可信的一步价值 Q(A)=1、Q(B)=4，选择价值最大的可行策略。\n解析：二元分布的总变差为 B 概率差的绝对值，原候选为 0.5。可行集合要求 P(B)≤0.3，且 P(B)≥0。期望值等于 1+3P(B)，故选 (0.7,0.3)，期望 1.9；行为本身为 1.3。\n掌握检查：此题给定可信 Q。在日志缺失 B 时，限制概率本身并不告诉 B 的准确回报。"
+    },
+    {
+      "type": "证明题",
+      "description": "OR-E06｜题目：某状态的 CQL 离散正则为 log(exp Q_A+exp Q_B)−Q_A，因为经验行为只选 A。令 Q_A=0、Q_B=ln 3，求正则值及两偏导数。\n解析：指数权重是 1、3，所以正则为 ln 4。对两个 Q 的 log-sum-exp 偏导为 1/4、3/4，减去 Q_A 的导数后得到 (−3/4,3/4)。只看该项的梯度下降会推低未见的 B 并抬高有样本的 A，实际更新还包括 Bellman 拟合项。\n掌握检查：正则针对相对价值。不要把一项的方向当作完整训练或真实下界的保证。"
+    },
+    {
+      "type": "编程题",
+      "description": "OR-E07｜题目：实现整轨迹和逐决策重要性估计。对主例打印每步累计权重和两种均值。再传一条 μ=0、π>0 的路径，要求报告输入无效或缺少覆盖。\n解析：从 w=1 开始，在每步先令 w←w·π/μ，再累计 γᵗw rₜ，末步 w 也可乘原回报。A 的前缀为 (3/2,3)，B 为 (1/2,1/3)，两均值分别为 14/3 和 37/6。发现零分母立即返回带时间步的信息；另通过策略和环境的覆盖检查定位日志无法出现的路径。\n掌握检查：除法保护只能拒绝坏记录。没出现的路径不能靠遍历日志自动发现。"
+    },
+    {
+      "type": "综合题",
+      "description": "OR-E08｜题目：三条轨迹的末步权重为 (1,1,4)，回报为 (2,4,5)。求普通、归一化重要性估计及 ESS=(Σw)²/Σw²。将权重上限截成 2 后再算归一化估计。\n解析：加权和 26，所以普通均值 26/3，归一化为 26/6=13/3。ESS 为 6²/(1+1+16)=2。截权后分子 2+4+2·5=16，分母 4，归一化结果 4。两种修改可以减少极端权重影响，但会改变估计量的有限样本性质。\n掌握检查：先分清普通均值和归一化的分母。权重 ESS 是诊断，不能替代对识别条件的检查。"
+    },
+    {
+      "type": "综合题",
+      "description": "OR-E09｜题目：一步任务中 μ=(1/2,1/2)，π=(1/4,3/4)，估计奖励为 (2,3)。本条日志选 B 得 4。求直接估计、重要性估计和 DR。若真实 A、B 奖励为 1、4，用 μ 枚举验证 DR 的期望。\n解析：直接估计 (1/4)·2+(3/4)·3=11/4。B 的比为 3/2，重要性估计为 6，DR 为 11/4+(3/2)(4−3)=17/4。若抽到 A，DR 为 11/4+(1/2)(1−2)=9/4。对两个日志事件各取 1/2，得到 13/4，等于目标策略的期望 (1/4)·1+(3/4)·4。\n掌握检查：对加权校正用残差 r−R̂(a)。单条估计超过某些即时奖励属于可能的估计波动。"
+    },
+    {
+      "type": "综合题",
+      "description": "OR-E10｜题目：做有限时域表格 FQE。末步状态 s₁ 的冻结估计 Q(A)=2、Q(B)=4，目标 π(A|s₁)=1/4。初态只有动作且奖励 1，下一状态必为 s₁，γ=4/5。求该初态的下一轮 Bellman 目标。\n解析：候选在 s₁ 的平均价值 (1/4)·2+(3/4)·4=7/2。初态目标 1+(4/5)(7/2)=19/5。FQE 使用给定候选概率作平均；若人为改成最大值会得 21/5，对应另一种决策。\n掌握检查：评估时保持 π 固定。若末步 B 估计没有证据，初态结果会继承这种外推风险。"
+    },
+    {
+      "type": "证明题",
+      "description": "OR-E11｜题目：一步任务隐藏 U∼Bernoulli(1/2)，采集总选 A=U，奖励 R=U 且对动作不变。记录只含 A、R。算 E[R|A=1]、E[R|do(A=1)]，以及用边缘 μ(A=1)=1/2 对必选 1 做重要性加权的期望。\n解析：日志中选 1 必然 U=1，条件奖励为 1。干预强制动作不会改变 U，均值为 1/2。按边缘概率加权时，事件 A=1 权重 2、奖励 1，另一个事件权重零，得到期望 1。若真将 U 纳入，有一层 U=0 的 A=1 概率为零，仍不能凭此日志估计该层干预结果。\n掌握检查：边缘动作有重叠，但条件交换性不成立。这个例子明确区分识别失败和方差太大。"
+    },
+    {
+      "type": "实验题",
+      "description": "OR-E12｜题目：冻结候选与基线，对四条独立评估回合得到成对分数差 (−2,1,1,2)。算样本均值。枚举从四条回合有放回抽四条的所有结果，求平均差 ≤0 的比例，并说明该比例的限制。\n解析：均值 (−2+1+1+2)/4=1/2。按四个回合的下标枚举 4⁴=256 个等概率重抽样本，和不为正的有 67 个，比例 67/256。重复分数来自不同回合，仍分别作为可抽下标。这个比例描述经验重抽样的波动，不是因果识别或上线收益保证，也不能当作经检验的真实失败概率。\n掌握检查：以独立采集单元成对重抽，候选和基线保持同一回合。四回合无法支撑精细风险判断。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "用精确小环境审查离线候选和估计器",
+      "description": "定义可枚举的两步离散环境，用一个记录倾向的行为策略生成固定日志。按回合划分拟合和独立评估，在前者训练行为克隆与受限候选。在不交互更新候选的条件下，用精确策略值、逐决策估计和 FQE 对照，记录权重 ESS 和成对回合波动。再做一次覆盖不足或删掉影响分配的记录变量的受控实验。",
+      "deliverable": "可运行环境和程序、行为概率和种子、数据划分、候选与基线、精确值和离线估计表、覆盖和混杂分析。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 OR-E01–E12 中至少九题，OR-E02、E06、E07、E11 必须正确。写明可识别所需的历史和覆盖条件。",
+    "proficient": "完成 OR-E01–E12 与项目，另外改变候选偏离或日志覆盖，记录哪一种估计开始不稳定。",
+    "researchReady": "能用 OR-E07–E12 审计离线评测方案，并为与强化学习、模仿学习或因果估计的后续专题比较准备基线。离线得分不能单独给出真实环境的上线安全性。"
+  }
+}

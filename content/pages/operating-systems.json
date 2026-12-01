@@ -1,57 +1,369 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "slug": "operating-systems",
   "title": "操作系统",
   "aliases": [],
   "tier": "标准页",
   "status": "draft",
   "kind": "course",
-  "summary": "研究计算机如何管理处理器、内存、存储与并发执行，并向上层程序提供稳定抽象。",
-  "why": "操作系统把程序设计与真实计算机系统连接起来。理解进程、虚拟内存、文件系统和并发之后，才能真正理解程序为什么会变慢、崩溃、阻塞或出现竞态。",
+  "summary": "用进程（process）、线程（thread）、虚拟内存（virtual memory）和文件系统（file system）解释操作系统怎样管理计算机资源。学完能追踪调度与地址翻译，分析同步和崩溃恢复，并用小程序复现关键状态。",
+  "why": "分布式系统、存储系统和机器学习系统都要衡量本机调度、内存与文件 I/O 的瓶颈，虚拟化进一步利用操作系统提供的隔离机制。本页聚焦单机的执行、翻译、并发与持久化，用户程序怎样调用接口在系统程序设计中学习，文件存储设备、网络和虚拟化各有后续专题。入门先画出一次 open 与 dup 的描述符关系，再用字节地址计算一个定宽数组元素的位置，并描述 CPU 和外设何时需要中断。各章先看指定原文，再做 OS-E 题并核对状态轨迹。习题和完成门槛是本项目编写的 draft，来源课程使用自己的作业与评分标准。",
+  "lesson": {
+    "intuition": "同一座档案楼里，两间阅览室可以把“第二页”用作各自的编号。管理者在各自的登记表里写清它实际对应哪一张纸，读者只使用室内编号，同时两间室可以得到不同内容。纸上的同一个字仍在同一个行列位置。虚拟内存把大片字节分成等长页，给当前进程记录虚拟页所在的物理页框。一次普通访问先找到当前进程对应的登记表，确认该页存在并允许所请求的动作，再在映到的页框内找到原来那个字节。经常使用的映射可以缓存，减少查表成本。画翻译过程时分别记每个进程的映射、页内位置和访问权限，就能说明为何两个程序可以使用同一个虚拟地址而访问不同数据。",
+    "definitions": [
+      {
+        "term": "页和页框",
+        "english": "page and page frame",
+        "statement": "分页系统把虚拟地址空间切成等大的块，称为页，把物理内存切成同样大小的页框。页的虚拟编号和承载它的页框编号可不同，页内位置按字节计。",
+        "cite": {
+          "source": "OS-P",
+          "at": "第 18 章开头与 Figure 18.2"
+        }
+      },
+      {
+        "term": "页表",
+        "english": "page table",
+        "statement": "当前地址空间的虚拟页号（virtual page number, VPN）到物理页框号（physical frame number, PFN）及访问状态的映射。页表项可记录映射是否有效、访问权限等；实现可使用多级结构。",
+        "cite": {
+          "source": "OS-X",
+          "at": "§3.1 Paging hardware，Figure 3.1 与 Figure 3.2"
+        }
+      },
+      {
+        "term": "地址转换缓存",
+        "english": "translation-lookaside buffer, TLB",
+        "statement": "硬件上暂存虚拟页到物理页框翻译的缓存。命中时可以复用该翻译；未命中后检查页表。在同一虚拟页号可出现在多个地址空间的系统中，要区分上下文或在合适时使旧项失效。",
+        "cite": {
+          "source": "OS-T",
+          "at": "第 19 章开头及 Figure 19.1"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "分页下如何保持页内位置完成地址翻译",
+      "claim": "若页大小 P=2ᵏ 字节，地址 v≥0 的映射有效且允许访问，q=⌊v/P⌋、o=v mod P，页表将 q 映成页框 f，则物理地址是 fP+o。",
+      "assumptions": [
+        "页与页框的起始地址按 P 对齐，字节可寻址。使用当前进程的地址空间。",
+        "翻译针对一个字节，目标页已驻留，页表项有效且权限匹配。缺页、权限错误和多字节跨页另行处理。"
+      ],
+      "steps": [
+        "用整数除法唯一地写出 v=qP+o，其中 q≥0 且 0≤o<P。",
+        "因为 P 是 2 的幂，o 是地址的低 k 位，q 是其余高位。q 决定查哪一项，o 保留请求在页内的位置。",
+        "在当前进程的页表中查 q，并检查有效与访问条件。题设保证允许访问，读到物理页框 f。",
+        "页框 f 在等宽物理分块中的起点是 fP。映射把整个页的同一偏移处相互对应，目标字节距这个起点仍是 o。",
+        "得到地址 fP+o。由于 0≤o<P，它仍位于页框 f。反算整数商与余数应分别得到 f 与 o。"
+      ],
+      "conclusion": "地址翻译更换页号并保留页内偏移。若页表项缺失或拒绝访问，应先处理对应异常，未必能得到物理地址。",
+      "cite": {
+        "source": "OS-P",
+        "at": "第 18 章 Figure 18.3 The Address Translation Process 及前后的 VPN、PFN 与 offset 推导"
+      }
+    },
+    "example": {
+      "title": "两个地址空间里的同一个地址",
+      "problem": "页大小 1024 字节。进程 A 将虚拟页 2 映到物理页框 6，进程 B 将虚拟页 2 映到物理页框 4，两者都允许读。分别翻译 v=2789，再判断 A 对未映射的 v=3120 读取会怎样。",
+      "steps": [
+        "除以 1024，2789=2·1024+741，虚拟页号是 2，页内偏移是 741。",
+        "在 A 的页表查到页框 6，物理地址为 6·1024+741=6885。",
+        "B 用自己的页表查得页框 4，物理地址为 4·1024+741=4837。",
+        "3120=3·1024+48。A 没有可用的虚拟页 3 映射，需要进入相应的异常处理，不能按页框 0 继续读取。"
+      ],
+      "answer": "A 的物理地址为 6885，B 的是 4837。A 读 v=3120 时出现未映射页异常。",
+      "check": "分别把 6885 和 4837 除以 1024，均余 741，商分别是 6 与 4。验证 3120 的索引等于 3，不能克隆虚拟页 2 的映射。",
+      "cite": {
+        "source": "OS-P",
+        "at": "第 18 章 Figure 18.3 的翻译步骤，数值和两个进程的对照为自编"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "TLB 没命中就表示发生缺页，需要访问磁盘。",
+        "right": "未命中时可继续查页表。若页表已有合法驻留项，从表中填入翻译即可。缺失或权限不符才按相应的异常处理，异常也可能不涉及磁盘。",
+        "cite": {
+          "source": "OS-T",
+          "at": "Figure 19.1 的 TLB Miss 分支"
+        }
+      },
+      {
+        "wrong": "两个进程访问相同的虚拟地址，一定访问同一物理位置。",
+        "right": "两者可以有不同的页表。例题虚拟地址同为 2789，但分别用页框 6 与 4。共享物理页需要通过相应映射和权限明确建立。",
+        "cite": {
+          "source": "OS-X",
+          "at": "§3.1 Figure 3.1 及其后关于 per-process address spaces 的说明"
+        }
+      },
+      {
+        "wrong": "虚拟页被成功映到物理页框，任意操作都能用这个地址。",
+        "right": "翻译还带有保护位。只读页可以用于读取，写入同一虚拟地址会因权限失败进入异常处理。",
+        "cite": {
+          "source": "OS-T",
+          "at": "Figure 19.1 的 CanAccess 检查"
+        }
+      },
+      {
+        "wrong": "分页会把每个字节的页内位置也重新分配。",
+        "right": "在页到等宽页框的翻译中，A、B 的物理地址虽不同，取模页大小都余 741。映到的页框决定起点，偏移决定起点后取哪一个字节。",
+        "cite": {
+          "source": "OS-P",
+          "at": "Figure 18.3 的 offset 拼接"
+        }
+      }
+    ]
+  },
   "learningObjectives": [
-    "解释进程、线程、系统调用和上下文切换之间的关系。",
-    "理解虚拟内存、页表、缓存与地址空间的基本机制。",
-    "能够分析锁、信号量、条件变量与常见并发错误。",
-    "理解文件系统、持久化与基本 I/O 路径。",
-    "能够完成小型系统实验并使用调试工具定位问题。"
+    "按系统调用和调度事件画出一个进程的运行、就绪和阻塞转换，并区分线程私有与共享状态。",
+    "在给定时间片与到达顺序时列出轮转调度轨迹，计算完成、等待和周转时间。",
+    "在两个锁的案例构造等待环，用排序规约或条件变量谓词验证同步方案。",
+    "对给定页表翻译虚拟地址并区分映射、保护与 TLB 未命中，编写可测试的小模型。",
+    "运行 FIFO 与最近最少使用置换，逐步比较命中和缺页，计算给定假设下的翻译代价。",
+    "用数据块和索引记录核对文件读偏移，分析日志提交前后发生崩溃时可见的数据状态。"
   ],
   "coreTopics": [
-    "进程与线程",
-    "系统调用",
-    "调度",
-    "同步与并发",
-    "虚拟内存",
-    "文件系统",
-    "I/O",
-    "保护与隔离"
+    "用户态、内核态与系统事件",
+    "进程、线程和上下文切换",
+    "抢占、轮转与调度指标",
+    "互斥锁、条件变量与死锁",
+    "页表、页内偏移和权限检查",
+    "TLB、缺页和页面置换",
+    "inode、目录与块分配",
+    "日志提交与崩溃恢复"
   ],
   "syllabus": [
-    {"title": "操作系统接口", "topics": ["系统调用", "用户态与内核态", "异常与中断"]},
-    {"title": "进程与调度", "topics": ["进程", "线程", "上下文切换", "调度策略"]},
-    {"title": "并发与同步", "topics": ["锁", "信号量", "条件变量", "死锁", "竞态条件"]},
-    {"title": "内存管理", "topics": ["地址空间", "分页", "页表", "虚拟内存", "页面置换"]},
-    {"title": "存储与文件系统", "topics": ["文件", "目录", "inode 思想", "崩溃一致性", "日志"]},
-    {"title": "系统实验", "topics": ["shell", "线程库", "内存管理实验", "文件系统实验"]}
+    {
+      "title": "系统事件与执行上下文",
+      "topics": [
+        "系统调用是程序进入内核的明示请求，中断可来自外设，异常可由当前指令触发。切换保存要恢复的执行状态。",
+        "进程提供资源和地址空间边界，同进程线程共享该地址空间，各自有寄存器与栈。",
+        "阅读 [OS-M] LEC 1–2 与 [OS-S] 第 8、12 讲，完成 OS-E01。"
+      ]
+    },
+    {
+      "title": "调度与时间度量",
+      "topics": [
+        "轮转调度（round-robin scheduling）给到期且未完成的任务分配下次机会，短任务提前结束时即可切换。",
+        "周转时间为完成时间减到达时间；在无 I/O 的单 CPU 样例中等待为周转减实际服务时间。",
+        "阅读 [OS-O] 第 7 章和 [OS-S] 第 17–19 讲，完成 OS-E02。"
+      ]
+    },
+    {
+      "title": "条件、锁与死锁",
+      "topics": [
+        "互斥锁（mutex）保护共享不变量。用条件变量（condition variable）等待时在持锁状态检查谓词，唤醒后重新检查。",
+        "两个线程以相反顺序占住两个锁可能形成等待环。若所有拿锁路径统一递增顺序，就能排除这一类环。",
+        "阅读 [OS-S] 第 13、14 讲和 [OS-O] 第 28、30 章，完成 OS-E03、E04。"
+      ]
+    },
+    {
+      "title": "页表和地址翻译",
+      "topics": [
+        "分页按等宽块进行地址翻译，页内偏移由取余确定。检查当前地址空间、页表映射及权限后才组合物理地址。",
+        "页面未映射、已有映射但权限不允许、仅 TLB 未命中需要区分。",
+        "阅读 [OS-P] 第 18 章 Figure 18.3 和 [OS-X] §3.1，完成 OS-E05、E06。"
+      ]
+    },
+    {
+      "title": "翻译缓存、缺页与置换",
+      "topics": [
+        "硬件翻译缓存加速常见映射，缓存在当前地址空间有效时才可使用。缺页由操作系统依据具体原因处理。",
+        "FIFO 按进入顺序置换，最近最少使用（least recently used, LRU）按最近访问顺序更新。对相同输入记录每次访问的缓存或驻留结果。",
+        "阅读 [OS-T] Figure 19.1 与 [OS-O] 第 22 章 Swapping Policies，完成 OS-E07、E08、E12。"
+      ]
+    },
+    {
+      "title": "文件、目录和块",
+      "topics": [
+        "目录把名字映到文件记录，索引节点（inode）保存元数据和定位数据块的映射。文件逻辑偏移需先换成逻辑块号和块内位置。",
+        "删除一个目录名可能只减少硬链接计数。没有剩余链接但仍被打开的对象继续由现有描述符使用，待最后的引用释放。",
+        "阅读 [OS-S] 第 2–4 讲与 [OS-O] 第 39、40 章，完成 OS-E09、E11。"
+      ]
+    },
+    {
+      "title": "崩溃恢复与边界",
+      "topics": [
+        "根据日志提交标记决定是否重放成组更新。具体实现还要处理写入顺序、缓存刷写、数据与元数据的一致性。",
+        "本文的日志例子讨论单机崩溃后可见状态，多副本一致性留给分布式系统，持久设备和存储栈在存储系统继续。",
+        "阅读 [OS-O] 第 42 章与 [OS-S] 第 5、6 讲，完成 OS-E10。"
+      ]
+    }
   ],
   "resources": [
-    {"type": "主教材", "title": "Operating Systems: Three Easy Pieces", "author": "Remzi H. Arpaci-Dusseau, Andrea C. Arpaci-Dusseau", "verification": "待核验"},
-    {"type": "进阶教材", "title": "Operating System Concepts", "author": "Abraham Silberschatz et al.", "verification": "待核验"}
+    {
+      "type": "主教材",
+      "title": "[OS-O] Operating Systems: Three Easy Pieces：公开章节目录",
+      "institution": "University of Wisconsin–Madison",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[OS-P] OSTEP 第 18 章 Paging: Introduction",
+      "institution": "University of Wisconsin–Madison",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[OS-T] OSTEP 第 19 章 Paging: Faster Translations (TLBs)",
+      "institution": "University of Wisconsin–Madison",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[OS-M] MIT 6.1810（2025 年秋）操作系统课、讲义与实验日程",
+      "institution": "MIT CSAIL",
+      "url": "https://pdos.csail.mit.edu/6.1810/2025/schedule.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[OS-X] xv6: a simple, Unix-like teaching operating system：RISC-V 教材",
+      "institution": "MIT",
+      "url": "https://pdos.csail.mit.edu/6.1810/2024/xv6/book-riscv-rev4.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[OS-S] Stanford CS111 Operating Systems Principles：课程讲次与实验",
+      "institution": "Stanford University",
+      "url": "https://web.stanford.edu/class/cs111/",
+      "verification": "已核验"
+    }
   ],
   "exercises": [
-    {"type": "综合题", "description": "分析调度、分页和文件系统中的典型执行过程。"},
-    {"type": "实验题", "description": "通过系统调用、并发和内存实验观察操作系统机制。"}
+    {
+      "type": "基础题",
+      "description": "OS-E01｜题目：同一进程两线程 T1、T2，共用全局变量 g。T1 调用阻塞读取后暂时无数据，T2 已就绪，只有一个 CPU。说明各线程的状态、可共享的对象和需要各自保存什么。\n解析：T1 等数据时是阻塞，T2 可由就绪进入运行。两线程共用进程地址空间中的 g，但各有寄存器状态、程序计数器与栈。数据可用后内核使 T1 回到就绪，何时运行由调度决定。\n掌握检查：把“数据就绪”和“已经分到 CPU”画成两个事件。"
+    },
+    {
+      "type": "综合题",
+      "description": "OS-E02｜题目：A、B、C 同在 t=0 到达，初始队列按该顺序，纯服务时间为 5、3、1，时间片为 2，忽略切换成本。用轮转列出轨迹、完成时间和平均等待。\n解析：时段依次 A 0–2、B 2–4、C 4–5、A 5–7、B 7–8、A 8–9。A、B、C 完成于 9、8、5，到达皆为 0，等待分别 9−5=4、8−3=5、5−1=4，平均 13/3。\n掌握检查：C 只运行 1 个时间单位，下一项不必等满时间片。"
+    },
+    {
+      "type": "证明题",
+      "description": "OS-E03｜题目：T1 已持锁 L，等 R；T2 已持锁 R，等 L。画等待关系，并解释改为所有线程只能先 L 后 R 为何排除此类环。\n解析：T1 等住有 R 的 T2，T2 等住有 L 的 T1，构成两节点环，谁都不能自行继续。若规则要求总按 L<R 增序拿锁，那么持 R 的线程不能再等待 L；可能的持锁等待只指向更大锁，沿环无法无限严格增大。\n掌握检查：画出等待方向，并说清新规约在哪条边阻断环。"
+    },
+    {
+      "type": "编程题",
+      "description": "OS-E04｜题目：用 Python 实现容量 2 的 FIFO 缓冲区状态小模型。输入 put(A)、put(B)、put(C)、get()、put(C)、get()、get()、get()。模型约定不能前进时立即返回 WAIT，不真正阻塞。\n解析：put 仅在 len<2 时入队，get 仅在 len>0 时取头。结果依次 OK、OK、WAIT、A、OK、B、C、WAIT。真实条件变量实现中，应在持锁下用 while 循环检查相同条件，队列变化后通知等候者。\n掌握检查：确认第一次 put(C) 在 WAIT 时没有改队列，同一 C 只入队一次。"
+    },
+    {
+      "type": "综合题",
+      "description": "OS-E05｜题目：页大小 256 字节，虚拟地址十进制 1543。页表对其虚拟页映到页框 9，允许读。给出页号、偏移和物理地址的十进制与十六进制。\n解析：1543=6·256+7，所以页号 6、偏移 7，物理地址 9·256+7=2311。低八位偏移为 0x07，物理地址为 0x0907。\n掌握检查：别把十进制页框号 9 当成地址本身，先按页大小换成首地址。"
+    },
+    {
+      "type": "基础题",
+      "description": "OS-E06｜题目：页大小 256，虚拟页 1 驻留在页框 5 且只读，页 2 无映射。区分读 272、写 272 和读 530 的结果。\n解析：272=1·256+16，读通过并得到 5·256+16=1296，写入因权限被拒。530=2·256+18，页表无映射，需先进入缺页或地址错误的处理。没有给出物理地址表示后两种动作未获准。\n掌握检查：对三条访问分别记录页号、检查结果和是否有可用物理地址。"
+    },
+    {
+      "type": "编程题",
+      "description": "OS-E07｜题目：实现容量为 3 的空驻留集合模拟，输入页序列 [0,1,2,0,3,0,4,2,3]。分别用先进先出 FIFO 和 LRU 输出命中次序和缺页数。\n解析：FIFO 命中不改变进入顺序，仅第四次 0 命中，缺页 8 次。LRU 命中将该页标为最新，因此第四次与第六次的 0 均命中，缺页 7 次。两种最后从最早置换到最晚的页均为 [4,2,3]。\n掌握检查：逐步打印状态。FIFO 的第四次命中仍保留 0 为最早进入，LRU 此刻把 0 移到最新。"
+    },
+    {
+      "type": "综合题",
+      "description": "OS-E08｜题目：设 TLB 查询 4 ns，内存访问 90 ns，无缺页，未命中多访问一次一级页表且无其他成本。命中率为 90%，求命中、未命中和平均访存时间。\n解析：命中走 TLB 和一次数据内存，94 ns。未命中加一次页表访存，为 184 ns。平均 0.9·94+0.1·184=103 ns。\n掌握检查：两个分支都要计 TLB 查询，且只有未命中分支多算页表读取。"
+    },
+    {
+      "type": "综合题",
+      "description": "OS-E09｜题目：玩具文件系统块为 256 字节，inode 有 3 个直接数据块指针和 1 个单级间接指针，块地址 4 字节。忽略元数据限制和稀疏文件，求最多数据字节和偏移 1000 的寻址方式。\n解析：间接块可放 256/4=64 个数据块指针，总 67 块，最多 17152 字节。1000=3·256+232，逻辑块 3 是间接块里的第一个数据块指针，块内偏移 232。\n掌握检查：不要把间接索引块本身算成文件的一个数据块。"
+    },
+    {
+      "type": "综合题",
+      "description": "OS-E10｜题目：玩具元数据事务创建文件名 n，其旧状态为不存在。规定必须先持久记录日志、再持久写提交标记、最后更新原位元数据。若分别在记录后提交前、提交后更新前崩溃，恢复后 n 是否存在？假定日志耐久且重放幂等。\n解析：第一种没有耐久提交标记，忽略该事务，n 不存在。第二种提交已持久，但原位未更新，重放创建记录，n 存在。恢复后重复检查同一事务不会重复分配或改变结果。\n掌握检查：把“日志记录看见”和“提交标记看见”写成两个判断。"
+    },
+    {
+      "type": "综合题",
+      "description": "OS-E11｜题目：同一 inode 有目录项 p、q，且已有打开句柄 h。依次删除 p、删除 q、关闭 h。记录链接数，判断哪一步后现有句柄不能再访问文件。\n解析：链接数先从 2 减为 1，再减为 0。两个目录名都消失后，h 还持有已打开文件，仍可读，底层对象尚不能完全回收。关闭 h 后它不再能读，若无其他引用则可回收文件。\n掌握检查：区分目录链接数和打开引用，链接数为 0 与没有打开引用是两个条件。"
+    },
+    {
+      "type": "实验题",
+      "description": "OS-E12｜题目：对页大小 1024，A 的虚拟页 2→6，B 的虚拟页 2→4，均只执行读。轨迹依次 A:2789、A:2800、B:2789、B:2800、A:2789。实现一个无限容量玩具 TLB，比较按进程标记与每次换进程清空两种方式。\n解析：物理地址依次 6885、6896、4837、4848、6885。若键含进程和页号，命中序列 (否,是,否,是,是)。换进程清空时，最后 A 再次未命中，前四项相同。两种的成功翻译必须相等，因为缓存状态只改变查表次数。\n掌握检查：测试进程相同的不同偏移仍命中，进程不同的相同 VPN 不会错误复用。"
+    }
   ],
   "projects": [
-    {"title": "简化 Shell", "description": "实现命令解析、子进程创建、管道和基本作业控制。", "deliverable": "可运行程序、测试与设计说明"},
-    {"title": "线程与同步实验", "description": "实现并测试锁、条件变量或线程池。", "deliverable": "代码、并发测试与错误分析"}
+    {
+      "title": "带权限与 TLB 的地址翻译模拟",
+      "description": "以 OS-E05、E06、E12 为基础，用 Python 建两个独立页表，支持读写标志，并在缓存中保存页框和权限。一组输入包含命中、未命中、只读写失败和未映射页各一次。逐访问报告进程、VPN、页内偏移、是否命中、物理地址或失败原因。改变缓存策略后比对翻译结果与查表次数。",
+      "deliverable": "解释器脚本、至少两种缓存策略、含四种结果的测试输入、逐次输出和边界说明。"
+    }
   ],
   "completion": {
-    "basic": "能够解释进程、调度、虚拟内存、文件系统和同步的基本机制。",
-    "proficient": "能够独立完成典型系统实验，分析竞态、死锁、页面置换与 I/O 问题。",
-    "researchReady": "能够进入分布式系统、体系结构、系统安全或高性能系统课程，并阅读系统论文。"
+    "basic": "独立完成 OS-E01–E12 至少 9 道。OS-E02、E05、E07、E10 必须正确，且能根据状态回放得到结果。",
+    "proficient": "完成 OS-E01–E12 与地址翻译项目。增加一条含两个进程相同虚拟地址的新轨迹，分别测两种缓存策略并解释每次失败的原因。",
+    "researchReady": "复写 OS-E08 的代价假设、OS-E10 的恢复顺序和 OS-E12 的上下文差异。结合图谱前置进入分布式系统、存储系统或虚拟化与容器。本页小模型无法证明真实硬件的完整内存行为或文件系统持久性。"
   },
   "sources": [
-    {"sourceType": "教材", "title": "Operating Systems: Three Easy Pieces", "verification": "待核验"},
-    {"sourceType": "教材", "title": "Operating System Concepts", "verification": "待核验"}
+    {
+      "id": "OS-O",
+      "sourceType": "教材",
+      "title": "[OS-O] Operating Systems: Three Easy Pieces：公开章节目录",
+      "institution": "University of Wisconsin–Madison",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OS-P",
+      "sourceType": "教材",
+      "title": "[OS-P] OSTEP 第 18 章 Paging: Introduction",
+      "institution": "University of Wisconsin–Madison",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OS-T",
+      "sourceType": "教材",
+      "title": "[OS-T] OSTEP 第 19 章 Paging: Faster Translations (TLBs)",
+      "institution": "University of Wisconsin–Madison",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OS-M",
+      "sourceType": "大学课程",
+      "title": "[OS-M] MIT 6.1810（2025 年秋）操作系统课、讲义与实验日程",
+      "institution": "MIT CSAIL",
+      "url": "https://pdos.csail.mit.edu/6.1810/2025/schedule.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OS-X",
+      "sourceType": "教材",
+      "title": "[OS-X] xv6: a simple, Unix-like teaching operating system：RISC-V 教材",
+      "institution": "MIT",
+      "url": "https://pdos.csail.mit.edu/6.1810/2024/xv6/book-riscv-rev4.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OS-S",
+      "sourceType": "大学课程",
+      "title": "[OS-S] Stanford CS111 Operating Systems Principles：课程讲次与实验",
+      "institution": "Stanford University",
+      "url": "https://web.stanford.edu/class/cs111/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OS-R",
+      "sourceType": "教材",
+      "title": "[OS-R] OSTEP 第 7 章 Scheduling: Introduction",
+      "institution": "University of Wisconsin–Madison",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OS-J",
+      "sourceType": "教材",
+      "title": "[OS-J] OSTEP 第 42 章 Crash Consistency: FSCK and Journaling",
+      "institution": "University of Wisconsin–Madison",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/file-journaling.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
   ]
 }

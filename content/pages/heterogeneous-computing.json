@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 2,
+  "slug": "heterogeneous-computing",
+  "title": "异构计算",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把计算和数据放到特性不同的处理器上，分析主机（host）、设备（device）与链路共同决定的性能。学完能为 CPU/GPU 工作负载标注依赖，计算卸载与流水的成本，并设计跨平台的正确性和性能验证。",
+  "why": "异构系统常让 CPU 管理任务及交互，让 GPU 执行数据并行的部分；只有把传输、等待和数据驻留一起考虑，设备速度才有程序层面的意义。图谱中 GPU 体系结构解释设备线程和存储层次，计算机体系结构解释带宽与延迟。入门应能从元素数算数据字节并按带宽估时，也能识别一组线程的相邻与跨步地址。这里从应用端组织单主机与设备间的任务和数据，同群的 GPU 体系结构、AI 加速器和软硬件协同设计处理设备内部与设计取舍，本页集中于已有硬件的使用。先用 [HC-C] 看完整卸载，再用 [HC-N] 与 [HC-O] 分析搬运和依赖，最后做 HC-E01–E12 与对照实验。习题和完成门槛为本项目编写的 draft，各课程另有考核。",
+  "lesson": {
+    "intuition": "外送一盘食材去更快的厨房之前，先算来回运送和等待。把一次大工作拆成数块，可以用运送下一块的时间处理上一块；但两个方向共用一条通道，或者下一步还没等到数据时，这个排程就不能照搬。对应到程序，主机把命令放进队列只是发出请求，设备真正完成后才可重用缓冲区或发布结果。比较多个平台时，先统一问题、数据和误差口径，再分别量计算、传输与端到端时间。",
+    "definitions": [
+      {
+        "term": "卸载与目标区域",
+        "english": "offload and target region",
+        "statement": "由主机提交设备侧执行的区域或核函数（kernel）。OpenMP 的 target 可以结合 map 指明输入和输出数据，执行位置由设备及运行时配置决定。",
+        "cite": {
+          "source": "HC-C",
+          "at": "Quickstart GPU Offload with OpenMP 中 GPU 版循环及 map 的示例段落"
+        }
+      },
+      {
+        "term": "缓冲区和访问器",
+        "english": "buffer and accessor",
+        "statement": "在 SYCL 中，buffer 描述数据存储，accessor 让命令按只读、写入或读写等模式访问它。多个命令使用同一缓冲区时，应按其读写需求处理数据依赖。",
+        "cite": {
+          "source": "HC-S",
+          "at": "Buffers and images 概述与 Buffer accessor for commands [4.7.6.9]"
+        }
+      },
+      {
+        "term": "流和依赖",
+        "english": "stream and dependency",
+        "statement": "CUDA 流内的命令按顺序执行，多个流之间的计算或传输能否重叠取决于硬件和依赖。在 OpenMP 中，target 生成任务，depend 可声明显式任务依赖。",
+        "cite": {
+          "source": "HC-N",
+          "at": "§10.1.2 Asynchronous and Overlapping Transfers with Computation；OpenMP 对照见 [HC-O] §13.8"
+        }
+      },
+      {
+        "term": "异步传输与锁页主机内存",
+        "english": "asynchronous transfer and pinned host memory",
+        "statement": "异步提交让 CPU 可继续做别的工作。以 CUDA 的典型主机到设备重叠传输为例，应使用锁页主机内存，并检查复制引擎及流配置。",
+        "cite": {
+          "source": "HC-N",
+          "at": "§10.1.1 Pinned Memory 与 §10.1.2 的重叠条件"
+        }
+      },
+      {
+        "term": "合并访存与有效带宽",
+        "english": "coalesced memory access and effective bandwidth",
+        "statement": "相邻线程的读写可由较少内存事务服务。有效带宽按用户请求的读写字节除以时间，实际传输量会因事务粒度、对齐和跨步发生变化。",
+        "cite": {
+          "source": "HC-N",
+          "at": "§9.2 的有效带宽与吞吐讨论、§10.2.1 Coalesced Access to Global Memory"
+        }
+      },
+      {
+        "term": "运算强度与性能上界",
+        "english": "operational intensity and Roofline bound",
+        "statement": "给定一层存储的流量 Q 与浮点操作数 W，运算强度 I=W/Q。若计算峰值 P、该层带宽 B，吞吐上界取 min(P,BI)。原论文的基础模型以 DRAM 流量为横轴口径。",
+        "cite": {
+          "source": "HC-R",
+          "at": "§3 The Roofline Model 的 Figure 1a 与 Attainable GFlops/sec 公式"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "由资源依赖推出理想三阶段流水的总时间",
+      "claim": "m 个同型块依次经历 H2D、计算、D2H。三阶段各有独立专用资源且可并行时，总时间为 a+b+c+(m−1)max(a,b,c)。",
+      "assumptions": [
+        "m≥1，各阶段服务时间分别为固定正数 a、b、c。输入块在时刻零可用，阶段内部一次只处理一块。",
+        "三个阶段资源互不争抢，各块互不依赖，缓冲区充足，不额外引入排队或提交开销。"
+      ],
+      "steps": [
+        "记 Fᵢⱼ 为第 i 块在第 j 阶段的完成时刻。必须等本块上一阶段和上一块本阶段都完成，因此 Fᵢⱼ=max(Fᵢ,ⱼ₋₁,Fᵢ₋₁,ⱼ)+tⱼ，边界 F₀ⱼ=Fᵢ₀=0。",
+        "第一块只有依次串行，F₁ⱼ=Σ_{k≤j} tₖ。第一阶段从第二块起按 t₁ 间隔完成。",
+        "令 Sⱼ=Σ_{k≤j}tₖ，Mⱼ=max_{k≤j}tₖ。对 i、j 递推，假设相邻两项已写成 S+(i−1)M 的形式。",
+        "若 tⱼ≤Mⱼ₋₁，前一阶段路径给 Sⱼ+(i−1)Mⱼ₋₁，前一块同阶段路径至多相等；若 tⱼ≥Mⱼ₋₁，后者给 Sⱼ+(i−1)tⱼ，前者至多相等。",
+        "因此 Fᵢⱼ=Sⱼ+(i−1)Mⱼ。取 i=m、j=3，得到总时间。"
+      ],
+      "conclusion": "首块支付三段延迟，稳态节拍取最长阶段。共享复制引擎、数据竞争或额外传输会破坏推导假设。",
+      "cite": {
+        "source": "HC-N",
+        "at": "§10.1.2 的 staged concurrent copy and execute；递推模型和归纳为本页整理"
+      }
+    },
+    "example": {
+      "title": "为四个独立块计算卸载流水的上下界",
+      "problem": "每块由主机传入 4 MB、设备传回 2 MB。两个方向独立，速率分别是 12 GB/s、6 GB/s，核函数每块 2/3 ms。用十进制单位，求四块串行和理想流水时间。",
+      "steps": [
+        "传入用 4/12=1/3 ms，传回用 2/6=1/3 ms。每块串行时间 4/3 ms。",
+        "不重叠时四块总时间 4·(4/3)=16/3 ms。流水中，第一块仍用 4/3 ms。",
+        "计算为最长阶段，后续三块各间隔 2/3 ms，总时间 4/3+3·(2/3)=10/3 ms。",
+        "串行与流水的时间比是 (16/3)/(10/3)=8/5；这不包含 CPU 参考实现，也未假设真实设备能达到给定速率。"
+      ],
+      "answer": "串行 16/3 ms，理想流水 10/3 ms，流水相对串行的速度比 8/5。",
+      "check": "4 MB 在 12 GB/s 需 1/3 ms。异向传输和计算能重叠是模型假设，应在实际设备单独检查。",
+      "cite": {
+        "source": "HC-N",
+        "at": "§10.1.2 的传输重叠及阶段化示意；块大小和带宽为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "核函数本身快几倍，整个程序就快几倍。",
+        "right": "主机工作、搬运、提交和完成等待一起决定端到端速度。尽可能保留中间数据，但要验证新布局的代价。",
+        "cite": {
+          "source": "HC-N",
+          "at": "§10.1 Data Transfer Between Host and Device 的减少搬运建议"
+        }
+      },
+      {
+        "wrong": "异步复制调用已经返回，所以主机可以立刻重用缓冲区。",
+        "right": "提交返回与数据完成是两件事。重用输入、读取输出或启动依赖设备任务要按流和事件的语义确定。",
+        "cite": {
+          "source": "HC-N",
+          "at": "§10.1.2 对 cudaMemcpyAsync 与流的说明"
+        }
+      },
+      {
+        "wrong": "所有 GPU 的同一访问模式一定消耗同样的事务数。",
+        "right": "合并规则依赖硬件，且受对齐、跨步和缓存影响。练习中的 32 字节分段是明确给出的简化模型。",
+        "cite": {
+          "source": "HC-N",
+          "at": "§10.2.1 对于不同计算能力的合并规则"
+        }
+      },
+      {
+        "wrong": "同一份卸载代码在两台机器上能运行，足以证明性能可移植。",
+        "right": "设备选择与数据映射让代码可执行；要说明性能可移植，需要统一工作负载、验证结果并与各平台的合理参考配置比较。",
+        "cite": {
+          "source": "HC-O",
+          "at": "§13.8 对 device、map 及 target 任务的语义；性能对照方法为本页整理"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "根据 CPU 基准和设备搬运、计算模型推导卸载盈亏点。",
+    "从线程索引与数据布局计算请求字节、简化事务数和有效带宽。",
+    "为主机、复制与设备任务画依赖图，推导正确的启动与缓冲区重用次序。",
+    "用动态递推或模拟验证多个块的流水完成时间，检查共享资源造成的冲突。",
+    "给定操作强度和带宽层级，计算 Roofline 上界，并与同步计时区分。",
+    "为两种平台配置提供可复跑的正确性、端到端时间和分段时间对照。"
+  ],
+  "coreTopics": [
+    "CPU/GPU 卸载与盈亏点",
+    "H2D、D2H 与数据驻留",
+    "线程映射、合并访存与带宽",
+    "异步队列与依赖",
+    "分块流水和资源冲突",
+    "Roofline 与端到端度量",
+    "正确性与性能可移植性"
+  ],
+  "syllabus": [
+    {
+      "title": "卸载对象与传输成本",
+      "topics": [
+        "用 target 区域说明核函数边界与输入输出方向。把固定提交开销和随数据量增长的分项相加。",
+        "读 [HC-C] 的两个循环示例及 [HC-O] §13.8，做 HC-E01。"
+      ]
+    },
+    {
+      "title": "数据布局与流量核算",
+      "topics": [
+        "从数组大小和读写语义算请求字节，再按明确的分段规则估计路径上的事务。总线与设备内存分别计量。",
+        "读 [HC-N] §9.2 和 §10.2.1，做 HC-E02、E03。"
+      ]
+    },
+    {
+      "title": "命令队列与数据依赖",
+      "topics": [
+        "把写后读、读后写和缓冲区重用写成边。检查队列顺序和事件是否维护每个数据版本。",
+        "读 [HC-N] §10.1.2、[HC-O] §13.8 和 [HC-S] [4.7.6.9]，做 HC-E04、E12。"
+      ]
+    },
+    {
+      "title": "双向传输与分块流水",
+      "topics": [
+        "以三阶段模型算每块完成时刻，再检验传入与传出是否争用同一复制资源。比较数据驻留和中间结果拷回。",
+        "读 [HC-N] §10.1.2 并完成主例与 HC-E05–E07。"
+      ]
+    },
+    {
+      "title": "以性能上界指导测量",
+      "topics": [
+        "给一个流量层级选择操作强度，画内存和计算两段的上界。说明设备计时与主机端到端计时分别覆盖哪些步骤。",
+        "读 [HC-R] §3 和 [HC-N] §9.1–9.2，做 HC-E08、E10。"
+      ]
+    },
+    {
+      "title": "跨平台验证与节点边界",
+      "topics": [
+        "先核对结果、精度和是否确实在目标设备执行，再比较各平台的配置与时间。设备内部流水线和专用硬件实现留给同群节点。",
+        "用 [HC-C] 的 CPU 与设备示例作接口对照，做 HC-E09、E11 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "官方文档",
+      "title": "[HC-N] CUDA C++ Best Practices Guide",
+      "institution": "NVIDIA",
+      "url": "https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[HC-C] Quickstart GPU Offload with OpenMP",
+      "institution": "Cornell Center for Advanced Computing",
+      "url": "https://cvw.cac.cornell.edu/openmp-offload/extras/quickstart-gpu-offload-with-openmp?back=%2Fopenmp-offload%2F",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[HC-O] OpenMP API 5.2：target Construct",
+      "institution": "OpenMP Architecture Review Board",
+      "url": "https://www.openmp.org/spec-html/5.2/openmpse85.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[HC-S] SYCL 2020 API Reference Guide",
+      "institution": "The Khronos Group",
+      "url": "https://www.khronos.org/files/sycl/sycl-2020-reference-guide.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[HC-R] Roofline: An Insightful Visual Performance Model for Floating-Point Programs and Multicore Architectures",
+      "institution": "Samuel Williams、Andrew Waterman、David Patterson，UC Berkeley EECS",
+      "url": "https://www2.eecs.berkeley.edu/Pubs/TechRpts/2008/Archive/EECS-2008-134.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "HC-N",
+      "sourceType": "其他",
+      "title": "[HC-N] CUDA C++ Best Practices Guide",
+      "institution": "NVIDIA",
+      "url": "https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "HC-C",
+      "sourceType": "大学课程",
+      "title": "[HC-C] Quickstart GPU Offload with OpenMP",
+      "institution": "Cornell Center for Advanced Computing",
+      "url": "https://cvw.cac.cornell.edu/openmp-offload/extras/quickstart-gpu-offload-with-openmp?back=%2Fopenmp-offload%2F",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "HC-O",
+      "sourceType": "其他",
+      "title": "[HC-O] OpenMP API 5.2：target Construct",
+      "institution": "OpenMP Architecture Review Board",
+      "url": "https://www.openmp.org/spec-html/5.2/openmpse85.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "HC-S",
+      "sourceType": "其他",
+      "title": "[HC-S] SYCL 2020 API Reference Guide",
+      "institution": "The Khronos Group",
+      "url": "https://www.khronos.org/files/sycl/sycl-2020-reference-guide.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "HC-R",
+      "sourceType": "其他",
+      "title": "[HC-R] Roofline: An Insightful Visual Performance Model for Floating-Point Programs and Multicore Architectures",
+      "institution": "Samuel Williams、Andrew Waterman、David Patterson，UC Berkeley EECS",
+      "url": "https://www2.eecs.berkeley.edu/Pubs/TechRpts/2008/Archive/EECS-2008-134.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "HC-E01｜题目：N 个元素在 CPU 上用 0.006N μs。GPU 开销 35 μs，搬运 0.003N μs，计算 0.001N μs，三项串行。求盈亏点及最小严格加速的整数 N。\n解析：T_GPU=35+0.004N，令 T_CPU=T_GPU 得 0.002N=35、N=17 500。N>17 500 才加速，最小是 17 501。\n掌握检查：把往返搬运计入 GPU 时间，区分临界相等和严格加速。"
+    },
+    {
+      "type": "基础题",
+      "description": "HC-E02｜题目：长度为 50 000 000 的两个 float32 数组各读一次，写出同长度一个数组。核执行 4 ms，输入未在设备。求核设备内存的有效带宽及 H2D 传入字节。\n解析：每数组 200 000 000 B。核请求读两份、写一份，共 600 MB，带宽为 600 MB/4 ms=150 GB/s；主机传入只需两份输入，即 400 MB。\n掌握检查：核内字节与链路字节分开计量。"
+    },
+    {
+      "type": "编程题",
+      "description": "HC-E03｜题目：模拟八线程，每线程读四字节，内存按对齐 32 字节分段。对首字节地址 4j、4(j+1)、16j（j=0,…,7）计所需段数、传输字节和利用率。\n解析：为每个地址覆盖的字节求整除 32 的段编号并求集合大小。三个地址集合分别触及 1、2、4 段，传输 32、64、128 B；请求均为 32 B，利用率分别是 1、1/2、1/4。\n掌握检查：输入首地址与分段都用字节。题设忽略缓存与硬件其他合并规则。"
+    },
+    {
+      "type": "综合题",
+      "description": "HC-E04｜题目：两个块 A、B 都先拷入，复制时间各 2 ms，共用复制引擎；再在同一计算引擎上运行各自的核，A 需 3 ms，B 需 1 ms。两核都结束后 CPU 收尾 1 ms。比较 A 优先与 B 优先的最快结束时间。\n解析：A 优先时复制是 0–2、2–4，核 A 在 2–5，核 B 在 5–6，收尾到 7。B 优先时核 B 在 2–3，核 A 必须等数据到 4 才能运行，4–7，收尾到 8。\n掌握检查：同一计算引擎不能同时跑两个核；跨资源允许在依赖满足后重叠。"
+    },
+    {
+      "type": "编程题",
+      "description": "HC-E05｜题目：实现主推导的动态递推，输入六块、阶段时间 (1,3,2) ms，输出每块的三项完成时刻和相对串行的速度比。\n解析：三项完成时刻逐行是 (1,4,6)、(2,7,9)、(3,10,12)、(4,13,15)、(5,16,18)、(6,19,21)。串行时间 6·6=36，速度比 36/21=12/7。\n掌握检查：用上一块的同阶段结束时刻和本块的上一阶段结束时刻取较大者。"
+    },
+    {
+      "type": "综合题",
+      "description": "HC-E06｜题目：三个块的传入、计算、传出分别耗 2、1、2 ms。两个方向共享一个复制引擎，计算另有资源。给出达到下界的可行排程。\n解析：复制引擎共做六项，每项 2 ms，时间至少 12 ms。令传入依次占 [0,2]、[2,4]、[4,6]，计算依次在 [2,3]、[4,5]、[6,7]；然后传出占 [6,8]、[8,10]、[10,12]。三个传出都在相应计算结束后，达到下界。\n掌握检查：同一复制引擎任意两段不能有正长度重叠。"
+    },
+    {
+      "type": "综合题",
+      "description": "HC-E07｜题目：一个数据集顺序执行四个核，核各用 2 ms；每次送入需 3 ms，结果取回 2 ms。比较每个核来回搬一次和全程驻留的串行时间。\n解析：来回搬时用 4·(3+2+2)=28 ms。驻留时先复制一次，在设备依次运行四次，再取回一次，用 3+4·2+2=13 ms，速度比 28/13。\n掌握检查：只有后一步可读设备上的前一步结果，且主机不需要中间结果时，才能省去对应搬运。"
+    },
+    {
+      "type": "综合题",
+      "description": "HC-E08｜题目：设备峰值 12 TFLOP/s，目标内存层带宽 600 GB/s。求 Roofline 转折强度及 I=4、40 FLOP/B 的性能上界。\n解析：转折强度为 (12·10¹²)/(600·10⁹)=20 FLOP/B。低强度上界 4·600=2 400 GFLOP/s=2.4 TFLOP/s，高强度的带宽项是 24 TFLOP/s，取计算峰值 12。\n掌握检查：FLOP 与 TFLOP 相差 10¹²。这里比较上界，实际吞吐还受其他瓶颈影响。"
+    },
+    {
+      "type": "编程题",
+      "description": "HC-E09｜题目：用 IEEE 754 binary64 对 [10¹⁶,1,−10¹⁶,1] 逐项累加；再依次按相邻配对与正负大项先配对的两种树归约，比较结果并给出高精度参考。\n解析：按原顺序逐个加得到 1。相邻配对的两个和在舍入后是 10¹⁶ 和 −10¹⁶，加起来 0。若大项先互消，其余 1+1 得 2；高精度参考和为 2。\n掌握检查：程序明确写出括号和顺序。浮点归约不具结合性。"
+    },
+    {
+      "type": "实验题",
+      "description": "HC-E10｜题目：CPU 基准做同一任务用 10 ms；GPU 端提交用 0.04 ms，设备事件核时间 1.7 ms，主机阻塞到结果可读共 2.5 ms。求可报告的端到端速度比和只按核时间计算的表观比值，说明计时边界。\n解析：端到端比值是 10/2.5=4。以 CPU 总时间除设备核事件则得 100/17≈5.88，分母不包含全部路径，单列该核计时。提交 0.04 ms 只度量请求返回。\n掌握检查：暖机后重复测量，确认同步点位于结果读回之后。"
+    },
+    {
+      "type": "实验题",
+      "description": "HC-E11｜题目：时间表的三行对应块长 16、32、64，列为两种设备。实测假设时间分别 (2,7)、(3,3)、(7,2) ms。使用各平台最优的固定配置作为基准，求一套跨平台公用配置的最小最大减速。\n解析：两列的最优值都是 2 ms。三行的最差归一化时间分别 7/2、3/2、7/2，故共用块长 32，最差慢到 3/2 倍。若接口允许按设备配配置，两端各可用各自 2 ms 的配置。\n掌握检查：先各列归一化再取行内最大。与最快配置相比的减速用运行时间比。"
+    },
+    {
+      "type": "编程题",
+      "description": "HC-E12｜题目：实现依赖检查器。H 写设备 A=[1,4,−2]，B 已在设备为 [3,5,1]，K 读 A、B 并写 C=2A+B，R 从设备读 C 到主机。验证 [H,K,R] 与 [K,H,R] 两个顺序，并输出正确的 C。\n解析：初态 A 未写、C 未写。按 H→K→R，K 的输入就绪，逐元素得 C=[5,13,−3]，R 可读。K 首先执行时 A 尚未就绪，检查器拒绝；也应拒绝 [H,R,K]，因为 R 先读 C。\n掌握检查：分别记录可读的数据版本和输出复制是否结束。核提交状态不能替代完成状态。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "验证一个 CPU/GPU 分块数据通路",
+      "description": "实现可整除与不可整除块长的向量变换。准备 CPU 参考实现与一种卸载实现，比较每轮拷回、设备驻留和至少两种块长。记录主机和设备、实际执行位置、块尾处理、数据误差、分段与端到端时间。没有 GPU 时提交可运行的软件调度器及 CPU 正确性测试，时间使用题设模型并明确注明。",
+      "deliverable": "带运行说明的代码、两种以上块长的逐项结果对照、依赖和缓冲区生命周期表，以及注明测量或模型来源的时间表。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 HC-E01–E10 至少八题，其中 E03、E04、E06、E09 必须正确。能用 E10 说明数据可读的计时点。",
+    "proficient": "完成 HC-E01–E12 和项目。更换一个数组长度使其不能整除块长，复跑并核对边界结果。再把共用复制引擎约束加入时间模拟。",
+    "researchReady": "能从 HC-E08、E10、E11 发起性能可移植性或软硬件协同设计中的测量问题。能报告地址和时间口径，后续仍需真实平台剖析与可重复实验。"
+  }
+}

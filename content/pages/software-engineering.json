@@ -1,0 +1,378 @@
+{
+  "schemaVersion": 2,
+  "slug": "software-engineering",
+  "title": "软件工程",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把用户需求转成可检验规格（specification），用小变更、自动测试和代码评审（code review）协作交付。学完能判断一次接口修改对旧调用者的影响，并为同一修订版本建立持续集成（continuous integration, CI）检查。",
+  "why": "软件架构需要知道变更会穿过哪些接口，软件测试研究怎样对风险选择证据，API 与接口设计和可靠性工作也依赖明确的行为约定。本页练习把需求、规格、设计、测试、评审和集成串成一次小改动。档案管理命令来自命令行与 Git，深入测试、架构和上线治理留给各自后续专题。开始前，先写一个返回列表前几项的短函数，再在本地分支中查看一次提交和工作区的差异。每章先读指定段落，独立完成 SE-E，再对照解析的输入、期望和证据。习题及门槛为本项目编写的 draft，各来源课程另有作业与评分标准。",
+  "lesson": {
+    "intuition": "团队要把每天只处理几张展签的小工具扩展到处理更多展签。现有使用者已经把工具接在自己的一套流程里，依赖它按给定顺序挑出若干张，并保持原清单不变。需求改变时，先把旧生意做得成的输入写出来，再写当时承诺过的结果和副作用。支持更多展签通常能扩大合法输入，旧单子仍然能交给新工具。若新工具顺手重排了结果，或者为了方便删掉原清单中没选的项，就要重新核对是不是违反了旧承诺。用刻意选出的边界输入对照修改前后，代码评审能看到差异为什么重要，自动检查也有清楚的理由。这样，新功能的测试和避免旧行为退化的测试各有可追踪的依据。",
+    "definitions": [
+      {
+        "term": "验收标准",
+        "english": "acceptance criterion",
+        "statement": "一个可以在给定输入和上下文下检查的条件，用来判断某条需求是否满足。它需要规定可观察行为，例如成功输出、状态变化、明确异常或测量阈值。",
+        "cite": {
+          "source": "SE-E",
+          "at": "Requirements & Reflection → Requirements Table 的 Acceptance Criteria 列"
+        }
+      },
+      {
+        "term": "前置条件",
+        "english": "precondition",
+        "statement": "一次调用前由调用者满足的条件，包括参数类型、允许值和相关外部状态。以下例子假设在合法输入下都正常完成。",
+        "cite": {
+          "source": "SE-P",
+          "at": "Reading 6 的 Specification structure 小节"
+        }
+      },
+      {
+        "term": "后置条件",
+        "english": "postcondition",
+        "statement": "在前置条件成立时，实现对返回结果和可观察状态作出的保证。例如输出是否有序、传入数据是否改变，以及规格约定的失败行为。",
+        "cite": {
+          "source": "SE-P",
+          "at": "Reading 6 的 Specification structure 小节"
+        }
+      },
+      {
+        "term": "持续集成",
+        "english": "continuous integration",
+        "statement": "团队频繁把各自改动集成到共享代码，以受版本控制的构建和自动测试检查每次集成，尽早发现组合失败。",
+        "cite": {
+          "source": "SE-I",
+          "at": "Continuous Integration 开头的定义及 Make the Build Self-Testing"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用前置与后置条件判断一次兼容替换",
+      "claim": "若每个旧合法输入也满足新前置条件，且新实现在这些旧输入上的每种输出及状态变化都满足旧后置条件，则遵循旧契约的调用仍可依赖旧承诺。",
+      "assumptions": [
+        "调用接口本身可由旧调用者继续使用。旧前置条件 P₀、新前置条件 P₁ 对调用前状态求值。",
+        "旧后置 Q₀、新后置 Q₁ 写出用于比较的全部可观察承诺。新实现对合法新输入达成其规格。"
+      ],
+      "steps": [
+        "取任意一次旧契约允许的调用。输入和起始状态满足 P₀。",
+        "若 P₀⇒P₁，则该调用仍在新实现负责处理的范围内。",
+        "执行新实现得到结果和状态。它满足新契约，因此这一结果及状态满足 Q₁。",
+        "在 P₀ 成立的输入上，要求 Q₁⇒Q₀。将第三步的实际结果代入，得到 Q₀，因此旧客户端所依赖的返回值、类型与副作用承诺仍满足。",
+        "因为开头选取的旧合法调用没有其他限制，此论证适用于每个旧合法输入。新增加的输入可以用新需求单独测试。"
+      ],
+      "conclusion": "兼容扩展可以扩大旧合法输入集合，并在旧输入上保留或加强承诺。若旧调用依赖未写入规格的行为，需要另列该实际约束再比较。",
+      "cite": {
+        "source": "SE-R",
+        "at": "Reading 7 的 Stronger vs. weaker specs 小节"
+      }
+    },
+    "example": {
+      "title": "扩展按序挑选展签的输入范围",
+      "problem": "旧 select_cards(cards,k) 输入为长度 n≤8 的字符串列表和整数 0≤k≤n，返回原顺序的前 k 项，输入列表不变。新版本保持相同调用，支持 n≤12 并继续保证这些行为。判断旧调用是否兼容，并算 cards=[青,红,金]、k=2 时的输出。",
+      "steps": [
+        "旧条件 n≤8 蕴含新条件 n≤12，并且 k 的下界和上界都相同。全部旧输入仍有效。",
+        "在旧域，对每个 k，返回列表仍是原清单前 k 项且原清单不变。因此新的可观察结果满足旧承诺。",
+        "代入样例得到 [青,红]，原清单仍为 [青,红,金]。最小合法样例 n=0,k=0 要得到空列表。",
+        "若候选更新误把允许值写成 k<n，样例 k=2 仍通过，但 n=3,k=3 和空列表调用都会落出新合法域。"
+      ],
+      "answer": "按题给条件可兼容替换。样例返回 [青,红]，原清单保持三项，空列表输入返回空列表。",
+      "check": "比较 Python 程序在每个合法的小 n,k 是否保持结果和输入，再专门加入 n=k 与 n=k=0。有限运行核对实现，兼容性范围依赖前两步的条件推导。",
+      "cite": {
+        "source": "SE-R",
+        "at": "Reading 7 的 Stronger vs. weaker specs 小节，展签示例为原创"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "新实现只要返回值格式相同，就能替换旧版本。",
+        "right": "旧承诺还包括输入范围与副作用。若拒绝 k=n 或修改原清单，格式仍旧也会破坏约定。",
+        "cite": {
+          "source": "SE-R",
+          "at": "Stronger vs. weaker specs"
+        }
+      },
+      {
+        "wrong": "覆盖了每条分支就一定能抓到边界比较符的错误。",
+        "right": "SE-E06 用两个内部样例执行了两条分支，仍未区分 n<4 与 n≤4。单独加边界 n=4，才能检查该要求。",
+        "cite": {
+          "source": "SE-T",
+          "at": "Reading 3 的 Include boundaries in the partition"
+        }
+      },
+      {
+        "wrong": "CI 跑过一次就可以给后续提交继续沿用通过状态。",
+        "right": "构建和测试的证据对应特定修订。新修订可能引入不同代码和结果，合并判断需要核对目标修订及所需检查。",
+        "cite": {
+          "source": "SE-I",
+          "at": "Make the Build Self-Testing；Every Push to Mainline Should Trigger a Build"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "把一条模糊功能描述分解成输入、状态和结果可检查的验收条件，并写出至少一条边界样例。",
+    "用前置与后置关系核对给定接口演进，构造反例检查原调用的输入、输出或副作用是否被改变。",
+    "给定两层程序接口，分别写出核心逻辑的单元检查与端到端验收，并据此定位错误所在边界。",
+    "按功能行为划分输入域，生成阈值两侧及等值用例，并运行修改过条件的实现检验用例差异。",
+    "给定检查任务的时长和依赖，画 CI 顺序、计算理想总时长，并检查失败或旧证据如何阻止合并。",
+    "对一组合作代码和发布协议写出可执行的评审意见，附实际复现、预期与兼容部署验证。"
+  ],
+  "coreTopics": [
+    "需求与验收标准",
+    "规格、前置与后置条件",
+    "模块接口和兼容改动",
+    "边界、回归与分层测试",
+    "CI、修订标识和构建证据",
+    "代码评审与小批次协作",
+    "发布、回退和维护"
+  ],
+  "syllabus": [
+    {
+      "title": "从需求到可观察行为",
+      "topics": [
+        "把用户目标写成可验收行为，指出谁在何时提供什么输入，系统必须给出什么结果。",
+        "同一行为需区分主路径、输入边界和错误路径。验收标准附原需求或复现记录，便于在变更时复查。",
+        "阅读 [SE-E] Requirements Table 与 [SE-U] Learning Outcomes，完成 SE-E01。"
+      ]
+    },
+    {
+      "title": "规格和接口改动",
+      "topics": [
+        "通过前置条件分配调用责任，通过后置条件描述返回值和状态，不在接口契约里固定不相关的内部步骤。",
+        "判断接口变化时用旧合法输入做基准域，比对新输入承诺和输出保证。添加测试覆盖旧输入与新扩展。",
+        "阅读 [SE-P] Specification structure 和 [SE-R] Stronger vs. weaker specs，完成 SE-E02、E03、E10。"
+      ]
+    },
+    {
+      "title": "模块边界和协作设计",
+      "topics": [
+        "将转换输入、核心逻辑和展示分开，可在各层建立可替换的测试边界。设计记录写清模块责任与使用者能依赖的接口。",
+        "接口变动先沿使用路径列受影响的调用，团队据此协商小改动和迁移顺序。",
+        "阅读 [SE-C] Collaborative Development 项目入口与 [SE-U] 的模块化学习目标，完成 SE-E05。"
+      ]
+    },
+    {
+      "title": "测试、边界值与回归",
+      "topics": [
+        "单元测试检验局部规则，集成测试检查组成部分的接合，端到端验收检查用户路径。每种测试都需明确用什么预期判断结果。",
+        "按语义划分等价类，并将阈值本身作为显式样本。覆盖率衡量执行路径，断言才比较行为。",
+        "阅读 [SE-T] 的 Partitioning 和 Include boundaries 部分，完成 SE-E04、E06、E09。"
+      ]
+    },
+    {
+      "title": "持续集成与诊断",
+      "topics": [
+        "版本化构建、测试和检查输入。将运行结果绑定到机器可识别的修订，构建依赖决定哪些步骤能并行。",
+        "发现失败先留所用环境、输入与最小复现，再比较正常与失败版本。间歇变化先验证复现条件。",
+        "阅读 [SE-I] 的 Make the Build Self-Testing 和 Fix Broken Builds Immediately，完成 SE-E07–E09、E11。"
+      ]
+    },
+    {
+      "title": "代码评审与修订",
+      "topics": [
+        "评审讨论可观察行为、测试和影响范围。发现问题时给出关心的输入或调用者、实际行为、预期行为与可检查的修订。",
+        "收到反馈后以更新后的提交重新验证。历史结论可参考，每条最终结论需要对应当前代码。",
+        "阅读 [SE-V] Reading 4 和 [SE-C] Collaborative Development，完成 SE-E10、E11。"
+      ]
+    },
+    {
+      "title": "发布顺序、回退和维护",
+      "topics": [
+        "改变数据格式时，旧读方可能仍运行。先扩展读方、再切换写方，可让兼容区间与回退窗口重叠。",
+        "本页练习小改动的需求、代码、证据和协作。大规模架构、测试设计、接口治理与可靠性在相应节点继续。",
+        "阅读 [SE-C] CI-CD and Deployment Challenges 和 [SE-I] 关于持续交付的差异，完成 SE-E12。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "公开课",
+      "title": "[SE-M] MIT 6.031 Software Construction（2022 年春）：阅读目录",
+      "institution": "MIT",
+      "url": "https://web.mit.edu/6.031/www/sp22/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SE-P] MIT 6.031 Reading 6: Specifications",
+      "institution": "MIT",
+      "url": "https://web.mit.edu/6.031/www/sp22/classes/06-specifications/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SE-R] MIT 6.031 Reading 7: Designing Specifications",
+      "institution": "MIT",
+      "url": "https://web.mit.edu/6.031/www/sp22/classes/07-designing-specs/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[SE-C] CMU 17-313 Foundations of Software Engineering：课程与项目",
+      "institution": "Carnegie Mellon University",
+      "url": "https://cmu-313.github.io/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[SE-U] UBC CPSC 310 Introduction to Software Engineering：课程教学目标",
+      "institution": "University of British Columbia",
+      "url": "https://ubccpsc.github.io/310/26w1/syllabus",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SE-I] Martin Fowler：Continuous Integration",
+      "institution": "Martin Fowler",
+      "url": "https://martinfowler.com/articles/continuousIntegration.html",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "SE-E01｜题目：“一次能选择少量展签”需要可验收。产品确认每单允许选整数 0–3 张，超出时明确报错且不能创建订单。写三个边界输入及结果。\n解析：把需求写成整数 0≤k≤3 时创建含 k 项的草稿；k>3 时报告超出上限，订单数保持原值。可验收 k=0 成功且为空，k=3 成功含三项，k=4 明确报错且订单数不变。若题外还要支持其他输入，再单列规则。\n掌握检查：每条都写输入和状态，也写错误时不得产生的新状态。"
+    },
+    {
+      "type": "综合题",
+      "description": "SE-E02｜题目：旧接口允许整数 0≤n≤20，新版允许 3≤n≤25，合法时返回 n+1。它能兼容替换吗？给出新旧范围两侧的见证。\n解析：n=0 在旧域，得到 1，却在新域外，旧调用不再保证可用。n=25 在新域但不在旧域，说明新范围也扩展了一部分。两域不可简单包含，新增功能不消除旧调用被拒的问题。\n掌握检查：先查旧域是否包含在新域，不能只数两个区间各有多少整数。"
+    },
+    {
+      "type": "编程题",
+      "description": "SE-E03｜题目：用 Python 实现正文 select_cards，新版本支持长度至 12 和 0≤k≤n。测试三张展签选两张、空列表选零张、十二张全选，并判断 k 超界如何处理。\n解析：先验证 n≤12 且 0≤k≤n，再返回 cards[:k]。若条件失败可抛 ValueError。三张选两张得到前两张，空输入返回 []，十二张全选得到原顺序十二项。切片创建新列表，原输入不变。\n掌握检查：验证选完后原列表内容与次序都相同。单独断言 n=3,k=4 会抛错。"
+    },
+    {
+      "type": "综合题",
+      "description": "SE-E04｜题目：整数输入规则是 0–7 返回 S、8–23 返回 M、24 返回 LIMIT，其余报 ERR。列出 −1、0、1、7、8、9、23、24、25 的期望。\n解析：依次为 ERR、S、S、S、M、M、M、LIMIT、ERR。把边界列为独立样例，可同时察觉过早进入下一档或漏掉特定等值。\n掌握检查：核对 7 与 8、23 与 24 的两侧，不能用内部样例代替。"
+    },
+    {
+      "type": "编程题",
+      "description": "SE-E05｜题目：程序读两个十进制文本参数，分别转成整数后由核心函数求和。请给出核心单元用例和命令层集成用例，测试输入 [\"4\",\"5\"] 与 [\"4\",\"q\"]。\n解析：核心单元直接传 int，4 与 5 应得 9。集成层输入 [\"4\",\"5\"] 时验证转换、求和和展示结果 9。[\"4\",\"q\"] 时第二项转换失败，返回明确错误且不调用核心。可用记录调用次数的假函数做检查。\n掌握检查：错误输入要定位在解析边界，既检查错误又检查核心未被调用。"
+    },
+    {
+      "type": "实验题",
+      "description": "SE-E06｜题目：规范要求 n<4 返回 SMALL，其余 BIG。变更误写成 n≤4。现有测试 n=2 与 n=5，是否覆盖两分支、是否查出问题？更新测试。\n解析：两组实现对 n=2 都走 SMALL，对 n=5 都走 BIG，分支都执行但错误未触发。加入 n=4 预期 BIG 后，错误实现返回 SMALL，测试能失败。\n掌握检查：实际比较旧两组和新边界的结果，不用覆盖率替代断言。"
+    },
+    {
+      "type": "综合题",
+      "description": "SE-E07｜题目：CI 有 lint 2 分钟、unit 5 分钟、integration 7 分钟，前两步骤无依赖，一起完成才能开始 integration。算全串行和充足资源下的理想完成时间，并说明 unit 失败时的结果。\n解析：全串行为 2+5+7=14 分钟。并行先等 max(2,5)=5 分钟，再执行 7 分钟，总 12。若 unit 失败，根据设定 integration 无法进入，所需检查未通过，不能给该修订标为通过。\n掌握检查：先从依赖图确定各段开始时间，不把两个并行耗时都加到关键路径。"
+    },
+    {
+      "type": "实验题",
+      "description": "SE-E08｜题目：固定一个可复现回归，同一测试在版本 0 通过、版本 8 失败，假设首次失败后再无通过。下探版本 4、6、5 的结果分别为通过、失败、通过。确定首次失败与额外测试次数。\n解析：保留一个已过与一个失败端点。试 4 得通过，区间缩为 (4,8]；试 6 得失败，缩为 (4,6]；试 5 得通过，缩为 (5,6]。所以首个失败是 6，做了三次额外测试。若测试不稳定，需复验单调前提。\n掌握检查：明确首失败和最后通过是相邻两个版本，记录使用的测试输入一致。"
+    },
+    {
+      "type": "实验题",
+      "description": "SE-E09｜题目：对同一修订、同一测试，五次运行依次为过、败、过、败、过。报告失败比例和下一步受控检查，能否直接归因于改动？\n解析：失败为 2/5。可固定或记录随机种子、时钟输入、测试次序与依赖版本再重跑，逐一改变条件。当前只看到同一修订的输出不稳定，尚无证据把失败归因到某个提交或平台。\n掌握检查：同时记录五次完整结果和环境差异，不把最后一次成功覆盖先前失败。"
+    },
+    {
+      "type": "综合题",
+      "description": "SE-E10｜题目：有人把 select_cards 改为先 del cards[k:] 再返回 cards。对三项清单 k=2 写一条代码评审意见，包含复现和拟议修订。\n解析：返回仍是前两项，但原列表由三项变两项，违反不改变输入。指出调用前后用相同 list 检查并要求保留三项。实现可返回 cards[:k] 来保留原列表，再以这个反例和 n=k 测试。\n掌握检查：区分返回值检查与对同一输入对象的副作用检查。"
+    },
+    {
+      "type": "实验题",
+      "description": "SE-E11｜题目：合并规则要求当前修订的 lint、unit、integration 都通过，且一份批准对应同一修订。修订 A 四项齐全，更新到 B 后 lint 和 unit 通过，integration 未出，批准只有 A 的。判断是否满足，列缺证据。\n解析：B 缺自己的 integration 通过和批准。A 的证据只对应 A。保留当前提交号并补跑或等待 B 的结果，再对 B 评审，才能依据给定规则合并。\n掌握检查：不是简单数通过项，要用当前修订作匹配键。"
+    },
+    {
+      "type": "综合题",
+      "description": "SE-E12｜题目：旧读方只接受整数 priority∈{0,1,2,3}。拟发布新读方可读整数和字符串 \"high\"，新写方想把旧字段值 3 写为 \"high\"。列两种读方对样例 3 与 \"high\" 的结果，并提出兼容发布顺序。\n解析：旧读方结果为通过、拒绝，新读方为通过、通过。先部署新读方，写方在旧读方仍可能运行或需要回退的窗口内继续写 3；确认两个条件不再存在后再写新值。验证阶段要同时测试两个读方与两种记录。\n掌握检查：记录回退时是否已有旧读方无法读的记录，发布代码和持久化格式分别验证。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "走完一次可验收的小变更",
+      "description": "在临时 Git 仓库用 Python 实现 SE-E03 的函数，先写旧契约、一个变更需求和边界输入。保留修订前的检查结果，提交扩大范围的改动。添加一个在旧测试上通过、在边界反例上失败的候选实现，再由测试与评审定位。为最后一份修订记录完整的单元、集成与验收证据。",
+      "deliverable": "可运行源代码和测试、需求与旧/新规格、两个提交的差异、一条含复现的评审反馈，以及对应最终修订的检查记录。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 SE-E01–E12 中至少 9 题，SE-E02、E06、E07、E11 需要正确，并能重演定位过程。",
+    "proficient": "完成 SE-E01–E12 与小变更项目。再写一个新需求及其两条边界测试，用独立命令运行并记录实际修订。",
+    "researchReady": "用新的例子重写 SE-E02 的兼容条件和 SE-E12 的发布顺序。结合图谱前置可继续软件测试、API 与接口设计或软件架构。此页的本地测试不足以证明真实部署无中断或所有并发路径正确。"
+  },
+  "sources": [
+    {
+      "id": "SE-M",
+      "sourceType": "大学课程",
+      "title": "[SE-M] MIT 6.031 Software Construction（2022 年春）：阅读目录",
+      "institution": "MIT",
+      "url": "https://web.mit.edu/6.031/www/sp22/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SE-P",
+      "sourceType": "大学课程",
+      "title": "[SE-P] MIT 6.031 Reading 6: Specifications",
+      "institution": "MIT",
+      "url": "https://web.mit.edu/6.031/www/sp22/classes/06-specifications/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SE-R",
+      "sourceType": "大学课程",
+      "title": "[SE-R] MIT 6.031 Reading 7: Designing Specifications",
+      "institution": "MIT",
+      "url": "https://web.mit.edu/6.031/www/sp22/classes/07-designing-specs/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SE-C",
+      "sourceType": "大学课程",
+      "title": "[SE-C] CMU 17-313 Foundations of Software Engineering：课程与项目",
+      "institution": "Carnegie Mellon University",
+      "url": "https://cmu-313.github.io/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SE-U",
+      "sourceType": "大学课程",
+      "title": "[SE-U] UBC CPSC 310 Introduction to Software Engineering：课程教学目标",
+      "institution": "University of British Columbia",
+      "url": "https://ubccpsc.github.io/310/26w1/syllabus",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SE-I",
+      "sourceType": "其他",
+      "title": "[SE-I] Martin Fowler：Continuous Integration",
+      "institution": "Martin Fowler",
+      "url": "https://martinfowler.com/articles/continuousIntegration.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SE-E",
+      "sourceType": "大学课程",
+      "title": "[SE-E] CMU 17-313 Interviews & Requirements",
+      "institution": "Carnegie Mellon University",
+      "url": "https://cmu-313.github.io/assignments/P3/1_elicit/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SE-T",
+      "sourceType": "大学课程",
+      "title": "[SE-T] MIT 6.031 Reading 3: Testing",
+      "institution": "MIT",
+      "url": "https://web.mit.edu/6.031/www/sp22/classes/03-testing/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SE-V",
+      "sourceType": "大学课程",
+      "title": "[SE-V] MIT 6.031 Reading 4: Code Review",
+      "institution": "MIT",
+      "url": "https://web.mit.edu/6.031/www/sp22/classes/04-code-review/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}

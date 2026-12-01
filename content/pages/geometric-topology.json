@@ -1,0 +1,331 @@
+{
+  "schemaVersion": 2,
+  "slug": "geometric-topology",
+  "title": "几何拓扑",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "用分割、粘合、结补空间和手柄构造低维流形，并用不变量检查构造结果。学完能从 Morse 临界点读取局部变化，从结补边界的填充斜率计算一阶同调。",
+  "why": "代数拓扑提供基本群、同调与粘合序列，光滑流形提供图、嵌入和局部光滑结构。入门前应能算圆的 H₁，并能从二次型判断一个光滑图中临界点是否非退化。本页聚焦低维切割、手柄、结图及 Dehn 手术，代数拓扑单独处理不变量的通用性质，几何群论研究字度量和粗几何。先读 [TO-G]、[TO-R] 做手柄，再用 [TO-H]、[TO-C] 对照三维拆分、结和填充。习题和完成门槛为本项目编写的 draft，教材另有考核。",
+  "lesson": {
+    "intuition": "同样两个实心环管，沿边界粘合时让一个环管的子午圆沿另一个环管不同方向落下，得到的空间可能不同。H₁ 可以测出哪些边界圈被粘合杀掉。若要解释这些圈从哪里来，可以看流形随高度越过临界层时多出了哪个手柄。把每次局部替换的附着边界和坐标记录清楚，便能在几何构造与代数关系之间往返。",
+    "definitions": [
+      {
+        "term": "Morse 指标",
+        "english": "Morse index",
+        "statement": "非退化临界点处 Hessian 的负特征值数。Morse 坐标中指标等于局部二次型的负平方项数。",
+        "cite": {
+          "source": "TO-R",
+          "at": "Lecture 8 §3.7 Topology of sublevel sets II 的 Morse chart 及 Handle-attaching theorem"
+        }
+      },
+      {
+        "term": "手柄与边界手术",
+        "english": "handle and boundary surgery",
+        "statement": "n 维 λ-手柄为 D^λ×D^{n−λ}，沿 S^{λ−1}×D^{n−λ} 附着，边界上对应把该区域替换为 D^λ×S^{n−λ−1}。",
+        "cite": {
+          "source": "TO-G",
+          "at": "§1.5.2 Handle attachment 的核盘、附着区与自由边界"
+        }
+      },
+      {
+        "term": "手柄体与 Heegaard 分解",
+        "english": "handlebody and Heegaard splitting",
+        "statement": "连通有限图在可定向三维流形中的闭正则邻域是手柄体。闭连通可定向三维流形可按共同边界粘合两个手柄体，称 Heegaard 分解。",
+        "cite": {
+          "source": "TO-C",
+          "at": "§1.3 Heegaard splittings 的 Definitions 1.9–1.10 与 Example 1.11"
+        }
+      },
+      {
+        "term": "素分解与不可约",
+        "english": "prime decomposition and irreducibility",
+        "statement": "素三维流形只允许平凡连通和分解。不可约要求每个嵌入二球面都界出球；两条件的表述不同。",
+        "cite": {
+          "source": "TO-H",
+          "at": "第 1 章 §1.1 Prime Decomposition，Proposition 1.4、Theorem 1.5"
+        }
+      },
+      {
+        "term": "结、链环与结图",
+        "english": "knot, link, and diagram",
+        "statement": "结是三维流形中嵌入的圆；有限个相互不交的圆构成链环。结图保留交叉处上下信息，Reidemeister 变换表达环境同位下的局部变化。",
+        "cite": {
+          "source": "TO-C",
+          "at": "§2 Knots and Links 的投影、Figure 7 及 Figure 13 的有号交叉"
+        }
+      },
+      {
+        "term": "Dehn 填充斜率",
+        "english": "Dehn filling slope",
+        "statement": "在环面边界给定一条本原类 pμ+qλ，即指定新实心环面的子午圈要粘到的位置。结手术包括先移去管状邻域，再作填充。",
+        "cite": {
+          "source": "TO-C",
+          "at": "§2 关于子午线、经线和 p/q surgery 的定义及 Example 2.5"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从平凡结的填充斜率计算一阶同调",
+      "claim": "对 S³ 中平凡结补空间 X，按斜率 pμ+qλ 填充，H₁ 同构于 ℤ/pℤ，约定 p=0 时为 ℤ。",
+      "assumptions": [
+        "μ、λ 是原结外边界上的子午和零链结数经线，p,q 互素。X 本身为实心环面，μ 在其中生成 H₁，λ 在其中零同调。",
+        "粘入的实心环面 V 中，子午 m 映为 0，经线 l 映为核圈 b。两个块、边界环面及粘合空间均连通。"
+      ],
+      "steps": [
+        "取边界基 m,l，使它们在 X 边界上的像分别为 pμ+qλ 和 rμ+sλ。选择 ps−qr=1 的整数补列，采用来源的基向约定。",
+        "在带领圈的开邻域应用 Mayer–Vietoris。边界 H₀ 到两块 H₀ 的映射单射，故 H₁(X∪V) 是边界 H₁→H₁(X)⊕H₁(V) 的余核。",
+        "令 a 是 μ 在 X 中的像。两条边界关系按差映射得到 pa=0 以及 ra−b=0。",
+        "利用系数为 −1 的关系消去 b，只余循环生成元 a 与关系 pa=0。",
+        "若 p 非零得 |p| 阶循环群；p=0 时零关系保留一个自由生成元。补列和 q 不出现在这一不变量中。"
+      ],
+      "conclusion": "填充的几何指定了哪条边界圈被压成圆盘。同调只记它在补空间 H₁ 里的关系。",
+      "cite": {
+        "source": "TO-C",
+        "at": "§2 关于子午线、经线和 p/q surgery 的定义及 Example 2.5；Mayer–Vietoris 为本页推导"
+      }
+    },
+    "example": {
+      "title": "一对整数列表示的平凡结填充",
+      "problem": "按 7μ+3λ 填充，另取 2μ+λ 为补列。检查它们是整基并求 H₁。",
+      "steps": [
+        "矩阵为 [[7,2],[3,1]]，行列式 7×1−3×2=1。",
+        "边界关系为 7a=0、2a−b=0。删去 b 后只剩第一式。",
+        "故 H₁ 由 a 生成，阶数为 7。计算没有给出该空间的完整分类。"
+      ],
+      "answer": "补列合法，H₁≅ℤ/7ℤ。",
+      "check": "零同调的经线在原外部 X 中消去。新实心环面的经线仍映成 b。",
+      "cite": {
+        "source": "TO-C",
+        "at": "§2 关于子午线、经线和 p/q surgery 的定义及 Example 2.5；矩阵和参数为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "越过 Morse 临界值的指数就是临界值的实数大小。",
+        "right": "指数数 Hessian 的负方向，临界值决定子水平集的排序。两者仅在特制自索引函数上约定相等。",
+        "cite": {
+          "source": "TO-R",
+          "at": "Lecture 8 §3.7 Topology of sublevel sets II 的 Morse chart 及 Handle-attaching theorem"
+        }
+      },
+      {
+        "wrong": "手柄体和其边界都是同一个闭曲面。",
+        "right": "手柄体是三维并可收缩到图，边界才是二维分割曲面。",
+        "cite": {
+          "source": "TO-C",
+          "at": "§1.3 Heegaard splittings 的 Definitions 1.9–1.10 与 Example 1.11"
+        }
+      },
+      {
+        "wrong": "结图交叉数相同就能确认同一个结。",
+        "right": "给定投影可经局部变换改变交叉数。建立同位或找能区分的不变量。",
+        "cite": {
+          "source": "TO-C",
+          "at": "§2 Knots and Links 的投影、Figure 7 及 Figure 13 的有号交叉"
+        }
+      },
+      {
+        "wrong": "p 相同的填充有相同 H₁，所以粘合给同一个流形。",
+        "right": "H₁ 忽略更多粘合信息。真正的同胚判定需给可延拓的边界变换或分类定理的条件。",
+        "cite": {
+          "source": "TO-C",
+          "at": "§2 关于子午线、经线和 p/q surgery 的定义及 Example 2.5"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "从非退化 Hessian 计算 Morse 指标，并写出相应附着边界。",
+    "从手柄数及所给分解计算 Euler 示性数与手柄体的第一同调。",
+    "借助连通和及不可约条件辨别三维分割的含义。",
+    "从有号链环交叉或给定结群表示计算不变量。",
+    "对本原斜率补齐整基并由粘合关系求填充 H₁。",
+    "比较两种 Heegaard 粘合，说明不变量能区分哪些结果。"
+  ],
+  "coreTopics": [
+    "Morse 函数和指标",
+    "手柄、附着与边界手术",
+    "Heegaard 分解",
+    "连通和与素分解",
+    "结图和链结数",
+    "结补空间与基本群",
+    "Dehn 填充和整矩阵",
+    "一阶同调与分类边界"
+  ],
+  "syllabus": [
+    {
+      "title": "Morse 临界点与子水平集",
+      "topics": [
+        "计算 Hessian 指标并辨认正负方向。越过单个临界值时描述附加的胞腔或手柄。",
+        "读 [TO-R] §3.7 和 [TO-G] §1.5.2，完成 TO-E01–E03。"
+      ]
+    },
+    {
+      "title": "手柄体与 Heegaard 粘合",
+      "topics": [
+        "把一侧看成 0、1 手柄组成的块，另一侧由对偶构造给出。分割面属数不直接决定粘合空间。",
+        "读 [TO-C] §1.3，完成 TO-E04、E12。"
+      ]
+    },
+    {
+      "title": "连通和、球面与素分解",
+      "topics": [
+        "沿球剪开时区分分离球、非分离球和球边界。用 Mayer–Vietoris 比较第一同调。",
+        "读 [TO-H] §1.1，完成 TO-E05、E06。"
+      ]
+    },
+    {
+      "title": "结图、链结与补空间",
+      "topics": [
+        "跟踪有号跨越，检查同位保持的量。给定群表示后比较交换化与非交换商。",
+        "读 [TO-C] Figure 7、Figure 13 和 §2.5，完成 TO-E07、E08。"
+      ]
+    },
+    {
+      "title": "斜率、填充与同调",
+      "topics": [
+        "斜率应为本原向量，用整基坐标记录圆盘边界。用边界关系消元并检查两种因子的方向。",
+        "读 [TO-C] 的 p/q surgery 与 Example 2.5，完成主例、TO-E09、E10。"
+      ]
+    },
+    {
+      "title": "几何等价及分类边界",
+      "topics": [
+        "边界变换若延拓至一整个块，可改变矩阵而保留流形。相同同调只给必要条件。",
+        "读 [TO-C] Example 2.5 与 [TO-H] Theorem 1.5，做 TO-E11 和项目。三维几何化、Kirby 演算留作延伸。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[TO-C] Chapter 0: Constructions and Examples",
+      "institution": "Danny Calegari，University of Chicago",
+      "url": "https://math.uchicago.edu/~dannyc/books/3manifolds/3_manifolds_chapter_0.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[TO-H] Notes on Basic 3-Manifold Topology",
+      "institution": "Allen Hatcher，Cornell University",
+      "url": "https://pi.math.cornell.edu/~hatcher/3M/3M.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[TO-G] Morse Theory: Notes 9–11",
+      "institution": "Marco Gualtieri，University of Toronto",
+      "url": "https://www.math.toronto.edu/mgualt/Morse%20Theory/Notes9-11.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[TO-R] Part III, Morse Homology, Lecture 8",
+      "institution": "Alexander Ritter",
+      "url": "https://people.maths.ox.ac.uk/ritter/morse-cambridge/lecture08.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "TO-C",
+      "sourceType": "教师讲义",
+      "title": "[TO-C] Chapter 0: Constructions and Examples",
+      "institution": "Danny Calegari，University of Chicago",
+      "url": "https://math.uchicago.edu/~dannyc/books/3manifolds/3_manifolds_chapter_0.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "TO-H",
+      "sourceType": "教师讲义",
+      "title": "[TO-H] Notes on Basic 3-Manifold Topology",
+      "institution": "Allen Hatcher，Cornell University",
+      "url": "https://pi.math.cornell.edu/~hatcher/3M/3M.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "TO-G",
+      "sourceType": "教师讲义",
+      "title": "[TO-G] Morse Theory: Notes 9–11",
+      "institution": "Marco Gualtieri，University of Toronto",
+      "url": "https://www.math.toronto.edu/mgualt/Morse%20Theory/Notes9-11.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "TO-R",
+      "sourceType": "教师讲义",
+      "title": "[TO-R] Part III, Morse Homology, Lecture 8",
+      "institution": "Alexander Ritter",
+      "url": "https://people.maths.ox.ac.uk/ritter/morse-cambridge/lecture08.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "TO-E01｜题目：函数 f(x,y,z)=−2x²+3y²−z²，在原点求 Hessian、指标和三维相应手柄。\n解析：梯度在 0 为零，Hessian 为 diag(−4,6,−2)，无零特征值，两个负方向，指标 2。相应 2-手柄为 D²×D¹。\n掌握检查：记录 Hessian 的负特征值数；指标是维数而非函数值。"
+    },
+    {
+      "type": "证明题",
+      "description": "TO-E02｜题目：给三维 2-手柄写出两块边界。若沿一条嵌入圆的环形邻域附着，指出原边界被哪块替代。\n解析：∂(D²×D¹)=(S¹×D¹)∪(D²×S⁰)。附着抹去 S¹×D¹ 的内部，在原环的两个边界圈上加两个 D²。结果按需要磨平角。\n掌握检查：在 n 维块附着和对 (n−1) 维边界作手术之间核对维数。"
+    },
+    {
+      "type": "基础题",
+      "description": "TO-E03｜题目：已知一闭连通可定向曲面的手柄数为 1 个 0-、4 个 1-、1 个 2-手柄。求 Euler 示性数及属数。\n解析：交错计数 1−4+1=−2。对闭连通可定向曲面 χ=2−2g，所以 g=2。\n掌握检查：1-手柄带负号，属数公式需要可定向与闭合。"
+    },
+    {
+      "type": "证明题",
+      "description": "TO-E04｜题目：把三维球添三个 1-手柄形成手柄体 H。求 H₁(H) 及 ∂H 的 χ。\n解析：H 收缩到一个点上接三条环的图，H₁=ℤ³。边界去掉六个盘并粘三个环带，每个盘的去除减 1，环带及其边界圈的 χ 均为零。得 χ=2−6=−4，属数 3。\n掌握检查：流形内部和分割面各用自己的同调或 Euler 计算。"
+    },
+    {
+      "type": "证明题",
+      "description": "TO-E05｜题目：设两个闭连通定向三维流形分别有 H₁=ℤ/5ℤ 与 ℤ。求连通和的 H₁ 并解释 H₀ 项。\n解析：挖去开球不改变 H₁，可由沿 S² 粘回球的序列看出。新粘合沿连通 S²，H₁(S²)=0，H₀(S²) 至两块 H₀ 单射，故第一同调为两项直和 ℤ/5ℤ⊕ℤ。\n掌握检查：给出 H₀ 单射的理由。单用「交集 H₁ 为零」未写出满射条件。"
+    },
+    {
+      "type": "证明题",
+      "description": "TO-E06｜题目：在 S¹×S² 中用 {p}×S² 判断不可约性。若已知此流形为素，解释两结论如何相容。\n解析：去掉该球面得到 (S¹∖{p})×S²，仍连通。因此球面非分离，不能是一个嵌入球的边界，流形非不可约。素要求连通和分解平凡；该球面没有把整体分成两块连通和因子。\n掌握检查：用补空间连通性论证。不能把任意嵌入球面当成连通和切分。"
+    },
+    {
+      "type": "基础题",
+      "description": "TO-E07｜题目：一个有向链环图中，K′ 从 K 上方越过的交叉符号为 (+,+,−,+,−)。依有号计数求 lk(K,K′) 与反向 K′ 后的值。\n解析：所给只数 K′ 在上的交叉，和为 3−2=1。反转一个分量方向使这五个符号都翻转，故 −1。\n掌握检查：若给的是所有跨分量交叉，需使用不同计数约定。本题已指定上越子集。"
+    },
+    {
+      "type": "证明题",
+      "description": "TO-E08｜题目：给结群表示 ⟨a,b∣aba=bab⟩。算交换化，再给到 S₃ 的非交换商，说明仅 H₁ 能否区分它与平凡结补空间。\n解析：交换化得 2a+b=a+2b，即 a=b，故 H₁≅ℤ。令 a↦(12)、b↦(23)，两边都映到 (13)，且这两像生成 S₃。该群非交换。平凡结补的基本群为 ℤ，两者第一同调相同。\n掌握检查：检查关系确被保持且像生成整个商。交换化丢掉了非交换信息。"
+    },
+    {
+      "type": "基础题",
+      "description": "TO-E09｜题目：测试斜率坐标 (6,4) 是否为本原向量。再给 (5,2) 找一列 (r,s) 使两列行列式为一。\n解析：gcd(6,4)=2，因此该类是 (3,2) 的两倍。对 (5,2) 取 (r,s)=(2,1)，得 5×1−2×2=1。\n掌握检查：确定列的顺序。整数倍不能直接代表单次本原平行圈。"
+    },
+    {
+      "type": "证明题",
+      "description": "TO-E10｜题目：在平凡结补上比较斜率 (0,1) 和 (1,−2) 的 H₁。\n解析：代入推导的关系 pa=0。当 p=0 时无约束，H₁≅ℤ；p=1 时 a=0，H₁=0。因此两个填充不同胚。\n掌握检查：零关系和把生成元设为零的关系不同。不同 H₁ 足以区分。"
+    },
+    {
+      "type": "证明题",
+      "description": "TO-E11｜题目：原结的经线 λ 在平凡结补中界出一个子午圆盘。将边界上 μ 送到 μ+2λ、保持 λ 后，(7,3) 斜率变成什么？解释为何该情况可以保留填充空间。\n解析：7(μ+2λ)+3λ=7μ+17λ。因为 λ 在补空间为子午类，此变换是该实心环面上的盘扭转，在它内部延拓。延拓可与粘合一起改变坐标，两个填充同胚。\n掌握检查：先选明哪个实心环面。把外部的子午类与原结子午 μ 混淆会错误换列。"
+    },
+    {
+      "type": "证明题",
+      "description": "TO-E12｜题目：两个实心环面 V₁、V₂ 的各自边界基为 (mᵢ,lᵢ)。方案 A 送 m₂ 到 m₁、l₂ 到 l₁；方案 B 送 m₂ 到 l₁、l₂ 到 −m₁。求各 H₁。\n解析：记核圈 a、b。A 中子午关系无约束，经线给 a=b，故 ℤ。B 中 m₂ 杀掉 a、l₂ 杀掉 b，故为零群。两个都是属数一的粘合，分割面相同但同调不同。\n掌握检查：用允许的边界坐标约定，两列都给整基。计算来自圈的实际映射。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "从粘合矩阵复算三维填充族",
+      "description": "选多个本原斜率，固定子午、经线及矩阵列约定。为平凡结补上的每个斜率写边界映射并求 Smith 标准形，同时复算一种可延拓扭转。附一张手柄与分割面图，并说明哪些结果只能得到 H₁。",
+      "deliverable": "可运行计算、基与矩阵、同调表、至少两个不同结果的证书和解释手稿。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 TO-E01–E12 至少九题，且 TO-E02、E05、E08–E12 正确。",
+    "proficient": "完成 TO-E01–E12 和项目，用新的斜率从边界关系复现 H₁，并辨认一次可延拓的坐标变换。",
+    "researchReady": "能根据 TO-E04–E12 读三流形分解、结补或低维手术文献。第一同调与手柄数无法给完整同胚分类或证明几何化。"
+  }
+}

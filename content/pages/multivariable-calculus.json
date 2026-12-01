@@ -1,0 +1,203 @@
+{
+  "schemaVersion": 2,
+  "slug": "multivariable-calculus",
+  "title": "多元微积分",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把一元导数推广为输入增量到输出增量的线性近似（linear approximation），用梯度（gradient）和链式法则（chain rule）分析方向变化与极值。学完能设置多重积分（multiple integral），计算曲线上的功和曲面通量，并用边界与内部积分相互核对。",
+  "why": "最优化需要梯度与二阶曲率，自动微分用链式法则传递各层导数，Normalizing Flow 使用换元时的局部体积缩放。本页覆盖欧氏空间的偏导、重积分和基本向量积分；实分析 II、光滑流形和专门的最优化课程各自继续建立更一般的条件与方法。开始前试着用一元链式法则求 t↦(1+t²)³ 的导数，并求行矩阵 (2,−1) 作用在列向量 (3,4)ᵀ 上的结果。先读公开课对应单元，再用开放教材核对公式的条件，完成 MV-E01–MV-E12 后对照解析，最后用独立算式核对。习题和完成门槛均为项目草稿（draft），学校的作业和评分标准以其官方材料为准。",
+  "lesson": {
+    "intuition": "站在一张缓慢弯曲的金属板上，把一张小平纸贴在脚下。虽然整块金属板有曲度，脚边很小的区域里，平纸能描述往前、往左或斜着走一小步时高度怎样改变。只有朝两个坐标方向量到坡度，还不足以断定有这样一张平纸。需要把步子同时向两个方向挪动时，高度误差也比步幅小得多。一旦这个条件成立，平纸就用同一套坡度回答每一个方向的问题。走得越快，每秒变化越大；如果问的是每走一米改变多少，应先把方向向量的长度调成一米。后面把同一个局部线性想法用于坐标换元，就能说明为什么原来一样大的小方格，在新坐标里可能需要乘不同的面积因子。",
+    "definitions": [
+      {
+        "term": "可微与全微分",
+        "english": "differentiability and total differential",
+        "statement": "设标量函数 f 在 a 附近有定义。若存在一个作用在位移 h 上的线性函数 L，使 f(a+h)−f(a)=L(h)+r(h)，并且当 h→0、h≠0 时 r(h)/‖h‖→0，就称 f 在 a 可微。L 记作 Df(a)，它对 h 的作用给出一阶增量。",
+        "cite": { "source": "MV2", "at": "§4.4 Differentiability 小节中的 Definition 与误差极限（两变量表述）" }
+      },
+      {
+        "term": "梯度与方向导数",
+        "english": "gradient and directional derivative",
+        "statement": "对具有各坐标偏导的标量函数，以这些偏导为分量的向量是 ∇f(a)。对单位向量 u，方向导数 Dᵤf(a) 定义为当 t→0 时 [f(a+tu)−f(a)]/t 的极限，前提是极限存在且直线在 a 的邻域内有定义。",
+        "cite": { "source": "MV3", "at": "§4.6 中 Example 4.31 前的方向导数 Definition，以及 Checkpoint 4.28 前的梯度 Definition" }
+      }
+    ],
+    "derivation": {
+      "title": "为什么可微函数的方向导数是一个点积",
+      "claim": "若 f 在 a 可微，u 是单位向量，则 Dᵤf(a)=∇f(a)·u。",
+      "assumptions": [
+        "a 是欧氏空间中 f 定义域的内点，f 在 a 可微。",
+        "范数用欧氏范数，方向向量满足 ‖u‖=1。"
+      ],
+      "steps": [
+        "记 L=Df(a)。按定义，对位移 h 有 f(a+h)−f(a)=L(h)+r(h)，且 r(h)/‖h‖→0。",
+        "逐一取 h=teᵢ，即沿第 i 个坐标的单位向量移动。差商的余项是 r(teᵢ)/t，绝对值为 |r(teᵢ)|/‖teᵢ‖，趋于零。因此第 i 个偏导等于 L(eᵢ)。",
+        "任意 h 可写成 Σhᵢeᵢ。由 L 线性，L(h)=ΣhᵢL(eᵢ)=∇f(a)·h。",
+        "沿方向 u 代 h=tu，并除以 t≠0。差商变成 ∇f(a)·u+r(tu)/t。",
+        "因为 ‖tu‖=|t|，余项的绝对值为 |r(tu)|/‖tu‖。可微条件保证它随 t→0 归零。"
+      ],
+      "conclusion": "Dᵤf(a)=∇f(a)·u。若问题给出非零速度 v，每单位参数的变化率是 ∇f(a)·v，每单位距离的变化率则是 ∇f(a)·(v/‖v‖)。",
+      "cite": { "source": "MV6", "at": "CLP-3 §2.7.1.2 The Answer，式 2.7.3、2.7.4" }
+    },
+    "example": {
+      "title": "沿斜方向前进一步时函数怎样变",
+      "problem": "设 f(x,y)=x²+xy−2y²，点 a=(1,2)，方向由 v=(5,12) 给出。求沿该方向每单位距离的变化率。",
+      "steps": [
+        "求 fₓ=2x+y、fᵧ=x−4y，在 a 处得到梯度 (4,−7)。",
+        "v 的长度为 √(25+144)=13，因此单位向量 u=(5/13,12/13)。",
+        "点积 (4,−7)·u=(20−84)/13=−64/13。负号表示按照给定方向离开 a 时，函数值起初下降。"
+      ],
+      "answer": "每单位距离的方向导数为 −64/13；若以 v 作为速度，则每单位参数的变化率为 −64。",
+      "check": "不调用梯度公式，代入 a+tu 并展开，得到 f(a+tu)=−5−64t/13−203t²/169。减去 f(a)=−5 再除以 t，令 t→0，独立读出 −64/13。",
+      "cite": { "source": "MV3", "at": "§4.6 Theorem 4.12，式 (4.37) 及其后的方向导数例题方法；本例数据自编" }
+    },
+    "misconceptions": [
+      {
+        "wrong": "坐标偏导都存在，任意方向的变化率就能用这两个数线性拼出来。",
+        "right": "坐标偏导只检查两条直线。MV-E02 的两偏导都是零，归一化斜向的差商却有不同的左右极限。用一个线性近似同时描述所有小位移需要可微条件。",
+        "cite": { "source": "MV2", "at": "§4.4 Differentiability 小节 Definition 前的反例说明" }
+      },
+      {
+        "wrong": "已知方向 (5,12)，直接点乘梯度就是每走一米的变化率。",
+        "right": "直接点积给的是以该向量为速度时每单位参数的变化率。若问每单位距离，先除以向量长度，本例两种答案相差 13 倍。",
+        "cite": { "source": "MV6", "at": "§2.7.1.2，式 2.7.3、2.7.4" }
+      },
+      {
+        "wrong": "梯度为零意味着附近每个方向上函数都恒定。",
+        "right": "梯度为零只说明在该点的一阶方向变化都为零。例如 f(x,y)=x²+y² 在原点梯度为零，往任何方向走一小步仍会上升。"
+      },
+      {
+        "wrong": "把二重积分的 dx dy 改成 dy dx 时，照抄原上下限就好。",
+        "right": "要从同一个区域重新读切片。MV-E06 的竖直切片是 0≤y≤x/2，横切则是 2y≤x≤2，外层区间也需要变更。"
+      }
+    ]
+  },
+  "learningObjectives": [
+    "计算点上的偏导（partial derivative）和雅可比矩阵（Jacobian matrix），判断给定反例能否有统一线性近似。",
+    "用多元链式法则计算复合映射的导数，检查矩阵大小与乘积顺序，并从可微定义推导方向导数。",
+    "找出给定函数的驻点（stationary point），用二阶项分类，并比较一条约束曲线上的极值候选。",
+    "把平面和空间区域切片写成累次积分，在改积分次序或坐标时重新给出积分限与体积因子。",
+    "对同一曲线比较标量线积分和向量场做功，计算定向曲面的面积与通量（flux）。",
+    "根据边界的维数和取向选择格林、斯托克斯或散度定理，并用直接积分核对结果。"
+  ],
+  "coreTopics": ["向量曲线与参数", "偏导、全微分与梯度", "矩阵形式的链式法则", "驻点、二阶判别与约束极值", "二重与三重积分", "换元、雅可比行列式与面积因子", "曲线积分、功与保守场", "曲面面积、定向与通量", "格林、斯托克斯与散度定理"],
+  "syllabus": [
+    {
+      "title": "向量、曲线与可微模型 [MV1, MV2, MV4]",
+      "topics": [
+        "用位置向量 r(t) 描述曲线，速度为 r′(t)，速率为 ‖r′(t)‖。偏导一次只变一个坐标，可微时全微分用同一个线性映射描述所有足够小的输入位移。",
+        "对 F:ℝⁿ→ℝᵐ，可微点的雅可比矩阵有 m 行 n 列，第 i 行是第 i 个输出的偏导。仅在一点写得出各偏导，并不足以推出线性近似的余项受控。",
+        "读 [MV1] 单元 1、2 和 [MV2] §4.4 Differentiability，或 [MV4] §1.6、2.2、2.6；完成 MV-E01–MV-E02。"
+      ]
+    },
+    {
+      "title": "复合、梯度与方向变化 [MV3, MV4, MV6]",
+      "topics": [
+        "可微复合满足 D(F∘G)(a)=DF(G(a))DG(a)。若 g(t)=f(r(t))，它化成 g′(t)=∇f(r(t))·r′(t)，其中速度不必是单位向量。",
+        "在单位方向 u 上，Dᵤf=∇f·u。梯度非零时，每单位距离的最大一阶变化是其长度，发生在梯度方向；梯度为零时，各单位方向的一阶变化都是零。",
+        "读 [MV4] §2.4、[MV6] 2.7.1.2 或 [MV3] §4.6 Theorem 4.12–4.13；重做正文例子及 MV-E02–MV-E03。"
+      ]
+    },
+    {
+      "title": "内点驻点与约束上的极值 [MV1, MV4]",
+      "topics": [
+        "光滑函数在开区域内的极值点梯度为零，但驻点也可能是鞍点。二变量驻点处，若黑塞矩阵（Hessian matrix）的行列式为正，fₓₓ>0 给出严格局部极小，fₓₓ<0 给出严格局部极大；行列式为负是鞍点，为零时需另判。",
+        "闭有界区域中的连续函数有绝对极值，内点与边界都要检查。在光滑约束 g=c 上的极值点，若 ∇g≠0，则拉格朗日乘子（Lagrange multiplier）满足 ∇f=λ∇g；这只提出候选点。",
+        "读 [MV1] 单元 2 的极值主题和 [MV4] §2.9.1–2.9.3、2.10；完成 MV-E04–MV-E05。"
+      ]
+    },
+    {
+      "title": "重积分与切片 [MV1, MV4, MV7]",
+      "topics": [
+        "二重积分把平面面积上的函数值累加，三重积分把同一想法推广到空间体积。连续函数可在本页的简单有界区域内按切片计算累次积分。",
+        "换积分次序时从同一区域重读切片，必要时将区域拆成几块。对常密度实体，∭ₛ x dV 是 x 坐标的一阶矩，除以体积给出质心的 x 坐标。",
+        "读 [MV4] §3.1 的横切与纵切、§3.5 的三重积分，或 [MV7] §5.2、5.4；完成 MV-E06–MV-E07。"
+      ]
+    },
+    {
+      "title": "换坐标时面积与体积如何变 [MV1, MV7]",
+      "topics": [
+        "对内部一一对应且雅可比行列式非零的光滑换元 T，本页的积分区域内 dA 或 dV 变为 |det DT| 乘新坐标中的面积或体积元。换元必须同时改被积函数、因子与区域。",
+        "极坐标（polar coordinates）的面积因子是 r，柱坐标的体积因子也是 r；球坐标（spherical coordinates）若 φ 从正 z 轴量起，体积因子是 ρ² sinφ。标量积分取行列式绝对值，不把坐标翻转写成负面积。",
+        "读 [MV7] §5.3、5.5、5.7，及 [MV1] 单元 3、4 的换元安排；完成 MV-E08。"
+      ]
+    },
+    {
+      "title": "沿曲线累积长度或方向功 [MV1, MV5, MV8]",
+      "topics": [
+        "在分段光滑曲线 r(t) 上，标量线积分（scalar line integral）是 ∫f(r(t))‖r′(t)‖dt，向量场的功是 ∫F(r(t))·r′(t)dt。",
+        "将曲线反向时，标量线积分保持，功改变符号。若 F=∇φ 且势函数在曲线路径上可微，则功等于终点的 φ 减起点的 φ。",
+        "读 [MV5] §2.3、2.4 或 [MV8] §6.2、6.3；完成 MV-E09。"
+      ]
+    },
+    {
+      "title": "曲面参数、法向和通量 [MV1, MV5, MV8]",
+      "topics": [
+        "单次覆盖的正则参数曲面 r(u,v) 上，切向量叉积 rᵤ×rᵥ 给出法向。标量曲面积分把 f(r) 乘 ‖rᵤ×rᵥ‖ 后对 u、v 积分，取 f=1 就得到面积；法向通量则积分 F(r)·(rᵤ×rᵥ)。",
+        "同一片面可以选择相反的法向。曲面面积不依赖取向，通量会反号；用非单位叉积写公式时已经计入了面积缩放。",
+        "读 [MV5] §3.1、3.3–3.4 或 [MV8] §6.6；完成 MV-E10。"
+      ]
+    },
+    {
+      "title": "平面与曲面的边界定理 [MV1, MV5, MV8]",
+      "topics": [
+        "当 F=(P,Q) 在平面区域及其分段光滑边界的邻域连续可微，格林定理（Green’s theorem）把正向环流化为平面上 ∂Q/∂x−∂P/∂y 的面积积分。正向绕简单区域时，内部在左手边。",
+        "斯托克斯定理（Stokes’ theorem）把可定向曲面边界上的环流化为旋度（curl）的通量。向量场须在曲面邻域连续可微，边界走向与法向按右手规则相配。",
+        "读 [MV5] §4.1、4.3–4.4 或 [MV8] §6.4、6.7，完成 MV-E11。"
+      ]
+    },
+    {
+      "title": "封闭曲面、体积与节点边界 [MV1, MV5, MV8]",
+      "topics": [
+        "散度定理（divergence theorem）把分段光滑封闭曲面的向外通量化为内部区域散度（divergence）的三重积分。向量场需要在区域及边界的邻域连续可微。",
+        "读 [MV5] §4.2 或 [MV8] §6.8，完成 MV-E12，再比较 MV-E11 的开曲面边界。本页使用欧氏空间中的曲面与区域，流形、微分形式和测度理论交给后续节点。"
+      ]
+    }
+  ],
+  "resources": [
+    { "type": "公开课", "title": "[MV1] MIT 18.02SC Multivariable Calculus，Fall 2010 课程大纲", "institution": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/18-02sc-multivariable-calculus-fall-2010/pages/syllabus/", "verification": "已核验" },
+    { "type": "主教材", "title": "[MV2] OpenStax Calculus Volume 3，§4.4 切平面与线性近似", "institution": "OpenStax", "url": "https://openstax.org/books/calculus-volume-3/pages/4-4-tangent-planes-and-linear-approximations", "verification": "已核验" },
+    { "type": "主教材", "title": "[MV3] OpenStax Calculus Volume 3，§4.6 方向导数与梯度", "institution": "OpenStax", "url": "https://openstax.org/books/calculus-volume-3/pages/4-6-directional-derivatives-and-the-gradient", "verification": "已核验" },
+    { "type": "主教材", "title": "[MV4] UBC CLP-3 Multivariable Calculus，多元导数与重积分目录", "institution": "University of British Columbia", "url": "https://personal.math.ubc.ca/~CLP/CLP3/clp_3_mc/clp_3_mc.html", "verification": "已核验" },
+    { "type": "主教材", "title": "[MV5] UBC CLP-4 Vector Calculus，曲线、曲面与积分定理目录", "institution": "University of British Columbia", "url": "https://personal.math.ubc.ca/~CLP/CLP4/clp_4_vc/clp_4_vc.html", "verification": "已核验" },
+    { "type": "参考资料", "title": "[MV6] UBC CLP-3，§2.7 的梯度与归一化方向", "institution": "University of British Columbia", "url": "https://personal.math.ubc.ca/~CLP/CLP3/clp_3_mc/sec_directional_derivatives.html", "verification": "已核验" }
+  ],
+  "exercises": [
+    { "type": "基础题", "description": "MV-E01｜题目：令 F(x,y)=(x²y,x−3y²,xy+y)。在点 (2,−1) 求雅可比矩阵，并给出沿位移 h=(1,−2) 的一阶输出增量。\n解析：分别对三个输出求 x、y 偏导。第一行为 (2xy,x²)=(−4,4)，第二行为 (1,−6y)=(1,6)，第三行为 (y,x+1)=(−1,3)。三行组成 3×2 矩阵，乘列向量 h 得到 (−12,−11,−7)ᵀ。\n掌握检查：输入位移两个分量，输出增量三个分量；沿 t h 移动的增量主项还要乘 t。" },
+    { "type": "证明题", "description": "MV-E02｜题目：令 f(x,y)=xy/√(x²+y²)（非原点），f(0,0)=0。验证在原点连续，计算两偏导及沿单位方向 (3/5,4/5) 的左右差商极限，判断可微性。\n解析：由 2|xy|≤x²+y²，|f|≤√(x²+y²)/2，故趋于零。在两坐标轴上 f 恒为零，两偏导均为零。沿 h=t(3/5,4/5) 有 xy=12t²/25、‖h‖=|t|，差商是 12|t|/(25t)，正侧为 12/25、负侧为 −12/25。该方向导数不存在，故原点不可微。\n掌握检查：平方根给的是 |t|。即使单独检查一个单侧方向，也不能用坐标偏导零推出该单侧变化率为零。" },
+    { "type": "综合题", "description": "MV-E03｜题目：设 f(u,v)=u²v+v，G(x,y)=(x+y,xy)。在 (1,2) 求 h=f∘G 的梯度，并用先代入展开再求偏导核对。\n解析：G(1,2)=(3,2)，Df(3,2)=(12,10)，DG(1,2) 的两行是 (1,1)、(2,1)。相乘得 Dh=(32,22)，即梯度 (32,22)ᵀ。直接写 h=xy[(x+y)²+1]，便有 hₓ=y[(x+y)²+1]+2xy(x+y)，hᵧ=x[(x+y)²+1]+2xy(x+y)，代回仍是 32、22。\n掌握检查：外层导数的输入是 (3,2)；内层雅可比却在原始点 (1,2) 求值。" },
+    { "type": "综合题", "description": "MV-E04｜题目：求 q(x,y)=2x²+2xy+3y²−10x−14y+18 的驻点和函数值，并证明它在全平面是唯一最小点。\n解析：联立 4x+2y=10、2x+6y=14，得 x=8/5、y=9/5。代回得 −13/5。黑塞矩阵的行是 (4,2)、(2,6)，行列式 20>0 且首个对角元为正。令 X=x−8/5、Y=y−9/5，平移后线性项消失，增量为 2X²+2XY+3Y²=2(X+Y/2)²+(5/2)Y²，只有 X=Y=0 时为零。\n掌握检查：二阶判别本身只给局部结论；全局唯一性来自此题中增量公式对全部 X、Y 都成立。" },
+    { "type": "综合题", "description": "MV-E05｜题目：求 3x+4y 在椭圆 x²+4y²=4 上的最大、最小值和对应点。\n解析：椭圆闭、有界且约束梯度 (2x,8y) 在其上非零，极值满足 (3,4)=λ(2x,8y)。消去 λ 得 x=3y，代回得 13y²=4。因此候选是 (6/√13,2/√13) 与其相反点，原式分别为 2√13、−2√13，正者是最大，负者是最小。\n掌握检查：先查约束梯度是否为零，再把所有候选点代回目标。用 (x,2y) 长度为 2 作点积界也能得到同样两值。" },
+    { "type": "综合题", "description": "MV-E06｜题目：在 D={0≤x≤2，0≤y≤x/2} 上积分 f=x+3y。分别写两种积分次序，并验证结果。\n解析：先积分 y 得 x(x/2)+(3/2)(x/2)²=7x²/8，对 x 从 0 积到 2 得 7/3。改用横切时是 0≤y≤1、2y≤x≤2；先积 x 得 [x²/2+3yx] 从 2y 到 2 的差，即 2+6y−8y²，再从 0 积到 1，结果仍为 7/3。\n掌握检查：换次序时上边界 y=1 来自区域顶点，不能继续写到 2。" },
+    { "type": "综合题", "description": "MV-E07｜题目：四面体 T 由 x,y,z≥0 且 x+y+z≤3 给出。求体积，再求常密度时的 x 坐标一阶矩和质心的 x 坐标。\n解析：固定 x∈[0,3]，yz 面切片是直角边 3−x 的三角形，面积为 (3−x)²/2。体积是此面积从 0 到 3 的积分，得 9/2。一阶矩再乘 x，积分 x(3−x)²/2 后得 27/8。相除得到 3/4。\n掌握检查：x 在固定切片上为常数；一阶矩 27/8 要除以体积，才是质心坐标。" },
+    { "type": "综合题", "description": "MV-E08｜题目：用 x=2u+v、y=u+3v 将 0≤u≤1、0≤v≤2 的矩形映到平行四边形 P。求 P 的面积及其上 x+2y 的积分。\n解析：雅可比行列式 2·3−1·1=5，故 P 面积为 5·2=10。被积式变成 4u+7v，乘面积因子 5 后在矩形上积分，得 5·(4+14)=90。也可用平行四边形中心 (2,7/2) 处的函数值 9 乘面积 10，因线性项关于中心对称会相消。\n掌握检查：区分原矩形面积 2、面积因子 5 和映后面积 10。被积函数也要代入新坐标，不能只更换微分符号。" },
+    { "type": "综合题", "description": "MV-E09｜题目：曲线 r(t)=(3t,4t)，0≤t≤2。算标量 f=x+y 的线积分，以及 F=(−y,x+1) 沿曲线的功，再判断反向的结果。\n解析：r′=(3,4)，速率 5。f(r)=7t，标量积分为 ∫₀² 35t dt=70。F(r)=(−4t,3t+1)，点乘 r′ 得 4，故功为 8。曲线反向后仍经过同样的弧长，标量积分仍为 70，点积方向反转使功变为 −8。\n掌握检查：在标量积分中代速率，在功积分中代速度，两者不能互换。" },
+    { "type": "综合题", "description": "MV-E10｜题目：参数面 r(u,v)=(u,v,2u−v)，0≤u≤2、0≤v≤1，取向上的法向。求曲面面积及常向量场 F=(3,1,2) 的通量。\n解析：rᵤ=(1,0,2)，rᵥ=(0,1,−1)，叉积为 (−2,1,1)，z 分量正。面积因子 √6，参数区域面积为 2，所以曲面面积为 2√6。F 点乘叉积为 −6+1+2=−3，积分得通量 −6。改成向下则通量为 6，面积不变。\n掌握检查：若先换成单位法向，就要在面积元中乘回 √6；两种写法只能选其一。" },
+    { "type": "综合题", "description": "MV-E11｜题目：F(x,y,z)=(−2y,3x,0)，C 是 z=1 平面内矩形 0≤x≤2、0≤y≤3 的边界，从 +z 方向看逆时针。用格林或斯托克斯定理求环流，并沿四段边核对。\n解析：格林定理的被积式为 ∂(3x)/∂x−∂(−2y)/∂y=5，矩形面积 6，故环流 30。旋度 (0,0,5) 配上法向代斯托克斯也给出 30。直接计算从 (0,0,1) 底边向右开始，依次用各边上的常数切向分量，得 0·2、6·3、(−6)·(−2)、0·(−3)，合计 30。\n掌握检查：顶边从右向左，dx 为负，与 P=−6 一乘得正贡献；法向若改为向下，边界也要反向。" },
+    { "type": "综合题", "description": "MV-E12｜题目：F=(x,2y,3z)，盒子为 [0,1]×[0,2]×[0,3]。用散度定理求整个封闭表面的向外通量，再分别核对六个面。\n解析：散度为 1+2+3=6，盒体积为 6，通量为 36。x=0、y=0、z=0 三面各自的法向分量为零。x=1 面分量 1、面积 6，通量 6；y=2 面分量 4、面积 3，通量 12；z=3 面分量 9、面积 2，通量 18，总计仍为 36。\n掌握检查：散度恒定而各面的法向分量不同。若只取一个面，就不能用封闭曲面定理代替该面的计算。" }
+  ],
+  "projects": [
+    {
+      "title": "为同一个积分建立两条核对路径",
+      "description": "自选由斜平面和坐标平面围成的有界四面体，取分量为一次多项式的向量场。画出区域，分别用四面的向外法向直接计算通量，以及用散度定理做三重积分。至少选一个斜面，用参数叉积和单位法向各做一次核对。最后改变一条边长，比较体积、各面通量和总通量怎样变。",
+      "deliverable": "带尺寸和取向的四面体图，两套通量计算，斜面的两种法向核对，改变尺度前后的结果表。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 MV-E01–MV-E12 中至少 9 题，且 MV-E02 的可微反例、MV-E03 的链式乘积、MV-E06 的积分限、MV-E10 的取向必须正确。",
+    "proficient": "完成 MV-E01–MV-E12 全部题并完成通量项目。对同一斜面用两种法向口径取得同样结果，并让直接计算与散度定理复算一致。",
+    "researchReady": "复写方向导数的余项证明，用 MV-E03 审查复合的输入输出大小，并用 MV-E08 解释换元因子。满足图谱其余必要前置后，可进入最优化、自动微分或 Normalizing Flow 的学习。有限维光滑例题无法建立一般测度、流形积分或优化收敛性结论。"
+  },
+  "sources": [
+    { "id": "MV1", "sourceType": "大学课程", "title": "[MV1] MIT 18.02SC Multivariable Calculus（Fall 2010），Learning Objectives 与 Course Structure", "institution": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/18-02sc-multivariable-calculus-fall-2010/pages/syllabus/", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "MV2", "sourceType": "教材", "title": "[MV2] OpenStax Calculus Volume 3：4.4 Tangent Planes and Linear Approximations", "institution": "OpenStax", "url": "https://openstax.org/books/calculus-volume-3/pages/4-4-tangent-planes-and-linear-approximations", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "MV3", "sourceType": "教材", "title": "[MV3] OpenStax Calculus Volume 3：4.6 Directional Derivatives and the Gradient", "institution": "OpenStax", "url": "https://openstax.org/books/calculus-volume-3/pages/4-6-directional-derivatives-and-the-gradient", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "MV4", "sourceType": "教材", "title": "[MV4] UBC CLP-3 Multivariable Calculus：第 1–3 章目录", "institution": "University of British Columbia", "url": "https://personal.math.ubc.ca/~CLP/CLP3/clp_3_mc/clp_3_mc.html", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "MV5", "sourceType": "教材", "title": "[MV5] UBC CLP-4 Vector Calculus：第 2–4 章目录", "institution": "University of British Columbia", "url": "https://personal.math.ubc.ca/~CLP/CLP4/clp_4_vc/clp_4_vc.html", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "MV6", "sourceType": "教材", "title": "[MV6] UBC CLP-3：§2.7 Directional Derivatives and the Gradient", "institution": "University of British Columbia", "url": "https://personal.math.ubc.ca/~CLP/CLP3/clp_3_mc/sec_directional_derivatives.html", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "MV7", "sourceType": "教材", "title": "[MV7] OpenStax Calculus Volume 3：第 5 章 Key Concepts", "institution": "OpenStax", "url": "https://openstax.org/books/calculus-volume-3/pages/5-key-concepts", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "MV8", "sourceType": "教材", "title": "[MV8] OpenStax Calculus Volume 3：第 6 章 Key Concepts", "institution": "OpenStax", "url": "https://openstax.org/books/calculus-volume-3/pages/6-key-concepts", "verification": "已核验", "checkedAt": "2026-11-29" }
+  ]
+}

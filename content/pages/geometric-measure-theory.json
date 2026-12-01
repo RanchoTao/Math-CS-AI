@@ -1,0 +1,331 @@
+{
+  "schemaVersion": 2,
+  "slug": "geometric-measure-theory",
+  "title": "几何测度论",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "用覆盖、弱极限和变分来研究可能有粗糙边界或奇点的几何对象。学完能求 Hausdorff 测度、在面积与余面积公式中处理重数和切片，并计算有向流的边界和最小质量。",
+  "why": "测度与积分给出外测度和切片积分，微分几何给切空间和面积元，泛函分析给测试形式与弱收敛。入门前应能用可数区间估计外测度，并能从参数曲线求速度或切方向。本页覆盖可求长性、流与固定边界的初步变分；Riemann 几何处理光滑结构的内在曲率，几何拓扑关注整体流形性质。先读 [GM-R] 计算覆盖和切片，再读 [GM-C] 处理定向及质量，用 [GM-S] 和 [GM-T] 对照变分与选学。习题和完成门槛为本项目编写的 draft，课程另有考核。",
+  "lesson": {
+    "intuition": "同一条弧在平面面积中可能记作零，却有正长度。关键是覆盖时把小块的直径按什么次数计费。如果一条参数曲线来回走同一路，作为点集只看一次长度，作为参数面积要数两次，作为有向流又可能抵消。集合、带重数的面积和带方向的弱对象要用不同的数据表示。",
+    "definitions": [
+      {
+        "term": "Hausdorff 测度",
+        "english": "Hausdorff measure",
+        "statement": "以直径至多 δ 的可数覆盖，对 Σαₛ(diam Uᵢ/2)ˢ 取下确界，δ↓0 时取极限。整数维正常化使 ℋᵐ 在欧氏 ℝᵐ 上等于 Lebesgue 测度。",
+        "cite": {
+          "source": "GM-R",
+          "at": "Definition 7.1 的直径覆盖及 Theorem 7.4 的欧氏归一化"
+        }
+      },
+      {
+        "term": "可数可求长集",
+        "english": "countably rectifiable set",
+        "statement": "若除一个 ℋᵐ 零测集外，可由可数个来自 ℝᵐ 子集的 Lipschitz 像覆盖，就称可数 m-可求长。",
+        "cite": {
+          "source": "GM-R",
+          "at": "Definitions 10.1、10.5 的可数可求长性与近似切平面"
+        }
+      },
+      {
+        "term": "面积公式",
+        "english": "area formula",
+        "statement": "对 f:ℝᵐ→ℝⁿ、m≤n 的 Lipschitz 映射，Jₘf=√det((Df)ᵀDf)。在可测域的 Jacobian 积分等于在像上的原像重数的 ℋᵐ 积分。",
+        "cite": {
+          "source": "GM-R",
+          "at": "Theorem 8.3 Area formula 的积分、重数及欧氏情形"
+        }
+      },
+      {
+        "term": "余面积公式",
+        "english": "coarea formula",
+        "statement": "当 f:ℝⁿ→ℝᵐ、n≥m 时，Jₘf=√det(Df(Df)ᵀ)，其域上的积分可写成对 y∈ℝᵐ 积分切片 ℋⁿ⁻ᵐ(E∩f⁻¹(y))。",
+        "cite": {
+          "source": "GM-R",
+          "at": "Theorem 9.4 Coarea formula 的切片等式"
+        }
+      },
+      {
+        "term": "流、质量与边界",
+        "english": "current, mass, and boundary",
+        "statement": "m 维流在光滑紧支撑 m-形式上取值。定义 ∂T(η)=T(dη)，质量取点态余质量（comass）至多为一的测试形式上的上确界。弱收敛逐个测试形式取极限。",
+        "cite": {
+          "source": "GM-C",
+          "at": "Definition 2.2 的边界、随后质量半连续性及 [a,b] 的边界公式"
+        }
+      },
+      {
+        "term": "驻定与质量最小化",
+        "english": "stationarity and mass minimization",
+        "statement": "驻定指容许变化下的一阶变化消失。固定边界质量最小化要求在容许竞争类中作全局比较，并依赖紧致性与下半连续性等工具。",
+        "cite": {
+          "source": "GM-S",
+          "at": "第 2 章 §5 First Variation of a Submanifold，Remarks 5.7；固定边界比较见 [GM-C] Theorem 3.8"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用一维覆盖和投影证明欧氏线段的长度",
+      "claim": "若 E=[p,q]⊂ℝⁿ，归一化的 ℋ¹(E)=‖q−p‖。",
+      "assumptions": [
+        "用 Euclidean 度量。α₁=2，所以一次覆盖的代价是直径总和。",
+        "若 p=q，单点一次覆盖的代价为零。以下设 L=‖q−p‖>0。"
+      ],
+      "steps": [
+        "把线段等分为 N 段，每段直径 L/N。给定 δ>0 取 L/N≤δ，覆盖总代价为 L，于是 ℋ¹_δ(E)≤L。",
+        "令 u=(q−p)/L，投影 f(x)=u·(x−p) 是 1-Lipschitz，且 f(E)=[0,L]。",
+        "任何覆盖 E 的集合 Uᵢ 投影后覆盖 [0,L]，每个像的直径≤diam Uᵢ。可用同直径的闭区间包住每个非空像。",
+        "由区间 Lebesgue 外测度的次可加性，L 不超过这些区间长度之和，因而也不超过 Σdiam Uᵢ。",
+        "对所有 δ-覆盖取下确界再令 δ↓0。上下界相同得到结论。"
+      ],
+      "conclusion": "上界给出实际覆盖，下界对所有覆盖成立。投影将几何长度变成区间上的可测约束。",
+      "cite": {
+        "source": "GM-R",
+        "at": "Definition 7.1 的直径覆盖及 Theorem 7.4 的欧氏归一化；线段的上下界为本页推导"
+      }
+    },
+    "example": {
+      "title": "用最优方向的投影核对斜线长度",
+      "problem": "求连接 (0,0) 和 (3,4) 的线段 ℋ¹。比较投影到 x、y 轴和投影到其单位方向得到的下界。",
+      "steps": [
+        "端点差的范数 √(3²+4²)=5，线段等分给上界 5。",
+        "两个坐标轴投影分别是长度 3、4 的区间，只给下界 3、4。",
+        "u=(3/5,4/5)，投影长度 u·(3,4)=5，故上下界相遇。"
+      ],
+      "answer": "ℋ¹=5。轴向投影给下界 3 和 4，沿线投影的下界 5 紧。",
+      "check": "投影方向单位化再当作 1-Lipschitz。两个投影下界不能直接相加。",
+      "cite": {
+        "source": "GM-R",
+        "at": "Definition 7.1 的直径覆盖及 Theorem 7.4 的欧氏归一化；端点为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "平面面积为零就说明图形在所有维数都为零。",
+        "right": "一条非退化线段有正的 ℋ¹ 而 ℋ² 为零。先说明指数和归一化。",
+        "cite": {
+          "source": "GM-R",
+          "at": "Definition 7.1 的直径覆盖及 Theorem 7.4 的欧氏归一化"
+        }
+      },
+      {
+        "wrong": "对参数映射积分 Jacobian 一定等于不计重的像面积。",
+        "right": "面积公式用重数，只有几乎处处单覆盖等条件下可直接把该积分写成像的面积。",
+        "cite": {
+          "source": "GM-R",
+          "at": "Theorem 8.3 Area formula 的积分、重数及欧氏情形"
+        }
+      },
+      {
+        "wrong": "两个方向相反的遍历仍会在流上得到双倍质量。",
+        "right": "定向流按测试形式线性相加。同一支撑上的相反方向可以完全抵消。",
+        "cite": {
+          "source": "GM-C",
+          "at": "Definition 2.2 的边界、随后质量半连续性及 [a,b] 的边界公式"
+        }
+      },
+      {
+        "wrong": "一阶面积变化为零就证明了给定边界下的全局最优。",
+        "right": "一阶条件只刻画驻定。最小性须对所声明的竞争类给比较或其他充分证据。",
+        "cite": {
+          "source": "GM-S",
+          "at": "第 2 章 §5 First Variation of a Submanifold，Remarks 5.7"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "用直径覆盖给出 Hausdorff 测度的上下界并核对量纲。",
+    "计算线性和分段 Lipschitz 参数化的面积因子与重数。",
+    "通过余面积公式对简单域切片，检验切片维数与积分。",
+    "构造可数可求长集的覆盖，判断简单点的近似切向。",
+    "用测试形式计算有向曲线流的边界、质量与弱极限。",
+    "验证固定边界的最小量比较，并区分一阶变化与全局最优。"
+  ],
+  "coreTopics": [
+    "直径覆盖和 Hausdorff 测度",
+    "尺度与维数",
+    "可数可求长性",
+    "面积、重数与 Jacobian",
+    "余面积和切片",
+    "定向流与边界",
+    "弱收敛和质量",
+    "驻定与固定边界最小化"
+  ],
+  "syllabus": [
+    {
+      "title": "Hausdorff 覆盖、尺度和维数",
+      "topics": [
+        "从 δ-覆盖构造外测度，改变 δ 后取单调极限。用投影与细分得到线段的精确长度。",
+        "读 [GM-R] §7，做主例和 GM-E01–E04。"
+      ]
+    },
+    {
+      "title": "参数化、重数与面积",
+      "topics": [
+        "写清域维数和 Jacobian 的 Gram 矩阵。用多重原像区别像长与参数长。",
+        "读 [GM-R] Theorem 8.3，做 GM-E05、E06。"
+      ]
+    },
+    {
+      "title": "余面积与切片",
+      "topics": [
+        "从映射到低维空间重组积分，保持切片方向和 Jacobian 一致。",
+        "读 [GM-R] Theorem 9.4，做 GM-E07。"
+      ]
+    },
+    {
+      "title": "可求长性、近似切向和局部几何",
+      "topics": [
+        "有限或可数 Lipschitz 图可覆盖到 ℋᵐ 零集。近似切向用局部放大与弱收敛定义。",
+        "读 [GM-R] §10，对照 [GM-T] 列出的 Lectures 9–11，完成 GM-E08。"
+      ]
+    },
+    {
+      "title": "有向流、边界及弱极限",
+      "topics": [
+        "通过测试形式读边界，使用 d²=0 核对边界的边界，并讨论方向抵消。注意质量下半连续。",
+        "读 [GM-C] Definition 2.2 及后续质量段，完成 GM-E09、E10。"
+      ]
+    },
+    {
+      "title": "一阶变分、Plateau 与节点边界",
+      "topics": [
+        "固定边界比较候选的质量，区分驻定与最小。用紧致性和下半连续性理解极限，并将奇点正则性留作专题。",
+        "读 [GM-S] 第 2 章 §5、[GM-C] Theorems 3.7–3.8，完成 GM-E11、E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[GM-R] Notes on Rectifiability",
+      "institution": "Urs Lang，ETH Zürich",
+      "url": "https://people.math.ethz.ch/~lang/rect_notes.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[GM-C] Introduction to Geometric Measure Theory",
+      "institution": "Urs Lang，ETH Zürich",
+      "url": "https://people.math.ethz.ch/~lang/diab05_notes_rev.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[GM-S] Introduction to Geometric Measure Theory",
+      "institution": "Leon Simon，Stanford University",
+      "url": "https://math.stanford.edu/~lms/ntu-gmt-text.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[GM-T] Introduction to Geometric Measure Theory 课程讲义索引",
+      "institution": "Monica Torres，Purdue University",
+      "url": "https://www.math.purdue.edu/~torresm/geometric-measure-theory.html",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "GM-R",
+      "sourceType": "教师讲义",
+      "title": "[GM-R] Notes on Rectifiability",
+      "institution": "Urs Lang，ETH Zürich",
+      "url": "https://people.math.ethz.ch/~lang/rect_notes.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "GM-C",
+      "sourceType": "教师讲义",
+      "title": "[GM-C] Introduction to Geometric Measure Theory",
+      "institution": "Urs Lang，ETH Zürich",
+      "url": "https://people.math.ethz.ch/~lang/diab05_notes_rev.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "GM-S",
+      "sourceType": "教材",
+      "title": "[GM-S] Introduction to Geometric Measure Theory",
+      "institution": "Leon Simon，Stanford University",
+      "url": "https://math.stanford.edu/~lms/ntu-gmt-text.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "GM-T",
+      "sourceType": "大学课程",
+      "title": "[GM-T] Introduction to Geometric Measure Theory 课程讲义索引",
+      "institution": "Monica Torres，Purdue University",
+      "url": "https://www.math.purdue.edu/~torresm/geometric-measure-theory.html",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "GM-E01｜题目：在 ℝ 上求 [−2,3] 的 ℋ¹，用每段直径≤1/2 的等分给一个覆盖，并数其段数。\n解析：长度 5，可等分为 10 段，每段长 1/2，总代价 5。任意覆盖区间的直径和至少为 5，所以取下确界后等于 5。\n掌握检查：上下界都要核对。允许端点同时属于相邻闭区间。"
+    },
+    {
+      "type": "证明题",
+      "description": "GM-E02｜题目：若 f:L→ℝⁿ 是 C-Lipschitz 且 C>0，从覆盖证明 ℋˢ(f(E))≤Cˢℋˢ(E)。对于 λ=3 的同心放缩，求 ℋ² 的缩放因子。\n解析：覆盖集先交 E，像的直径至多扩大 C 倍，代价至多扩大 Cˢ 且尺度变为 Cδ。令 δ↓0 得不等式。等比例伸缩用逆映射得到反向不等式，故 λ=3、s=2 时乘 9。\n掌握检查：面积的尺度是 λ²，不能只按长度倍数计算。"
+    },
+    {
+      "type": "证明题",
+      "description": "GM-E03｜题目：长度 6 的线段有多少 ℋ²？用 N 段等分写覆盖代价并给极限。\n解析：α₂=π，每段直径 6/N，总代价 Nπ(3/N)²=9π/N。N→∞ 覆盖尺度趋零且代价趋零，故 ℋ²=0，ℋ¹=6。\n掌握检查：给固定 δ 时可选任意大的 N。零二维测度允许正的一维测度。"
+    },
+    {
+      "type": "证明题",
+      "description": "GM-E04｜题目：证明非退化线段 Hausdorff 维数为 1。用 δ-覆盖估计 s>1 与 0<s<1 时直径幂的关系。\n解析：令 dᵢ≤δ。s>1 时 Σdᵢˢ≤δˢ⁻¹Σdᵢ，取等分覆盖得到零测。s<1 时正直径满足 dᵢˢ≥δˢ⁻¹dᵢ，任意覆盖 Σdᵢ≥L，因此代价趋无穷。由维数的临界指数定义得 1。\n掌握检查：正的系数 αₛ/2ˢ 不改变临界指数。幂指数改变时注意不等式方向。"
+    },
+    {
+      "type": "基础题",
+      "description": "GM-E05｜题目：f(x,y)=(2x,y,2x) 将矩形 [0,3]×[0,1] 映到三维。求面元及像 ℋ²。\n解析：导数两列 (2,0,2)、(0,1,0)，Gram 矩阵 diag(8,1)，J₂=2√2。f 单射，乘参数面积 3 得 6√2。\n掌握检查：Df 为 3×2，不能对它直接取行列式。"
+    },
+    {
+      "type": "证明题",
+      "description": "GM-E06｜题目：f(t)=|t|，t∈[−2,2]。求 Jacobian 积分、几乎处处重数及像长。\n解析：除 0 外 |f′|=1，积分 4。对 y∈(0,2) 有两个原像，像 [0,2] 的 ℋ¹ 为 2。面积公式的右侧是 2×2=4。\n掌握检查：零点的不可导与端点重数不会改积分。"
+    },
+    {
+      "type": "基础题",
+      "description": "GM-E07｜题目：在三角域 0≤x≤3、0≤y≤3−x 上取投影 f(x,y)=x。算 J₁、切片长的积分及面积。\n解析：J₁=1。对 t∈[0,3]，竖切片长度为 3−t。∫₀³(3−t)dt=9/2，与面积一致。\n掌握检查：切片是竖直一维段，外积分对投影值 t。"
+    },
+    {
+      "type": "证明题",
+      "description": "GM-E08｜题目：E 是从 (0,0) 到 (2,0) 和从 (0,1) 到 (2,1) 的两段。验证可求长性和内部点的近似切向，求总长度。\n解析：两张 Lipschitz 参数图 t↦(t,0)、t↦(t,1) 覆盖。每内部点的足够小邻域内只看见同一水平弧，放大后局部极限是水平线。端点组成 ℋ¹ 零集，两个不交段总长度 4。\n掌握检查：要先限制尺度小于与另一段的距离。切线方向不同于切线所在的平移位置。"
+    },
+    {
+      "type": "证明题",
+      "description": "GM-E09｜题目：在实线上，把定向区间流 [0,2] 与 [2,5] 相加。写边界作用于在区间附近等于 x² 的紧支撑检验函数的值，并求质量。\n解析：边界 (δ₂−δ₀)+(δ₅−δ₂)=δ₅−δ₀，对检验函数取值 25。两条内部不重叠且同向，总质量 2+3=5。\n掌握检查：相邻端点要抵消。测试函数需有紧支撑，但只在区间上的值影响此题。"
+    },
+    {
+      "type": "证明题",
+      "description": "GM-E10｜题目：设 T_ε 是从 (0,0) 到 (3,0) 的正向区间流，减去从 (0,ε) 到 (3,ε) 的正向区间流，ε>0。求 ε↓0 的弱极限及质量；测试 ω=y dx 在两段附近成立，算 ε=1/4 的取值。\n解析：对任意固定测试形式，水平系数在两段的差一致趋零，所以弱极限 0。两段支撑不交时质量相加为 6。该测试取值 0−3ε=−3/4。\n掌握检查：质量不必沿弱极限保持。抵消是方向和测试的结果。"
+    },
+    {
+      "type": "证明题",
+      "description": "GM-E11｜题目：令 L(ε)=∫₀¹√(1+ε²(1−2x)²)dx，这是固定端点图像 y=εx(1−x) 的长度。求 L′(0)、L″(0) 并判断此族极小。\n解析：在 ε=0 附近偏导有共同有界控制，可在积分下求导。L′(0)=0，L″(0)=∫₀¹(1−2x)²dx=1/3>0。直接见被积函数≥1，且 ε≠0 时几乎处处严格更大，故在此族中严格最小。\n掌握检查：区分变化参数 ε 和积分变量 x。结论的变分类须写清。"
+    },
+    {
+      "type": "证明题",
+      "description": "GM-E12｜题目：紧支撑有限质量 1-流 T 具有 ∂T=δ_(6,8)−δ_(0,0)。令线性函数 u=(3x+4y)/5。证明 M(T)≥10 并给等号实现。\n解析：先取紧支撑 φ 在支撑与两端点邻域等于 u，T(dφ)=u(6,8)−u(0,0)=10。再用紧支撑形式 χ du，其中 0≤χ≤1，且 χ 在 T 的支撑附近等于 1。它与 dφ 在支撑附近一致，点态余质量≤1，故 |T(dφ)|=|T(χ du)|≤M(T)。定向直线段长度 10，实现等号。\n掌握检查：先匹配边界与方向。使用截断时说明哪些量在支撑附近不变。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "在分段曲线对照长度、重数和方向",
+      "description": "构造三条分段线性曲线，至少一条回走、一条有小平移。分别求像长度、参数总长、流在三种形式上的值与边界，沿平移趋零绘制质量与弱积分。用细分和投影复核一个界。",
+      "deliverable": "精确推导、可运行脚本、边界与重数表、三种观测曲线及变分限定。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 GM-E01–E12 至少九题，且 GM-E02、E05–E07 与 E09–E12 正确。",
+    "proficient": "完成 GM-E01–E12 和项目，用新例复现覆盖上下界、切片积分及定向抵消。",
+    "researchReady": "能按 GM-E08–E12 阅读可求长性、积分流、Plateau 问题或变分正则性专著，核对定向、支撑、边界和竞争类。有限多边形实例无法推出任意极小流的正则性。"
+  }
+}

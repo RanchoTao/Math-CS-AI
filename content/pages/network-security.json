@@ -1,0 +1,361 @@
+{
+  "schemaVersion": 2,
+  "slug": "network-security",
+  "title": "网络安全",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "从信任边界出发设计跨区通信策略，用状态表解释防火墙的判定，用 TLS 区分加密和服务身份核验，再通过合成日志复核策略变化和告警质量。",
+  "why": "网络上的数据能被送达，只说明存在转发路径。网络安全还要明确谁可以发起通信、通信内容由谁保护，以及现有日志能支持什么结论。计算机网络提供分层与连接，网络空间安全基础提供最小权限和风险概念。本页把两者落到网络分段、默认拒绝、状态过滤、TLS 服务核验及日志研判，用于服务入口、跨区授权和变更验收。操作系统内的权限隔离由系统安全展开，密码原语及其安全性由现代密码学展开。入门前应能从一段 TCP 通信指出发起方和应答方，并写出某项业务所需的一条最小权限规则。先读 [NS2] §6.8 与 [NS1] §§2.1.2、4，完成 NS-E01 至 NS-E05 并逐事件对照解析，再读 [NS3] 至 [NS6] 完成其余练习。习题与完成门槛是本项目编写的草稿（draft），与学校作业及评分标准无关。",
+  "lesson": {
+    "intuition": "一座展馆允许来访者通过前台索取目录，档案库只接受应用服务提交的读取请求。访客能得到目录，前台仍须先检查它有权代办哪些请求。前台记住一张尚未结束的回执，便可以辨认归来的答复。回执过期后，同样的答复也需要重新核对。通信两端还要确认各自正在和谁交谈。网关若代为接收再转交，前台这一段的保密安排只覆盖已经核验的两端。最后，同一次通信可能在多个地方留下记载。先标清哪些观察点在记录、它们的时钟如何、哪一张规则表正在生效，才有条件把零星的拒绝记录变成可复核的告警。",
+    "definitions": [
+      {
+        "term": "信任边界与网络分段",
+        "english": "trust boundary and network segmentation",
+        "statement": "信任边界是通信跨越不同访问或信任条件的位置。网络分段把系统按功能和保护需求划为区，在边界记录获准的发起方、目的区和服务，并通过边界控制执行。教学模型以方向化三元组 (u,v,s) 表达新会话许可。",
+        "cite": {
+          "source": "NS2",
+          "at": "§§6.8.1–6.8.2 按风险分区、按业务需要限制区内和区间通信。三元组为本页约定。"
+        }
+      },
+      {
+        "term": "默认拒绝与首条匹配",
+        "english": "deny by default and first match",
+        "statement": "默认拒绝使所有未被明确授权的新会话得到拒绝结果。若设备按首条匹配评价规则，则从第一条开始检查，采用首先命中项的决定。没有命中才执行默认规则。应先确认实现的规则优先级。",
+        "cite": {
+          "source": "NS1",
+          "at": "§4 Firewall Policy 首三段的默认拒绝，以及 §5.2.2 Policy Configuration 对顺序匹配和其他求值方法的说明。"
+        }
+      },
+      {
+        "term": "有状态检查",
+        "english": "stateful inspection",
+        "statement": "防火墙根据流量属性和既有连接状态决定是否允许。状态记录有方向与生存期。本页把准许一次新会话所得状态记为 (标识,源区,目的区,服务,到期时刻)，供同服务反向答复使用。",
+        "cite": {
+          "source": "NS1",
+          "at": "§2.1.2 Stateful Inspection、表 2-1 及紧接表后的超时讨论。页面模型简化了运输层状态和计时。"
+        }
+      },
+      {
+        "term": "TLS 服务端身份核验",
+        "english": "TLS server identity verification",
+        "statement": "在证书型传输层安全协议（Transport Layer Security，TLS）握手中，客户端依据本地信任策略检查证书，并核对独立得出的参照身份与证书中的服务标识。证书验证（CertificateVerify）消息证明对端持有对应私钥，并绑定此前的握手内容。",
+        "cite": {
+          "source": "NS3",
+          "at": "§§4.5.1.3、4.5.2 与附录 C.2 对接收证书、持钥证明与信任锚的要求。预期标识和域名匹配见 [NS4] §§6、6.1.1、6.3。"
+        }
+      },
+      {
+        "term": "流量摘要与防火墙决定",
+        "english": "flow log and firewall decision",
+        "statement": "流量日志在某个观察点汇总端点、时刻、方向和字节等元数据。判定日志由执行策略的控制点记录允许或拒绝及其原因。合并前需保留来源、记录范围与字段含义；课内以来源标识和相对时刻区分观察。",
+        "cite": {
+          "source": "NS5",
+          "at": "conn.log 开头及 Understanding the First conn.log Entry 的字段；防火墙的配置记录见 [NS1] §5.2.3，观察范围见 [NS6] Collecting Cloud Flow Logs。"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "反向答复的通行凭据来自哪一次开通",
+      "claim": "设 P 是允许发起的有向三元组集合。在本页离线判定模型中，每条获准的反向答复均对应同一编号下、更早处理、由 P 许可且尚未到期的一次开通；独立反向开通仍须命中 P。",
+      "assumptions": [
+        "输入是按时间非递减排序的有限合成事件。开通事件携带全新编号，答复按编号索引状态。",
+        "策略 P 在整段重放中固定，期限 T>0。开通时刻 t₀ 建表，有效区间为 [t₀,t₀+T)，答复不延长到期时刻。"
+      ],
+      "steps": [
+        "把时刻 t 的有效状态表视为存储状态中到期值严格大于 t 的那部分。待证不变量为每条有效状态都有一次已获准的原向开通，且端点、服务、编号和到期值都与该开通一致。",
+        "开始时表为空。不变量成立。时间推进只可能使状态失效；任一仍有效的状态保留原先的开通记录。",
+        "处理开通 (i,u,v,s,t) 时查 (u,v,s)∈P。拒绝的开通不改表。准许的开通建立全新 i 对应的 (u,v,s,t+T)，新记录因此满足不变量。",
+        "处理答复 (i,v,u,s,t) 时，只有 i 有效、源目的恰好反向且服务相同才允许。答复不增改状态，之前的不变量仍成立。",
+        "归纳得整个有限重放维持不变量。若某答复获准，取其命中的状态即可追到已许可的开通。按编号唯一性只能追到一笔。",
+        "若同一反向端点另外提出全新开通，它进入开通分支，必须另查 (v,u,s)∈P。这一步的判定独立于原向记录。"
+      ],
+      "conclusion": "本模型只让既有且存续的已许可事务产生答复权限。保留相同方向策略，改变时间期限也会改变答复的判定。",
+      "cite": {
+        "source": "NS1",
+        "at": "§2.1.2 Stateful Inspection 的规则检查、状态表和超时。有限事件不变量及具体模型为本项目推导。"
+      }
+    },
+    "example": {
+      "title": "展馆的六条通信事件",
+      "problem": "设 U 为外部访客区、E 为展览入口、S 为应用区、D 为档案区。只允许新会话 (U,E,entry)、(E,S,catalog)、(S,D,read)，状态期限为 4 秒。j 表示全新开通，r 表示答复。按序重放 (0,j,x,U,E,entry)、(1,r,x,E,U,entry)、(2,j,y,E,U,entry)、(3,r,x,E,U,catalog)、(4,r,x,E,U,entry)、(5,j,z,S,D,read)。判定结果是什么？",
+      "steps": [
+        "时刻 0 的 x 在允许清单内，登记到期时刻 4。时刻 1 的反向答复服务匹配且尚未到期，两条均获准。",
+        "时刻 2 的 y 从反向发起新会话，清单没有该方向。时刻 3 的 x 虽仍有效，服务 catalog 与记录中的 entry 不同。这两条都拒绝。",
+        "时刻 4 恰为 x 的到期时刻，已经不满足 t<4。时刻 5 的 z 是获准的 S→D 读取开通，有效区间 [5,9)。"
+      ],
+      "answer": "依序允许、允许、拒绝、拒绝、拒绝、允许。3 条允许、3 条拒绝，末尾有效编号仅 z。",
+      "check": "为每条事件记下匹配的规则或状态及到期时刻。单独将第三条当作新开通审核，再在 t=4 检查 x 的半开区间。",
+      "cite": {
+        "source": "NS1",
+        "at": "§2.1.2、表 2-1 示范规则许可后登记状态。展馆数据和重放为本项目编写。"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "允许每个相邻区按指定业务通信，就自动等于允许访客到档案区。",
+        "right": "区间授权要逐条按源、目的及服务核对。入口应用如需代办查询，仍须对自己的身份、请求内容和可访问资源处理授权。",
+        "cite": {
+          "source": "NS2",
+          "at": "§6.8.2(e) 对区内和区间必要通信的限制。"
+        }
+      },
+      {
+        "wrong": "看到返回方向的一条允许记录，就可以反向开新会话。",
+        "right": "仅命中现有状态的答复获得该次允许。反向发起需要自己的入站策略，所以展馆例的第二条通过而第三条拒绝。",
+        "cite": {
+          "source": "NS1",
+          "at": "§2.1.2 的状态逐连接跟踪及 §4 的明确授权。"
+        }
+      },
+      {
+        "wrong": "证书可信，网关前后两段就都用到了相同的 TLS 保护。",
+        "right": "TLS 的对端及密钥属于具体连接。网关终止第一段后，第二段若需保护，应独立建立连接并核对后端身份。",
+        "cite": {
+          "source": "NS3",
+          "at": "附录 F.1 Handshake 的对端身份、会话密钥与不同握手的区分。"
+        }
+      },
+      {
+        "wrong": "采集器某个时间窗没有记录，说明这段时间没有通信。",
+        "right": "先核对采集点是否启用、过滤与采样方式、时钟和日志送达情况。缺测窗口需单独标记，告警计数以实际覆盖记录为依据。",
+        "cite": {
+          "source": "NS6",
+          "at": "Collecting Cloud Flow Logs 与 Approaches to Analyzing Cloud Flow Logs 开头的监测范围、采样及时间区间。"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "在一张包含四个区域的合成拓扑上标出信任边界，为三项业务写出方向化的允许清单。",
+    "按首条匹配规则逐条判定会话，找出被前项遮盖的规则并以用例复核调整。",
+    "证明固定策略下有状态答复的开通凭据不变量，实现含到期边界的本地重放。",
+    "根据链可信、时效、持钥证明和预期标识判断证书型握手的抽象核验结果。",
+    "用固定时间窗汇总合成判定日志，区分采集缺口与有覆盖的零次拒绝。",
+    "在独立人工标注上比较两种告警阈值的精确率和召回率，写出复核与恢复条件。"
+  ],
+  "coreTopics": [
+    "信任边界与分段",
+    "有向许可与默认拒绝",
+    "首条匹配规则",
+    "状态表与到期",
+    "TLS 服务身份与分段保护",
+    "日志覆盖与时钟",
+    "告警阈值与防守复核"
+  ],
+  "syllabus": [
+    {
+      "title": "信任边界与跨区许可",
+      "topics": [
+        "把区域按业务职责和保护需求划分，标出入口、应用和数据边界。允许清单按源区、目的区和服务标注，转发可达性与业务授权分别检查。",
+        "阅读 [NS2] §§6.8.1–6.8.3，按 NS-E01、NS-E03 列出候选流向并检验差集。"
+      ]
+    },
+    {
+      "title": "默认拒绝与有序规则",
+      "topics": [
+        "显式列出需要发起的通信，其余默认拒绝。首条匹配中的宽泛规则可以使后续例外永远没有机会求值。",
+        "阅读 [NS1] §4 开头与 §5.2.2，按 NS-E02 的三组输入逐条走规则。"
+      ]
+    },
+    {
+      "title": "状态表、答复与到期",
+      "topics": [
+        "开通与答复执行不同的判定，答复匹配编号、端点和服务。生存期 [t₀,t₀+T) 的右端是已到期状态。",
+        "阅读 [NS1] §2.1.2，完成 NS-E04、NS-E05，在到期前和到期时分别复算。"
+      ]
+    },
+    {
+      "title": "TLS 服务信任与连接端点",
+      "topics": [
+        "一段证书型 TLS 连接应有可信证书、有效的握手验证和匹配的预期身份。经代理终止时，按每一段连接记录核验对象与保护范围。",
+        "阅读 [NS3] §§4.5.1–4.5.3、附录 F.1 和 [NS4] §§6.1、6.3，完成 NS-E06、NS-E07。"
+      ]
+    },
+    {
+      "title": "日志字段、覆盖与时钟",
+      "topics": [
+        "为每个观察点记录原始时刻、来源、方向与字段单位，判定理由由相应执行点提供。跨来源汇总要标明时间窗、覆盖缺口及可能的时钟偏差。",
+        "阅读 [NS5] 的 conn.log 两条释例和 [NS6] 的 Collecting Cloud Flow Logs、Approaches to Analyzing Cloud Flow Logs，完成 NS-E08、NS-E09、NS-E11。"
+      ]
+    },
+    {
+      "title": "告警筛选和变更复核",
+      "topics": [
+        "对人工标注的待复核窗口报告真正例、假正例、假负例和真负例，按精确率及召回率比较阈值。保留原始合成事件、规则版本与审批前后的离线对照，记录是否影响其他许可流向。",
+        "阅读 [NS1] §§5.2.3、5.3 对日志和策略测试的说明及 [NS6] Approaches to Analyzing Cloud Flow Logs，完成 NS-E10、NS-E12。"
+      ]
+    },
+    {
+      "title": "节点边界与证据范围",
+      "topics": [
+        "本页的抽象评估止于边界准入、连接保护和观察证据。主机权限、软件自身的访问控制和密码原语证明由同群节点展开。",
+        "回顾 [NS1] §5.3 的策略与日志两类测试和 [NS3] 附录 F 对握手与记录层的分工，复述 NS-E03、NS-E07、NS-E12 各自成立的条件。"
+      ]
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "NS-E01｜题目：玩具拓扑有展台 T、网关 G、应用 A、档案 D。仅允许 T→G 的 display、G→A 的 catalog、A→D 的 read。对四区之间不同源目的的有向区对，求哪些有任一新会话许可，另判 T→D 的 read 和 G→A 的 read。\n解析：每个源区有 3 个其他目的区，共 4×3=12 个有向区对。只有 (T,G)、(G,A)、(A,D) 三对有许可，另外 9 对无许可。两条指定的 read 都不在清单中，因此拒绝。\n掌握检查：区对受方向约束，每个有许可区对还应核对三元组中的确切服务。"
+    },
+    {
+      "type": "基础题",
+      "description": "NS-E02｜题目：玩具规则按首条匹配。R1 拒绝作业区到归档区的任意服务，R2 允许两区间同方向的交付，R3 默认拒绝。规则现序 R1、R2、R3。如何允许一项交付且保留其余拒绝？给出正当交付、同区对的删除和其他区交付三个结果。\n解析：现序中交付首先命中 R1，R2 被遮盖。按 R2、R1、R3 排列后，交付命中 R2 获准，同区对的删除命中 R1 被拒，其他区交付仍由 R3 拒绝。\n掌握检查：在调整前后分别记录最早命中的规则。然后检查三组输入是否覆盖许可、显式拒绝与默认拒绝。"
+    },
+    {
+      "type": "证明题",
+      "description": "NS-E03｜题目：设新会话只凭允许集合判定。P₁ 含 A→B view、B→C fetch、C→D read、B→D summary。从中删除最后一项得到 P₂。证明删许可不会新增获准开通，给出新旧许可项数，说明已有状态该怎样核对。\n解析：任何在 P₂ 下获准的新会话的三元组都属于 P₂。因 P₂⊆P₁，它原本已获准。新旧许可由 4 项变为 3 项。这个证明只用集合包含关系，旧状态仍需另查变更时是否清除、继续保留或重新核验。\n掌握检查：明确命题约束新发起。即使许可项减少，也不能推出某条旧会话立即终止。"
+    },
+    {
+      "type": "编程题",
+      "description": "NS-E04｜题目：用 Python 编写模拟函数，接收准许集合 {(S,D,read)}、时限 3、以及事件 (0,j,x,S,D,read)、(1,r,y,D,S,read)、(2,r,x,D,S,read)、(3,r,x,D,S,read)、(4,j,z,D,S,read)，其中 j 是开通、r 是答复。输出依序的决定及理由。\n解析：用字典保存获准的开通编号和 (源,目的,服务,截止)。开通先查许可，命中才建表。答复要求编号存在、未到期、两端反向且服务相同。输出依次为允许开通、拒绝无状态、允许答复、拒绝到期、拒绝不在策略。\n掌握检查：用稍早和恰等于截止的输入分别测一遍；方法只读给定合成元组。"
+    },
+    {
+      "type": "实验题",
+      "description": "NS-E05｜题目：开通时刻 0，随后在 1、2、3、4 秒收到均匹配的答复且不续期。用相同事件重放比较期限 2 与 4 秒时获准答复的个数。说明改变一个参数对判断的影响。\n解析：期限 2 时只允许 t=1 的答复，共 1 条。期限 4 时允许 t=1、2、3，共 3 条。恰到期限即拒。延长保留使这组较晚的答复仍命中，同时让状态保留更久；其余参数固定才能把这一差异归给期限。\n掌握检查：计数的分母是 4 条答复，开通单列。若业务实际会续期，需重新设定实验条件。"
+    },
+    {
+      "type": "编程题",
+      "description": "NS-E06｜题目：在仅接受单个普通 ASCII DNS 名的模型中，客户端预期 museum.example.test。五条合成核验输入 A 到 E 各给 (链可信,时效通过,持钥证明通过,呈示名)。A 是三真、MUSEUM.EXAMPLE.TEST；B 是三真、archive.example.test；C 是第一项假、其余真、预期名；D 是第二项假、其余真、预期名；E 是第三项假、其余真、预期名。写函数输出接受项。\n解析：先把普通 ASCII 名称转为同一大小写进行逐标签比较，再对名称和三个输入布尔值取合取。仅 A 接受。B 的名字不同，C 的信任链检查失败，D 的时效检查失败，E 的持钥证明检查失败。\n掌握检查：预期名由客户端先指定，不能从呈示名倒填。函数只汇总检查结果，实际 TLS 校验涉及完整实现和更多协议条件。"
+    },
+    {
+      "type": "综合题",
+      "description": "NS-E07｜题目：浏览端 C 经网关 G 读应用 S。方案一在 G 终止 C→G 的 TLS，G→S 未配置 TLS。方案二的 G→S 也建立独立的 TLS 且核对应用身份。求各方案保护的有向链路数，说明网关能否按业务设计读取内容。\n解析：这里有 C→G、G→S 两段。方案一仅第一段经过 TLS，保护 1/2。方案二两段都保护，覆盖 2/2。G 是第一段端点，仍可依业务处理明文；第二段单独核验应用身份。\n掌握检查：明确链路保护按题设的两次会话计数，逐段写出谁核验谁。"
+    },
+    {
+      "type": "编程题",
+      "description": "NS-E08｜题目：输入日志 (时刻,区,决定) 为 (0,A,拒)、(1,A,拒)、(2,A,允)、(5,A,拒)、(6,B,拒)、(8,B,拒)、(9,B,允)。以 0 起点、长 5 秒的半开窗口按区统计，区内拒绝达到 2 条就产生待复核记录。输出告警键和各窗口的总体拒绝比例。\n解析：用 5⌊t/5⌋ 作窗口左端。拒绝计数为 (0,A)=2、(5,A)=1、(5,B)=2。输出 (0,A)、(5,B) 两个键。第一窗总体拒绝 2/3，第二窗总体 3/4，分母为各窗所有观察记录。\n掌握检查：t=5 归第二窗。计数按区，而题目要求的比例按整窗合并。"
+    },
+    {
+      "type": "综合题",
+      "description": "NS-E09｜题目：观察点 P、Q 均约定每分钟汇报一次健康记录，预计分钟 0、1、2、3。P 四次齐全，Q 只在 0、2 到达。求两个覆盖比例和合并覆盖率。哪些窗口的 Q 流量无权按零处理？\n解析：P 收 4/4，Q 收 2/4=1/2，总计收到 6/8=3/4。Q 的分钟 1、3 缺健康记录，应标为未确认覆盖。先查预期周期、收集端与时钟，再解释缺口。\n掌握检查：健康记录描述采集可用性线索；用 P 的覆盖来替代 Q 或填零会丢失来源信息。"
+    },
+    {
+      "type": "实验题",
+      "description": "NS-E10｜题目：六窗拒绝数依序 [0,1,2,3,4,5]，独立人工复核标签是 [无,需,无,需,需,需]。用拒绝数 ≥τ 预测需复核，比较 τ=2、4 的真正例 TP、假正例 FP、假负例 FN、真负例 TN，以及精确率、召回率。\n解析：τ=2 给 (TP,FP,FN,TN)=(3,1,1,1)，精确率 TP/(TP+FP)=3/4，召回率 TP/(TP+FN)=3/4。τ=4 给 (2,0,2,2)，精确率 1、召回率 1/2。按实际复核负担与漏查代价选择阈值，并在独立窗口检查。\n掌握检查：标签只表达人工复核优先级。报告两个分母及样本规模，避免把 1 的精确率外推到新的流量来源。"
+    },
+    {
+      "type": "基础题",
+      "description": "NS-E11｜题目：合成时间轴上 A 记时 10、12，B 记时 14、16。若 B 比统一参考时钟快 3 秒，写出四条的排序。若 B 的偏差只知在 [1,5] 秒，能确定 A 的第二条和 B 的第一条孰先吗？\n解析：以统一时钟计，B 两条分别是 11、13。因此顺序是 A₁(10)、B₁(11)、A₂(12)、B₂(13)。若 B 偏差在 [1,5]，B₁ 时间在 [14−5,14−1]=[9,13]，可落在 A₂=12 两边，也可同时。\n掌握检查：用原时刻减快钟的偏差，并把原值、修正值和不确定范围分别保存。"
+    },
+    {
+      "type": "综合题",
+      "description": "NS-E12｜题目：一份合成档案策略允许 K→D read、A→D publish、M→D audit。记录的三类新会话分别是 2、3、2 条。为复核发布通道的一次临时限制，离线去掉 A→D publish，在同一批新会话上重放。报告允许数变化、受影响条目和恢复条件。\n解析：原策略 7 条全获准。改动后共 4 条获准，A→D publish 的 3 条被拒；读取和审计各保留 2 条。保留原始事件、两份策略及差分，也记录已存在的会话另行复核。资料负责人确认限制理由消除后，用原策略再跑三类样本，检查允许数恢复 7 并记录检查时间。\n掌握检查：报告把决定限定到这份离线样本与新开通。恢复须验证受影响业务与其余业务两组结果。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "展馆跨区策略的离线复核",
+      "description": "自己绘制四区合成拓扑和授权表，用 Python 重放至少两版策略与两个状态时限。加入开通、答复、到期、一次观测缺口及一次时钟偏差。保留原始记录和更改理由，列出每类判定差异及一组告警混淆计数。",
+      "deliverable": "有方向的拓扑图与业务矩阵、可运行的本地 Python、两份编号策略、合成日志、测试用例和一页复核结论。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 NS-E01 至 NS-E12 至少 9 题，其中 NS-E02、NS-E04、NS-E06、NS-E08 正确。逐项指出判定由哪一份输入决定。",
+    "proficient": "完成全部 12 题和展馆离线项目。用新输入覆盖 NS-E04 的到期及编号缺失分支，重算 NS-E10 的四格计数，给出 NS-E12 的前后策略差分。",
+    "researchReady": "依据 NS-E03、NS-E07、NS-E09、NS-E10、NS-E12 复核一份未见的网络分区和观察计划，能够为系统安全的防护边界与后续证据分析说明假设。本页的离线重放只覆盖所列策略和事件，真实部署及端点安全需要单独核验。"
+  },
+  "resources": [
+    {
+      "type": "官方文档",
+      "title": "[NS1] NIST SP 800-41 Rev. 1，Guidelines on Firewalls and Firewall Policy",
+      "institution": "NIST",
+      "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-41r1.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[NS2] ENISA Technical Implementation Guidance v1.0，§6.8 Network Segmentation",
+      "institution": "ENISA",
+      "url": "https://www.enisa.europa.eu/sites/default/files/2025-06/ENISA_Technical_implementation_guidance_on_cybersecurity_risk_management_measures_version_1.0.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[NS3] RFC 9846，The Transport Layer Security (TLS) Protocol Version 1.3",
+      "institution": "IETF",
+      "url": "https://www.rfc-editor.org/rfc/rfc9846.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[NS4] RFC 9525，Service Identity in TLS",
+      "institution": "IETF",
+      "url": "https://www.rfc-editor.org/rfc/rfc9525.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[NS5] Book of Zeek，conn.log",
+      "institution": "Zeek",
+      "url": "https://docs.zeek.org/en/current/reference/logs/conn.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[NS6] Timothy J. Shimeall，Enhancing Security with Cloud Flow Logs",
+      "institution": "Carnegie Mellon University Software Engineering Institute",
+      "url": "https://www.sei.cmu.edu/blog/enhancing-security-with-cloud-flow-logs/",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "NS1",
+      "sourceType": "官方文档",
+      "title": "[NS1] NIST SP 800-41 Rev. 1，Guidelines on Firewalls and Firewall Policy",
+      "institution": "NIST",
+      "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-41r1.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NS2",
+      "sourceType": "官方文档",
+      "title": "[NS2] ENISA Technical Implementation Guidance v1.0，§6.8 Network Segmentation",
+      "institution": "ENISA",
+      "url": "https://www.enisa.europa.eu/sites/default/files/2025-06/ENISA_Technical_implementation_guidance_on_cybersecurity_risk_management_measures_version_1.0.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NS3",
+      "sourceType": "官方文档",
+      "title": "[NS3] RFC 9846，The Transport Layer Security (TLS) Protocol Version 1.3",
+      "institution": "IETF",
+      "url": "https://www.rfc-editor.org/rfc/rfc9846.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NS4",
+      "sourceType": "官方文档",
+      "title": "[NS4] RFC 9525，Service Identity in TLS",
+      "institution": "IETF",
+      "url": "https://www.rfc-editor.org/rfc/rfc9525.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NS5",
+      "sourceType": "官方文档",
+      "title": "[NS5] Book of Zeek，conn.log",
+      "institution": "Zeek",
+      "url": "https://docs.zeek.org/en/current/reference/logs/conn.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NS6",
+      "sourceType": "其他",
+      "title": "[NS6] Timothy J. Shimeall，Enhancing Security with Cloud Flow Logs",
+      "institution": "Carnegie Mellon University Software Engineering Institute",
+      "url": "https://www.sei.cmu.edu/blog/enhancing-security-with-cloud-flow-logs/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}

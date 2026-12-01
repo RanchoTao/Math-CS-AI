@@ -1,0 +1,315 @@
+{
+  "schemaVersion": 2,
+  "slug": "elementary-algebra",
+  "title": "初等代数",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用变量把数量关系写成方程（equation）、不等式（inequality）和函数（function）。学完能保持解集地改写表达式，解一元一次和二次方程，并从多项式的不同写法读出零点、最值和取值限制。",
+  "why": "数列与递推用代数式描述每一步的数量变化，微积分用函数表达式和代数变形研究局部行为，线性代数则把联立方程推广成一般的线性系统。本页围绕实数上的表达式、低次方程和初等函数；坐标方法的系统应用留给解析几何，矩阵留给线性代数。入门先试算两个异分母分数的和，并比较一个正数和一个负数在数轴上的位置。先读开放教材的变形示例，再用课程蓝图的建模任务定位用途，独立做 EA-E01–EA-E12 并对照解析。习题和完成门槛是本项目编写的草稿（draft），并非任何学校的作业或评分标准。",
+  "lesson": {
+    "intuition": "设想仓库清点后只知道每个盒子的件数相同，以及所有盒子与散件合起来的总数。把未知的件数留作一个符号，便能逐次去掉已经确定的贡献。判断一步变形有没有丢掉答案，可以问它能不能反过来做。二次关系多了一层选择，同样的结果可能来自两个输入。配方把偏移后的输入写成一个整体，再看它需要离中心多远。只要这个距离为正，中心的两边就各有一个候选；距离为零时两个候选重合。最后把候选送回原来的条件，核对它们是否真的可用。",
+    "definitions": [
+      {
+        "term": "多项式",
+        "english": "polynomial",
+        "statement": "实系数一元多项式是有限个形如 aₖxᵏ 的项之和，每个指数 k 是非负整数。把同次项合并后，非零多项式的次数是系数非零的最高指数；零多项式在本页不指定次数。",
+        "cite": {
+          "source": "EA1-P",
+          "at": "§6.1 Identify Polynomials, Monomials, Binomials and Trinomials；Determine the Degree of Polynomials"
+        }
+      },
+      {
+        "term": "一元二次方程",
+        "english": "quadratic equation in one variable",
+        "statement": "实系数一元二次方程的标准式为 ax²+bx+c=0，其中 a、b、c 是实数且 a≠0。实数解是使等号成立的全部实数 x。",
+        "cite": {
+          "source": "EA1-Q",
+          "at": "§10.3 Quadratic Formula 框的标准式"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "配方推导二次方程的实根",
+      "claim": "若 a≠0，令 Δ=b²−4ac。当 Δ≥0 时，ax²+bx+c=0 的实根为 x=(−b±√Δ)/(2a)；Δ<0 时无实根。",
+      "assumptions": [
+        "系数与未知量都在实数范围内。",
+        "二次项系数 a 非零。"
+      ],
+      "steps": [
+        "两边同减 c，得 ax²+bx=−c。",
+        "两边同除非零的 a，得 x²+(b/a)x=−c/a。",
+        "两边同加 (b/(2a))²，使左边成为完全平方。",
+        "写成 (x+b/(2a))²=−c/a+b²/(4a²)。",
+        "两边同乘 4a² 并整理，得 (2ax+b)²=b²−4ac。",
+        "若 Δ<0，等式无实数解；若 Δ≥0，则 2ax+b=±√Δ。",
+        "两边同减 b 再除以 2a，得到全部候选。"
+      ],
+      "conclusion": "配方到平方等式的步骤均保持解集。Δ>0 时两个实根不同，Δ=0 时只有一个不同的实根，Δ<0 时没有实根。",
+      "cite": {
+        "source": "EA1-Q",
+        "at": "§10.3 开头 “We start with the standard form” 配方推导及 Quadratic Formula 框"
+      }
+    },
+    "example": {
+      "title": "用求根公式解 10x²−11x−6=0",
+      "problem": "求 10x²−11x−6=0 的所有实数解，并用另外一种方法检查是否漏根。",
+      "steps": [
+        "取 a=10、b=−11、c=−6。",
+        "判别式为 (−11)²−4·10·(−6)=361=19²。",
+        "把 11+19 与 11−19 分别除以 20，化简得到 3/2 与 −2/5。"
+      ],
+      "answer": "实根集合为 {−2/5, 3/2}。",
+      "check": "展开 (2x−3)(5x+2) 得回原多项式，两个线性因子的零点正好是两根。也可将两个分数代入原式核对都为零。",
+      "cite": {
+        "source": "EA1-Q",
+        "at": "§10.3 Example 10.28 下的 How to Solve a Quadratic Equation Using the Quadratic Formula（方法；本例数据自编）"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "两边一起除以 x，一定还是同一个方程。",
+        "right": "要先处理 x=0，再在 x≠0 时相除。例如 x²=x 的解有 0 和 1，直接除以 x 会丢掉 0。"
+      },
+      {
+        "wrong": "不等式两边同乘任何数都能保留原方向。",
+        "right": "乘负数要换方向。1<3，但 −1>−3。在数轴上它对应一次左右反转。"
+      },
+      {
+        "wrong": "有一个平方根符号，所以二次方程最多有一个实根。",
+        "right": "√9 表示 3，z²=9 的解却是 ±3，因为正负两数平方相同。"
+      },
+      {
+        "wrong": "表达式的一个因子约掉后，原来不能输入的数也能代回去。",
+        "right": "(x−2)(x+1)/(x−2) 与 x+1 只在 x≠2 时同值，原式在 2 仍无定义。"
+      }
+    ]
+  },
+  "learningObjectives": [
+    "用同类项和分配律整理实系数一元表达式，列出乘除变形须保留的条件。",
+    "解含括号、分数的一元一次方程，并依据整理后的系数区分唯一解、恒等式和矛盾。",
+    "求一元一次不等式的解集，用数轴或分界点两侧的值检查方向与端点。",
+    "用平方差、提取公因子和零乘积法处理多项式，指出有理式的不可取值。",
+    "用配方或求根公式解一元二次方程，并从顶点式判断二次函数的最值。",
+    "依据定义域和分段条件计算函数值，用代入法求两条线性约束的共同解。"
+  ],
+  "coreTopics": [
+    "变量与表达式",
+    "一次方程、等价变形与解集",
+    "线性不等式及其边界",
+    "一次函数与联立约束",
+    "多项式运算与分解",
+    "有理式的定义域",
+    "二次方程与判别式",
+    "函数、分段规则与顶点"
+  ],
+  "syllabus": [
+    {
+      "title": "变量、项与可逆变形",
+      "topics": [
+        "变量（variable）代表待确定或允许变化的数，表达式（expression）依运算顺序给出一个值。",
+        "只合并同类项，把减号分配给整组括号；表达式可求值，方程需要比较两侧。",
+        "阅读 [EA1-P] §6.1 的同类项与求值，先做 EA-E01、EA-E06。"
+      ]
+    },
+    {
+      "title": "一元一次方程与解集",
+      "topics": [
+        "两边同加同一个量或同乘已知非零量保留解集（solution set）；分数系数可通过非零公倍数清除。",
+        "归并成 ax=b 后，需要单独判断 a=0 时 b 是零还是非零。",
+        "阅读 [EA1-L] §2.4 和 [EA3] Solving Linear Equations and Inequalities，完成 EA-E01–EA-E03。"
+      ]
+    },
+    {
+      "title": "不等式与实际约束",
+      "topics": [
+        "一次不等式经同加和非零倍数化简后，结果可在数轴上标为区间；乘负数时反向。",
+        "等号是否允许决定端点开闭，计费数量为非负时还需跟实际允许的输入求交。",
+        "阅读 [EA2] A1.2 或 [EA3] Linear inequalities in One Variable，完成 EA-E04、EA-E05。"
+      ]
+    },
+    {
+      "title": "一次函数与两条约束",
+      "topics": [
+        "线性模型 y=mx+b 的 m 是单位输入的改变量，b 是零输入的输出；方程组（system of equations）的解同时满足各式。",
+        "两种费用的交点说明何时相等，比大小仍要检查分界两侧并遵守输入限制。",
+        "阅读 [EA2] A1.2 的联立约束与代入法，完成 EA-E05、EA-E12。"
+      ]
+    },
+    {
+      "title": "多项式运算、分解与约分",
+      "topics": [
+        "平方差（difference of squares）u²−v²=(u−v)(u+v)，分解后可用零乘积性质解等于零的方程。",
+        "含变量分母时先列非零条件，约分只证明在原定义域中的值保持不变。",
+        "对照 [EA1-P] §6.1 与 [EA1] 第 7–8 章说明，完成 EA-E06–EA-E08。"
+      ]
+    },
+    {
+      "title": "配方、求根公式与实根判别",
+      "topics": [
+        "配方（completing the square）将二次式写成平方加常数；判别式（discriminant）Δ=b²−4ac 的符号决定不同实根的个数。",
+        "开平方时区分非负的平方根与平方等式的两个分支，系数 a=0 必须改按一次式处理。",
+        "阅读 [EA1-Q] §10.3 或 [EA2] A1.7，完成 EA-E09、EA-E10。"
+      ]
+    },
+    {
+      "title": "函数的定义域与分段写法",
+      "topics": [
+        "每个定义域（domain）内的输入只配一个输出；分段函数（piecewise function）先由输入选规则再代入。",
+        "二次函数的顶点式显示中心与极值，因式分解式显示零点。比较两种表示时保留原函数的定义域。",
+        "阅读 [EA2] A1.6 与 [EA1] 第 10 章的二次式和图像入口，完成 EA-E09、EA-E11。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[EA1] OpenStax Elementary Algebra 2e：前言与全书路线",
+      "url": "https://openstax.org/books/elementary-algebra-2e/pages/preface",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[EA1-L] OpenStax Elementary Algebra 2e：§2.4 一般解方程策略",
+      "url": "https://openstax.org/books/elementary-algebra-2e/pages/2-4-use-a-general-strategy-to-solve-linear-equations",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[EA1-P] OpenStax Elementary Algebra 2e：§6.1 多项式识别与加减",
+      "url": "https://openstax.org/books/elementary-algebra-2e/pages/6-1-add-and-subtract-polynomials",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[EA1-Q] OpenStax Elementary Algebra 2e：§10.3 求根公式与判别式",
+      "url": "https://openstax.org/books/elementary-algebra-2e/pages/10-3-solve-quadratic-equations-using-the-quadratic-formula",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[EA2] Illustrative Mathematics Algebra 1 教学蓝图",
+      "url": "https://tasks.illustrativemathematics.org/blueprints/A1",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[EA3] BCcampus 开放教材 Elementary Algebra：基础运算、方程和函数目录",
+      "url": "https://opentextbc.ca/algebratest/",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "EA-E01｜题目：解 3(2x−5)−4(x+1)=7，并代回检查。\n解析：展开得 6x−15−4x−4=7。合并为 2x−19=7，所以 2x=26，x=13。原式左边为 3·21−4·14=7。\n掌握检查：外侧的 −4 要乘括号中的两项。"
+    },
+    {
+      "type": "基础题",
+      "description": "EA-E02｜题目：解 (x−2)/3+(x+4)/6=5/2。\n解析：两边同乘 6，得 2(x−2)+(x+4)=15，整理为 3x=15，故 x=5。代回左边为 1+3/2=5/2。\n掌握检查：数出等号两侧的所有分式，每项都乘 6。"
+    },
+    {
+      "type": "证明题",
+      "description": "EA-E03｜题目：分别判断 4(x−2)+3=4x−5 与 4(x−2)+4=4x−5 的实解集。\n解析：第一式展开为 4x−5=4x−5，任意实数都成立。第二式化为 4x−4=4x−5，同时减 4x 后成为 −4=−5，因此无解。两次化简都可逆。\n掌握检查：当未知量消去时，先比较常数；恒等与矛盾给出不同解集。"
+    },
+    {
+      "type": "综合题",
+      "description": "EA-E04｜题目：解 −3(2x−1)≤9+x，用分界点和两侧各一值检查。\n解析：展开并移项得 −7x≤6，除以 −7 后反向，得 x≥−6/7。分界点使两边相等；x=−1 时左 9 右 8，不成立；x=0 时左 3 右 9，成立。\n掌握检查：确认边界含等号，且数轴涂色向右。"
+    },
+    {
+      "type": "综合题",
+      "description": "EA-E05｜题目：两个计费方案为 A(d)=18+5d、B(d)=6+8d，d≥0。求同价距离和价格，再判断哪些距离用 A 较便宜。\n解析：A−B=12−3d，等于零时 d=4，两者都为 38。差值小于零当且仅当 d>4；0≤d<4 时 B 较便宜。\n掌握检查：说清 4 是数量而 38 是费用。"
+    },
+    {
+      "type": "基础题",
+      "description": "EA-E06｜题目：整理 (2x²−3x+1)−(5x²+4x−2)+x(x−1)，再求 x=−1 的值。\n解析：展开第三项 x²−x，把第二组每项反号。二次项系数 2−5+1=−2，一次项系数 −3−4−1=−8，常数 1+2=3。结果为 −2x²−8x+3，在 −1 处为 9。\n掌握检查：按次数分列系数，负号不能只作用于第二组首项。"
+    },
+    {
+      "type": "证明题",
+      "description": "EA-E07｜题目：把 (3x+2)²−25 因式分解，指出其全部实零点。\n解析：取 u=3x+2，v=5，用平方差得 (3x−3)(3x+7)=3(x−1)(3x+7)。乘积为零当且仅当某个非常数因子为零，故 x=1 或 x=−7/3。\n掌握检查：将因子乘回原式，并说明常数因子 3 没有零点。"
+    },
+    {
+      "type": "综合题",
+      "description": "EA-E08｜题目：化简 (x²−9)/(x²−x−6)，写出原定义域并计算 x=0 时的值。\n解析：分子是 (x−3)(x+3)，分母是 (x−3)(x+2)，所以原式要求 x≠3 且 x≠−2。在此定义域内约成 (x+3)/(x+2)，x=0 时为 3/2。\n掌握检查：约掉的 x−3 仍限制原式；区分缺口和剩余分母的零点。"
+    },
+    {
+      "type": "综合题",
+      "description": "EA-E09｜题目：把 f(x)=2x²−12x+11 配方，求实数域最小值及取到最小值的 x，再比较 f(2) 和 f(4)。\n解析：先提取二次与一次项的公因子 2，再补上 9，得 f(x)=2(x−3)²−7。平方项最小为零并只在 x=3 取到，最小值 −7。2 与 4 离中心同为 1，所以函数值均为 −5。\n掌握检查：括号内补 9 时外面要抵消 18；区分顶点横坐标与最小值。"
+    },
+    {
+      "type": "综合题",
+      "description": "EA-E10｜题目：对 x²−4x+k=0 分别取 k=7、4、−5，给出判别式和全部实根。\n解析：判别式为 16−4k。k=7 得 −12，无实根；k=4 得 0，唯一不同实根是 2；k=−5 得 36，实根为 (4±6)/2，即 5 和 −1。\n掌握检查：判别式为零时两个符号给出同一个值。"
+    },
+    {
+      "type": "基础题",
+      "description": "EA-E11｜题目：定义 f(x) 在 x≤2 时为 3+2x，在 x>2 时为 7+(x−2)²。计算 f(0)、f(2)、f(4)，并求所有满足 f(x)=7 的实数。\n解析：0 和 2 用第一段得 3、7，4 用第二段得 11。第一段解 3+2x=7 得 2，符合条件；第二段解 (x−2)²=0 也得到 2，但被严格条件 x>2 排除，因此只有 2。\n掌握检查：写出 x=2 属于哪一段；即使另一段代入碰巧同值也要检查资格。"
+    },
+    {
+      "type": "综合题",
+      "description": "EA-E12｜题目：用代入法解 3x+2y=19 与 2x−y=1，说明解唯一并核对两式。\n解析：第二式给 y=2x−1。代入第一式得 7x−2=19，故 x=3 且 y=5。代回得 9+10=19 和 6−5=1。代入后一次系数非零，两个方程只能给出这一个解对。\n掌握检查：代回两式，并且按 (x,y) 的顺序报告结果。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "费用分界与错解档案",
+      "description": "扩展 EA-E05，为三个由你设定的方案写出费用和非负整数输入范围，解各对同价的方程，检查整数边界。再从 EA-E04、EA-E08 各选一种错误做法，构造会使它给出错解的输入并解释原因。",
+      "deliverable": "三个计费式、成对分界与抽查表、两张错误算式与修正记录。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 EA-E01–EA-E12 中至少 9 题，且 EA-E03 的解集、EA-E04 的方向、EA-E08 的定义域和 EA-E10 的实根分类均正确。",
+    "proficient": "完成 EA-E01–EA-E12 全部题与费用分界项目，逐条说明变形条件，并让同学按你的输入表复算两个边界。",
+    "researchReady": "完成 EA-E07、EA-E09、EA-E12 后，能独立核对多项式分解、二次函数顶点和联立约束，可按图谱其余要求继续数列与递推、微积分或线性代数。本页的低次技巧无法保证一般高次方程能写出根式解。"
+  },
+  "sources": [
+    {
+      "id": "EA1",
+      "sourceType": "教材",
+      "title": "[EA1] OpenStax Elementary Algebra 2e：前言与全书路线",
+      "url": "https://openstax.org/books/elementary-algebra-2e/pages/preface",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "EA1-L",
+      "sourceType": "教材",
+      "title": "[EA1-L] OpenStax Elementary Algebra 2e：§2.4 一般解方程策略",
+      "url": "https://openstax.org/books/elementary-algebra-2e/pages/2-4-use-a-general-strategy-to-solve-linear-equations",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "EA1-P",
+      "sourceType": "教材",
+      "title": "[EA1-P] OpenStax Elementary Algebra 2e：§6.1 多项式识别与加减",
+      "url": "https://openstax.org/books/elementary-algebra-2e/pages/6-1-add-and-subtract-polynomials",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "EA1-Q",
+      "sourceType": "教材",
+      "title": "[EA1-Q] OpenStax Elementary Algebra 2e：§10.3 求根公式与判别式",
+      "url": "https://openstax.org/books/elementary-algebra-2e/pages/10-3-solve-quadratic-equations-using-the-quadratic-formula",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "EA2",
+      "sourceType": "其他",
+      "title": "[EA2] Illustrative Mathematics Algebra 1 教学蓝图",
+      "url": "https://tasks.illustrativemathematics.org/blueprints/A1",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "EA3",
+      "sourceType": "教材",
+      "title": "[EA3] BCcampus 开放教材 Elementary Algebra：基础运算、方程和函数目录",
+      "url": "https://opentextbc.ca/algebratest/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    }
+  ]
+}

@@ -1,0 +1,354 @@
+{
+  "schemaVersion": 2,
+  "slug": "clustering",
+  "title": "聚类",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "在没有标签的数据中，按选定的距离和成簇规则寻找有用的分组。学完能推导 K 均值的更新，手算层次与密度聚类，并用参数和数据尺度的对照实验检验分组。",
+  "why": "聚类（clustering）可以帮助检查样本有没有重复模式、整理相似样本，或找出在当前规则下难以归组的点。本页以数值向量为例，比较质心、层次和密度三种成簇规则；如何学习低维表示留给降维与流形学习，混合分布的估计留给概率模型。开始前，试着计算两个二维向量的差和欧氏范数，并说明为何没有标签时不能使用分类准确率。先读 [CL1] 的两步更新和 [CL2] 的 Hierarchical clustering，再做 CL-E01–CL-E08，最后用 CL-E09–CL-E12 对照自己的实现与解析。习题和完成门槛是本项目编写的草稿（draft），并非任何学校的作业或评分标准。",
+  "lesson": {
+    "intuition": "想整理一批无标签的门店记录，你可以让每家店去找最像自己的代表门店。也可以先挑最像的一对合并，再逐渐把小组并成大组。还有一种办法是从顾客行为记录中挤得很密的地方出发，沿着附近同样密集的位置向外找，把稀疏处单独记下。这三种做法都依赖怎样算相近，也各自有容易漏掉的结构。如果把日营业额从千元换算成元而其他特征保持原单位，最相近的门店就可能换掉。学习聚类时，先说清什么样的相似值得保留，再看不同规则给出了什么分组，以及这种分组对尺度或阈值改动有多敏感。",
+    "definitions": [
+      {
+        "term": "K 均值目标",
+        "english": "K-means objective",
+        "statement": "给定 n 个 d 维实向量 xᵢ、K 个中心 μⱼ 与每个点的标签 zᵢ∈{1,…,K}，组内平方和（within-cluster sum of squares）为 J(z,μ)=Σᵢ‖xᵢ−μ[zᵢ]‖₂²。硬分配（hard assignment）要求每个样本只取一个标签，非空簇的质心（centroid）是该簇向量的算术平均。",
+        "cite": {
+          "source": "CL1",
+          "at": "《The k-means clustering algorithm》第 1、2 页的更新规则与 distortion function"
+        }
+      },
+      {
+        "term": "凝聚层次聚类",
+        "english": "agglomerative hierarchical clustering",
+        "statement": "从每点一簇开始，在给定簇间连接准则（linkage）的距离下反复合并距离最小的一对簇，直至只剩一簇。单连接（single linkage）、全连接（complete linkage）、平均连接（average linkage）分别取跨簇点对距离的最小值、最大值和算术平均。树状图（dendrogram）的合并高度记录当步簇间距离。",
+        "cite": {
+          "source": "CL5",
+          "at": "§2.3.6 Hierarchical clustering、§2.3.6.1 Different linkage type 与 §2.3.6.2 Visualization of cluster hierarchy"
+        }
+      },
+      {
+        "term": "密度邻域与核心点",
+        "english": "epsilon-neighborhood and core point",
+        "statement": "在带噪声的基于密度的空间聚类（Density-Based Spatial Clustering of Applications with Noise，DBSCAN）中，给定距离 d、半径 ε>0 和整数 MinPts≥1，闭邻域 Nε(p)={q:d(p,q)≤ε} 包含 p 自身。当 |Nε(p)|≥MinPts 时，p 是核心点（core point）。非核心且在某核心点邻域内的是边界点（border point），其余点为当前规则下的噪声（noise）。沿相邻核心点扩张时可收下其边界点，扩张不能从边界点继续。",
+        "cite": {
+          "source": "CL4",
+          "at": "§3 Definitions 1–6、Figure 2，以及 §4 的 ExpandCluster"
+        }
+      },
+      {
+        "term": "轮廓系数",
+        "english": "silhouette coefficient",
+        "statement": "在至少有两簇、被评估的点 x 所在簇至少有两个样本的情形，a(x) 是 x 到本簇其余点的平均距离，b(x) 是 x 到各其他簇平均距离的最小值。若 max(a,b)>0，则 s(x)=(b−a)/max(a,b)。在所有点均符合这些条件时，整体轮廓得分是各点 s(x) 的平均。",
+        "cite": {
+          "source": "CL5",
+          "at": "§2.3.11.5 Silhouette Coefficient 的 a、b 定义及公式"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "为什么一次 K 均值更新不增加组内平方和",
+      "claim": "对平方欧氏距离，劳埃德迭代（Lloyd iteration）中，固定中心做最近中心分配，以及固定分配按均值更新非空簇，各自都不会增加 J。每个固定非空簇的均值是其唯一的最优中心。",
+      "assumptions": [
+        "给定有限实向量和 K 个中心，范数和内积取普通欧氏形式。将等距样本分给编号最小的中心，以便复算。",
+        "本轮各簇均非空。实现题另外讨论空簇时保留其旧中心的策略。"
+      ],
+      "steps": [
+        "固定中心后，第 i 个样本对 J 的贡献只有 ‖xᵢ−μ[zᵢ]‖₂²，与其他样本的标签无关。",
+        "对每个点令 zᵢ 取距离平方最小中心的编号，各项都不会变大，因此分配后的总和不会变大。",
+        "固定新的分配，取一个非空簇 C，记均值 m=(1/|C|)Σₓ∈C x。任取候选中心 μ，有 x−μ=(x−m)+(m−μ)。",
+        "把平方展开后对簇内样本求和，得到 Σₓ∈C‖x−μ‖₂²=Σₓ∈C‖x−m‖₂²+|C|‖m−μ‖₂²+2⟨Σₓ∈C(x−m),m−μ⟩。",
+        "均值定义给出 Σₓ∈C(x−m)=0，交叉项消失。由于 |C|>0，第二项只在 μ=m 时取到最小值 0。",
+        "各簇的目标相加就是本次 J。逐簇用均值更新不会增加各自的目标，因此也不会增加 J。"
+      ],
+      "conclusion": "每轮分配与更新的两次比较都成立，J 的值不增加且有下界 0。这个推导只比较当前一轮的候选解，不能据此断定得到了全局最小值。",
+      "cite": {
+        "source": "CL1",
+        "at": "第 2–3 页 distortion function 与固定分配／中心的交替最小化，正文用均值恒等式展开"
+      }
+    },
+    "example": {
+      "title": "在一维数据上追踪两轮分配与更新",
+      "problem": "对 x=[0,2,5,9,10] 取 K=2，初始中心为 (0,2)。每次分配后记下用当前中心计算的 J，再用新均值重算一次。等距时取较小的中心编号。",
+      "steps": [
+        "初始两中心的分界点是 1，得到 {0}、{2,5,9,10}。初始 J=0²+0²+3²+7²+8²=122。",
+        "更新中心为 (0,13/2)，固定分组后四项非零平方的分子是 81、9、25、49，分母为 4，故 J=41。",
+        "新分界点是 13/4，样本 2 转入第一簇。在旧中心 (0,13/2) 下，J=4+(9+25+49)/4=99/4。",
+        "均值更新为 (1,8)，J=1+1+9+1+4=16；下一次分界点为 9/2，标签保持不变。"
+      ],
+      "answer": "最终分组为 {0,2} 与 {5,9,10}，中心为 (1,8)。两轮逐步记录的 J 为 122、41、99/4、16。",
+      "check": "用平方距离重算每个点所属中心，确认 2 第二轮转簇。将组内偏差相加应各为零，J 的四项记录应按时间不增加。",
+      "cite": {
+        "source": "CL3",
+        "at": "The K-means algorithm 中的 data assignment 与 centroid computation；坐标与结果均为本页原创"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "K 均值目标不增加，所以最后一次运行一定找到最好分组。",
+        "right": "两个子步骤只各自最小化一部分变量。固定点可能有更大的目标，CL-E03 给出同一数据上 J=18 和 J=25/2 的两个固定点。",
+        "cite": {
+          "source": "CL1",
+          "at": "第 3 页关于 global minimum 和多次初始化的末段"
+        }
+      },
+      {
+        "wrong": "层次聚类树分得很开，换一种连接准则也会得到同一棵树。",
+        "right": "合并时的簇间距离由连接规则指定。靠近一对端点会显著降低单连接距离，而全连接仍受最远点对影响。CL-E06 在相同高度看到不同划分。",
+        "cite": {
+          "source": "CL5",
+          "at": "§2.3.6.1 Different linkage type: Ward, complete, average, and single linkage"
+        }
+      },
+      {
+        "wrong": "DBSCAN 中某点在两个方向都挨着核心点，必然把这两簇接起来。",
+        "right": "判断传播从哪个点出发。如果这个点自己不是核心点，它只能被吸收，不能当作传播的中继。若同时邻接多个簇，单标签实现可以按扫描顺序处理归属。",
+        "cite": {
+          "source": "CL5",
+          "at": "§2.3.7 DBSCAN 中核心点扩张规则与 Implementation 的非核心点归属"
+        }
+      },
+      {
+        "wrong": "某个参数的轮廓得分最高，说明自动找到了真实类标。",
+        "right": "轮廓得分使用当前几何距离比较簇内紧密性及簇间隔离性，几何偏好会影响排序。报告分数时同时列出距离、特征处理、参数和个别例外点。",
+        "cite": {
+          "source": "CL5",
+          "at": "§2.3.11.5 Silhouette Coefficient 的公式及 Drawbacks"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给定两个数值特征的单位变换，计算欧氏距离并判断最近邻是否改变。",
+    "固定非空簇的成员，展开平方距离求和，证明算术均值给出唯一最优质心。",
+    "实现含等距和空簇策略的 K 均值，输出逐步目标并对照不同初值的终止结果。",
+    "给定点间距离，计算三种连接距离，画出小数据的合并树并按高度切分。",
+    "给定半径与最少样本数，标出 DBSCAN 核心、边界和噪声点，检验边界转接是否有效。",
+    "计算单点轮廓系数，设计只改一个参数的实验，并用簇数、噪声比例和成员变化解释结果。"
+  ],
+  "coreTopics": [
+    "无标签分组与距离尺度",
+    "K 均值目标与质心",
+    "劳埃德迭代与局部最优",
+    "凝聚层次聚类和连接规则",
+    "DBSCAN 的密度可达性",
+    "内部评价与轮廓系数",
+    "参数敏感性实验"
+  ],
+  "syllabus": [
+    {
+      "title": "先定义何为相近",
+      "topics": [
+        "用欧氏距离 d(x,y)=‖x−y‖₂ 描述样本相近性，逐列的单位或权重会改变这个几何。",
+        "簇编号只是一种标记，比较两份分组应看点对是否共同归组。",
+        "阅读 [CL2] 的 What is clustering (aka cluster analysis)? 与 [CL5] §2.3.2 的 inertia 段，完成 CL-E01。"
+      ]
+    },
+    {
+      "title": "K 均值的目标与均值推导",
+      "topics": [
+        "以 J=Σᵢ‖xᵢ−μ[zᵢ]‖₂² 衡量簇内离散，用均值恒等式找固定簇的最优中心。",
+        "达到最近中心规则后，才可把目标写成各样本到最近中心的平方距离之和。",
+        "阅读 [CL1] 第 1–3 页及 [CL3] K-means as a Coordinate Descent Algorithm，完成 CL-E02。"
+      ]
+    },
+    {
+      "title": "迭代、初始化及空簇",
+      "topics": [
+        "交替执行最近中心分配和均值更新，记录每个子步骤的目标值。",
+        "在实现里写明并列归属和空簇策略。给定 K 后多选几种不同的初始中心，比较最终 J 与分组。",
+        "阅读 [CL1] 第 2–3 页及 [CL3] The K-means algorithm，完成 CL-E03–CL-E05。"
+      ]
+    },
+    {
+      "title": "凝聚树及连接准则",
+      "topics": [
+        "从单样本簇开始按连接距离合并，记录每次合并的两簇和距离，在给定高度切开得到一份平坦分组。",
+        "平均连接平均的是所有跨簇点对的距离，单连接与全连接分别观察最近与最远的一对。",
+        "阅读 [CL2] 的 Hierarchical clustering、Need to choose a linkage function! 和 [CL5] §2.3.6.1–2.3.6.2，完成 CL-E06、CL-E07。"
+      ]
+    },
+    {
+      "title": "密度扩张与噪声",
+      "topics": [
+        "以包含自身的 ε 邻域计数，达到 MinPts 才能用作扩张起点。",
+        "先用相邻核心点形成簇的骨架，再附上它们的邻接边界点。共享边界点的标号可能随访问次序改变。",
+        "阅读 [CL4] §3 Definitions 1–6 和 §4 ExpandCluster，核对 [CL6] Parameters 的 min_samples，完成 CL-E08、CL-E09。"
+      ]
+    },
+    {
+      "title": "轮廓、惯性和参数扫描",
+      "topics": [
+        "轮廓系数用 s=(b−a)/max(a,b) 比较当前点的簇内和最近其他簇的平均距离；簇内平方和描述的是另一种几何目标。",
+        "验收时固定特征处理和距离设置，同时记录簇数、大小、噪声比例和判定规则。对不同噪声处理协议所得分数，应注明可比范围。",
+        "阅读 [CL3] How to pick K? 与 [CL5] §2.3.11.5，完成 CL-E10–CL-E12。"
+      ]
+    },
+    {
+      "title": "分组解释与节点边界",
+      "topics": [
+        "用固定数据和可重复运行记录区分初值、距离尺度、连接方式及密度阈值的影响，再对照少量代表点和边界点。",
+        "本页的证据来自给定特征。怎样构造低维表示，以及怎样估计概率混合模型，分别在相邻主题处理。",
+        "阅读 [CL5] §2.3.1 Overview of clustering methods 表及 §2.3.7 的参数讨论，完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[CL1] Stanford CS229：The k-means clustering algorithm",
+      "institution": "Stanford University",
+      "url": "https://cs229.stanford.edu/notes_archive/cs229-notes7a.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CL2] CMU CMSACamp：K-means and hierarchical clustering",
+      "institution": "Carnegie Mellon University",
+      "url": "https://www.stat.cmu.edu/cmsac/sure/2020/materials/lectures/slides/06-intro-clustering.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CL3] Cornell CS4780：Clustering & the K-means",
+      "institution": "Cornell University",
+      "url": "https://courses.cs.cornell.edu/cs4780/2023fa/slides/clustering_annotation.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[CL4] Ester、Kriegel、Sander、Xu：DBSCAN 原始论文（KDD 1996）",
+      "url": "https://cdn.aaai.org/KDD/1996/KDD96-037.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[CL5] scikit-learn 用户指南：Clustering",
+      "url": "https://scikit-learn.org/stable/modules/clustering.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[CL6] scikit-learn API：DBSCAN",
+      "url": "https://scikit-learn.org/stable/modules/generated/sklearn.cluster.DBSCAN.html",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "CL-E01｜题目：令 P=(0,0)、Q=(3,1)、R=(1,2)。用欧氏距离找离 P 最近的点，再把三个点的第二个坐标都乘 2，重新判断。\n解析：原来距离平方分别为 3²+1²=10、1²+2²=5，R 最近。缩放后分别为 3²+2²=13、1²+4²=17，Q 最近。距离和平方距离的大小顺序一致。\n掌握检查：对三个点应用同一换算，并能说明这是改变第二个特征的相对权重。"
+    },
+    {
+      "type": "证明题",
+      "description": "CL-E02｜题目：固定簇 {(1,1),(3,5),(5,3)}。不用求导证明算术均值使平方距离和最小，再求此处及候选中心 (2,4) 处的目标。\n解析：均值 m=(3,3)，将 x−μ 写成 (x−m)+(m−μ)，求和后交叉项由 Σ(x−m)=0 消去。目标等于 J(m)+3‖μ−m‖₂²，后一项只有 μ=m 时为零。J(m)=8+4+4=16，J((2,4))=16+3×2=22。\n掌握检查：用两个坐标上的偏差和复查交叉项消失，并用直接代入复算 22。"
+    },
+    {
+      "type": "实验题",
+      "description": "CL-E03｜题目：对数值 [0,4,7,10] 做 K=2，比较初始中心 (0,4) 和 (0,10) 所得固定点。要求说明何处停止，不能只报一次均值。\n解析：前者先按分界 2 簇分为 {0}、{4,7,10}，均值 (0,7)，分界改为 7/2 后分组不变，J=9+0+9=18。后者按 5 分为 {0,4}、{7,10}，均值 (2,17/2)，新分界 21/4，分组不变，J=4+4+9/4+9/4=25/2。\n掌握检查：对相同数据和 K 保留不同终值，且能核对两套分配都处于固定点。"
+    },
+    {
+      "type": "编程题",
+      "description": "CL-E04｜题目：写 K 均值的一轮操作，输入 [0,3,6,10] 和有序中心 [0,6]，等距分给最小下标。返回 0 起始的标签、更新后中心及两次平方和。\n解析：逐点取距离平方最小的中心，[0,0,1,1] 中 3 是等距例。两组分别求平均得 (3/2,8)。分配后更新前 J=0+9+0+16=25，固定标签更新后 J=9/4+9/4+4+4=25/2。\n掌握检查：把标签与中心的顺序固定，确认算的是同一标签下更新前后的目标。"
+    },
+    {
+      "type": "编程题",
+      "description": "CL-E05｜题目：给 CL-E04 的操作加上空簇时保留旧中心的规则。对数据 [1,5,8]、初始中心 [1,1] 运行一轮，返回两个簇的样本数、中心、更新后目标。\n解析：三个点都等距且选择下标 0，所以样本数为 (3,0)。新中心为 (14/3,1)。用本轮原标签计算，J=(121+1+100)/9=74/3，更新前为 65。\n掌握检查：零计数分支应保留旧值。即使本轮忽略第二个中心，下一轮仍可重新给它分配点。"
+    },
+    {
+      "type": "综合题",
+      "description": "CL-E06｜题目：对 [0,2,5,9] 用绝对距离做单连接和全连接凝聚聚类。列合并高度，并在高度 9/2 处比较分组。\n解析：两种方法都先在 2 合并 0、2。单连接下一步以距离 3 接上 5，最终以 4 接上 9，高度序列 2、3、4；树已全并。全连接此时 {0,2} 到 {5} 为 5，而 5 到 9 为 4，先合并 5、9，最终两簇以最大跨簇距离 9 相接，高度为 2、4、9。切于 9/2 留下 {0,2} 与 {5,9}。\n掌握检查：每一步比较所有当前簇对，并区分切树高度与合并发生的先后次序。"
+    },
+    {
+      "type": "基础题",
+      "description": "CL-E07｜题目：对簇 A={0,2}、B={5,9}，用绝对距离求单连接、全连接和平均连接的簇间距离。\n解析：四个跨簇距离为 5、9、3、7，故最小为 3，最大为 9，平均 (5+9+3+7)/4=6。\n掌握检查：分母是 |A|×|B|，不计任一簇内的两点距离。"
+    },
+    {
+      "type": "基础题",
+      "description": "CL-E08｜题目：在 [0,1,2,3,8] 上做 DBSCAN，取 ε=1、MinPts=3，距离为绝对差。给出每点的邻域数与点类型。\n解析：按输入次序，闭邻域人数为 2、3、3、2、1。所以 1、2 为核心点；0 邻接 1、3 邻接 2，两者都是边界点。8 到任何核心点都超过半径，是噪声。\n掌握检查：每个点自身算一次，距离恰好等于半径也要计入。"
+    },
+    {
+      "type": "综合题",
+      "description": "CL-E09｜题目：输入按各行保留重合观测 [-2,-2,-2,-1,0,1,2,2,2]，取 ε=1、MinPts=4。说明 0 能否把两个核心群接成一簇，以及它最终属于哪里。\n解析：三个 −2 的闭邻域数各为 4，−1 的为 5。1 的为 5，三个 2 的各为 4。0 只见 −1、0、1 共 3 个，不是核心点。两个核心群的最近跨群距离为 2，不能经 0 作核心扩张；0 是共享边界点，单标签实现可按访问次序把它分给先扩张到它的簇。\n掌握检查：把重合样本看作不同观测，并能区分核心分组与共享边界的归属。"
+    },
+    {
+      "type": "基础题",
+      "description": "CL-E10｜题目：分组为 {0,2} 与 {6,10}，使用绝对距离。计算 2 的 a、b 和轮廓系数。\n解析：本簇除自己只有 0，a=2。其他簇的两个距离为 4 和 8，b=(4+8)/2=6。所以 s=(6−2)/6=2/3。\n掌握检查：不把自己的零距离计入 a，也不把 b 错用成最近的单个样本距离。"
+    },
+    {
+      "type": "证明题",
+      "description": "CL-E11｜题目：在 [0,2,8] 上求 K=1、2、3 的全局最小组内平方和。再用拆分解释为什么增加 K 时最优平方和不会增加。\n解析：K=1 的均值为 10/3，平方和为 (100+16+196)/9=104/3。K=2 有一个样本对和一个单点簇，三种对分别给 2、32、18，所以最小 2；K=3 时全为单点，得 0。一般在 K<n 时可拆开某个至少两点的簇，先复用该中心让目标保持不变，再按新分组取均值，目标不会变大。\n掌握检查：比较的是每个 K 的全局最优值，同一数据上的一次随机运行可能没有达到它。"
+    },
+    {
+      "type": "实验题",
+      "description": "CL-E12｜题目：只改变 [0,1,2,6,8,10,20] 上 DBSCAN 的 ε，取 1、2、4；固定 MinPts=3 和绝对距离。输出簇成员、簇数和噪声比例，解释参数失配。\n解析：ε=1 时只有 {0,1,2}，簇数 1、噪声 4/7；ε=2 时得到 {0,1,2}、{6,8,10}，簇数 2、噪声 1/7；ε=4 时点 2 与 6 直接相连且都是核心点，前六点合并，簇数 1、噪声 1/7。小半径漏掉较稀的簇，大半径可把分组并掉。\n掌握检查：三轮都用同一份数据和 MinPts；同时检查成员、簇数和噪声比例，避免从噪声比例相等推出分组相等。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "给同一批样本出三份分组诊断",
+      "description": "取 CL-E12 的一维数据，保留原序，分别用 K 均值、单／全连接和 DBSCAN 生成划分。K 均值记录两组以上初始中心和最终 J；层次方法选一个相同切分高度，报告合并记录；DBSCAN 跑完 CL-E12 的三组参数，标出核心、边界与噪声。比较成员归属和对参数的敏感性，对孤立点 20 的处理至少给出一处具体解释。",
+      "deliverable": "一份可重复执行的脚本、所有初值与参数、成员和距离结果表，以及一页证据说明，列出结论适用的尺度和一项未检验的条件。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 CL-E01–CL-E12 中至少 9 题，且 CL-E02、CL-E04、CL-E06、CL-E08、CL-E10 正确。能手算一轮平方和，并从给定半径和点到点距离标出三类点。",
+    "proficient": "完成 CL-E01–CL-E12，交付 CL-E04 与 CL-E05 可运行实现及固定初值的对照测试。用同一数据与距离复现 CL-E12 的三组结果。",
+    "researchReady": "完成项目，按 CL-E03、CL-E09、CL-E12 分别报告初始化、共享边界和半径扫描的影响，并说明为何各组结论依赖当前特征与距离。具备比较更复杂聚类方法的起点，现有实验无法证实观测分组就是客观类别。"
+  },
+  "sources": [
+    {
+      "id": "CL1",
+      "sourceType": "教师讲义",
+      "title": "[CL1] Stanford CS229：The k-means clustering algorithm",
+      "institution": "Stanford University",
+      "url": "https://cs229.stanford.edu/notes_archive/cs229-notes7a.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CL2",
+      "sourceType": "教师讲义",
+      "title": "[CL2] CMU CMSACamp：K-means and hierarchical clustering",
+      "institution": "Carnegie Mellon University",
+      "url": "https://www.stat.cmu.edu/cmsac/sure/2020/materials/lectures/slides/06-intro-clustering.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CL3",
+      "sourceType": "教师讲义",
+      "title": "[CL3] Cornell CS4780：Clustering & the K-means",
+      "institution": "Cornell University",
+      "url": "https://courses.cs.cornell.edu/cs4780/2023fa/slides/clustering_annotation.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CL4",
+      "sourceType": "其他",
+      "title": "[CL4] Ester、Kriegel、Sander、Xu：DBSCAN 原始论文（KDD 1996）",
+      "url": "https://cdn.aaai.org/KDD/1996/KDD96-037.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CL5",
+      "sourceType": "官方文档",
+      "title": "[CL5] scikit-learn 用户指南：Clustering",
+      "url": "https://scikit-learn.org/stable/modules/clustering.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CL6",
+      "sourceType": "官方文档",
+      "title": "[CL6] scikit-learn API：DBSCAN",
+      "url": "https://scikit-learn.org/stable/modules/generated/sklearn.cluster.DBSCAN.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}

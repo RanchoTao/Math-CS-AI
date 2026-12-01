@@ -1,0 +1,374 @@
+{
+  "schemaVersion": 2,
+  "slug": "control-theory",
+  "title": "控制理论",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "以状态和输入描述动态系统，分析传感器能辨别的状态与执行器能改变的方向。学完能检验可控性和可观性、配置线性系统极点，算出反馈误差并复核采样轨迹。",
+  "why": "机器人学用反馈来调节位置和速度，最优控制则在可行动态模型上再选择代价最小的动作。本页集中在连续线性系统的可控与可观、状态反馈、观测器和简单离散轨迹。最优控制只用一个单步二次目标导入，有限时域、多步约束及 Riccati 方程留给相邻节点。开始前应能解一次常系数线性微分方程并算一个二阶矩阵的特征多项式。先读状态空间及二阶示例，按 CO-E01–E12 计算，再看解析和代入脚本的状态轨迹。习题和完成门槛是本项目编写的 draft，与所引学校的作业及评分规则各自独立。",
+  "lesson": {
+    "intuition": "让一台桌面滑块停在标记处，只看现在的位置，可能分不清它是刚开始移动，还是正飞快经过标记。位置随时间的变化能补足对速度的判断。手能沿轨道推滑块，但如果旁边另有一块完全不相连的滑块，就不能用同一只手改变它的位置。反馈用观察到的偏差决定下一次推力，推得怎样会改变偏差消失的快慢。若传感器慢一拍或推力达到上限，原来计划的停靠可能落空。把这些因素分别写成状态、测量和输入，再用几条轨迹核对是否到达。",
+    "definitions": [
+      {
+        "term": "状态空间模型",
+        "english": "state-space model",
+        "statement": "连续线性时不变模型可写 ẋ=Ax+Bu、y=Cx+Du。状态 x 记演化所需的信息，u 是输入，y 是被测或关心的输出。",
+        "cite": {
+          "source": "CO-S",
+          "at": "§6.3 Input/Output Response 的式 (6.13)"
+        }
+      },
+      {
+        "term": "可控性",
+        "english": "controllability",
+        "statement": "在本页的连续线性模型、输入不受界的条件下，状态可从任一初始状态驱动到任一目标状态。n 维系统等价于可控性矩阵 [B,AB,…,Aⁿ⁻¹B] 的秩为 n。",
+        "cite": {
+          "source": "CO-F",
+          "at": "§7.1 Reachability 的式 (7.3) 和 Theorem 7.1"
+        }
+      },
+      {
+        "term": "可观性",
+        "english": "observability",
+        "statement": "知道输入并测量一段时长内的输出时，可以唯一确定初始状态。有限维连续线性系统等价于将 C、CA、…、CAⁿ⁻¹ 按块逐行堆叠所得矩阵的秩为 n。",
+        "cite": {
+          "source": "CO-O",
+          "at": "§8.1 Definition of Observability 与 Theorem 8.1"
+        }
+      },
+      {
+        "term": "全状态反馈",
+        "english": "full-state feedback",
+        "statement": "用当前状态给控制量，如调节律 u=−Kx。闭环（closed loop）状态矩阵为 A−BK，其特征值决定该理想模型的内部演化。",
+        "cite": {
+          "source": "CO-M",
+          "at": "Summary of the State-Feedback Basics 的第 2、3 点"
+        }
+      },
+      {
+        "term": "线性状态观测器",
+        "english": "linear state observer",
+        "statement": "用同一输入推进模型状态估计 x̂，再用测量的输出残差修正。在 D=0 时写 x̂̇=Ax̂+Bu+L(y−Cx̂)，误差 x−x̂ 的矩阵为 A−LC。",
+        "cite": {
+          "source": "CO-O",
+          "at": "§8.2 State Estimation 的估计误差及观测器校正式"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "在二阶可控基下配置任意实系数闭环多项式",
+      "claim": "连续二阶单输入系统若 T=[B,AB] 可逆，可用实数行增益 K 使 A−BK 的特征多项式等于任给的 s²+α₁s+α₀。",
+      "assumptions": [
+        "A 是实 2×2 矩阵，B 是实 2×1，状态均可用于反馈。令 τ=tr(A)、δ=det(A)。",
+        "调节到零，控制量 u=−Kx，参数精确且无输入饱和。"
+      ],
+      "steps": [
+        "取 z=T⁻¹x。在基 [B,AB] 下，B 的坐标是 (1,0)ᵀ，A 对第一基向量 B 的作用在第二基向量上。",
+        "对二阶矩阵有 A²−τA+δI=0，故 A 对第二基向量 AB 的作用为 A²B=−δB+τAB。由两列得到 T⁻¹AT=[[0,−δ],[1,τ]]。",
+        "若在 z 中用增益 (k₁,k₂)，反馈后矩阵为 [[−k₁,−δ−k₂],[1,τ]]。迹为 τ−k₁、行列式为 δ+k₂−τk₁。",
+        "将 s²−迹·s+行列式 与目标对照，取 k₁=τ+α₁，再取 k₂=α₀−δ+τk₁。",
+        "原状态的增益是 K=(k₁,k₂)T⁻¹。A−BK 与上述闭环矩阵相似，所以特征多项式一致。"
+      ],
+      "conclusion": "可控的二阶系统可通过两项反馈独立指定两个实多项式系数。要让调节稳定，还须选择实部为负的根。",
+      "cite": {
+        "source": "CO-F",
+        "at": "§7.1 Reachable Canonical Form 与 §7.2 Eigenvalue Assignment，Theorem 7.3 和比较特征多项式的说明"
+      }
+    },
+    "example": {
+      "title": "把桌面滑块的位置与速度调回零",
+      "problem": "理想滑块 ẋ₁=x₂、ẋ₂=u。从 (x₁,x₂)=(1,0) 出发，要求闭环极点为 −2 和 −3，求全状态增益与响应。",
+      "steps": [
+        "B=(0,1)ᵀ，AB=(1,0)ᵀ，组成矩阵行列式为 −1，所以二阶可控。",
+        "设 u=−kₚx₁−kᵥx₂。闭环矩阵 [[0,1],[−kₚ,−kᵥ]] 的特征多项式是 s²+kᵥs+kₚ。",
+        "与 (s+2)(s+3)=s²+5s+6 比较得 kₚ=6、kᵥ=5。它们分别对应位置和速度。",
+        "通解的位置部分是 c₁e⁻²ᵗ+c₂e⁻³ᵗ。初值给 c₁+c₂=1、−2c₁−3c₂=0，解出 3、−2。对位置求导即速度。"
+      ],
+      "answer": "u=−6x₁−5x₂，x₁(t)=3e⁻²ᵗ−2e⁻³ᵗ，x₂(t)=−6e⁻²ᵗ+6e⁻³ᵗ。",
+      "check": "代 t=0 得位置 1、速度 0，再对速度求导核对等于 −6x₁−5x₂。",
+      "cite": {
+        "source": "CO-F",
+        "at": "§7.2 Theorem 7.3 后用 det(sI−A+BK) 匹配系数的段落"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "一个传感器只测一个实数，因此永远观测不到二阶系统。",
+        "right": "可观性依靠一段时间的输出。位置测量随时间演化可包含速度信息。检验 C 和 CA 提供的方向是否独立。",
+        "cite": {
+          "source": "CO-O",
+          "at": "§8.1 的输出导数与 Theorem 8.1"
+        }
+      },
+      {
+        "wrong": "可控性矩阵满秩说明一定能在给定的有限推力内瞬时抵达。",
+        "right": "秩判据适用未施加幅值上界的模型。时间很短时所需输入可以很大，有幅值限制要另做可行性分析。",
+        "cite": {
+          "source": "CO-F",
+          "at": "Theorem 7.1 后关于任意 T>0 和小 T 输入幅度的说明"
+        }
+      },
+      {
+        "wrong": "闭环稳定就保证常值参考跟踪恰好为零误差。",
+        "right": "稳定意味着状态趋向平衡。平衡输出由参考输入和扰动共同决定，要检查静差，必要时引入积分状态。",
+        "cite": {
+          "source": "CO-F",
+          "at": "§7.2 闭环稳态式与 §7.4 Integral Action"
+        }
+      },
+      {
+        "wrong": "所有闭环极点越向左越好。",
+        "right": "目标速度还要考虑模型不确定性、测量带宽和执行器能力。即使在精确模型，极点也只给闭环的一部分性能信息。",
+        "cite": {
+          "source": "CO-F",
+          "at": "§7.3 State Feedback Design 的 dominant eigenvalues 段及建模精度讨论"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "对给定线性对象分离状态、输入与输出，并求平衡和初值响应。",
+    "按连续和离散的不同判据检查极点与数值步进的稳定性。",
+    "计算二阶单输入可控矩阵与单输出可观矩阵，给出降秩反例。",
+    "证明二阶可控坐标中的极点配置，求闭环反馈并代回状态方程。",
+    "利用输入输出和估计误差矩阵配置线性观测器。",
+    "在单变量跟踪或含积分模型中计算稳态误差和输入上限影响。",
+    "比较一个单步二次目标的反馈选择，用可重复的离散轨迹解释约束影响。"
+  ],
+  "coreTopics": [
+    "状态空间模型",
+    "开放环路与闭环",
+    "内部稳定性",
+    "可控性",
+    "可观性与观测器",
+    "极点配置",
+    "参考跟踪和积分",
+    "单步二次控制目标"
+  ],
+  "syllabus": [
+    {
+      "title": "从微分方程到状态空间",
+      "topics": [
+        "连续线性时不变系统（linear time-invariant system）将从当前状态到导数的关系写作 ẋ=Ax+Bu，输出为线性测量。零输入时可由初值和矩阵指数求响应。",
+        "读 [CO-S] §6.2–6.3 和 [CO-M] 状态空间模型，做 CO-E01、E02。"
+      ]
+    },
+    {
+      "title": "输入能改变的状态方向",
+      "topics": [
+        "由输入列 B 及其与 A 的连乘方向构造可控性矩阵。满秩时可在理想模型驱动任一状态，有约束时还得检查控制可行性。",
+        "读 [CO-F] §7.1 Reachability，做 CO-E03。"
+      ]
+    },
+    {
+      "title": "配置极点与实现反馈",
+      "topics": [
+        "反馈 u=−Kx 得闭环 A−BK。连续模型要检查极点实部，离散模型的稳定判据是特征值都在单位圆内。",
+        "读 [CO-F] §7.2、[CO-M] 预习讲义与 [CO-E] 的闭环设计范围，做 CO-E05、E11。"
+      ]
+    },
+    {
+      "title": "传感器、可观性与估计器",
+      "topics": [
+        "堆叠 C、CA 等判断从时间信号能否辨认状态。把估计输出同实测比较，误差动力学为 A−LC。输出稳定也可能掩盖内部未观测模态。",
+        "读 [CO-O] §8.1–8.2，做 CO-E04、E07、E09。"
+      ]
+    },
+    {
+      "title": "参考、扰动与积分补偿",
+      "topics": [
+        "比例控制用即时误差，积分控制还用累计误差。在闭环稳定且没有饱和的设定中，积分平衡可迫使常值跟踪误差为零。",
+        "读 [CO-D] Using Feedback to Track Reference Signals 与 [CO-P] §11.1、§11.4，做 CO-E06、E08、E12。"
+      ]
+    },
+    {
+      "title": "代价、约束和节点边界",
+      "topics": [
+        "把偏差和控制量都写进代价可解释两种目标的折中。这里用一步二次问题；多步最优化和 Riccati 递推由最优控制展开。",
+        "读 [CO-L] Linear Quadratic Regulators 正问题的目标形式，做 CO-E10 和仿真项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[CO-F] Feedback Systems (2e) · Chapter 7: State Feedback",
+      "institution": "Åström and Murray",
+      "url": "https://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-statefbk_24Jul2020.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[CO-O] Feedback Systems (2e) · Chapter 8: Output Feedback",
+      "institution": "Åström and Murray",
+      "url": "https://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-outputfbk_24Jul2020.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[CO-P] Feedback Systems (2e) · Chapter 11: PID Control",
+      "institution": "Åström and Murray",
+      "url": "https://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-pid_17Aug2019.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[CO-M] MIT 6.310 Fall 2026 · Prelab 4",
+      "institution": "MIT",
+      "url": "https://introcontrol.mit.edu/fall26/prelabs/prelab4",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[CO-E] Control Systems I",
+      "institution": "ETH Zurich",
+      "url": "https://idsc.ethz.ch/education/lectures/control-systems-i.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[CO-L] Underactuated Robotics · Linear Quadratic Regulators",
+      "institution": "MIT",
+      "url": "https://underactuated.mit.edu/lqr.html",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "CO-F",
+      "sourceType": "教材",
+      "title": "[CO-F] Feedback Systems (2e) · Chapter 7: State Feedback",
+      "institution": "Åström and Murray",
+      "url": "https://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-statefbk_24Jul2020.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CO-O",
+      "sourceType": "教材",
+      "title": "[CO-O] Feedback Systems (2e) · Chapter 8: Output Feedback",
+      "institution": "Åström and Murray",
+      "url": "https://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-outputfbk_24Jul2020.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CO-P",
+      "sourceType": "教材",
+      "title": "[CO-P] Feedback Systems (2e) · Chapter 11: PID Control",
+      "institution": "Åström and Murray",
+      "url": "https://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-pid_17Aug2019.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CO-D",
+      "sourceType": "教材",
+      "title": "[CO-D] Feedback Systems (2e) · Chapter 2: Feedback Principles",
+      "institution": "Åström and Murray",
+      "url": "https://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-principles_24Jul2020.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CO-M",
+      "sourceType": "大学课程",
+      "title": "[CO-M] MIT 6.310 Fall 2026 · Prelab 4",
+      "institution": "MIT",
+      "url": "https://introcontrol.mit.edu/fall26/prelabs/prelab4",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CO-E",
+      "sourceType": "大学课程",
+      "title": "[CO-E] Control Systems I",
+      "institution": "ETH Zurich",
+      "url": "https://idsc.ethz.ch/education/lectures/control-systems-i.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CO-L",
+      "sourceType": "教材",
+      "title": "[CO-L] Underactuated Robotics · Linear Quadratic Regulators",
+      "institution": "MIT",
+      "url": "https://underactuated.mit.edu/lqr.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CO-S",
+      "sourceType": "教材",
+      "title": "[CO-S] Feedback Systems · Chapter 6: Linear Systems",
+      "institution": "Åström and Murray",
+      "url": "https://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-linsys_08Oct16.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "CO-E01｜题目：标量系统 ẋ=−2x+4，初值 x(0)=1。求平衡、解析轨迹及 t=(ln 2)/2 时的状态和导数。\n解析：平衡为 2，令 z=x−2 则 ż=−2z，z(0)=−1，故 x=2−e⁻²ᵗ。题设时刻 e⁻²ᵗ=1/2，得到 x=3/2、ẋ=1。\n掌握检查：平衡来自将导数设为零。初值代入轨迹后必须回到 1。"
+    },
+    {
+      "type": "综合题",
+      "description": "CO-E02｜题目：连续标量 ẋ=−3x。比较步长 h=1 和 h=1/2 的显式欧拉离散化稳定性，并与精确采样对照。\n解析：显式欧拉乘子为 1−3h。h=1 得 −2，模大于 1 会交替发散；h=1/2 得 −1/2，交替衰减。精确采样乘子 e⁻³ʰ 对任何正 h 都在 (0,1)，不会符号交替。\n掌握检查：连续看实部，离散看模。区分数值积分误差与原连续系统。"
+    },
+    {
+      "type": "基础题",
+      "description": "CO-E03｜题目：A=[[1,1],[0,1]]。分别配 B₁=(0,1)ᵀ 和 B₂=(1,0)ᵀ，检验可控性并给两矩阵的秩。\n解析：AB₁=(1,1)ᵀ，故 [B₁,AB₁]=[[0,1],[1,1]]，行列式 −1，秩 2。AB₂=(1,0)ᵀ，两列相同且非零，秩 1，后一系统不可控。\n掌握检查：由 B 有一列不能直接判不可控，要乘 A 找进一步方向。"
+    },
+    {
+      "type": "综合题",
+      "description": "CO-E04｜题目：同一个 A=[[1,1],[0,1]]，分别用 C₁=(1,0) 和 C₂=(0,1) 测量。检验可观性。第二种给出两份不同初值在输入为零时输出完全相同的例子。\n解析：C₁A=(1,1)，堆叠行列式为 1，秩 2。C₂A=(0,1) 与 C₂ 相同，秩 1。取 x(0)=(1,0) 和 (3,0)，二者的第二分量一直为零，因而 C₂ 输出都为零。\n掌握检查：只看某一时刻的 C 不能判断。第二个例子要比较整段输出。"
+    },
+    {
+      "type": "综合题",
+      "description": "CO-E05｜题目：A=[[1,1],[0,1]]、B=(0,1)ᵀ。以 u=−k₁x₁−k₂x₂ 配置闭环极点 −1、−2，求 K。\n解析：闭环矩阵 [[1,1],[−k₁,1−k₂]]，特征多项式 s²+(k₂−2)s+1−k₂+k₁。与 s²+3s+2 比较，得 k₂=5、k₁=6，所以 K=(6,5)。\n掌握检查：闭环特征多项式的常数项应为 2，原始开环迹是 2。"
+    },
+    {
+      "type": "基础题",
+      "description": "CO-E06｜题目：ẋ=−x+u+d，y=x，u=3(r−x)，参考 r=2、恒定扰动 d=−1。求闭环极点、稳态输出和误差。\n解析：代入得 ẋ=−4x+5，极点 −4，稳态输出 5/4。误差 r−y=2−5/4=3/4。\n掌握检查：先查稳定再提稳态。稳定并不会让常值误差自动变零。"
+    },
+    {
+      "type": "综合题",
+      "description": "CO-E07｜题目：A=[[0,1],[0,0]]、C=(1,0)，观察误差取 e=x−x̂。求使 A−LC 的极点为 −4、−5 的观测器增益 L。\n解析：若 L=(ℓ₁,ℓ₂)ᵀ，误差矩阵 [[−ℓ₁,1],[−ℓ₂,0]]，特征多项式 s²+ℓ₁s+ℓ₂。目标 (s+4)(s+5)=s²+9s+20，故 L=(9,20)ᵀ。\n掌握检查：观测器要从输出误差修正，计算的是 A−LC；增益形状是 2×1。"
+    },
+    {
+      "type": "综合题",
+      "description": "CO-E08｜题目：ẋ=−x+u−1，参考 r=2，无饱和。引入 ż=r−x，控制 u=2(r−x)+2z。判断闭环稳定性并求平衡 x、z、u。\n解析：代入得 ẋ=−3x+2z+3，ż=2−x，所以系统矩阵 [[−3,2],[−1,0]] 的多项式 s²+3s+2，极点 −1、−2。平衡 ż=0 给 x=2，ẋ=0 给 z=3/2，再得 u=3。\n掌握检查：积分状态平衡时误差为零，随后要用原对象方程核对控制值。"
+    },
+    {
+      "type": "证明题",
+      "description": "CO-E09｜题目：A=diag(−1,1)、B=(1,0)ᵀ、C=(1,0)、D=0。证明零初值的输入到输出映射对有界输入有界，并展示内部状态可发散。\n解析：y=x₁，零初值下 y(t)=∫₀ᵗ exp(−(t−τ)) u(τ) dτ。若输入绝对值不超过 M，则 |y(t)|≤M(1−e⁻ᵗ)≤M。另取零输入、x(0)=(0,1)，第二分量 eᵗ 发散，在 t=ln 2 时为 2，而 y=0。\n掌握检查：输入输出性质从零初值讨论。内部稳定要求所有初始状态的自由响应都衰减。"
+    },
+    {
+      "type": "基础题",
+      "description": "CO-E10｜题目：一步离散对象 y=3+u。选 u 使 J=y²+2u² 最小，给最优 u、最小 J，并与 u=0、u=−3 对照。\n解析：展开 J=3u²+6u+9=3(u+1)²+6。最优 u=−1，y=2、J=6。u=0 则 J=9，u=−3 虽使 y=0，但 J=18。\n掌握检查：平方代价同时限制偏差与控制量，不能只最小化下一步偏差。"
+    },
+    {
+      "type": "编程题",
+      "description": "CO-E11｜题目：离散模型 xₖ₊₁=xₖ+uₖ，x₀=4、uₖ=−κxₖ。分别用 κ=1/2 和 κ=5/2 输出从 k=0 到 4 的状态，并判断稳定性。\n解析：状态每次乘 1−κ。前组乘 1/2，序列 [4,2,1,1/2,1/4]，按模小于 1 的判据收敛。后组乘 −3/2，序列 [4,−6,9,−27/2,81/4]，换符号且绝对值增长。\n掌握检查：在离散模型中，负乘子可以发散。先查绝对值，再解释振荡。"
+    },
+    {
+      "type": "实验题",
+      "description": "CO-E12｜题目：离散对象 xₖ₊₁=xₖ+uₖ，x₀=0、r=3、uₖ=(r−xₖ)/2。对比不限幅与把 u 限在 [−1,1] 的四步轨迹。汇报首个绝对误差不大于 1/4 的步数、第四步误差与控制峰值。\n解析：不限幅轨迹 [0,3/2,9/4,21/8,45/16]，第四步误差 3/16，控制峰值 3/2。限幅轨迹 [0,1,2,5/2,11/4]，第四步误差 1/4，控制峰值 1。两者都在第 4 步首次满足含等号的门槛。对照保持参考、增益、起点和步数一致。\n掌握检查：限幅在将控制量加进状态之前应用。达到 1/4 的等号应计入门槛。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "线性滑块调节的解析、观测与数值对照",
+      "description": "用同一初值和输出读数模拟主例的开放环路、全状态反馈和只测位置的观测器反馈。记录指定极点、实际输入、状态估计误差和位置。给两个积分步长，并用主例的解析全状态轨迹核对误差。再重跑一个受限幅的变体，标明导致约束生效的时间段，比较是否达到同一误差门槛。",
+      "deliverable": "可运行 Python 程序、初值和反馈参数、一张位置与估计误差对照图、步长误差及限幅诊断表。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 CO-E01–E12 至少 9 道，CO-E03、E04、E05、E07、E09、E11 必须正确，并代入主例的状态方程核对两项初值。",
+    "proficient": "完成 CO-E01–E12 及项目，另测一组未见的初始估计误差，解释闭环与观测器极点各影响哪部分轨迹。",
+    "researchReady": "用新矩阵与输入上界重做 CO-E05、E08、E10、E12，报告极点、代价和约束分别支持什么结论。满足其他前置后可进入最优控制和机器人学。本页只证明理想线性模型下的配置及观测性质。"
+  }
+}

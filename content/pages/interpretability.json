@@ -1,0 +1,363 @@
+{
+  "schemaVersion": 2,
+  "slug": "interpretability",
+  "title": "可解释性",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "对给定模型输出提出可检验的解释问题。学完能计算特征归因、测局部代理的忠实度、用激活干预检验内部状态，并为可视化加入数值对照。",
+  "why": "可信人工智能需要知道模型在何种输入上用了某类线索，以及证据是否随基准或扰动而变。深度学习提供输入梯度和内部激活，统计学习理论帮助区分评价样本、训练目标与真实风险。入门应能对一个可微标量输出求两个输入方向的梯度，并在固定评估集比较预测分数。这里做局部归因、全局置换和模型内部的干预实验；整体鲁棒性、部署审计与安全保证由同群节点继续。先读 [XI-IG]、[XI-L] 与 [XI-P]，完成 XI-E01–E07；再读 [XI-C]、[XI-R]、[XI-E]，完成其余练习并对照解析。习题和完成门槛为本项目编写的 draft，各课程另有考核。",
+  "lesson": {
+    "intuition": "解释有时像问模型，若我改动一项输入，你的分数会怎么变。问题看似简单，却取决于从什么参照点改、其它特征是否跟着改，以及要解释哪个输出。另一类问题是在相同输入和参数下替换某层的状态，看看结果是否恢复，从而限制对内部机制的猜测。热图让人方便找模式，但颜色会受归一化影响。要把可见的形状和可验证的变化对应起来，应保留数值、分数来源以及未参与选择的对照输入。",
+    "definitions": [
+      {
+        "term": "特征归因与基线",
+        "english": "feature attribution and baseline",
+        "statement": "选定一个标量输出 f、原输入 x 和参照输入 x′。归因给各输入维指定有符号贡献，含义随评分方向、参照和方法而变。",
+        "cite": {
+          "source": "XI-IG",
+          "at": "§3 Our Method: Integrated Gradients 的 baseline 与式 (1)，以及 §5 Selecting a Benchmark"
+        }
+      },
+      {
+        "term": "积分梯度与完备性",
+        "english": "integrated gradients and completeness",
+        "statement": "积分梯度归因 Aᵢ=(xᵢ−x′ᵢ)∫₀¹∂ᵢf(x′+α(x−x′)) dα。适当光滑时，ΣᵢAᵢ=f(x)−f(x′)。",
+        "cite": {
+          "source": "XI-IG",
+          "at": "§3 式 (1) 与 Proposition 1"
+        }
+      },
+      {
+        "term": "局部代理和忠实度",
+        "english": "local surrogate and fidelity",
+        "statement": "在目标输入附近给样本加权，用易读的 g 近似原模型 f。局部忠实度衡量近邻上的差异，还需单独报告代理的复杂度和选用的近邻分布。",
+        "cite": {
+          "source": "XI-L",
+          "at": "§3 开头的 locally faithful 表述与 §3.2 Fidelity-Interpretability Trade-off"
+        }
+      },
+      {
+        "term": "置换特征重要性",
+        "english": "permutation feature importance",
+        "statement": "固定模型和验证数据，打乱特征列，计算参考评分减置换评分。分数取越高越好，且结果依赖数据、评分及特征相关结构。",
+        "cite": {
+          "source": "XI-P",
+          "at": "§5.2.1 的评分差算法与 §5.2.3 相关特征讨论"
+        }
+      },
+      {
+        "term": "激活替换干预",
+        "english": "activation patching",
+        "statement": "记录干净条件和受扰动条件下的内部状态。保持受扰动运行的其余条件，用干净运行的给定状态替换一部分，再量目标分数变化。",
+        "cite": {
+          "source": "XI-C",
+          "at": "How to Locate Factual Retrieval 的 corrupt-and-restore 操作"
+        }
+      },
+      {
+        "term": "归因的随机化检验",
+        "english": "randomization sanity check",
+        "statement": "固定输入、目标和显示设置，在初始化模型参数或扰乱标签后重新训练的模型上重新生成解释。对照差异用于判断解释对相关参数或数据关系的敏感性。",
+        "cite": {
+          "source": "XI-R",
+          "at": "§3 Model Parameter Randomization Test 与 §4 Data Randomization Test"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从路径上的变化率推出归因完备性",
+      "claim": "在从基线 x′ 到输入 x 的直线路径上，将积分梯度的坐标贡献相加，恰等于选定模型输出变化 f(x)−f(x′)。",
+      "assumptions": [
+        "f 是一维实数输出，且在包含路径线段的开集内连续可微。每项对同一路径、同一输出计算。",
+        "这里先取精确积分，做数值积分时应另报告近似残差。"
+      ],
+      "steps": [
+        "令 Δ=x−x′，γ(α)=x′+αΔ，α∈[0,1]。它的第 i 个分量的导数是 Δᵢ。",
+        "用链式法则，d(f∘γ)/dα=Σᵢ∂ᵢf(γ(α))Δᵢ。",
+        "两边对 α 从 0 到 1 积分。由微积分基本定理，左边是 f(γ(1))−f(γ(0))=f(x)−f(x′)。",
+        "有限和能交换求和与积分。把常数 Δᵢ 提出，每项便是 Aᵢ。若某分量没变，即 Δᵢ=0，其归因是零。",
+        "等式只核对同一条路径的分数变化总和。即使换基线后总差相同，贡献如何分到各输入维也可能改变。"
+      ],
+      "conclusion": "完备性提供核查实现的恒等式。评价解释时还需验证基线、路径与用户提出的问题是否匹配。",
+      "cite": {
+        "source": "XI-IG",
+        "at": "§3 式 (1) 和 Proposition 1 的完备性"
+      }
+    },
+    "example": {
+      "title": "给含相互作用的两维输出做归因",
+      "problem": "f(x₁,x₂)=3x₁+2x₁x₂−x₂²。基线 x′=(1,0)，输入 x=(3,2)。计算积分梯度并核对完备性。",
+      "steps": [
+        "Δ=(2,2)，路径为 (1+2α,2α)。偏导分别为 3+2x₂ 与 2x₁−2x₂。",
+        "把路径代入，两个偏导分别变成 3+4α 和 2。积分得 5、2。",
+        "乘以各自的 Δ 后，归因是 A₁=10、A₂=4。逐项说明第二项为正，尽管 f 中含有 −x₂²。",
+        "代入原分数 f(3,2)=17，f(1,0)=3，差 14，等于 10+4。"
+      ],
+      "answer": "积分梯度归因 (10,4)，合计 14，等于模型输出相对基线的变化。",
+      "check": "先在路径上积分全偏导，再乘坐标差。逐项归因受到相互作用影响。",
+      "cite": {
+        "source": "XI-IG",
+        "at": "§3 式 (1)；多项式、参照点和输入为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "归因总和等于预测分数，所以每项说的都是现实中的因果影响。",
+        "right": "完备性等于模型输出与基线之差。它既不确定真实机制，也不能代替对选定基线与干预的检查。",
+        "cite": {
+          "source": "XI-IG",
+          "at": "Proposition 1 与 §5 的基线选择"
+        }
+      },
+      {
+        "wrong": "局部代理拟合得好，说明代理可在所有输入下替代原模型。",
+        "right": "代理的邻域和权重定义了要匹配的范围。换输入范围或扰动分布后重新验忠实度。",
+        "cite": {
+          "source": "XI-L",
+          "at": "local fidelity 与 global fidelity 的区别，以及 §3.2 的目标"
+        }
+      },
+      {
+        "wrong": "置换一列得到很小的分数变化，这一类信号一定没用。",
+        "right": "其余相关列可能仍保留同一个信号。置换也可产生数据支持外的组合，需要成组对照或另设扰动策略。",
+        "cite": {
+          "source": "XI-P",
+          "at": "§5.2.3 的强相关特征示例"
+        }
+      },
+      {
+        "wrong": "两张热图看起来相像，就足以说明解释反映了训练后的模型。",
+        "right": "应固定显示尺度并同时做参数或数据随机化对照，记录原始有符号值及定量差异。",
+        "cite": {
+          "source": "XI-R",
+          "at": "§3.1 的视觉对照与定量比较、§4 的标签对照"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给定标量输出、基线与输入，推导并数值实现积分梯度，复核总和残差。",
+    "改变基线时比较各输入归因的符号和大小，并说明输出差的含义。",
+    "在已知近邻及权重下拟合线性代理，计算局部忠实度。",
+    "实现验证集上的列置换，对照独立特征及重复特征的分数变化。",
+    "构造已知内部状态的替换实验，对照单处恢复与联合恢复。",
+    "记录一致尺度的可视化、随机化对照以及任务性能与解释忠实度。"
+  ],
+  "coreTopics": [
+    "标量输出、基线和输入归因",
+    "积分梯度与数值残差",
+    "局部代理和扰动范围",
+    "验证集置换与相关特征",
+    "内部激活替换与相互作用",
+    "可视化尺度与随机化检验",
+    "解释的忠实度、稳定性与任务效果"
+  ],
+  "syllabus": [
+    {
+      "title": "标量归因问题与基线",
+      "topics": [
+        "先明确要解释的分数和参照输入。终点梯度描述局部变化率，沿路径的归因还依赖模型在中间输入的行为。",
+        "读 [XI-IG] §3、§5，做 XI-E01–E03。"
+      ]
+    },
+    {
+      "title": "积分梯度与数值复核",
+      "topics": [
+        "用直线参数化、链式法则和积分基本定理推出完备性。比较离散求积规则，并报告近似误差。",
+        "读 [XI-IG] Proposition 1 与 Computing Integrated Gradients，做主例与 XI-E04。"
+      ]
+    },
+    {
+      "title": "局部代理与验证集置换",
+      "topics": [
+        "分别把问题写成近邻上模仿 f 和在验证集移除一列关联。说明扰动范围以及分数方向。",
+        "读 [XI-L] §3.2 与 [XI-P] §5.2.1、§5.2.3，做 XI-E05–E07。"
+      ]
+    },
+    {
+      "title": "内部状态与干预",
+      "topics": [
+        "准备同一模型的基准运行和受扰动运行，通过替换状态和对照测恢复。可存在未单独显效的相互作用。",
+        "读 [XI-C] How to Locate Factual Retrieval，做 XI-E08、E09。"
+      ]
+    },
+    {
+      "title": "随机化与可视化",
+      "topics": [
+        "设置模型参数随机化和标签对照。每幅图说明原始单位、范围和是否单独归一化，再比较数值。",
+        "读 [XI-R] §3–4，做 XI-E10、E11。"
+      ]
+    },
+    {
+      "title": "评价、验证与节点边界",
+      "topics": [
+        "受控的代理指标能检查一致性，任务与使用者研究需另设计。把解释与准确率、鲁棒性和使用决策分别测。",
+        "读 [XI-E] §3.1–3.3 和 [XI-L] §3.2，做 XI-E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[XI-IG] Axiomatic Attribution for Deep Networks",
+      "institution": "Mukund Sundararajan、Ankur Taly、Qiqi Yan，ICML 2017",
+      "url": "https://proceedings.mlr.press/v70/sundararajan17a/sundararajan17a.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[XI-L] Why Should I Trust You? Explaining the Predictions of Any Classifier",
+      "institution": "Marco Tulio Ribeiro、Sameer Singh、Carlos Guestrin，KDD 2016",
+      "url": "https://www.kdd.org/kdd2016/papers/files/rfp0573-ribeiroA.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[XI-P] Permutation feature importance",
+      "institution": "scikit-learn 项目",
+      "url": "https://scikit-learn.org/stable/modules/permutation_importance.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[XI-R] Sanity Checks for Saliency Maps",
+      "institution": "Julius Adebayo 等，NeurIPS 2018",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2018/file/294a8ed24b1ad22ec2e7efea049b8737-Paper.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[XI-C] Locating and Editing Factual Associations in GPT",
+      "institution": "Kevin Meng 等，作者项目站",
+      "url": "https://rome.baulab.info/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[XI-E] Towards A Rigorous Science of Interpretable Machine Learning",
+      "institution": "Finale Doshi-Velez、Been Kim",
+      "url": "https://arxiv.org/pdf/1702.08608",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "XI-IG",
+      "sourceType": "其他",
+      "title": "[XI-IG] Axiomatic Attribution for Deep Networks",
+      "institution": "Mukund Sundararajan、Ankur Taly、Qiqi Yan，ICML 2017",
+      "url": "https://proceedings.mlr.press/v70/sundararajan17a/sundararajan17a.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "XI-L",
+      "sourceType": "其他",
+      "title": "[XI-L] Why Should I Trust You? Explaining the Predictions of Any Classifier",
+      "institution": "Marco Tulio Ribeiro、Sameer Singh、Carlos Guestrin，KDD 2016",
+      "url": "https://www.kdd.org/kdd2016/papers/files/rfp0573-ribeiroA.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "XI-P",
+      "sourceType": "其他",
+      "title": "[XI-P] Permutation feature importance",
+      "institution": "scikit-learn 项目",
+      "url": "https://scikit-learn.org/stable/modules/permutation_importance.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "XI-R",
+      "sourceType": "其他",
+      "title": "[XI-R] Sanity Checks for Saliency Maps",
+      "institution": "Julius Adebayo 等，NeurIPS 2018",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2018/file/294a8ed24b1ad22ec2e7efea049b8737-Paper.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "XI-C",
+      "sourceType": "其他",
+      "title": "[XI-C] Locating and Editing Factual Associations in GPT",
+      "institution": "Kevin Meng 等，作者项目站",
+      "url": "https://rome.baulab.info/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "XI-E",
+      "sourceType": "其他",
+      "title": "[XI-E] Towards A Rigorous Science of Interpretable Machine Learning",
+      "institution": "Finale Doshi-Velez、Been Kim",
+      "url": "https://arxiv.org/pdf/1702.08608",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "XI-E01｜题目：给线性输出 f(x₁,x₂)=2x₁−3x₂+4，基线 (0,1)，输入 (3,2)。求积分梯度和分数差。\n解析：偏导恒为 (2,−3)，位移 (3,1)，所以归因为 (6,−3)，总和 3。f(3,2)=4，f(0,1)=1，差也为 3。\n掌握检查：常数项在输出差中抵消，负号表示降低该输出。"
+    },
+    {
+      "type": "证明题",
+      "description": "XI-E02｜题目：对 f(x₁,x₂)=x₁x₂，基线 (0,0)，输入 (2,3)。比较终点梯度乘位移与积分梯度，核对两者的归因和。\n解析：终点梯度是 (3,2)，与位移逐坐标相乘得 (6,6)，和 12。沿路径的梯度是 (3α,2α)，积分再乘位移得到 (3,3)，和 6。输出差为 6，只有后者在这个例子吻合。\n掌握检查：终点梯度没有在相互作用从基线逐步形成时取平均。"
+    },
+    {
+      "type": "综合题",
+      "description": "XI-E03｜题目：对 f=x₁x₂ 和 x=(2,3)，分别选基线 (2,0) 与 (0,3)。求归因及各自的模型输出差。\n解析：第一条路径只动 x₂，x₁ 恒为 2，归因为 (0,3·2)=(0,6)。第二条只动 x₁，x₂ 恒为 3，归因为 (2·3,0)=(6,0)。两基线分数都是 0，输出差都为 6。\n掌握检查：位移为零的坐标归因为零，即使该坐标在模型中有作用。"
+    },
+    {
+      "type": "编程题",
+      "description": "XI-E04｜题目：取 f(x)=x³，从基线 0 解释输入 2，用 4 个等宽小段分别按左端点、中点近似积分梯度，输出归因和完备性误差。\n解析：路径梯度为 12α²，乘位移 2，再用步长 1/4，结果为 6Σα²。左点为 (0,1/4,1/2,3/4)，得 21/4；中点为 (1/8,3/8,5/8,7/8)，得 63/8。精确差是 8，所以绝对误差分别为 11/4 与 1/8。\n掌握检查：步长和位移都要乘。判断误差时比较同一基线下的分数差。"
+    },
+    {
+      "type": "综合题",
+      "description": "XI-E05｜题目：以 x=1 附近的三个扰动点 z=0、1、2 拟合 f(z)=z² 的线性代理 g(z)=a+bz，权重 (1,2,1)，无正则。求 a、b、加权均方误差及 z=3 的偏差。\n解析：加权均值 z̄=1、f̄=3/2。斜率的协差分子为 4、平方差分母为 2，故 b=2、a=−1/2。三个残差的绝对值都是 1/2，加权均方误差为 1/4。z=3 时代理为 11/2，原模型为 9，代理低 7/2。\n掌握检查：按权重总和除均方误差。邻域外偏差不能从局部均值直接推出。"
+    },
+    {
+      "type": "编程题",
+      "description": "XI-E06｜题目：四行验证样本的 x₁=(0,1,1,0)，x₂=(0,0,1,1)，标签等于 x₁，模型固定预测 x₁。用行顺序 (3,4,1,2) 分别只置换 x₁ 和只置换 x₂，计算准确率降幅。\n解析：基准准确率 1。第一种置换把 x₁ 变成 (1,0,0,1)，与四个标签都相反，准确率 0，降 1。第二种只改 x₂ 为 (1,1,0,0)，保持 x₁，准确率 1，降 0。\n掌握检查：每一次置换从原验证集开始，保持模型和标签固定。"
+    },
+    {
+      "type": "综合题",
+      "description": "XI-E07｜题目：四行数据有 x₁=x₂=y，标签顺序 (0,0,1,1)，模型为两个输入的逻辑或。固定重排行索引 (3,4,1,2)，对任一列单独置换，再对两列同时用同一置换，比较准确率降幅。\n解析：基准准确率 1。单独置换后每行一列为 1，模型恒预测 1，准确率 1/2，降 1/2。两列联合置换则两列仍相等且与 y 反向，准确率 0，降 1。单列置换还生成原数据未见的混合输入。\n掌握检查：联合置换对成组列用同一个行重排。不要把单列降幅直接加成独立贡献。"
+    },
+    {
+      "type": "综合题",
+      "description": "XI-E08｜题目：从模型内部状态 (h₁,h₂) 到分数 f=2h₁+3h₂。干净状态 (2,1)，受扰动状态 (0,0)。分别替换单个状态，算分数及相对干净分差的恢复比例。\n解析：干净分数 7，基准受扰动为 0。恢复 h₁ 时分数 4，比例 4/7；恢复 h₂ 时分数 3，比例 3/7。两者联合恢复到 7，比例 1。\n掌握检查：恢复比例用 (替换后−受扰动)/(干净−受扰动)。标明本次干预位置和分数。"
+    },
+    {
+      "type": "证明题",
+      "description": "XI-E09｜题目：将上一题的模型换成 f=h₁h₂，干净状态 (1,1)，受扰动状态 (0,0)。给出单独和联合替换后的分数，并解释能否只看单独替换选择状态。\n解析：受扰动时两个值都是 0。单独替换任何一个，另一项仍为 0，分数保持 0；同时替换得到 1。此实验包含必须联合恢复的相互作用，单处试验会遗漏。\n掌握检查：某一状态的影响取决于其余状态。联合恢复只支持这次干预的结论。"
+    },
+    {
+      "type": "实验题",
+      "description": "XI-E10｜题目：固定输入 x=(1,2)、基线零和线性输出。已训练权重 (3,1)，给一份重置权重 (−1,−1)。算两份积分梯度的余弦相似度，说明怎样扩展成参数随机化对照。\n解析：归因分别为 (3,2)、(−1,−2)。点积 −7，两范数 √13、√5，余弦为 −7/√65≈−0.868243。可重复不同种子的初始化，并固定输入、基线、目标分数、可视化尺度及比较指标。\n掌握检查：相似度应保留符号。单次重置用来演示流程，不能给出总体分布。"
+    },
+    {
+      "type": "实验题",
+      "description": "XI-E11｜题目：三组归因 A=(1,2,3)、B=(10,20,30)、C=(−1,0,1)。分别按每组的最小值、最大值映射到 [0,1]。给出输出并提出可对照的显示方式。\n解析：各组自己的映射 (a−min)/(max−min) 都得到 (0,1/2,1)，原始尺度和符号信息被消去。要比较有符号归因，可一起用同一对称原始值范围，例如 [−30,30] 的发散色阶，并标出 0。\n掌握检查：记录原始值，图例给共同绝对范围。单图最小值未必等于零。"
+    },
+    {
+      "type": "实验题",
+      "description": "XI-E12｜题目：四个新近邻上，原模型标签 (0,1,1,0)，真实标签 (1,1,0,0)，代理 g₁、g₂ 分别预测 (0,1,1,0)、(0,1,0,0)。求两者对模型的忠实度和任务准确率。若两次解释的最高两特征为 {a,b}、{b,c}，求 Jaccard 稳定性。\n解析：与原模型逐项比较，忠实度为 1、3/4；与真实标签比较，准确率为 1/2、3/4。两个解释的交集只有 b，合集有三个元素，Jaccard 为 1/3。报告近邻来源与两次解释改变的条件。\n掌握检查：忠实度衡量对模型的模仿，准确率以真实标签为基准，集合稳定性不反映分数大小。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "对同一小模型提交一份解释核查",
+      "description": "构造有相互作用和重复特征的小模型及有标签样本。选两个基线做积分梯度，画固定零点和范围的可视化；用新近邻测局部代理忠实度，实施单列与成组置换。为两个内部标量状态做干净、受扰动、单处与联合恢复对照，再做一份参数随机化实验。",
+      "deliverable": "可运行代码、固定输入和种子、原始有符号归因、共同色阶图、代理和扰动设置、忠实度与任务准确率表，以及内部干预结果。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 XI-E01–E10 中至少八题，E03、E04、E07、E09 必须正确，报告各题对照条件。",
+    "proficient": "完成 XI-E01–E12 和项目。替换一组基线和一种扰动方式，重跑并解释哪些结论保持。",
+    "researchReady": "能在可信人工智能中用 XI-E08、E10、E12 设计可验证的机制和解释评价。要把结果推广到实际使用者或新分布，需另行验证。"
+  }
+}

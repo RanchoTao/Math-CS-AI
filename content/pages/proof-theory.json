@@ -1,0 +1,314 @@
+{
+  "schemaVersion": 2,
+  "slug": "proof-theory",
+  "title": "证明论",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "把形式证明当作树来研究，分析哪些推理规则可消去以及变换如何影响证明。学完能手算局部归约，并从无切证明推出子公式性质。",
+  "why": "数理逻辑给出了公式语言和推导概念。开始前，先用两次规则应用从 P∧Q 推出 Q∧P，再指出自然演绎中蕴涵引入解除的假设。证明论研究推导的内部结构，模型论研究解释与满足，类型论可在另一套形式语言里研究证明对象。本页以命题片段为动手范围，最后用序数分析地图定位算术问题。先读 [PT-P] 的规则并做 PT-E01–E04，读 [PT-D] 复算主例和 PT-E05–E09，最后对读 [PT-R] 做 PT-E10–E12 并核对解析。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "若已经证明 A，再把它包装成 A∧B，随即只取回 A，可以直接保留原来的 A 证明。相继式里的切规则允许先把一个中间结论命名，再将它用于另一半推导。切消去分析怎样把这一步改写成针对更简单公式的连接，有时要复制子证明。这样既能控制证明中出现什么公式，也能解释为什么消去过程可能使证明变长。",
+    "definitions": [
+      {
+        "term": "自然演绎",
+        "english": "natural deduction",
+        "statement": "将假设叶、引入规则及消去规则组合成证明树。蕴涵引入按标号解除依赖的假设。",
+        "cite": {
+          "source": "PT-R",
+          "at": "§2.1 Theorem 2.1 与 Corollary 2.2"
+        }
+      },
+      {
+        "term": "相继式",
+        "english": "sequent",
+        "statement": "写作 Γ⇒C 的单结论判断，左侧为可用假设，右侧为要证结论。经典形式可把右侧写成有限公式序列。",
+        "cite": {
+          "source": "PT-P",
+          "at": "§2 Sequents 的 Conjunction、Implication 与 Completing verifications 段"
+        }
+      },
+      {
+        "term": "正规化",
+        "english": "normalization",
+        "statement": "以局部归约去掉引入后紧接对应消去的绕路，并在含相应规则的系统中处理必要的置换归约。",
+        "cite": {
+          "source": "PT-R",
+          "at": "§2.1 Theorem 2.1 与 Corollary 2.2"
+        }
+      },
+      {
+        "term": "切规则",
+        "english": "cut rule",
+        "statement": "由 Γ⇒A 与 Δ,A⇒C 得到 Γ,Δ⇒C，A 是被连接并从结论中消去的切公式。",
+        "cite": {
+          "source": "PT-D",
+          "at": "§3.2 Theorem 1 和相邻的 Ax、主公式归约与结构归约"
+        }
+      },
+      {
+        "term": "子公式性质",
+        "english": "subformula property",
+        "statement": "命题片段的无切推导中，每处公式都来自末相继式某个公式的子公式。此结论依赖所用规则。",
+        "cite": {
+          "source": "PT-R",
+          "at": "§2.2 Theorem 2.3、Corollaries 2.4–2.5"
+        }
+      },
+      {
+        "term": "证明论序数",
+        "english": "proof-theoretic ordinal",
+        "statement": "用指定的序数表示与超限归纳片段刻画理论的证明强度，比较时要说明基理论和受比较的陈述类别。",
+        "cite": {
+          "source": "PT-R",
+          "at": "§3.1 Theorem 3.3、Definition 3.4 与 §3.2 开头"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "蕴涵主切改写成两个更小的切",
+      "claim": "在单结论命题相继式的分配上下文写法中，若切的两侧末步分别在右、左引入 A→B，则该切可换作先切 B，再切 A。",
+      "assumptions": [
+        "上下文用有限多重集并可交换。蕴涵左规则由 Δ⇒A 和 Θ,B⇒C 得 Δ,Θ,A→B⇒C。",
+        "设 D 推出 Γ,A⇒B，E 推出 Δ⇒A，F 推出 Θ,B⇒C。公式复杂度计连接词个数。"
+      ],
+      "steps": [
+        "对 D 用 →R 推出 Γ⇒A→B，对 E 和 F 用 →L 推出 Δ,Θ,A→B⇒C。",
+        "以 A→B 为切公式组合两条支路，得到 Γ,Δ,Θ⇒C。",
+        "先将 D 与 F 按 B 切，得到 Γ,A,Θ⇒C。",
+        "将 E 与上一步按 A 切，得到 Δ,Γ,Θ⇒C，再由上下文可交换取原顺序。",
+        "A 和 B 的连接词个数都严格小于 A→B。此局部改写保留末相继式，结构归约还需另处理交换、弱化及收缩等情况。"
+      ],
+      "conclusion": "主公式上的蕴涵切可降低切公式复杂度，切的次数却可能增加。完整切消去还需要覆盖非主切和结构规则的证明。",
+      "cite": {
+        "source": "PT-D",
+        "at": "§3.2 蕴涵兼容主切的归约图及其后说明"
+      }
+    },
+    "example": {
+      "title": "从有切证明 P⇒P 回到恒等叶",
+      "problem": "先用恒等叶推出 P⇒P，然后得到 ⇒P→P。再以两个 P⇒P 恒等叶对 P→P 用 →L，最后切去 P→P。求归约前后的切公式复杂度与切次数。",
+      "steps": [
+        "取 Γ=Θ=空、Δ={P}、A=B=C=P。→L 得到 P,P→P⇒P。",
+        "初始切的结论为 P⇒P。其切公式 P→P 有 1 个连接词，只有 1 次切。",
+        "将主切替为两次按原子 P 的切，最大切复杂度为 0。两次各与恒等叶相切，可逐次去掉直至仅剩 P⇒P。"
+      ],
+      "answer": "切次数依次 1、2、0。相应最大切复杂度为 1、0、无切公式。",
+      "check": "确保两个 →L 前提都写出并核对最终上下文只含一个 P。原子切同样是切。",
+      "cite": {
+        "source": "PT-D",
+        "at": "§3.2 兼容蕴涵规则和 Ax 切归约图，例子为本站构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "因一个命题在所有解释下为真，它本身就是证明树。",
+        "right": "语义有效性与形式可导性是不同判断。检查推导时逐节点核验规则与开放假设。",
+        "cite": {
+          "source": "PT-P",
+          "at": "§2 Sequents 的 Conjunction、Implication 与 Completing verifications 段"
+        }
+      },
+      {
+        "wrong": "切次数每做一次主归约都严格下降。",
+        "right": "蕴涵例将一次复合切换成两次较小的切。检查用来做归纳的复杂度。",
+        "cite": {
+          "source": "PT-D",
+          "at": "§3.2 Theorem 1 和相邻的 Ax、主公式归约与结构归约"
+        }
+      },
+      {
+        "wrong": "无切推导必定比原来推导更短。",
+        "right": "收缩相关改写可复制支路。结论保证可得到无切证明，证明长度需单独考查。",
+        "cite": {
+          "source": "PT-R",
+          "at": "§2.2 Theorem 2.3、Corollaries 2.4–2.5"
+        }
+      },
+      {
+        "wrong": "纯逻辑切消去已经给出任意算术理论的内部一致性证明。",
+        "right": "先确定算术公理如何进入系统，再确定归约所需的元理论和归纳原则。Gentzen 的 PA 分析涉及 ε₀。",
+        "cite": {
+          "source": "PT-R",
+          "at": "§3.1 Theorem 3.3、Definition 3.4 与 §3.2 开头"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "标注自然演绎中的开放假设，归约一处引入后消去。",
+    "按指定上下文约定写出命题蕴涵和合取的无切推导。",
+    "识别别名相同但结构约定不同的相继式规则，并指出交换、弱化和收缩的职责。",
+    "把蕴涵主切改写为低复杂度的切并验证末相继式。",
+    "对逐规则子公式图证明命题片段的子公式性质与空相继式不可导性。",
+    "用 Cantor 正规形比较给定序数，并描述良基性在归约中的作用。"
+  ],
+  "coreTopics": [
+    "引入、消去和假设解除",
+    "相继式与上下文",
+    "弱化、收缩与交换",
+    "切规则和局部归约",
+    "切消去与子公式性质",
+    "一致性与元理论",
+    "序数记号与归约度量"
+  ],
+  "syllabus": [
+    {
+      "title": "从假设到正规证明",
+      "topics": [
+        "用开放假设标号追踪依赖，找出合取引入后立即投影和蕴涵引入后立即应用。给出同时替换全部已解除假设的位置。",
+        "阅读 [PT-R] §2.1 Theorem 2.1、[PT-P] §2，完成 PT-E01、E02。"
+      ]
+    },
+    {
+      "title": "相继式与左右规则",
+      "topics": [
+        "用 Γ⇒A 区分可用假设与待证目标。左规则分解假设，右规则分解目标，初始叶关闭分支。",
+        "阅读 [PT-P] §2 的 Conjunction、Implication 与 Completing verifications 段，完成 PT-E03、E04。"
+      ]
+    },
+    {
+      "title": "结构规则与切",
+      "topics": [
+        "对比有序列表、多重集及允许重复使用的假设，逐条确认上下文如何传播。用切把两条分支接到同一中间公式。",
+        "阅读 [PT-R] §2.2 的结构规则与 Cut、[PT-D] §3.2 的 Ax 归约，完成 PT-E05、E06。"
+      ]
+    },
+    {
+      "title": "主切、置换与终止度量",
+      "topics": [
+        "对相同主公式的左右规则做局部归约。分开追踪公式复杂度和推导高度，区分子证明复制与切公式缩小。",
+        "阅读 [PT-D] §3.2 蕴涵主切和 Structural cut elimination steps，完成主例、PT-E07、E08。"
+      ]
+    },
+    {
+      "title": "子公式边界与一致性",
+      "topics": [
+        "由无切规则把每个前提公式追踪到末相继式。量词情形需要实例意义下的子公式，本页证明只用命题断言。",
+        "阅读 [PT-R] §2.2 Corollaries 2.4–2.5，完成 PT-E09、E10。"
+      ]
+    },
+    {
+      "title": "序数分析与节点边界",
+      "topics": [
+        "用良序值解释为何一类归约不可无限进行，明确哪个元理论支持下降论证。定理证明节点另讨论自动搜索和证明助手。",
+        "阅读 [PT-R] §3.1 Theorem 3.3、Definition 3.4 及 §3.2 开头，完成 PT-E11、E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[PT-P] Constructive Logic · Lecture 9: Sequent Calculus",
+      "institution": "Frank Pfenning、André Platzer",
+      "url": "https://lfcps.org/course/constlog24/09-seqcalc.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[PT-D] A tutorial on computational classical logic and the sequent calculus",
+      "institution": "Paul Downen、Zena M. Ariola",
+      "url": "https://www.cambridge.org/core/services/aop-cambridge-core/content/view/4C5D37F74D95ED7CCFC0BB3E37F342A5/S0956796818000023a.pdf/tutorial_on_computational_classical_logic_and_the_sequent_calculus.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[PT-R] Proof Theory · Spring 2026 Edition",
+      "institution": "Michael Rathjen、Wilfried Sieg",
+      "url": "https://plato.stanford.edu/archives/spr2026/entries/proof-theory/",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "PT-P",
+      "sourceType": "教师讲义",
+      "title": "[PT-P] Constructive Logic · Lecture 9: Sequent Calculus",
+      "institution": "Frank Pfenning、André Platzer",
+      "url": "https://lfcps.org/course/constlog24/09-seqcalc.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "PT-D",
+      "sourceType": "其他",
+      "title": "[PT-D] A tutorial on computational classical logic and the sequent calculus",
+      "institution": "Paul Downen、Zena M. Ariola",
+      "url": "https://www.cambridge.org/core/services/aop-cambridge-core/content/view/4C5D37F74D95ED7CCFC0BB3E37F342A5/S0956796818000023a.pdf/tutorial_on_computational_classical_logic_and_the_sequent_calculus.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "PT-R",
+      "sourceType": "其他",
+      "title": "[PT-R] Proof Theory · Spring 2026 Edition",
+      "institution": "Michael Rathjen、Wilfried Sieg",
+      "url": "https://plato.stanford.edu/archives/spr2026/entries/proof-theory/",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "证明题",
+      "description": "PT-E01｜题目：在开放假设 p:P、q:Q 下，引入 P∧Q 后立即作右投影。分别列出原证明和归约证明的规则数，叶不计。\n解析：原树以 p、q 为叶，用一次 ∧I 和一次右 ∧E，规则应用数 2。归约后保留 q 叶，规则数 0，允许的上下文仍可写 {P,Q}，实际依赖只剩 q。\n掌握检查：区分可用假设与输出实际依赖，Q 的证明保留下来。"
+    },
+    {
+      "type": "证明题",
+      "description": "PT-E02｜题目：用假设 x:P 构造 P∧P，解除 x 得 P→(P∧P)，再应用到开放假设 y:P。做局部归约，数出 y 的出现次数。\n解析：证明项为 (λx.⟨x,x⟩)y。将两处同标号的 x 都换成 y，得到 ⟨y,y⟩，有 2 个 y 叶与一次合取引入。\n掌握检查：两个叶是同一开放假设的两次使用，从未解除 y。"
+    },
+    {
+      "type": "证明题",
+      "description": "PT-E03｜题目：使用共享上下文的 →R 和 ∧R，为 ⇒P→(P∧P) 构造无切证明。计入初始叶，给出树节点数。\n解析：由两棵 P⇒P 恒等叶，用 ∧R 得 P⇒P∧P，再用 →R 得 ⇒P→(P∧P)。树共 4 个节点。\n掌握检查：两个分支都拥有 P。若改存为共享 DAG，要与题目中的树计数区分。"
+    },
+    {
+      "type": "综合题",
+      "description": "PT-E04｜题目：解释经典多结论相继式 P,Q⇒R,S 的布尔有效性，并给出一个使命题相继式失败的赋值。\n解析：它表达 (P∧Q)→(R∨S)。令 P=Q=真、R=S=假，左真右假，相继式无效。若 R 或 S 至少一真，则该赋值下右侧满足。\n掌握检查：右侧按析取判断。相继式的真值检验和规则检查需分开。"
+    },
+    {
+      "type": "证明题",
+      "description": "PT-E05｜题目：在把上下文写作有序列表时，从 P,Q,P⇒R 得到 Q,P⇒R，只使用交换与收缩。\n解析：先交换左边前两项，得 Q,P,P⇒R；再把相邻两个 P 收缩为一个，得 Q,P⇒R。共使用 2 次结构规则。\n掌握检查：弱化在前向读法里添加允许的公式，删去重复由收缩完成。"
+    },
+    {
+      "type": "证明题",
+      "description": "PT-E06｜题目：给定 D 为 P,P→Q⇒Q 的推导，写出 D 与 Q⇒Q 的切归约。分别统计变换增添和删去的节点。\n解析：把 Q⇒Q 作为右前提，按 Q 切，仍得到 P,P→Q⇒Q。以原 D 替换这一段，删去额外的 Ax 和 Cut 共 2 个节点，增添 0 个。\n掌握检查：检查结论两侧与 D 相同。D 可以直接由 P⇒P 和 Q⇒Q 作蕴涵左规则得到。"
+    },
+    {
+      "type": "证明题",
+      "description": "PT-E07｜题目：按主推导的规则，若 A=P∧Q，B=R→(S∧T)，比较 A→B 与两个较小切的复杂度。\n解析：A 有 1 个连接词，B 有 2 个，A→B 有 4 个。规范归约先切 B 后切 A，两个新度量 2、1 都小于 4。\n掌握检查：复杂度数连接词，原子的度量为 0；最大值与切次数采用不同统计。"
+    },
+    {
+      "type": "综合题",
+      "description": "PT-E08｜题目：D 为 Γ⇒C，E 为 Δ⇒B。要得到 Γ,Δ,A⇒B，可先弱化 E 加 C、A，再与 D 按 C 切。给出一种不用 D 的改写。\n解析：原右支 Γ 不出现，C 是加在 E 上却没有被使用的假设。直接在 E 左边弱化加入 Γ 的各项及 A，即得 Γ,Δ,A⇒B，同时按约定排列。\n掌握检查：只删掉未使用的 C。Γ 仍是整个末相继式的上下文。"
+    },
+    {
+      "type": "证明题",
+      "description": "PT-E09｜题目：证明命题无切推导的局部子公式条件能传到整棵树。\n解析：沿任意节点到末相继式的唯一向下路径走，每一步把当前公式匹配到下面一行中的一个超公式。子公式关系具有传递性，故当前公式是末相继式某个公式的子公式。对全树任意出现逐一成立。\n掌握检查：须逐条检查所用系统的规则。切规则中切公式在下面可能没有对应项。"
+    },
+    {
+      "type": "证明题",
+      "description": "PT-E10｜题目：用切消去和子公式性质证明纯经典命题逻辑的空相继式无证明。\n解析：若可证，切消去给出同结论无切树。末相继式无公式，子公式性质迫使树中无任何公式，然而初始叶至少包含一个公式，矛盾。故无证明。\n掌握检查：范围是所述纯逻辑体系。若加入新初始规则，需要重新检查叶和子公式条件。"
+    },
+    {
+      "type": "基础题",
+      "description": "PT-E11｜题目：把 ω²·3+ω·4+8、ω²·3+ω·5、ω³ 按 Cantor 正规形排序，并写出第一项的后继。\n解析：按最高非同次项比较，顺序与题给一致。前两式 ω² 系数相同，ω¹ 系数 4<5，第三式最高幂为 3。第一项后继是 ω²·3+ω·4+9。\n掌握检查：这些是序数加法。先比较高幂，低幂的有限增加追不上更高幂。"
+    },
+    {
+      "type": "研究型问题",
+      "description": "PT-E12｜题目：状态为自然数对 (a,b)，度量 ω·a+b。每步可令 b 减一，或令 a 减一并把 b 改成任意自然数。为什么任意合法序列都终止？\n解析：第一类步固定 a 减少 b，第二类步降低 ω 的系数，任何有限 b 都无法弥补。因此每步严格降低良序度量。若存在无限序列，取其度量集合的最小元素，后继一步却有更小的值，矛盾。\n掌握检查：禁止自然数分量减到负数。终止证明并不提供与允许重置无关的步数上界。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "比较自然演绎与相继式的局部变换",
+      "description": "选含 →、∧ 的十个小公式或推导，记录规则树、开放假设和末相继式。至少实现恒等切与蕴涵主切的验证和改写，统计变换前后树节点数、切次数和最大切复杂度，拒绝规则形状或上下文不匹配的样例。",
+      "deliverable": "规则表、可运行的验证脚本、输入输出证明树和规模对照表。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 PT-E01–E12 至少九题，其中 PT-E02、E03、E07、E09 和 E10 正确。",
+    "proficient": "独立完成 PT-E01–E12 和项目，另为一个含未使用假设的正规式构造两种上下文实现的证明。",
+    "researchReady": "能用 PT-E07–E12 指出完整切消去中尚待证明的归约情形，并以项目为基础读定理证明或类型论中的证明对象。同一局部归约集的实测终止只支持已覆盖的系统与规则。"
+  }
+}

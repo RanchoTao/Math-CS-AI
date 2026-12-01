@@ -1,0 +1,371 @@
+{
+  "schemaVersion": 2,
+  "slug": "convolutional-networks",
+  "title": "卷积神经网络",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用共享卷积核提取局部模式，逐层计算特征图尺寸、参数量和感受野（receptive field）。实现小型前向与梯度校验，并用残差块（residual block）对齐不同分支的形状。",
+  "why": "计算机视觉会用卷积网络的中间特征处理图像，因而需要把局部算子、下采样和残差支路对应到输入坐标。本页写卷积、池化、感受野和残差块的计算，视觉任务和专门架构由后续节点展开。开始前，能手算一小批激活的线性层输出，并沿两个串接可微变换计算标量梯度。先按教材读互相关及步长，再手推 CN-E 题并实现一维版本，最后用逐位置依赖和有限差分对照。习题和完成门槛是本项目编写的 draft，与所引课程的作业和评分标准各自独立。",
+  "lesson": {
+    "intuition": "在一条很长的录音里，你想找某个短暂的声音形状。可以一直使用同一把短尺，从头滑到尾，每到一个位置只比较尺下的几格。尺本身只保存一份模板，所以见到相同形状的不同位置时能给出相近结果。如果每隔几格才看一次，记录会变短，一步却对应原录音里更大的位移。下一轮查找时，你拿前一轮的几个结果组合成新的模式，这几个结果各自又来自原录音的一段。要知道新结果实际覆盖了多大范围，得同时追踪原来的短尺长度和前一轮的格距。靠近边缘时还要区分真正的录音和为了保持形状补进去的空格。",
+    "definitions": [
+      {
+        "term": "互相关",
+        "english": "cross-correlation",
+        "statement": "在各输出位置，把核与对应输入窗口逐项相乘并求和。本页一维写作 y[i]=b+Σᵤ w[u]x[i·s−p+u·d]，超出原输入时按指定填充取值。网络术语通常称此操作为卷积。",
+        "cite": {
+          "source": "CN-C",
+          "at": "§6.2.1.1 The Operation 与互相关和严格卷积的说明"
+        }
+      },
+      {
+        "term": "步长、填充与膨胀",
+        "english": "stride, padding, and dilation",
+        "statement": "步长 s 指相邻输出窗口起点间隔，填充 p 指本页对称地加在每一边的格数，膨胀 d 指同一窗口内连续核采样点的间距。s、d 为正整数，p 非负。",
+        "cite": {
+          "source": "CN-D",
+          "at": "§6.3 Padding, Stride, and Dilation 的三个分节"
+        }
+      },
+      {
+        "term": "理论感受野",
+        "english": "theoretical receptive field",
+        "statement": "由结构允许影响某一输出的输入位置集合。报告宽度时取这些位置最左到最右的跨度，跨度内可以有空位。边界要说明是否包含虚拟填充。",
+        "cite": {
+          "source": "CN-R",
+          "at": "Computing receptive field size 与 Other network operations 引向的膨胀附录"
+        }
+      },
+      {
+        "term": "残差块",
+        "english": "residual block",
+        "statement": "对输入 x 学习一个变换 F(x)，将它与捷径支路 S(x) 按位置相加。形状相同的典型捷径是 x，尺寸匹配也可用投影。",
+        "cite": {
+          "source": "CN-H",
+          "at": "§3.2 Identity Mapping by Shortcuts，式 (1)–(2)"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "逐层推出理论感受野宽度与输出间距",
+      "claim": "一维顺序层中，第 ℓ 层卷积核长 kℓ、步长 sℓ、膨胀 dℓ。记 jℓ 为相邻输出位置对应的原输入间隔，rℓ 为感受野跨度，则 jℓ=sℓjℓ₋₁，rℓ=rℓ₋₁+(kℓ−1)dℓjℓ₋₁，初值 j₀=r₀=1。",
+      "assumptions": [
+        "层是链式连接，每个核采样位置都计为潜在依赖，核、步长、膨胀与填充沿各位置固定。",
+        "以包括虚拟填充的坐标法计算名义跨度。若要数真实原输入格，从输出向前逐层追踪，遇到填充值就不再沿它回溯，并保留空洞。"
+      ],
+      "steps": [
+        "开始时一个原输入位置对应它自己，两个相邻位置相距 1，所以 j₀=r₀=1。",
+        "第 ℓ 层从输出 i 到 i+1 时，窗口在上一层移动 sℓ 格。每格对应原输入 jℓ₋₁，所以间隔增至 sℓjℓ₋₁。",
+        "在同一个输出位置，第一个核采样与最后一个核采样在上一层相差 (kℓ−1)dℓ 格。",
+        "换成输入坐标，它们的最左覆盖点相差 (kℓ−1)dℓjℓ₋₁。最后一个采样本身还覆盖跨度 rℓ₋₁。",
+        "从第一个覆盖区间的左端数到最后一个覆盖区间的右端，得到相加后的宽度。填充给窗口起点施加共同偏移，不出现在名义跨度差里。"
+      ],
+      "conclusion": "累乘步长更新采样间隔，再用更新前的间隔乘上核的采样跨度。感受野的跨度与实际命中的格数应分别报告。",
+      "cite": {
+        "source": "CN-R",
+        "at": "Computing receptive field size 的展开式与附录 Other network operations 的膨胀段落"
+      }
+    },
+    "example": {
+      "title": "两层网络中一个中间输出覆盖的七格",
+      "problem": "输入长 11，编号 0–10。第一层核长 3、步长 2、对称填充 1；第二层核长 3、步长 1、填充 0。两层膨胀均为 1。求两层输出长度、最终间距和理论跨度，再列出第二层索引 2 的原输入位置。",
+      "steps": [
+        "第一层可在补齐长度 13 上按步长 2 滑动长 3 的窗口，输出 ⌊(13−3)/2⌋+1=6。第二层长度 6，无填充，输出 6−3+1=4。",
+        "第一层 r₁=1+2·1=3，j₁=2。第二层 r₂=3+2·2=7，j₂=2。",
+        "第二层索引 2 读取第一层索引 2、3、4。这三格的原输入窗口起点分别是 3、5、7。",
+        "各窗口覆盖 3–5、5–7、7–9。并集为 3–9 共 7 格，全部位于输入范围内。"
+      ],
+      "answer": "两层输出长度 6、4。最终间距 2，名义跨度 7。索引 2 依赖原输入 3、4、5、6、7、8、9。",
+      "check": "从最后一个输出位置先查它读的上一层索引，再查每个索引的原输入。首层填充 1 改变坐标起点。",
+      "cite": {
+        "source": "CN-R",
+        "at": "Computing receptive field region in input image 的输入区间定位"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "卷积层滑到每个位置都要重新学习一个核。",
+        "right": "在标准卷积层，同一输出通道的核跨空间位置共享，参数量不随输出位置个数复制。",
+        "cite": {
+          "source": "CN-S",
+          "at": "Convolutional Layer 中 Parameter Sharing"
+        }
+      },
+      {
+        "wrong": "填充更多就必定增大内部位置的感受野。",
+        "right": "固定核与步长时，填充改变输出大小或坐标偏移。结构给出的名义跨度不因此增加，边界时仍要区分原输入与填充。",
+        "cite": {
+          "source": "CN-R",
+          "at": "Computing receptive field size 的展开式及 Computing receptive field region in input image"
+        }
+      },
+      {
+        "wrong": "理论感受野内每格对输出的贡献一定相同。",
+        "right": "结构只声明可能依赖。实际数值还取决于核系数和激活，膨胀还可能让跨度内的一些格完全不被采样。",
+        "cite": {
+          "source": "CN-C",
+          "at": "§6.2.4.2 Effective Receptive Fields"
+        }
+      },
+      {
+        "wrong": "捷径就可以用恒等映射直接加任意两个形状。",
+        "right": "逐点相加要求尺寸对齐。若残差分支下采样或改通道，可对捷径采用相应步长和通道数的投影。",
+        "cite": {
+          "source": "CN-H",
+          "at": "§3.2 Identity Mapping by Shortcuts，式 (2) 与尺寸讨论"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "按指定的步长、填充、膨胀逐位置计算一维互相关与输出尺寸。",
+    "按输出通道构造加权求和，检查权重共享、形状和参数数。",
+    "从单层到多层计算感受野跨度和坐标依赖，给出跨度内的空洞。",
+    "计算最大池化、平均池化及其向输入分配的梯度。",
+    "判断残差两支形状是否一致，并计算指定投影的参数和作用。",
+    "实现卷积核与输入梯度，用有限差分复核，再设计对步长或膨胀的对照。"
+  ],
+  "coreTopics": [
+    "局部互相关",
+    "权重共享",
+    "步长填充和膨胀",
+    "通道组织",
+    "理论感受野",
+    "池化与下采样",
+    "残差支路",
+    "卷积梯度"
+  ],
+  "syllabus": [
+    {
+      "title": "局部窗口与共享参数",
+      "topics": [
+        "用相同核在不同位置比较局部形状。训练框架中的卷积常按互相关实现，核的翻转要按约定区分。",
+        "阅读 [CN-C] §6.2.1–2 与 [CN-N] Extend Linear Algebra to convolutions，做 CN-E01。"
+      ]
+    },
+    {
+      "title": "输出尺寸与边界",
+      "topics": [
+        "有效核宽为 1+(k−1)d，输出长度为 ⌊(L+2p−1−(k−1)d)/s⌋+1，假定至少有一个完整窗口。原输入边界与填充值在坐标上分开。",
+        "阅读 [CN-D] §6.3，做 CN-E02、E06。"
+      ]
+    },
+    {
+      "title": "通道和参数量",
+      "topics": [
+        "每个输出通道对所有输入通道的窗口贡献求和，再加自己的偏置。标准二维层的参数数为 C_out·(C_in·k_h·k_w+1)，其中每个输出通道有一个偏置。",
+        "阅读 [CN-M] §6.4 和 [CN-S] 的 Parameter Sharing，做 CN-E03、E04。"
+      ]
+    },
+    {
+      "title": "感受野与采样间隔",
+      "topics": [
+        "沿链先追踪已有间距，再叠加新的卷积核采样跨度。即使名义宽度相同，实际依赖图或对齐方式也可能不同。",
+        "阅读 [CN-R] Computing receptive field size 与 region，做 CN-E05、E08。"
+      ]
+    },
+    {
+      "title": "池化与平移对照",
+      "topics": [
+        "最大池化取窗口内最大值，平均池化取均值。池化或跨步采样会缩短输出格数，单格平移可能改变采样相位。",
+        "阅读 [CN-P] §6.5 的 pooling 运算、[CN-D] 的 Stride，做 CN-E07、E11。"
+      ]
+    },
+    {
+      "title": "残差块的形状",
+      "topics": [
+        "在分支末端相加前核对通道和尺寸。恒等映射可以直接提供一个梯度项，但与另一路项合成之后仍可抵消。",
+        "阅读 [CN-H] §3.2–3.3，做 CN-E09。"
+      ]
+    },
+    {
+      "title": "梯度、对照与后续",
+      "topics": [
+        "共享核的梯度要把每个输出位置的贡献相加。先在小数组上用有限差分复核，再对保持输入输出形状的两组设置记录控制量。",
+        "阅读 [CN-C] §6.2.2 和 [CN-D] 的 dilation，做 CN-E10、E12。图像任务与更广架构留给计算机视觉。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "公开课",
+      "title": "[CN-S] Stanford CS231n · Convolutional Neural Networks",
+      "institution": "Stanford University",
+      "url": "https://cs231n.github.io/convolutional-networks/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[CN-N] NYU Deep Learning · 4.1 Linear Algebra and Convolutions",
+      "institution": "New York University",
+      "url": "https://atcold.github.io/NYU-DLSP20/en/week04/04-1/",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[CN-C] Dive into Deep Learning · 6.2 Convolutions for Images",
+      "institution": "教材作者",
+      "url": "https://d2l.ai/chapter_convolutional-neural-networks/conv-layer.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[CN-D] Dive into Deep Learning · 6.3 Padding, Stride, and Dilation",
+      "institution": "教材作者",
+      "url": "https://d2l.ai/chapter_convolutional-neural-networks/padding-and-strides.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[CN-R] Araujo 等 · Computing Receptive Fields of Convolutional Neural Networks",
+      "institution": "Distill",
+      "url": "https://distill.pub/2019/computing-receptive-fields/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[CN-H] He 等 · Deep Residual Learning for Image Recognition",
+      "institution": "论文作者",
+      "url": "https://arxiv.org/pdf/1512.03385",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "CN-E01｜题目：输入 [2,1,0,3]、核 [1,−2]，无填充且步长 1。计算互相关，再先翻转核重算。\n解析：互相关三窗为 2−2=0、1−0=1、0−6=−6，得到 [0,1,−6]。翻核为 [−2,1] 后是 [−3,−2,3]。\n掌握检查：写出窗内相乘次序，不翻核的那一组才是本章网络运算。"
+    },
+    {
+      "type": "综合题",
+      "description": "CN-E02｜题目：输入高宽 (9,8)，核 (3,2)，步长 (2,1)，两轴对称填充分别 1、0，膨胀均为 1。求输出高宽。\n解析：高度 ⌊(9+2−3)/2⌋+1=5，宽度 (8−2)+1=7，输出 (5,7)。边界不足一个完整核的最后起点不能使用。\n掌握检查：沿高与宽各计算一次。高度加了上下各 1，宽度未加。"
+    },
+    {
+      "type": "综合题",
+      "description": "CN-E03｜题目：一个标准卷积层用 3×3 核，将 3 个输入通道变为 8 个输出通道，每个输出通道有一个偏置。求参数量，输入面积加倍时如何变？\n解析：每个输出通道有 3·3·3=27 个权重及一个偏置，总数 8·28=224。输入面积变化通常改变窗口数，权重仍跨位置共享，参数数保持。\n掌握检查：别用输出高宽乘权重数，偏置只给每个输出通道一个。"
+    },
+    {
+      "type": "编程题",
+      "description": "CN-E04｜题目：某位置有两个输入通道窗口 [2,−1]、[0,3]，对应权重 [1,2]、[−1,4]，偏置 −2。写出该输出通道的计算。\n解析：第一通道内积 2−2=0，第二通道内积 0+12=12。求和再加偏置 −2，输出 10。用循环核对每个通道长度再汇总。\n掌握检查：只加一次偏置；先对应通道，别将同一核混用于两个输入通道。"
+    },
+    {
+      "type": "证明题",
+      "description": "CN-E05｜题目：第一层 (k,s,d)=(3,2,1)，第二层为 (3,1,2)，无填充。原输入至少 11 格，从 0 编号。列出最终索引 0 的全部原输入位置，解释理论宽度与格数。\n解析：第一层 r₁=3、j₁=2。第二层读取第一层索引 0、2、4，其原位置为 0–2、4–6、8–10。跨度 11，原输入依赖数 9，格 3 与 7 为空洞，最终间距仍为 2。\n掌握检查：在式中用 j₁=2 和 d₂=2，同时区分最大坐标差加一与真实命中数量。"
+    },
+    {
+      "type": "编程题",
+      "description": "CN-E06｜题目：输入 [4,1,2]，核 [1,1,1]，步长 1、对称零填充 1。实现互相关，比较无填充输出。\n解析：补齐后的窗口为 [0,4,1]、[4,1,2]、[1,2,0]，求和得 [5,7,3]。无填充仅一窗，输出 [7]。\n掌握检查：超出输入时显式检查边界。Python 负下标会读取尾元素，不能当作零填充。"
+    },
+    {
+      "type": "综合题",
+      "description": "CN-E07｜题目：窗矩阵两行为 (1,4)、(2,−3)。分别算最大池化和平均池化。上游对输出的梯度为 8 时，分别给出窗内梯度。\n解析：最大值 4 在右上且唯一，梯度只给该格，矩阵两行为 (0,8)、(0,0)。平均为 (1+4+2−3)/4=1，四格梯度都为 8/4=2。\n掌握检查：最大池化先找唯一选中位置，平均池化的 4 是窗口格数。"
+    },
+    {
+      "type": "综合题",
+      "description": "CN-E08｜题目：每层均有 4 个输入及输出通道、步长 1、无偏置。比较一个 5×5 卷积与两个串接 3×3 卷积，在适度填充下保持空间尺寸。求每轴理论感受野和参数量。\n解析：一层 5×5 感受野每轴 5，参数 25·4·4=400。两个 3×3 感受野每轴 1+2+2=5，参数 2·9·4·4=288。若串接层之间有激活，代数运算也不同。\n掌握检查：写出相同的是每轴名义跨度，不能由此断言两网络逐点输出相同。"
+    },
+    {
+      "type": "综合题",
+      "description": "CN-E09｜题目：输入大小 (N,C,H,W)=(1,4,8,8)。残差支路输出 (1,8,4,4)。用无偏置的 1×1 卷积为捷径匹配，给出步长、输出通道数和权重数。\n解析：步长取 2，无填充；每轴为 ⌊(8−1)/2⌋+1=4。输出 8 个通道，每个对 4 个输入通道加权，权重 32 个。投影后两个张量形状相同。\n掌握检查：同时检查空间和通道。只调整通道并不足以得到目标形状。"
+    },
+    {
+      "type": "编程题",
+      "description": "CN-E10｜题目：无填充步长 1，x=[1,2,−1]，w=[2,−1]，上游梯度 [3,−2]。算核梯度、输入梯度，并写有限差分检查思路。\n解析：两输出为 0、5。∂L/∂w₀=3·1−2·2=−1，∂L/∂w₁=3·2−2·(−1)=8。输入梯度依次为 3·2=6、3·(−1)−2·2=−7、(−2)·(−1)=2。取 L=3y₀−2y₁，对每参数做正负同大小扰动并除以两倍扰动量。\n掌握检查：中间输入 x₁ 对两个窗口都有贡献，不能只保留后一处。"
+    },
+    {
+      "type": "实验题",
+      "description": "CN-E11｜题目：输入长 7，只有索引 2 是 1。用核 [1]、步长 2、无填充。分别将脉冲向右平移 0、1、2 格，比较三种输出。\n解析：输出采样输入索引 [0,2,4,6]，三种输出为 [0,1,0,0]、[0,0,0,0]、[0,0,1,0]。一格平移错过采样位置，两格平移在此范围内对应输出一格。\n掌握检查：区分输入与输出坐标的步长，指定边界上补零。"
+    },
+    {
+      "type": "实验题",
+      "description": "CN-E12｜题目：在长度 9 上，用核长 3、步长 1 比较 (d,p)=(1,1) 与 (2,2)，均只用一个输入和一个输出通道，无偏置。算两种形状、参数数和跨度，再设计一组检查远邻依赖的实验。\n解析：两种都输出 9 格、都有 3 个权重。跨度分别 3、5。选择全 1 权重、位置远离边界，分别改变中心外 1 格与 2 格的输入。这样各设定只对匹配的邻点距离作出响应。训练对照时固定数据、损失、训练步数和初始权重，并记录位置和边界分组。\n掌握检查：跨度较大可能跳过近邻。用可控制的扰动核对每一个本应有关联的距离。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "可复核的一维卷积和分支实验",
+      "description": "实现多通道一维互相关、零填充及逐步感受野追踪。用 CN-E10 的损失比对有限差分。再以同一输入和权重运行 CN-E11 的平移与 CN-E12 的膨胀对照，保存输出、跨度及边界实际依赖。",
+      "deliverable": "可运行 Python 脚本、形状与参数表、梯度误差表、对照样例和一段误差来源说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 CN-E01–E12 至少 9 题，CN-E02、E05、E07、E09、E10 必须正确。",
+    "proficient": "完成 CN-E01–E12 及项目，用新输入构造一个边界依赖与名义跨度不同的用例。",
+    "researchReady": "能对新架构重做 CN-E05、E08、E10 和 E12 的位置追踪、参数计数、梯度检查与对照。可在满足其他前置时进入计算机视觉，小型算子测试无法预测真实数据上的精度。"
+  },
+  "sources": [
+    {
+      "id": "CN-S",
+      "sourceType": "大学课程",
+      "title": "[CN-S] Stanford CS231n · Convolutional Neural Networks",
+      "institution": "Stanford University",
+      "url": "https://cs231n.github.io/convolutional-networks/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CN-N",
+      "sourceType": "大学课程",
+      "title": "[CN-N] NYU Deep Learning · 4.1 Linear Algebra and Convolutions",
+      "institution": "New York University",
+      "url": "https://atcold.github.io/NYU-DLSP20/en/week04/04-1/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CN-C",
+      "sourceType": "教材",
+      "title": "[CN-C] Dive into Deep Learning · 6.2 Convolutions for Images",
+      "institution": "教材作者",
+      "url": "https://d2l.ai/chapter_convolutional-neural-networks/conv-layer.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CN-D",
+      "sourceType": "教材",
+      "title": "[CN-D] Dive into Deep Learning · 6.3 Padding, Stride, and Dilation",
+      "institution": "教材作者",
+      "url": "https://d2l.ai/chapter_convolutional-neural-networks/padding-and-strides.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CN-M",
+      "sourceType": "教材",
+      "title": "[CN-M] Dive into Deep Learning · 6.4 Multiple Input and Multiple Output Channels",
+      "institution": "教材作者",
+      "url": "https://d2l.ai/chapter_convolutional-neural-networks/channels.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CN-P",
+      "sourceType": "教材",
+      "title": "[CN-P] Dive into Deep Learning · 6.5 Pooling",
+      "institution": "教材作者",
+      "url": "https://d2l.ai/chapter_convolutional-neural-networks/pooling.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CN-R",
+      "sourceType": "其他",
+      "title": "[CN-R] Araujo 等 · Computing Receptive Fields of Convolutional Neural Networks",
+      "institution": "Distill",
+      "url": "https://distill.pub/2019/computing-receptive-fields/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CN-H",
+      "sourceType": "其他",
+      "title": "[CN-H] He 等 · Deep Residual Learning for Image Recognition",
+      "institution": "论文作者",
+      "url": "https://arxiv.org/pdf/1512.03385",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}

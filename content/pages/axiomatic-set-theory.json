@@ -1,0 +1,330 @@
+{
+  "schemaVersion": 2,
+  "slug": "axiomatic-set-theory",
+  "title": "公理集合论",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "从一阶成员关系及 ZF 公理推导集合的构造规则，区分序数、基数和累积层级。学完能逐项说明证明依赖的公理，并检验使用选择公理、独立性或无穷论断的条件。",
+  "why": "集合与映射给出构造的对象，数理逻辑给出一阶语言、满足和演绎。入门前应能判断给定映射是单射还是满射，并能用量词写出指定集合的子集条件。本页聚焦 ZFC、超限构造与相对独立性的读法；模型论单独研究一般结构的可定义性，证明论处理形式证明系统，强迫法和大基数只作延伸阅读。先读 [ST-H] 和 [ST-W]，证明构造和对角化，再读 [ST-P] 与 [ST-S] 检查选择和独立性的依赖。习题和完成门槛为本项目编写的 draft，来源另有考核。",
+  "lesson": {
+    "intuition": "给每个整数写一组整数，乍看容易把所有这样的组排进一个表。逐行改掉它在自身编号处的成员判定，所得集合在每一行都有一个可以指出的不同位置。这个证明同时提出构造问题：从已知集合筛出这些位置要用哪条公理？公理集合论把这种存在性理由逐步写清，同样处理超限构造和选择函数。",
+    "definitions": [
+      {
+        "term": "外延性与公理模式",
+        "english": "extensionality and axiom schema",
+        "statement": "外延性通过元素确定集合相等。模式由公式参数化，每个合法公式给出一个一阶公理实例。",
+        "cite": {
+          "source": "ST-H",
+          "at": "§1.1 Axioms 中 I Extensionality、IV Separation 与 VIII Replacement"
+        }
+      },
+      {
+        "term": "分离与替换",
+        "english": "separation and replacement",
+        "statement": "分离从给定集合筛选元素；替换要求公式对给定域中的每个元素恰给一个像，并断言全体像形成集合。",
+        "cite": {
+          "source": "ST-H",
+          "at": "§1.1 Axioms，尤其 IV Separation、VI Power Set 和 VIII Replacement"
+        }
+      },
+      {
+        "term": "冯·诺伊曼序数",
+        "english": "von Neumann ordinal",
+        "statement": "序数是由成员关系良序化的传递集合。每个序数恰含所有更小序数，后继是 α∪{α}，非零极限序数由更小序数的并取得。",
+        "cite": {
+          "source": "ST-W",
+          "at": "第 5 章 The Ordinal Numbers 的传递性定义、后继和极限"
+        }
+      },
+      {
+        "term": "基数比较",
+        "english": "cardinal comparison",
+        "statement": "单射给出不大于，双射给出等势；可良序集合的基数是与它等势的最小序数。在 ZFC 中每个集合可良序。",
+        "cite": {
+          "source": "ST-W",
+          "at": "第 7 章 Cardinality 的偏序比较与 Theorem 24"
+        }
+      },
+      {
+        "term": "秩与累积层级",
+        "english": "rank and cumulative hierarchy",
+        "statement": "定义 rank(x)=sup{rank(y)+1∣y∈x}。V₀=∅，V_{α+1}=𝒫(V_α)，极限层取此前各层的并，x∈V_α 当且仅当 rank(x)<α。",
+        "cite": {
+          "source": "ST-W",
+          "at": "第 9 章 The Universe 的 rank 递归和 Theorem 36"
+        }
+      },
+      {
+        "term": "选择与良序化",
+        "english": "choice and well-ordering",
+        "statement": "为每个非空集合的索引指定一个元素的选择函数，在任意集合索引下由选择公理保证。ZFC 可由此证明良序定理和佐恩引理。",
+        "cite": {
+          "source": "ST-P",
+          "at": "§7.1 Statement of the Axiom of Choice 与 Theorem 7.5"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "逐项核对康托尔幂集不等式使用的公理",
+      "claim": "对任意集合 A，存在 A 到 𝒫(A) 的单射，但没有 A 到 𝒫(A) 的满射，因此幂集严格更大。",
+      "assumptions": [
+        "语境为 ZF。A 已给定，幂集公理保证 𝒫(A) 存在。",
+        "给定任意函数 g:A→𝒫(A)，把函数图及 A 作为参数。"
+      ],
+      "steps": [
+        "用配对构造单元素集 {a}。外延性保证 a↦{a} 为单射，图可由替换收集。",
+        "在 A 上用分离模式和公式 a∉g(a) 构造 D={a∈A∣a∉g(a)}。由 D⊆A 得 D∈𝒫(A)。",
+        "若 g 是满射，取 d∈A 使 g(d)=D。按定义得到 d∈D 当且仅当 d∉g(d)，即 d∈D 当且仅当 d∉D。",
+        "矛盾排除了满射，也排除了双射。单射和非等势给出严格不等式。整个证明不依赖选择公理。"
+      ],
+      "conclusion": "对角集合在已给定域中定义，且在每个输入对应的位置与该像不同。证明没有使用不受限的类收集。",
+      "cite": {
+        "source": "ST-W",
+        "at": "第 7 章 Cardinality，Theorem 24；逐条公理说明为本页展开"
+      }
+    },
+    "example": {
+      "title": "检查一个三行幂集映射的对角集",
+      "problem": "A={u,v,w}，令 g(u)={v}、g(v)={u,v}、g(w)=A。显式求 D，并说明 D 和每个像在哪个位置不同。",
+      "steps": [
+        "u∉g(u)，所以 u∈D。v∈g(v)、w∈g(w)，所以 v,w∉D。",
+        "于是 D={u}，与 g(u) 在 u 不同，与 g(v) 在 v 不同，与 g(w) 在 w 不同。",
+        "三元集合有 2³=8 个子集；对角论证直接指定一个未出现的子集。"
+      ],
+      "answer": "对角集 D={u}。按 u、v、w 的顺序，其与图像的指定差异位置分别是 u、v、w。",
+      "check": "与某行的对角差异只需在该行对应元素处成立，即使其他位置也不同。",
+      "cite": {
+        "source": "ST-W",
+        "at": "第 7 章 Cardinality，Theorem 24；三行取值为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "任何可以用公式描述的集合都存在。",
+        "right": "公式可描述类；要由分离取集合必须从给定集合取子集。替换要求给定域与唯一值。",
+        "cite": {
+          "source": "ST-H",
+          "at": "§1.1 Axioms，尤其 IV Separation、VI Power Set 和 VIII Replacement"
+        }
+      },
+      {
+        "wrong": "两个良序具有相同的基数就必有相同序型。",
+        "right": "双射保证大小相同，序型要求保序双射。ω 和 ω+1 等势，但后者有最大元。",
+        "cite": {
+          "source": "ST-W",
+          "at": "第 5 章 The Ordinal Numbers 的传递性定义、后继和极限，第 7 章 Cardinality"
+        }
+      },
+      {
+        "wrong": "佐恩引理会给出在所有其他元素之上的元素。",
+        "right": "引理给极大元，保证它没有严格更大的元素。它可能与同一偏序中其他极大元不可比。",
+        "cite": {
+          "source": "ST-P",
+          "at": "§7.1 Statement of the Axiom of Choice 与 Theorem 7.5"
+        }
+      },
+      {
+        "wrong": "独立性表示某个句子在单一模型里既真又假。",
+        "right": "独立性是相对于一个理论的可证明性。满足公理的不同模型可以分别满足句子及其否定。",
+        "cite": {
+          "source": "ST-S",
+          "at": "§5.1 Metamathematics、§7 Constructibility 与 §8 Forcing"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "把有限集合构造翻译成 ∈、等号和量词，并列出依赖的公理模式。",
+    "核对冯·诺伊曼后继、传递性和超限递归在极限步的输入。",
+    "证明康托尔幂集定理并为有限映射复算对角集。",
+    "计算有限累积层的基数和对象的秩，判断属于哪一层。",
+    "在明确的集合索引和偏序假设下构造选择函数或应用佐恩引理。",
+    "比较内模型和外部陈述的解释，写出连续统假设独立性的相对前提。"
+  ],
+  "coreTopics": [
+    "一阶成员关系",
+    "ZF 公理与模式",
+    "自然数和序数编码",
+    "超限归纳与递归",
+    "基数和对角化",
+    "秩与累积层级",
+    "选择、良序与佐恩",
+    "模型与相对独立性"
+  ],
+  "syllabus": [
+    {
+      "title": "一阶表述、ZF 与集合构造",
+      "topics": [
+        "在同一论域内写成员、包含、唯一性和函数图。比较分离的有界筛选和替换的域上产像。",
+        "读 [ST-H] §1.1 与 [ST-S] §2.1，做 ST-E01、E02、E06。"
+      ]
+    },
+    {
+      "title": "序数、自然数和超限递归",
+      "topics": [
+        "冯·诺伊曼后继添加当前序数本身。对极限步骤另写在此前结果上的并或上确界，区分递归定义与归纳证明。",
+        "读 [ST-W] 第 5 章，做 ST-E03、E04、E07。"
+      ]
+    },
+    {
+      "title": "基数比较和康托尔对角化",
+      "topics": [
+        "以注入、双射和有无满射分别记录基数证据。有限和无限集合都可写对角集。",
+        "读 [ST-W] 第 7 章 Theorem 24，做主例、ST-E05。"
+      ]
+    },
+    {
+      "title": "良基关系与累积层级",
+      "topics": [
+        "基础公理支持成员关系上的归纳，把秩递归与逐层取幂集连接起来。区分 x∈V_α 与 x⊆V_α。",
+        "读 [ST-H] §1.1 Foundation 和 [ST-W] 第 9 章，做 ST-E08、E09。"
+      ]
+    },
+    {
+      "title": "选择函数、良序与极大性",
+      "topics": [
+        "声明每个集合非空与整个索引是集合。用投影的右逆恢复选择，应用佐恩时检查链的上界仍在偏序内。",
+        "读 [ST-P] §7.1、Theorem 7.5，完成 ST-E10、E11。"
+      ]
+    },
+    {
+      "title": "模型与相对独立性",
+      "topics": [
+        "把在模型中满足与在理论中可证分开，理解 CH 的基数含义以及构造性和强迫的作用。",
+        "读 [ST-S] §5.1、§7–8，完成 ST-E12 与项目；强迫法的技术证明留作选学。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[ST-H] Axiomatic Set Theory",
+      "institution": "University of Helsinki",
+      "url": "https://studies.helsinki.fi/api/courses/cur/file/pub/system/files/attachments/2026-04/axset_0.pdf?hmac=374b3ef8cad198c10a83f571e466b06c24b60998f52672fbd3bb1b0ffe9aa814",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[ST-W] An Introduction to Set Theory",
+      "institution": "William A. Weiss，University of Toronto",
+      "url": "https://www.math.toronto.edu/weiss/set_theory.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[ST-P] Axiomatic Set Theory",
+      "institution": "Peter Philip，LMU München",
+      "url": "https://www.math.lmu.de/~philip/publications/lectureNotes/philipPeter_AxiomaticSetTheory.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[ST-S] Set Theory",
+      "institution": "Stanford Encyclopedia of Philosophy",
+      "url": "https://plato.stanford.edu/entries/set-theory/index.html",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "ST-H",
+      "sourceType": "教师讲义",
+      "title": "[ST-H] Axiomatic Set Theory",
+      "institution": "University of Helsinki",
+      "url": "https://studies.helsinki.fi/api/courses/cur/file/pub/system/files/attachments/2026-04/axset_0.pdf?hmac=374b3ef8cad198c10a83f571e466b06c24b60998f52672fbd3bb1b0ffe9aa814",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "ST-W",
+      "sourceType": "教师讲义",
+      "title": "[ST-W] An Introduction to Set Theory",
+      "institution": "William A. Weiss，University of Toronto",
+      "url": "https://www.math.toronto.edu/weiss/set_theory.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "ST-P",
+      "sourceType": "教师讲义",
+      "title": "[ST-P] Axiomatic Set Theory",
+      "institution": "Peter Philip，LMU München",
+      "url": "https://www.math.lmu.de/~philip/publications/lectureNotes/philipPeter_AxiomaticSetTheory.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "ST-S",
+      "sourceType": "其他",
+      "title": "[ST-S] Set Theory",
+      "institution": "Stanford Encyclopedia of Philosophy",
+      "url": "https://plato.stanford.edu/entries/set-theory/index.html",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "证明题",
+      "description": "ST-E01｜题目：给定 A 与参数 B，先用分离写出属于 A 但不属于 B 的集合，再证明它唯一。\n解析：选公式 φ(x,B) 为 x∉B。分离得到 D，满足对所有 x，x∈D 当且仅当 x∈A 且 x∉B。若 D′ 也满足，任意 x 对 D、D′ 的成员判定相同，由外延性 D=D′。\n掌握检查：分离写出明确的源集合 A。整个存在论证不需要把 B 当成 A 的子集。"
+    },
+    {
+      "type": "证明题",
+      "description": "ST-E02｜题目：给定集合 A，说明如何用替换与并集收集所有 a∪{a} 的元素。\n解析：配对得到 {a} 及 {a,{a}}，其并集是 a∪{a}，外延性确保唯一。替换收集 S={a∪{a}∣a∈A}。再取 ⋃S，包含恰好满足某个 b∈a 或 b=a 的 b。\n掌握检查：分开用替换收集整对象和用并公理展开一层。"
+    },
+    {
+      "type": "基础题",
+      "description": "ST-E03｜题目：从 0=∅ 连续取三个后继，列出 3 的成员并判断 {1} 是 3 的成员还是子集。\n解析：依次得到 1={0}、2={0,1}、3={0,1,2}。{1}⊆3 因为 1∈3，但 {1} 与 0、1、2 都不同，所以 {1}∉3。\n掌握检查：用成员关系而非符号大小判断。此处 1={0} 而 {1}={ {0} }。"
+    },
+    {
+      "type": "证明题",
+      "description": "ST-E04｜题目：令 X₀=∅，X_{n+1}=Xₙ∪{2n+1}，X_ω=⋃{Xₙ∣n<ω}。求 X₄ 并描述 X_ω。\n解析：归纳得 Xₙ={2i+1∣i<n}，故 X₄={1,3,5,7}。极限步取并，任意正奇数 2i+1 属于 X_{i+1}，反之并里的每项是某个 Xₙ 的正奇数。\n掌握检查：ω 处用全部此前集合的并，无需一个紧邻的前驱。"
+    },
+    {
+      "type": "证明题",
+      "description": "ST-E05｜题目：在 A={u,v,w,z} 上定义 g 的像依次为 ∅、{u,z}、{w,z}、{u,v}。求对角集、像的个数和幂集大小。\n解析：u、v、z 分别不属于自己的像，w 属于。于是 D={u,v,z}。四行两两不同，像大小 4，而 𝒫(A) 大小 16。D 与每行在对应元素不同。\n掌握检查：分别计算每个输入的自成员，不能从某个单独的像取补集冒充对角集。"
+    },
+    {
+      "type": "证明题",
+      "description": "ST-E06｜题目：假设 U 是含所有集合的集合，使用同一公式说明如何得到矛盾，并指出合法的分离步骤。\n解析：从已假设存在的 U 分离 R={x∈U∣x∉x}。R 是集合故 R∈U，此时 R∈R 当且仅当 R∉R。分离本身只取 U 的子集，矛盾否定假设的全集。\n掌握检查：写明 R∈U 的来源。证明无需预设所有集合都良基。"
+    },
+    {
+      "type": "证明题",
+      "description": "ST-E07｜题目：构造 ω+1 到 ω 的双射，并说明它们为何没有序同构。\n解析：把最后元素 ω 送到 0，把 n<ω 送到 n+1，恰遍历 ω。ω+1 有最大元素 ω，ω 无最大元素，序同构会保留这一性质。\n掌握检查：最后元素应明确排除在 n<ω 之外。"
+    },
+    {
+      "type": "基础题",
+      "description": "ST-E08｜题目：逐次求 V₀、V₁、V₂、V₃、V₄ 的基数，并求使 {0,2}∈Vₖ 的最小自然数 k。\n解析：逐步取幂集得到 0、1、2、4、16。rank(0)=0、rank(2)=2，故 rank({0,2})=3，由 rank(x)<k 得最小 k=4。\n掌握检查：注意最小层下标比有限秩大 1。"
+    },
+    {
+      "type": "证明题",
+      "description": "ST-E09｜题目：若 x∈y、y∈z、z∈x，用基础公理推出不可能，允许三者取同一个值。\n解析：配对与并集造 A={x,y,z}。A 非空；A 的每个成员与 A 有非空交，因为另一个循环顶点属于该成员并且属于 A。故 A 没有 ∈-极小元，与基础公理矛盾。\n掌握检查：不需要假设三者互异。指出极小条件是 a∩A=∅。"
+    },
+    {
+      "type": "证明题",
+      "description": "ST-E10｜题目：给定满射 p:X→Y，验证纤维是非空集合，证明右逆等价于在整个纤维家族上的选择。\n解析：对 y∈Y 用分离得到 Fᵧ={x∈X∣p(x)=y}，满射保证非空。由选择得到 r(y)∈Fᵧ，则 p(r(y))=y。反之若 r 是右逆，此等式保证它每次都选了该纤维中的元素。Y=∅ 时空函数解决。\n掌握检查：写出 p∘r=id_Y。空索引和空纤维是两个不同条件。"
+    },
+    {
+      "type": "证明题",
+      "description": "ST-E11｜题目：对有限 A={a,b,c,d}，按包含排序其所有大小至多为 2 的子集。证明每条链有上界并数出极大元，判断是否有最大元。\n解析：有限非空链的最大成员给上界，空链用 ∅。恰好二元子集极大，共 6 个；任意两个不同二元子集不可比，无法有一个同时位于所有二元子集之上的合法集合。\n掌握检查：链的上界必须属于原偏序。即使全部二元子集都极大也没有最大元。"
+    },
+    {
+      "type": "综合题",
+      "description": "ST-E12｜题目：研究札记宣称「既然 CH 对 ZFC 独立，任意盒内有限样本都能证成 CH」。更正论断并写出 CH。\n解析：CH 断言 2^{ℵ₀}=ℵ₁。若 ZFC 一致，哥德尔与科恩的相对结果给出分别满足 CH 和 ¬CH 的理论一致性，故 ZFC 不推出其中任一。有限样本不能决定无限幂集是否为下一个无穷基数。\n掌握检查：明确理论、句子和一致性前提，区分模型中的真与语法可证。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "可执行的有限层级与公理依赖注释",
+      "description": "用不可变集合生成 V₀ 至 V₄，试验自然数、成员关系、秩及对角映射。另附有限实例看不到的两项性质和每段证明的公理依赖；验收须同时复现五个层级大小和至少两个新对角例。",
+      "deliverable": "可运行脚本、数据与断言、有限层级表、ZF 与选择公理依赖清单及局限说明。"
+    }
+  ],
+  "completion": {
+    "basic": "完成 ST-E01–E12 至少九题，且 ST-E02、E05–E08、E10 和 E12 正确。",
+    "proficient": "完成 ST-E01–E12 与项目，用自己的例子复现序数编码、对角集合及依赖清单，并读懂 [ST-P] Theorem 7.5 中右逆的等价证明。",
+    "researchReady": "能据 ST-E06、E09–E12 标注模型论、描述集合论或强迫法文献中的理论与相对一致性前提。有限复算无法证明 ZFC 一致性或替代独立性的模型构造。"
+  }
+}

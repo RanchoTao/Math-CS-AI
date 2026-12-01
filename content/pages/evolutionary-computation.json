@@ -1,0 +1,339 @@
+{
+  "schemaVersion": 2,
+  "slug": "evolutionary-computation",
+  "title": "进化计算",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用候选群体、随机变异和选择搜索离散或连续目标。学完能手算遗传算法和进化策略的一轮更新，推导局部改进概率，并按相同评估预算比较搜索过程。",
+  "why": "在缺少可用梯度或候选由位串表示时，可以先写评价函数，再明确如何产生和保留候选。群体搜索也是人工生命研究中构造演化实验的基础。本页集中在遗传算法（genetic algorithm）、进化策略（evolution strategies）、群体多样性和有限预算的对照。开放式演化和数字生命的环境机制由相邻专题展开。开始前应能计算独立事件的并与补，并从几组可行值挑出目标最优。先读两种更新规则，再做 EC-E01–E12，最后用脚本核对随机变异的概率和实验预算。习题和完成门槛是本项目编写的 draft，与所引学校的作业及评分规则各自独立。",
+  "lesson": {
+    "intuition": "为展架安排一排可独立打开的照明开关，眼前有若干套摆法和各自的评分。你可以挑两套把前后半段交换，也可以只让一套随机改变几个开关。下一轮若允许原摆法和新摆法一起竞争，先前最好的方案至少可保留分数。但当只改一个开关都会变差时，保守更新可能围在同一摆法周围。多造几个彼此独立的改动，增加这轮碰到好变化的机会，同时也要给这些方案逐个打分。比较两种办法时，给它们同样多的试验机会，记录每次找到的最好值和摆法之间还有多少差别。",
+    "definitions": [
+      {
+        "term": "表示与适应度",
+        "english": "representation and fitness",
+        "statement": "候选先按位串、数值向量等方式编码，再映射到实际解。适应度（fitness）是用于比较的数值，可以等于目标或是保持所需优劣次序的变换。",
+        "cite": {
+          "source": "EC-V",
+          "at": "§2.3.1 Representation 与 §2.3.2 Evaluation Function"
+        }
+      },
+      {
+        "term": "变异与重组",
+        "english": "mutation and recombination",
+        "statement": "变异用一名父代生成新候选。重组从两个或多个父代构造后代。一个位串变异方式是每位独立以相同概率翻转。",
+        "cite": {
+          "source": "EC-V",
+          "at": "§2.3.5 Variation Operators 的 Mutation 与 Recombination"
+        }
+      },
+      {
+        "term": "父代选择和生存者选择",
+        "english": "parent and survivor selection",
+        "statement": "父代选择决定哪些现有候选参加繁殖。生存者选择（survivor selection）决定新旧候选中哪些参加下一轮，两步可用不同规则。",
+        "cite": {
+          "source": "EC-V",
+          "at": "§2.3.4 Parent Selection 与 §2.3.6 Survivor Selection"
+        }
+      },
+      {
+        "term": "加号与逗号进化策略",
+        "english": "plus and comma evolution strategies",
+        "statement": "在 (m+λ) 策略中，从 m 名父代和 λ 名后代里挑 m 名保留；(m,λ) 从后代中选择下一代，要求后代数足够。",
+        "cite": {
+          "source": "EC-L",
+          "at": "§3.1 Evolution Strategies 的选择过程及 Figure 8"
+        }
+      },
+      {
+        "term": "Pareto 支配",
+        "english": "Pareto dominance",
+        "statement": "对同时最小化的目标向量，A 支配 B 指 A 在每个分量都不大于 B，且至少一项严格较小。互不支配解需要保留各目标的取舍。",
+        "cite": {
+          "source": "EC-L",
+          "at": "Multiobjective Optimization 中支配定义和 Figure 48 的非支配前沿"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "为独立位翻转的一代改进概率给下界",
+      "claim": "长度 n 的位串有 d 个零，固定父代，对 λ 个独立后代每位以概率 p 翻转。若最大化 1 的个数并保留新旧最佳者，严格改进概率至少是 1 减去 (1−q) 的 λ 次方，其中 q=d·p·(1−p)ⁿ⁻¹。",
+      "assumptions": [
+        "n≥1、λ≥1、0<p<1。不重组，使用固定的同一位串父代，评估无噪声。",
+        "每个后代的翻转相互独立，各后代掩码也独立；仅统计这次更新。"
+      ],
+      "steps": [
+        "指定一个原本为 0 的位置，只翻转这一位的概率是 p(1−p)ⁿ⁻¹。",
+        "对 d 个可指定的零位置，这些只翻一个指定位的事件互斥。相加得 q=d·p·(1−p)ⁿ⁻¹。",
+        "这些事件必使 1 的个数加 1。某些多位掩码也会净增加 1 的个数，所以单个后代的真实提升概率至少为 q。",
+        "条件在当前父代下计算，λ 个独立掩码都避开指定事件的概率是 (1−q) 的 λ 次方。",
+        "取补事件得到下界。保留新旧最好者，至少有一个后代严格更好就会推进，全部较差时仍能保留父代分数。"
+      ],
+      "conclusion": "该式只控制固定父代的一轮。改变目标、评估噪声或后代相关性后，应重新计算事件。",
+      "cite": {
+        "source": "EC-L",
+        "at": "§3.2.1 Algorithm 22 的独立位翻转及 §3.1 的加号保留规则"
+      }
+    },
+    "example": {
+      "title": "四开关的小评分板",
+      "problem": "最大化四位串中 1 的个数。父代 1010，位翻转率 1/4，独立生成三名后代，与父代一起选最好者。求一步严格改进的精确概率和推导的下界。",
+      "steps": [
+        "以 J 为翻到 1 的零位数，以 H 为翻到 0 的一位数。原父代有两个 1，净增要求 J>H。",
+        "只有 (J,H)=(1,0)、(2,0)、(2,1) 三种。按两零位和两一位独立算，概率分别为 54/256、9/256、6/256。",
+        "单后代改进概率为 69/256，三名至少一名提升的概率是 1−(187/256)³=10238013/16777216。",
+        "推导只按翻转一位零且其余不变，下界的单后代部分为 54/256=27/128，三名下界为 1−(101/128)³=1066851/2097152。"
+      ],
+      "answer": "改进概率为 10238013/16777216，下界为 1066851/2097152。这一例子里它们严格不同。",
+      "check": "加总的事件按 J>H 过滤，P(至少一名提升) 应用“全部没提升”的补事件。",
+      "cite": {
+        "source": "EC-L",
+        "at": "§3.2.1 Algorithm 22 的翻转算子，四位输入与概率演算为本页编写"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "选择父代和选择下一轮保留者是同一步。",
+        "right": "先决定繁殖使用谁，再决定在评价后保留谁。例如可以随机挑父代而确定性保留新旧最佳。",
+        "cite": {
+          "source": "EC-V",
+          "at": "§2.3.4 和 §2.3.6 对两个选择时点的区分"
+        }
+      },
+      {
+        "wrong": "每一代只要选最优候选，整个群体的最优适应度就不会下降。",
+        "right": "只有当淘汰规则给原有最优者保留资格且分数可比较时，才有这个保证。逗号策略可丢掉所有父代。",
+        "cite": {
+          "source": "EC-L",
+          "at": "§3.1 的 plus/comma 与 §3.3.1 Elitism"
+        }
+      },
+      {
+        "wrong": "两个不同二元父代做一次交叉，就能在某位创造该位置父代均未出现的值。",
+        "right": "常用单点交叉只拼父代对应位置的片段。要得到新取值还需变异或用明示的其他编码算子。",
+        "cite": {
+          "source": "EC-L",
+          "at": "§3.2.1 Algorithm 23 One-Point Crossover"
+        }
+      },
+      {
+        "wrong": "相同代数意味着相同搜索成本。",
+        "right": "检查一代评价多少新候选，以及是否缓存了父代分数。比较应把预算和停止条件固定。",
+        "cite": {
+          "source": "EC-V",
+          "at": "§2.2 的 computational limit 和 §2.3 的终止条件讨论"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "解码给定位串、评价候选并说明优化方向。",
+    "在明确有无放回的条件下计算比例选择和锦标赛选择的概率。",
+    "用 Python 实现单点交叉、独立位翻转以及加号和逗号选择。",
+    "推导固定父代改进下界，再对四位例子精确枚举。",
+    "对给定实数噪声向量计算进化策略一步并解释步长作用。",
+    "比较群体距离和 Pareto 支配，报告固定预算与种子的实验结果。"
+  ],
+  "coreTopics": [
+    "候选表示与评价",
+    "选择与替换",
+    "位翻转及交叉",
+    "遗传算法",
+    "实值进化策略",
+    "局部改进概率",
+    "多样性与非支配",
+    "评价预算"
+  ],
+  "syllabus": [
+    {
+      "title": "候选、表示与评价",
+      "topics": [
+        "先规定可行解和目标，再决定如何编成位串或实向量。解码后可用同一评价函数比较，务必说明是最大化还是最小化。",
+        "读 [EC-V] §2.2、§2.3.1–2.3.2 与 [EC-E] 的算法主题，做 EC-E01。"
+      ]
+    },
+    {
+      "title": "随机选择与群体更新",
+      "topics": [
+        "比例选择按非负权重采样；锦标赛选择（tournament selection）先抽子集，再按优劣挑赢家。繁殖后的替换有另一套规则。",
+        "读 [EC-L] §3.2.3 和 [EC-K] 的 Population management，做 EC-E02、E03、E06。"
+      ]
+    },
+    {
+      "title": "遗传算法的交叉和变异",
+      "topics": [
+        "先选择父代，按编码重组，再对后代做变异并重新评分。单点交叉保留每个位置的父代取值，独立位翻转才会更改该位置。",
+        "读 [EC-L] §3.2.1 的 Algorithm 22、23，做 EC-E04、E05、E08、E09。"
+      ]
+    },
+    {
+      "title": "进化策略的实数搜索",
+      "topics": [
+        "从 x 加 σz 形成变体，比例 σ 控制步幅。用相同评价选择最佳后代，按加号或逗号规则决定父代是否一同竞争。",
+        "读 [EC-L] §3.1、§3.1.1 与 [EC-S] 的 Popular Evolutionary Algorithm Variants，做 EC-E06、E07。"
+      ]
+    },
+    {
+      "title": "局部最优、多样性与多目标",
+      "topics": [
+        "局部改进概率由变异、目标和父代共同决定。两两距离衡量一个群体的差别；多目标比较可把无法同时改进的方案留在非支配集合。",
+        "读 [EC-L] §3.1 的 premature convergence 和 Figure 48，配合 [EC-K] 多目标模块，做 EC-E09–E11。"
+      ]
+    },
+    {
+      "title": "预算对照与节点边界",
+      "topics": [
+        "固定新评价次数、初始协议和随机种子列多次实验。人工生命继续讨论环境与涌现行为，算法在固定目标上的结果不足以构成开放演化。",
+        "读 [EC-V] §2.3.7 的初始化和终止讨论与 [EC-K] 的 case study，做 EC-E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[EC-L] Essentials of Metaheuristics, 2nd edition · Population Methods",
+      "institution": "Sean Luke",
+      "url": "https://people.cs.gmu.edu/~sean/book/metaheuristics/Essentials.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[EC-V] Introduction to Evolutionary Computing · What is an Evolutionary Algorithm?",
+      "institution": "Eiben and Smith",
+      "url": "https://www.cs.vu.nl/~gusz/ecbook/Eiben-Smith-Intro2EC-Ch2.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[EC-S] Introduction to Evolutionary Computing, 2nd edition · Table of contents",
+      "institution": "Springer",
+      "url": "https://link.springer.com/book/10.1007/978-3-662-44874-8",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[EC-E] EPFL ENG-705 · Evolutionary Computation: Methods and Algorithms",
+      "institution": "EPFL",
+      "url": "https://edu.epfl.ch/coursebook/en/evolutionary-computation-methods-and-algorithms-ENG-705",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[EC-K] Genetic Algorithms and Evolutionary Computing",
+      "institution": "KU Leuven",
+      "url": "https://onderwijsaanbod.kuleuven.be/syllabi/e/H02D1A",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "EC-L",
+      "sourceType": "教材",
+      "title": "[EC-L] Essentials of Metaheuristics, 2nd edition · Population Methods",
+      "institution": "Sean Luke",
+      "url": "https://people.cs.gmu.edu/~sean/book/metaheuristics/Essentials.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EC-V",
+      "sourceType": "教材",
+      "title": "[EC-V] Introduction to Evolutionary Computing · What is an Evolutionary Algorithm?",
+      "institution": "Eiben and Smith",
+      "url": "https://www.cs.vu.nl/~gusz/ecbook/Eiben-Smith-Intro2EC-Ch2.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EC-S",
+      "sourceType": "教材",
+      "title": "[EC-S] Introduction to Evolutionary Computing, 2nd edition · Table of contents",
+      "institution": "Springer",
+      "url": "https://link.springer.com/book/10.1007/978-3-662-44874-8",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EC-E",
+      "sourceType": "大学课程",
+      "title": "[EC-E] EPFL ENG-705 · Evolutionary Computation: Methods and Algorithms",
+      "institution": "EPFL",
+      "url": "https://edu.epfl.ch/coursebook/en/evolutionary-computation-methods-and-algorithms-ENG-705",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EC-K",
+      "sourceType": "大学课程",
+      "title": "[EC-K] Genetic Algorithms and Evolutionary Computing",
+      "institution": "KU Leuven",
+      "url": "https://onderwijsaanbod.kuleuven.be/syllabi/e/H02D1A",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "EC-E01｜题目：把三位串解释为无符号整数 x，最大化 f(x)=−(x−5)²。比较 011、101、110 的解码和分数。\n解析：三个整数是 3、5、6，分数为 −4、0、−1。目标为最大化，故选 101，虽然它并非解码后的最大整数。\n掌握检查：分别写编码和目标。负分不会改变“最大值为优”的选择方向。"
+    },
+    {
+      "type": "基础题",
+      "description": "EC-E02｜题目：父代采样权重为 [2,3,5]，各次按比例且有放回。给一轮单次抽样的三个概率，再算抽两次至少看见第三名一次的概率。\n解析：总权重 10，概率为 1/5、3/10、1/2。两次都没抽第三名的概率是 (1/2)²=1/4，取补得 3/4。\n掌握检查：第三名指输入索引为 3 的对象。允许两次选中同一父代。"
+    },
+    {
+      "type": "基础题",
+      "description": "EC-E03｜题目：四个父代的最大化分数为 1、3、6、8。锦标赛均匀抽无序的两个不同父代，只选更大的。求分数 8 与 6 分别赢的概率。\n解析：六个等概率的二元组中，分数 8 在三个组出现且均获胜，得 1/2。6 只有跟 1 或 3 配对才获胜，得 2/6=1/3。\n掌握检查：抽样不放回，分数 6 与 8 同组时只能是 8 获胜。"
+    },
+    {
+      "type": "编程题",
+      "description": "EC-E04｜题目：实现单点交叉。亲本 10110、01001，在第二位之后切开，交换后缀。列两个后代及各自所含 1 的数量。\n解析：父代分成 10|110 和 01|001。交换后缀得 10001 与 01110，分别有 2 个和 3 个 1。\n掌握检查：切点两侧保留原长度。输入第 i 位相同时，两个孩子该位仍相同。"
+    },
+    {
+      "type": "基础题",
+      "description": "EC-E05｜题目：长度 5 的 01011 独立按 p=1/5 变异。求完全不翻转的概率、恰翻一位的概率与翻转次数期望。\n解析：零次为 (4/5)⁵=1024/3125。一次为 5·(1/5)·(4/5)⁴=256/625。翻转次数是五个指示变量之和，总期望 5/5=1。\n掌握检查：期望 1 不表示每次必翻一位。恰一位与至少一位概率不同。"
+    },
+    {
+      "type": "编程题",
+      "description": "EC-E06｜题目：最大化任务父代分数为 7，三后代分数为 [5,6,4]。写一轮加号与逗号替换，返回下一轮分数。若后代改成 [6,7,5]，加号策略的同分规则为保留父代，分别给下一轮来源。\n解析：原列表中加号选父代 7，逗号选后代 6。换列表后两种都得到 7，但按规则加号仍保留父代，逗号只能选第二个后代。\n掌握检查：比较候选的身份及分数。逗号策略不能把父代加进新一轮。"
+    },
+    {
+      "type": "基础题",
+      "description": "EC-E07｜题目：最小化 f(x,y)=x²+y²。从 (2,−1) 以 σ=1/2 做 x′=x+σz，三个给定噪声向量 (−2,0)、(0,2)、(1,1)。算候选并按加号规则保留一名。\n解析：原分数 5。三个后代为 (1,−1)、(2,0)、(5/2,−1/2)，分数依次 2、4、13/2。父代也参与，最小值 2 对应第一个后代。\n掌握检查：先乘步幅再加到每个坐标。这里按最小化排序。"
+    },
+    {
+      "type": "综合题",
+      "description": "EC-E08｜题目：将正文四位最大化任务的父代改成 1111，每位仍按 1/4 翻转。求单后代严格提升与恰好等分的概率，说明最佳者保留规则的输出。\n解析：父代分数 4 已达到位串的上界，严格提升概率为零。要仍得 4，所有位都不能翻，概率 (3/4)⁴=81/256。保留规则总能留一个分数为 4 的候选。\n掌握检查：等分只说明后代结果，父代入选资格还单独规定。"
+    },
+    {
+      "type": "证明题",
+      "description": "EC-E09｜题目：两位串适应度为 f(00)=2、f(01)=f(10)=1、f(11)=3，起始 00。每轮评价一个后代，只接受严格更高分。证明恰翻一位永远到不了 11；改为每位独立概率 1/4 时，求首次到 11 所需评价数的期望。\n解析：恰翻一位只能得到 01 或 10，均拒绝。以后仍从 00 出发，状态永远不变。独立翻转时，在还未到达 11 前父代不变，同时翻两位成功概率 1/16。等待次数 T 服从几何分布，P(T>k)=(15/16)ᵏ，求和得 E[T]=16。\n掌握检查：评价次数含成功的那一次，但不含预先评价的父代。"
+    },
+    {
+      "type": "基础题",
+      "description": "EC-E10｜题目：用 Hamming 距离（Hamming distance）数不同位，比较群体 [000,001,011,111] 的平均两两距离和全为 000 时的值。对无序的不同个体位置取平均。\n解析：按输入次序六个距离为 1、2、3、1、2、1，总和 10，均值 5/3。全相同群体的每条距离为 0，均值 0。\n掌握检查：有六组无序位置，重复编码的个体也能组成一对。"
+    },
+    {
+      "type": "编程题",
+      "description": "EC-E11｜题目：同时最小化两个指标。输入 A=(1,5)、B=(2,4)、C=(3,6)、D=(4,2)、E=(2,4)。实现严格至少改善一个分量的支配比较，输出全部非支配标签。\n解析：A、B、E 均可支配 C。A、B、D 的目标互有取舍。E 与 B 的目标完全一样，二者之间没有严格改善，所以得到 A、B、D、E。如果改为输出目标坐标集合，可以对 B 和 E 的同值去重。\n掌握检查：区分“输出候选标签”和“输出不同目标向量”，两者的数量可以不同。"
+    },
+    {
+      "type": "实验题",
+      "description": "EC-E12｜题目：两种搜索在四个共同种子下，各用 16 次目标评估。最低值为 0，记录 A 的最终差距 [1,3,0,4]、B 的 [2,2,1,1]。比较两种方法的均值和精确命中率，并说明还能记录什么。\n解析：A 平均差距 8/4=2，命中 0 的是 1/4。B 平均 6/4=3/2，命中率 0。不同指标排序不同。重复实验应固定预算、初始约定和种子，另记录逐评估最佳值和种子间离散程度。\n掌握检查：分母为四次独立运行，每次预算同为 16 次。小样本均值不能单独给普遍优越结论。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "固定评估预算比较位串搜索",
+      "description": "用本地 Python 实现单点交叉、独立翻转、加号保留和均匀随机搜索。在 8 位开关评分中分别使用 1 的个数和带障碍的分段目标，先枚举确认最优值。让两方法各在相同种子列表和预算下运行，初始候选也计入预算。输出每次找过的最好值、终点分数及达到最优的次数。再对同一初始父代比较两种翻转率并解释一个停留或跨越局部峰的轨迹。",
+      "deliverable": "可运行的搜索代码、明确的目标函数和种子、逐评估日志、与随机搜索的对照表及四位例子的枚举复核。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 EC-E01–E12 中至少 9 道，EC-E02、E04、E05、E06、E09、E11 必须正确，并复算主例两种概率。",
+    "proficient": "完成 EC-E01–E12 和项目。再对未见目标做一组同预算比较，分别记录当前分数与历来最好分数，解释两条曲线何时相同。",
+    "researchReady": "用新的种子和变异率重做 EC-E05、E09、E10、E12，给出目标、分配预算及不确定性。满足其他前置后可进入人工生命。本页结论限定有限预算下的明示目标和编码。"
+  }
+}

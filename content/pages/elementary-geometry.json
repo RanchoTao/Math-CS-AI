@@ -1,0 +1,203 @@
+{
+  "schemaVersion": 2,
+  "slug": "elementary-geometry",
+  "title": "初等几何",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "在欧氏平面（Euclidean plane）和日常空间中，用角度、全等（congruence）、相似（similarity）和勾股定理（Pythagorean theorem）推理。能在方格纸上求两点距离，在平面图中计算周长和面积，并用展开图核对直棱柱的表面积与体积。",
+  "why": "测量常常只能直接读到几条边或几个角，初等几何给出用这些读数推得其余量的办法。三角学从直角三角形的相似和边比继续往下走，解析几何把格点上的距离和斜率扩展为直线、圆和曲线的方程。本页覆盖平面图形的测量、基础证明、格点距离与斜率，以及直棱柱和长方体的空间测量。开始前，试着用一张纸的角辨认直角，在方格纸上数出一个长方形占的单位方格；页内会补上所需的算术约定。先用公开课程画图或拼纸，再看开放教材的定义，逐题完成 EG-E01–EG-E12，最后对照解析。习题与完成门槛是本项目编写的草稿（draft），学校作业和评分标准另见各校说明。",
+  "lesson": {
+    "intuition": "在方格纸上画一张小屋平面图。沿着两条墙走和从一个角斜走到对角，起点、终点相同，脚下的路却不同。两条相接的墙如果正好成直角，就能用它们围出的三角形量出这段斜路。把四个这样的纸三角形摆在方框里，再改摆一次，框和纸片都没变，剩下的空地也就一样大。一次留下一个斜放的方块，另一次留下两个正放的方块。比较这两次留下的面积，就能从直角两边读出斜边的长度。画图帮你看到要比较什么，写下相同的纸片、相同的方框和哪些角能拼成直角，才说明这个方法为什么能用于另一张图。",
+    "definitions": [
+      {
+        "term": "三角形全等",
+        "english": "congruence of triangles",
+        "statement": "两个非退化三角形的顶点能一一对应，使三组对应边分别等长且三组对应角分别相等时，称它们全等。平移、旋转和翻面可以改变图形位置或朝向，而保留全等关系。",
+        "cite": { "source": "EG1", "at": "第 10.3 节 Congruence（含 Example 10.17）" }
+      },
+      {
+        "term": "三角形相似",
+        "english": "similarity of triangles",
+        "statement": "两个非退化三角形的顶点能一一对应，使三组对应角分别相等，且第二个三角形每条边除以第一个的对应边都得到同一个正数 k，就称它们相似；k 是从第一个图形到第二个图形的缩放因子。",
+        "cite": { "source": "EG1", "at": "第 10.3 节 Similarity（含 Example 10.20）" }
+      },
+      {
+        "term": "斜边",
+        "english": "hypotenuse",
+        "statement": "直角三角形中，正对 90° 内角的一条边叫作斜边，它是该三角形最长的边。组成直角的另外两边叫作直角边。",
+        "cite": { "source": "EG5", "at": "Grade 8 Unit 8 Lesson 7，Glossary Entries: hypotenuse" }
+      }
+    ],
+    "derivation": {
+      "title": "比较两种排法的空地面积",
+      "claim": "对任意直角三角形，若直角边长为 a、b，斜边长为 c，则 a²+b²=c²。",
+      "assumptions": [
+        "在欧氏平面上，a 和 b 都大于 0，可剪出四个完全相同的直角三角形。",
+        "直角三角形的两个锐角凑成 90°。正方形的面积是边长的平方，面积可以按内部不重叠的部分相加。"
+      ],
+      "steps": [
+        "画两个边长都为 a+b 的正方形。这两个外框的面积相同。",
+        "在第一框里各作一条平行于边的分割线，使横向和纵向都分成 a、b 两段。得到两个正方形 a×a、b×b 和两个长方形 a×b、b×a。",
+        "沿两块长方形的对角线各剪一次，共得到四块给定三角形。移走这四块，第一框剩下的面积是 a²+b²。",
+        "在第二框的四角放这四块三角形，直角对准框角。从每个框角顺时针沿框边先放长度为 a 的直角边，下一框角一条长度为 b 的直角边填满余下的边段。连接四个边上的分点得到四条斜边，它们围出中间四边形。",
+        "中间四边形每边长 c。它的每个角与两块三角形相邻的两个锐角合成平角。那两个锐角各来自三角形的不同直角边，正好合成 90°，所以中间四边形的每个角也是 90°。",
+        "中间四边形是边长 c 的正方形，第二框移走四块三角形后剩余面积就是 c²。",
+        "两个外框同面积，移走的四块三角形也相同，两个剩余面积相等。"
+      ],
+      "conclusion": "a²+b²=c²。只要一段斜线能与两条已量出的垂直线段组成三角形，就能用这条关系求长度。",
+      "cite": { "source": "EG5", "at": "Grade 8 Unit 8 Lesson 7，7.2 Adding Up Areas 与 Lesson 7 Summary" }
+    },
+    "example": {
+      "title": "在方格图上量出一条斜线",
+      "problem": "方格纸两轴互相垂直，每格长度相同。点 P=(−3,2)，Q=(5,8)。求 P 与 Q 的直线距离，并比较先沿横线再沿竖线从 P 走到 Q 的路程。",
+      "steps": [
+        "从 P 向右走到 R=(5,2)，水平方向跨过 5−(−3)=8 格。",
+        "从 R 向上走到 Q，竖直方向跨过 8−2=6 格，因此两段在 R 成直角。",
+        "PQ 正对直角，故其长度平方为 8²+6²=64+36=100。",
+        "长度取正，直线距离为 10 格；沿网格走两段的路程为 8+6=14 格。"
+      ],
+      "answer": "直线距离 10 格，横竖折线路程 14 格。",
+      "check": "在同一张方格纸上画两个跨 4 格、升 3 格的小直角三角形，从 P 沿斜线接到 Q。每段斜边的平方是 4²+3²=25，两个同方向的 5 格斜段接成一直线，合长 10 格。",
+      "cite": { "source": "EG5", "at": "Grade 8 Unit 8 Lesson 7，Lesson 7 Summary 的斜线段方格图（原例两直角边 24、7，本例数据自编）" }
+    },
+    "misconceptions": [
+      {
+        "wrong": "两个三角形的三个角都一样，就一定剪得一样大。",
+        "right": "对应角相等能确定三角形相似。把任一三角形的三边都放大为原来的两倍，角保持不变，对应边却变长，因此两图不全等。",
+        "cite": { "source": "EG1", "at": "第 10.3 节 Congruence 与 Similarity" }
+      },
+      {
+        "wrong": "图上最长的边画在下面，我就可以用勾股定理。",
+        "right": "先由条件确认有直角，或对三条已知边检验勾股关系的逆命题。边的位置与绘图方向可以变，斜边总是正对直角的边。",
+        "cite": { "source": "EG7", "at": "第 3.1 节 Pythagoras’ Theorem 与第 3.5 节 Constructions and Angles" }
+      },
+      {
+        "wrong": "每边拉到原来的三倍，面积也变成三倍。",
+        "right": "等比放大时，单位正方形的两条边都变成原来的三倍，覆盖 9 个原单位方格，面积按缩放因子的平方变化。"
+      },
+      {
+        "wrong": "我量了图上两条线的长度相近，所以能认定它们相等。",
+        "right": "根据题设的等长标记或已证明的关系做推断。尺量可以发现猜想；图若未按比例绘制，相近的读数无法代替等长条件。"
+      }
+    ]
+  },
+  "learningObjectives": [
+    "在给定交线或平行线的平面图中标出相等角，逐步算出未知角，并说明用到的关系。",
+    "由三边判断能否组成三角形，用已标明的对应边和夹角证明两个三角形全等。",
+    "从相似三角形写出对应边比，在同一测量单位下计算未知长度与缩放后的面积。",
+    "解释勾股拼图中空出的图形为何是正方形，并用平方和计算直角三角形缺边。",
+    "在方格图上分解复合图形，分别计算边界总长、平面面积以及同一坐标系的两点距离与斜率（slope）。",
+    "画出直棱柱（right prism）的各面，分别求表面积与体积，核对单位和共边。"
+  ],
+  "coreTopics": ["直线、垂直、平行与角度", "三角形存在性与全等", "相似与比例尺", "勾股定理与逆命题", "复合平面图形的周长与面积", "直角坐标的距离与斜率", "直棱柱的展开图、表面积与体积"],
+  "syllabus": [
+    {
+      "title": "从角和线段开始 [EG2, EG3, EG6]",
+      "topics": [
+        "线段（line segment）由两个端点限定，其长度可沿尺子刻度读取。角（angle）用两条同起点射线之间的转动量度量；垂直线形成 90°，平角是 180°。",
+        "对顶角（vertical angles）相等，理由是它们与同一相邻角各凑成平角。截线（transversal）与两条平行线相交时，对应角与内错角分别相等，使用这些相等关系前先确认平行条件。",
+        "阅读 [EG6] Unit 5 的 5.1–5.4 与 [EG2] 10.2，完成 EG-E01，并在 EG-E02 中使用平行线。"
+      ]
+    },
+    {
+      "title": "三角形能否画出、是否全等 [EG1, EG3, EG4]",
+      "topics": [
+        "非退化三角形的任意两边之和大于第三边（三角不等式，triangle inequality）。借一条平行线可把三个内角移到一个平角，得到内角和 180°。",
+        "平移（translation）、旋转（rotation）和反射（reflection）保长度和角度。判定两个三角形全等可用三边（SSS）或两边及其夹角（SAS）；两边旁边的其他角并不总能确定同一个三角形。",
+        "阅读 [EG3] Unit 7 的画三角形部分、[EG4] Unit 1 的全等和三角形内角，或 [EG1] 10.3 的 Identifying Triangles 与 The Congruence Theorems，完成 EG-E02–EG-E04。"
+      ]
+    },
+    {
+      "title": "相似与缩放 [EG1, EG3, EG4, EG6]",
+      "topics": [
+        "三角形有两组对应角相等时可用角角判定（AA）推出相似。先写清顶点对应关系，再将目标长度除以原长度得到缩放因子 k。",
+        "相似图形的周长乘 k，面积乘 k²。核对比例尺（scale）前要换成同一单位，并辨认题目给的是图上长度还是实物长度。",
+        "阅读 [EG1] 10.3 的 Similarity、[EG4] Unit 2 的相似，或 [EG6] Unit 19 的 Scale Drawing，完成 EG-E05–EG-E06。"
+      ]
+    },
+    {
+      "title": "直角三角形与勾股定理 [EG5, EG7]",
+      "topics": [
+        "直角三角形的直角边 a、b 和斜边 c 满足 a²+b²=c²；未知的是直角边时，用斜边平方减去已知直角边平方，再取正平方根。",
+        "若三条正长度已能围成三角形，且较短两边的平方和等于最长边平方，则由勾股定理的逆命题，最长边所对的角为直角。",
+        "阅读 [EG5] 7.2 Adding Up Areas 与 [EG7] 第 3.1–3.2、3.5 节，重排勾股拼图并完成 EG-E07。"
+      ]
+    },
+    {
+      "title": "周长与面积需要分别记账 [EG2, EG3, EG6]",
+      "topics": [
+        "周长（perimeter）沿图形的边界逐段相加，面积（area）可以按互不重叠的部分相加或从整体中扣除。三角形面积是底乘垂直高再除以 2。",
+        "半径 r 的圆周长为 2πr、面积为 πr²。拼合处的内边不计周长，挖去内部一块时，留下的孔边也可能要计入边界总长。",
+        "阅读 [EG2] 10.4、10.6 或 [EG3] Unit 3 的圆，以及 [EG6] Unit 9 的矩形面积与周长，完成 EG-E08–EG-E09。"
+      ]
+    },
+    {
+      "title": "从方格读距离与斜率 [EG4, EG5, EG6]",
+      "topics": [
+        "在同刻度的直角坐标系中，若两点的横、纵增量为 Δx、Δy，水平、竖直的格数分别取绝对值，直线距离为 √((Δx)²+(Δy)²)。",
+        "对非竖直线段，斜率是有符号的纵增量除以横增量，即 Δy/Δx。掉头时分子分母同时换号，斜率不变；竖直线段的横增量为零，没有有限斜率。",
+        "阅读 [EG6] 3.4 Coordinates、[EG4] Unit 2 与 Unit 8，以及 [EG5] Lesson 7 Summary 的方格图，复做页内例子和 EG-E10。"
+      ]
+    },
+    {
+      "title": "直棱柱与长方体的空间测量 [EG2, EG3, EG6]",
+      "topics": [
+        "直棱柱由两个全等平行底面和一圈矩形侧面围成，体积（volume）等于底面积乘垂直高度，表面积（surface area）等于两底面积加侧面总面积。",
+        "展开图（net）摊平各面，可以用来检查漏算或重复的面。长方体的体对角线（space diagonal）穿过内部，先求一个底面对角线，再同竖直棱组成直角三角形。",
+        "阅读 [EG3] Unit 7 的实体几何与 [EG6] 22.1–22.3、22.6，或 [EG2] 10.7 的直棱柱部分，完成 EG-E11–EG-E12。"
+      ]
+    },
+    {
+      "title": "选择合适的图与推理边界 [EG1, EG4]",
+      "topics": [
+        "先列已知、所求与可增画的辅助线，分别核对角度、长度、面积和体积的量纲。要判断一条边是否为斜边，先找它正对的直角。",
+        "读 [EG1] 10.3 的相似三角形应用和 [EG4] Unit 2 的斜率部分，复做 EG-E06、EG-E10，分别说明何时需要对应边比、何时需要有符号的增量。三角函数、直线与曲线的系统方程交给后续节点。"
+      ]
+    }
+  ],
+  "resources": [
+    { "type": "主教材", "title": "[EG1] OpenStax Contemporary Mathematics：10.3 三角形", "institution": "OpenStax", "url": "https://openstax.org/books/contemporary-mathematics/pages/10-3-triangles", "verification": "已核验" },
+    { "type": "讲义", "title": "[EG3] Illustrative Mathematics：7 年级教学叙述", "institution": "Illustrative Mathematics", "url": "https://im.kendallhunt.com/MS/teachers/2/narrative.html", "verification": "已核验" },
+    { "type": "讲义", "title": "[EG4] Illustrative Mathematics：8 年级教学叙述", "institution": "Illustrative Mathematics", "url": "https://im.kendallhunt.com/MS/teachers/3/narrative.html", "verification": "已核验" },
+    { "type": "公开课", "title": "[EG5] Illustrative Mathematics：8 年级 Unit 8 Lesson 7 勾股定理", "institution": "Illustrative Mathematics", "url": "https://im.kendallhunt.com/MS/students/3/8/7/index.html", "verification": "已核验" },
+    { "type": "公开课", "title": "[EG6] CIMT Mathematics Enhancement Programme：Year 7 交互教程目录", "institution": "Centre for Innovation in Mathematics Teaching", "url": "https://cimt.org.uk/projects/mepres/book7/book7int.htm", "verification": "已核验" },
+    { "type": "主教材", "title": "[EG7] CIMT MEP Year 8 Practice Book A：Unit 3 勾股定理", "institution": "Centre for Innovation in Mathematics Teaching", "url": "https://cimt.org.uk/projects/mepres/book8/bk8_3.pdf", "verification": "已核验" }
+  ],
+  "exercises": [
+    { "type": "证明题", "description": "EG-E01｜题目：直线 AC 与 BD 交于 O，A、O、C 和 B、O、D 分别共线且 O 在中间。已知 ∠AOB=127°，求 ∠BOC、∠COD、∠DOA，并说明为何 ∠AOB=∠COD。\n解析：OA、OC 是反向射线，因此 ∠BOC=180°−127°=53°。OB、OD 也是反向射线，∠BOC 与 ∠COD 之和为 180°，所以 ∠COD=127°。最后 ∠DOA 与 ∠COD 合成平角，得 53°。∠AOB 与 ∠COD 都是同一个 53° 角的补角，所以相等。\n掌握检查：指出哪两条射线在每次相加时形成平角，并核对绕 O 的四个角合计 360°。" },
+    { "type": "证明题", "description": "EG-E02｜题目：三角形 ABC 中 ∠ABC=48°、∠ACB=67°。作过 A 且平行于 BC 的直线，证明 ∠BAC 的大小；把 BA 越过 A 延长到 D，再求 ∠DAC。\n解析：平行线把 A 处含 B、C 的半平面分成由 AB、AC 隔开的三个角，两端的角由内错角关系分别等于 48° 和 67°。三个角拼成平角，因此 ∠BAC=180°−48°−67°=65°。AB、AD 是反向射线，∠DAC=180°−65°=115°。\n掌握检查：两处角相等所用的截线分别是 AB、AC；∠DAC 还可用 48°+67° 复核。" },
+    { "type": "基础题", "description": "EG-E03｜题目：两支刚性细条长度为 7 cm、11 cm，第三支长度是正整数 cm。列出能围成非退化三角形的全部长度范围，并说明两端为何排除。\n解析：试令第三边长为 x。两支原细条首尾相接时，折直给最大端点距离 7+11=18，完全折回给最小端点距离 11−7=4，两种都不围出面积。中间改变夹角可得到严格在 4 和 18 之间的距离；等价地，三组两边之和均严格超过第三边。故整数 5 到 17，合计 13 种。\n掌握检查：任取 x=5 与 x=17 逐一核对三组不等式，说明 x=4 或 x=18 只会让端点共线。" },
+    { "type": "证明题", "description": "EG-E04｜题目：两个三角形 ABC 和 DEF 满足 AB=DE=7 cm、BC=EF=9 cm，且 ∠ABC=∠DEF=61°。证明它们全等并写出 AC 与哪条边对应；指出为什么不能把已知夹角任意改成 ∠BAC、∠EDF。\n解析：已知 61° 的角夹在两条给定等长边之间，所以三角形 ABC 和 DEF 按边角边判定全等，顶点次序为 A↔D、B↔E、C↔F。第三条边 AC 对应 DF，∠BCA 对应 ∠EFD。若改成 A 与 D 的角，它们并不夹住各自的两条已知边，边角边证明无法套用。\n掌握检查：按照顶点对应写出三个边对，并在纸图上用色笔找出两条已知边的共同端点。" },
+    { "type": "综合题", "description": "EG-E05｜题目：把 4 cm×7 cm 的矩形剪纸按同一因子放大，原来 4 cm 的边变成 6 cm。求另一条边、新周长和新面积，再算面积比例。\n解析：长度缩放为 6÷4=3/2，另一边为 7×3/2=21/2 cm。新周长为 2×(6+21/2)=33 cm，新面积为 6×21/2=63 cm²。原面积为 28 cm²，所以面积比例 63/28=9/4=(3/2)²。\n掌握检查：用原周长 22 cm 乘 3/2 复核，把周长的比例和面积的比例分别写出来。" },
+    { "type": "综合题", "description": "EG-E06｜题目：平坦地面上，一根垂直短杆露出地面 1.2 m，影长 1.8 m；同一时刻旁边竖直旗杆的影长为 6.3 m。假设光线平行，求旗杆高度。\n解析：两根杆与地面都成直角，同向影子和光线之间的锐角也相等，故两个地面—杆—阳光三角形按 AA 相似。旗杆影与短杆影的比为 6.3÷1.8=7/2，高度也按同一比例变化，旗杆高 1.2×7/2=4.2 m。\n掌握检查：验证 4.2/6.3=1.2/1.8，并指出两次测量若光线方向变了，第二组等角条件会失效。" },
+    { "type": "综合题", "description": "EG-E07｜题目：两个相互垂直的木条长 9 cm 和 40 cm，第三条连接它们的自由端。先求第三条长度；另有一个边长 9 cm、40 cm、42 cm 的三角形，它是直角三角形吗？\n解析：所求边正对直角，长度平方是 9²+40²=81+1600=1681，故长 41 cm。第二组三边满足三角不等式，但两短边平方和仍为 1681，最长边平方为 1764；若它有直角，最长边必须是斜边，平方关系矛盾。\n掌握检查：在第一图标出 90° 和斜边，并确认检验第二组三边时比较的是平方而非边长之和。" },
+    { "type": "综合题", "description": "EG-E08｜题目：14 m×9 m 的矩形空地，从右上角扣掉一块沿上边量宽 5 m、沿右边量高 4 m 的小矩形。求剩余地面的面积和边界总长。\n解析：面积为 14×9−5×4=126−20=106 m²。原边界扣掉右上角外缘 5 m 和 4 m，同时新增长度分别为 5 m、4 m 的两条凹角边，损失和新增相等。新周长仍为 2×(14+9)=46 m。\n掌握检查：顺着图写出六段边长 14、5、5、4、9、9 m 并相加；挖去的面积缩小，边界长度可以保持原值。" },
+    { "type": "基础题", "description": "EG-E09｜题目：一块同心圆环板的外半径为 7 dm、内半径为 4 dm。涂料盖住整个圆环的正面，饰条贴住外缘和孔缘。求涂面面积与饰条总长，保留 π。\n解析：涂面是大圆面积减去小圆面积，得 π×(7²−4²)=33π dm²。两条边缘都贴，长度是两个圆周长之和，得 2π×7+2π×4=22π dm。\n掌握检查：面积不能用 π×(7−4)²；饰条要包含内缘，所以两段长度相加。" },
+    { "type": "综合题", "description": "EG-E10｜题目：在两轴同刻度的方格中，A=(−2,1)、B=(4,5)、C=(7,7)、D=(4,−3)。求 AB 的距离和斜率，比较 AB 与 BC 的方向，并说明 BD 是否有有限斜率。\n解析：从 A 到 B 横增量 6、纵增量 4，距离 √(36+16)=2√13，斜率为 4/6=2/3。从 B 到 C 的增量是 (3,2)，是从 A 到 B 的增量的一半，方向相同，且两段共端点 B，因此 A、B、C 共线。B、D 的横坐标相同，BD 竖直，分母为零，斜率没有有限值。\n掌握检查：反向从 B 到 A 算得 (−4)/(−6)=2/3；水平线段才是斜率为零。" },
+    { "type": "综合题", "description": "EG-E11｜题目：一个封闭直三棱柱的底面是两直角边分别为 6 cm、8 cm 的三角形，两个底面的垂直间距为 11 cm。求外表面积和体积。\n解析：底面斜边 √(6²+8²)=10 cm，底面积 6×8÷2=24 cm²。展开图包含两个面积为 24 cm² 的底面，以及宽为 6、8、10 cm、都长 11 cm 的侧面。外表面积为 2×24+11×(6+8+10)=312 cm²，体积为 24×11=264 cm³。\n掌握检查：画三张侧面矩形，判断 11 cm 是棱柱的高度；底面三角形面积用其两条互相垂直的边。" },
+    { "type": "证明题", "description": "EG-E12｜题目：封闭长方体的内部尺寸是 5 cm×12 cm×10 cm。不计杆的粗细，长度分别为 16 cm、17 cm 的两根直杆若分别放入，哪一根可以完全容纳？解释最长可用直线段。\n解析：底面对角线为 √(5²+12²)=13 cm，与 10 cm 的垂直棱组成直角三角形，体对角线长度为 √(13²+10²)=√269 cm。任意两内部点在三个垂直方向的差距都受各边长限制，两次勾股可知它们的距离平方至多是 5²+12²+10²=269，且对角顶点达到上限。由于 16²=256<269<289=17²，16 cm 的杆能沿体对角线放下，17 cm 的杆不能。\n掌握检查：区分“盒内可容纳”与“开口是否足以放入”；本题只比较前者所允许的最大长度。" }
+  ],
+  "projects": [
+    {
+      "title": "给纸盒画图、做展开图",
+      "description": "选一个可以直接量到长、宽、高的长方体纸盒，记录量尺刻度和单位。按固定比例画俯视图与展开图，标出折线；用两种分组方式核对表面积，计算体积和体对角线。用线绳在空盒中测对角距离，报告读数与计算值的差，并说明误差可能出自哪一次测量。",
+      "deliverable": "带比例尺的平面图、标尺寸的六面展开图、周长或面积的核对算式、体积与体对角线计算、至少一条实测误差说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 EG-E01–EG-E12 中至少 9 题。EG-E02 的平行线说明、EG-E06 的对应边比、EG-E08 的边界计数、EG-E11 的展开图与单位必须正确。",
+    "proficient": "完成 EG-E01–EG-E12 全部题目，并完成纸盒项目。核对展开图的六个面，给出独立复算体对角线的方法，再指出一项实物测量误差来源。",
+    "researchReady": "复写勾股拼图的关键论证，再用 EG-E06 解释三角学中为什么能比较边比，用 EG-E10 说明解析几何如何把几何方向写成数值。达到本页门槛可进入这两个节点的后续学习；本页只能支持已列出的欧氏测量和推理，无法据此判断非欧几何或任意空间曲面的性质。"
+  },
+  "sources": [
+    { "id": "EG1", "sourceType": "教材", "title": "[EG1] OpenStax Contemporary Mathematics：10.3 Triangles", "institution": "OpenStax", "url": "https://openstax.org/books/contemporary-mathematics/pages/10-3-triangles", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "EG2", "sourceType": "教材", "title": "[EG2] OpenStax Contemporary Mathematics：Chapter 10 Key Concepts", "institution": "OpenStax", "url": "https://openstax.org/books/contemporary-mathematics/pages/10-key-concepts", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "EG3", "sourceType": "官方文档", "title": "[EG3] Illustrative Mathematics Grade 7 Narrative：Unit 1、3、7", "institution": "Illustrative Mathematics", "url": "https://im.kendallhunt.com/MS/teachers/2/narrative.html", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "EG4", "sourceType": "官方文档", "title": "[EG4] Illustrative Mathematics Grade 8 Narrative：Unit 1、2、8", "institution": "Illustrative Mathematics", "url": "https://im.kendallhunt.com/MS/teachers/3/narrative.html", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "EG5", "sourceType": "教材", "title": "[EG5] Illustrative Mathematics Grade 8 Unit 8 Lesson 7：A Proof of the Pythagorean Theorem", "institution": "Illustrative Mathematics", "url": "https://im.kendallhunt.com/MS/students/3/8/7/index.html", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "EG6", "sourceType": "教材", "title": "[EG6] CIMT MEP Year 7 Interactive Tutorials：Unit 3、5、9、19、22", "institution": "Centre for Innovation in Mathematics Teaching", "url": "https://cimt.org.uk/projects/mepres/book7/book7int.htm", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "EG7", "sourceType": "教材", "title": "[EG7] CIMT MEP Year 8 Practice Book A：Unit 3 Pythagoras’ Theorem", "institution": "Centre for Innovation in Mathematics Teaching", "url": "https://cimt.org.uk/projects/mepres/book8/bk8_3.pdf", "verification": "已核验", "checkedAt": "2026-11-29" }
+  ]
+}

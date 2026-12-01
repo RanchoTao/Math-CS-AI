@@ -1,0 +1,372 @@
+{
+  "schemaVersion": 2,
+  "slug": "video-understanding",
+  "title": "视频理解",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "从连续帧和时间顺序识别发生的动作及其位置。学完能计算采样跨度、三维卷积的输出、时空注意力的比较量和动作定位指标，并设计能检验模型是否利用时间的对照。",
+  "why": "计算机视觉提供每帧的图像特征和匹配，序列模型提供有顺序的表示与聚合。入门前应能计算图像卷积输出尺度，并能解释逐步更新的序列状态或顺序变化。这里聚焦识别和时间定位，并用小例子区分视频预测与理解。三维场景恢复、跨模态语义及生成采样算法留给相邻节点。先读 [VU-S]、[VU-C] 检查输入张量，再按 [VU-F]、[VU-T] 比时空结构，最后按 [VU-A] 与 [VU-D] 审计定位和条件预测。习题和完成门槛由本项目编写，处于 draft 状态，各来源另有考核。",
+  "lesson": {
+    "intuition": "把打开抽屉的视频逐帧倒放，图像列表基本相同，动作方向却可能翻转。可靠的视频系统必须决定要看哪些时刻、如何让时间顺序保留到表示里，并明确标签属于一帧、一个片段还是整段。低帧率给长上下文，高帧率读到快速变化；计算成本还取决于一个时刻用了多少空间位置。评估时可以在同一来源的片段中专门改变顺序，或在完全不同的视频上检验能否定位开始与结束。",
+    "definitions": [
+      {
+        "term": "视频片段、帧率和采样步幅",
+        "english": "video clip, frame rate, and sampling stride",
+        "statement": "视频片段可表示为 C×T×H×W。源帧率为 f 时，等步幅 s 采样的时间间隔为 s/f。起止时间、帧数和模型有效帧率需要分别注明。",
+        "cite": {
+          "source": "VU-F",
+          "at": "§3.1–3.3 采样步幅、容量与横向融合"
+        }
+      },
+      {
+        "term": "外观流与运动流",
+        "english": "appearance and motion streams",
+        "statement": "外观流处理 RGB 帧，运动流处理相邻帧光流或其堆叠。模型可融合两者的类别分数。光流是图像平面上的表观位移，也受镜头运动影响。",
+        "cite": {
+          "source": "VU-S",
+          "at": "§2 Two-stream architecture for video recognition，§3 Optical flow ConvNets"
+        }
+      },
+      {
+        "term": "三维时空卷积",
+        "english": "3D spatiotemporal convolution",
+        "statement": "卷积核横跨时间、高度、宽度并聚合输入通道。输出可仍有时间轴，具体长度由核、步幅、补边与扩张决定。",
+        "cite": {
+          "source": "VU-C",
+          "at": "§3.1 3D convolution and pooling 与图 1"
+        }
+      },
+      {
+        "term": "多速率时空表示",
+        "english": "multi-rate spatiotemporal representation",
+        "statement": "同一时间窗口可用稀疏的低采样率提取语义，用稠密路线保留快变化。快慢路径仍需按时间对齐并融合特征。",
+        "cite": {
+          "source": "VU-F",
+          "at": "§3.1–3.3 采样步幅、容量与横向融合"
+        }
+      },
+      {
+        "term": "联合和分解时空注意力",
+        "english": "joint and divided space-time attention",
+        "statement": "联合注意力以全部帧的图块作为候选键；分解形式先按空间位置跨帧交互，再在帧内传播。单位成本取决于帧数和每帧图块数。",
+        "cite": {
+          "source": "VU-T",
+          "at": "Space-Time Self-Attention Models，式 (5)、图 2 和 N+F+2 比较数"
+        }
+      },
+      {
+        "term": "时间定位和时间交并比",
+        "english": "temporal localization and temporal intersection over union",
+        "statement": "定位输出类别、置信和起止。tIoU 为时间交集长度除并集长度，评估按阈值和一对一对应生成精确率与召回率。",
+        "cite": {
+          "source": "VU-A",
+          "at": "compute_average_precision_detection 中的分数排序、segment_iou 与 lock_gt"
+        }
+      },
+      {
+        "term": "条件视频预测",
+        "english": "conditional video prediction",
+        "statement": "输入部分已知帧，生成后续的帧或其分布。它关注可能的后续和时间连贯性，分类及定位则输出解释已有观测的标签或区间。",
+        "cite": {
+          "source": "VU-D",
+          "at": "Video prediction 对给定前帧的任务定义与 §4.3.3 的长序列扩展"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "计算联合与分解时空注意力的图块配对数",
+      "claim": "若有 F 帧和每帧 N 个空间图块，并按 TimeSformer 比较口径在每次图块查询中保留一个类别键，则联合形式每图块比较 FN+1 次，分解形式比较 F+N+2 次。",
+      "assumptions": [
+        "N、F 都为正整数，规则图块在每帧有相同空间索引。这里只计每个普通图块发出的一头 query-key 评分。",
+        "时间子层含同一空间位置的 F 个键与一个类别键；空间子层含同一帧的 N 个键与一个类别键。未计类别查询、通道投影、激活和内存开销。"
+      ],
+      "steps": [
+        "普通图块查询由 (p,t) 定位，共有 NF 个。",
+        "联合形式对其比较所有 NF 个普通键，另计一个类别键。整个普通图块集合成本为 NF(NF+1)。",
+        "分解形式进时间子层时固定 p，比较 F+1 次。进空间子层时固定 t，比较 N+1 次，两者相加 F+N+2。",
+        "乘普通查询数得 NF(F+N+2)。当 F、N 同时增长，比较量从关于 NF 的平方增长降为两轴相加。",
+        "两种结构的权重与表示不同。分解也可以经两步传播跨帧和跨位置的信息，实际吞吐仍需在同一硬件与输入预算测量。"
+      ],
+      "conclusion": "时空因子分解降低候选配对数。报告时注明是否纳入类别符号及每次的比较口径。",
+      "cite": {
+        "source": "VU-T",
+        "at": "Space-Time Self-Attention Models，式 (5)、图 2 和 N+F+2 比较数"
+      }
+    },
+    "example": {
+      "title": "以六帧和 4×4 图块核对比较量",
+      "problem": "视频片段从六帧中每帧取 4×4 个图块。按主推导口径，只数普通查询且保留各自的类别键。求单头联合和分解的比较总量及比值。",
+      "steps": [
+        "每帧 N=16，总普通查询 6×16=96。",
+        "联合每查询 97 个键，总量 96×97=9312。",
+        "分解时域有 7 个键，空域有 17 个键，每查询 24 次，总量 96×24=2304。"
+      ],
+      "answer": "联合 9312 次，分解 2304 次，比较数之比为 97/24≈4.041667。",
+      "check": "图块查询为 96 个。别把类别查询也算入一侧，或忽略分解有两个类别键的比较。",
+      "cite": {
+        "source": "VU-T",
+        "at": "Space-Time Self-Attention Models，式 (5)、图 2 和 N+F+2 比较数；片段大小为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "给每帧用同一个图像编码器并直接求均值，就能区分所有动作方向。",
+        "right": "均值在帧置换下不变。可用序列状态、时间卷积或带时间位置的注意力读顺序。",
+        "cite": {
+          "source": "VU-T",
+          "at": "引言的时序依赖与 Space-Time Self-Attention Models 的空间仅用基线"
+        }
+      },
+      {
+        "wrong": "快通路用更多帧就必然更费计算。",
+        "right": "成本还取决于通道、分辨率与算子。SlowFast 的快通路可以使用较少通道来配合高频采样。",
+        "cite": {
+          "source": "VU-F",
+          "at": "§3.1–3.3 采样步幅、容量与横向融合"
+        }
+      },
+      {
+        "wrong": "多次预测同一个动作区间都可以记为正确检测。",
+        "right": "每个真实区间在固定类别和阈值下只匹配一次，重复候选可能是假阳性。",
+        "cite": {
+          "source": "VU-A",
+          "at": "compute_average_precision_detection 中的分数排序、segment_iou 与 lock_gt"
+        }
+      },
+      {
+        "wrong": "只看生成结果的单帧质量，就能量化条件续写的时间一致性。",
+        "right": "还需检查给定上下文是否被保留、后续是否连贯，并用视频时序的度量评估。",
+        "cite": {
+          "source": "VU-D",
+          "at": "Video prediction 对给定前帧的任务定义与 §4.3.3 的长序列扩展"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "按片段起点、帧率及步幅计算帧索引、时间跨度并设计边界策略。",
+    "给定输入和卷积参数时计算三维卷积形状、参数数及时间保留。",
+    "实现片段融合与一个顺序敏感基线，区分外观、运动和采样频率。",
+    "推导并复算联合、分解时空注意力的比较量。",
+    "实现时间交并比与按置信排序的一对一匹配，复算小例的 AP。",
+    "用视频分组切分、时序对照与条件续写诊断评估适用边界。"
+  ],
+  "coreTopics": [
+    "视频片段与采样",
+    "外观流和光流",
+    "三维卷积与多速率",
+    "时空图块及注意力",
+    "片段和视频标签",
+    "动作时间定位与 tIoU",
+    "视频级评估和时间诊断",
+    "条件预测与连贯性"
+  ],
+  "syllabus": [
+    {
+      "title": "输入时间、片段和标签",
+      "topics": [
+        "根据时间单位选帧并保留原始视频标识。等帧并不总等时间，变帧率素材应读取实际时间戳。",
+        "读 [VU-F] §3.1–3.2 的帧采样及 [VU-C] 的 clip 形状，做 VU-E01、E04。"
+      ]
+    },
+    {
+      "title": "外观、运动与时空局部算子",
+      "topics": [
+        "颜色外观、光流和帧序列提供不同线索。三维卷积跨过时间维，需要核对步幅与相邻窗口。",
+        "读 [VU-S] §2–3、[VU-C] §3.1，做 VU-E02、E03、E05。"
+      ]
+    },
+    {
+      "title": "多速率融合与全局交互",
+      "topics": [
+        "快慢路径可以横向嵌合；时空图块也可联合或分别沿时间、空间计算配对。比较成本需冻结输入范围。",
+        "读 [VU-F] §3.3 与 [VU-T] 的 Space-Time Self-Attention Models，做主例与 VU-E06、E07。"
+      ]
+    },
+    {
+      "title": "动作分类与时间定位",
+      "topics": [
+        "分类确定类，定位同时预测开始和结束。先固定交并比阈值、同类匹配及一次使用约定，再按置信度构造 AP。",
+        "读 [VU-A] 的 compute_average_precision_detection，做 VU-E08–E10。"
+      ]
+    },
+    {
+      "title": "数据切分、时序和证据",
+      "topics": [
+        "同源片段有相似背景，要按视频或场景切分。用顺序置换和清洁对照分别检查模型是否实际读时序。",
+        "读 [VU-T] 的注意力结构对照与 [VU-S] 的实验，做 VU-E02、E11。"
+      ]
+    },
+    {
+      "title": "条件视频预测与节点边界",
+      "topics": [
+        "已有视频的标签推断和生成后续帧的评价量不同。条件预测要同时报告观测条件、逐帧质量与时间序列一致性。",
+        "读 [VU-D] Video prediction 与长序列扩展，做 VU-E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[VU-S] Two-Stream Convolutional Networks for Action Recognition in Videos",
+      "institution": "Karen Simonyan、Andrew Zisserman，NeurIPS",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2014/file/ca007296a63f7d1721a2399d56363022-Paper.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[VU-C] Learning Spatiotemporal Features with 3D Convolutional Networks",
+      "institution": "Du Tran 等",
+      "url": "https://arxiv.org/pdf/1412.0767",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[VU-F] SlowFast Networks for Video Recognition",
+      "institution": "Christoph Feichtenhofer 等",
+      "url": "https://arxiv.org/pdf/1812.03982",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[VU-T] Is Space-Time Attention All You Need for Video Understanding?",
+      "institution": "Gedas Bertasius、Heng Wang、Lorenzo Torresani，PMLR",
+      "url": "https://proceedings.mlr.press/v139/bertasius21a/bertasius21a.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[VU-A] ActivityNet temporal detection evaluation",
+      "institution": "ActivityNet",
+      "url": "https://raw.githubusercontent.com/activitynet/ActivityNet/master/Evaluation/eval_detection.py",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[VU-D] Video Diffusion Models",
+      "institution": "Jonathan Ho 等，NeurIPS",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2022/file/39235c56aef13fb05a6adc95eb9d8d66-Paper-Conference.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "VU-S",
+      "sourceType": "其他",
+      "title": "[VU-S] Two-Stream Convolutional Networks for Action Recognition in Videos",
+      "institution": "Karen Simonyan、Andrew Zisserman，NeurIPS",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2014/file/ca007296a63f7d1721a2399d56363022-Paper.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "VU-C",
+      "sourceType": "其他",
+      "title": "[VU-C] Learning Spatiotemporal Features with 3D Convolutional Networks",
+      "institution": "Du Tran 等",
+      "url": "https://arxiv.org/pdf/1412.0767",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "VU-F",
+      "sourceType": "其他",
+      "title": "[VU-F] SlowFast Networks for Video Recognition",
+      "institution": "Christoph Feichtenhofer 等",
+      "url": "https://arxiv.org/pdf/1812.03982",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "VU-T",
+      "sourceType": "其他",
+      "title": "[VU-T] Is Space-Time Attention All You Need for Video Understanding?",
+      "institution": "Gedas Bertasius、Heng Wang、Lorenzo Torresani，PMLR",
+      "url": "https://proceedings.mlr.press/v139/bertasius21a/bertasius21a.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "VU-A",
+      "sourceType": "其他",
+      "title": "[VU-A] ActivityNet temporal detection evaluation",
+      "institution": "ActivityNet",
+      "url": "https://raw.githubusercontent.com/activitynet/ActivityNet/master/Evaluation/eval_detection.py",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "VU-D",
+      "sourceType": "其他",
+      "title": "[VU-D] Video Diffusion Models",
+      "institution": "Jonathan Ho 等，NeurIPS",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2022/file/39235c56aef13fb05a6adc95eb9d8d66-Paper-Conference.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "VU-E01｜题目：源视频每秒 30 帧，索引从零起。以第 12 帧为起点，每隔 3 个索引取一帧，共取 8 帧。求最后索引、两端时刻、采样频率和首末跨度。\n解析：索引为 12+3k，0≤k≤7，最后 33。首末时刻 12/30=0.4 秒与 33/30=1.1 秒，采样间隔 0.1 秒即 10 帧/秒。首末跨度 0.7 秒。若按八个采样格的半开窗口定义长度则为 0.8 秒。\n掌握检查：两端之间只有七个间隔。报告时间跨度采用哪一口径。"
+    },
+    {
+      "type": "证明题",
+      "description": "VU-E02｜题目：同一场景三帧编码值为 (0,2,1)，倒序为 (1,2,0)。比较均值与最后减最初的特征，用一般代数说明均值的局限。\n解析：两者和都是 3，均值都为 1。末减初在前者得 1，后者得 −1。一般均值对所有置换不变，因此任意只读该均值的确定分类器无法区分两者。\n掌握检查：顺序敏感特征也有局限。首尾相同的视频可含不同的中间动作。"
+    },
+    {
+      "type": "综合题",
+      "description": "VU-E03｜题目：输入 C×T×H×W=4×16×32×32，输出通道 8。三维卷积核 3×5×5，三轴步幅 2，补边 1、2、2，扩张为 1。算输出和参数，含每个输出通道一个偏置。\n解析：每轴输出 ⌊(L+2p−k)/s⌋+1，分别得 8、16、16。输出形状 8×8×16×16，参数 8×4×3×5×5+8=2408。只计权重则为 2400。\n掌握检查：时间轴与通道都可写成 8，仍要分别标出。卷积核沿时间跨三个切片。"
+    },
+    {
+      "type": "编程题",
+      "description": "VU-E04｜题目：同一原始窗口是索引 0 到 31，源帧率 32。慢支路步幅 8，快支路步幅 2，均从 0 开始。生成索引、采样频率和最后时刻。\n解析：慢支路 (0,8,16,24)，每秒 4 帧，末时刻 24/32=0.75 秒。快支路 (0,2,…,30)，16 帧/秒，共 16 帧，末时刻 30/32=0.9375 秒。共享第 0、8、16、24 帧。\n掌握检查：设定共同观察窗口，再生成两份索引。两支路首末样本跨度可以不同。"
+    },
+    {
+      "type": "综合题",
+      "description": "VU-E05｜题目：用五对相邻帧的二维光流作时间输入，通道数是多少？某一对的三点位移为 (2,1)、(4,1)、(2,1)。用逐坐标中位数估计公共平移后给残差。\n解析：每对两通道，堆叠为 10。中位平移 (2,1)，减去后得 (0,0)、(2,0)、(0,0)。这个估计只在多数点共享平移等条件下可解释，视角变换时还需更合适的运动模型。\n掌握检查：水平和垂直分量都保留。表观流不能自动等同于物体自己的运动。"
+    },
+    {
+      "type": "编程题",
+      "description": "VU-E06｜题目：两流给三类概率 RGB=(0.65,0.25,0.10)，光流=(0.20,0.75,0.05)。实现凸加权，比较 RGB 权重 0.6 和 0.5 的结果与首选类。\n解析：0.6 权重结果 (0.47,0.45,0.08)，第一类。等权结果 (0.425,0.5,0.075)，第二类。用配套验证集定权，随后冻结并报告类别变化。\n掌握检查：同一类索引须对齐。加权概率和加权 logit 后再归一化不是同一种操作。"
+    },
+    {
+      "type": "证明题",
+      "description": "VU-E07｜题目：在八帧、每帧九图块时复算主例的两种比较数。把类别键移除后，每查询各需要多少比较？\n解析：普通查询 72 个。含类别键联合为 73×72=5256，分解为 (8+9+2)×72=1368。去除类别键后每查询联合 72，分解 8+9=17。比实际速度还应计 Q、K、V 投影等。\n掌握检查：分别说明普通查询数和每查询键数。平行头数从单头口径才可乘进去。"
+    },
+    {
+      "type": "编程题",
+      "description": "VU-E08｜题目：真实区间 [2,6)，候选 [4,9) 与 [6,8)。实现 tIoU，求两项并用 0.3 阈值判断重叠。\n解析：第一项交集长度 2，并集 4+5−2=7，tIoU=2/7<0.3。第二项只共端点，交为 0，tIoU=0。两项均未达到阈值。\n掌握检查：对互不相交用 max(0, min(终点)−max(起点))。零长度区间须在输入边界明确处理。"
+    },
+    {
+      "type": "编程题",
+      "description": "VU-E09｜题目：同一视频和类的真区间为 [0,4)、[10,14)。依置信度从高到低给 [1,4)、[0,4)、[10,13)。用单次匹配和精确率包络积分，分别算阈值 0.5、0.8 的 AP。\n解析：阈值 0.5 时顺序为真、假、真，正确时的召回跳两步，各 1/2，对应包络精确率 1、2/3，AP=5/6。阈值 0.8 时首尾相交均 3/4 未过，第二项唯一匹配，序列假、真、假，覆盖召回 1/2 且包络精确率 1/2，AP=1/4。\n掌握检查：只对同视频同类别匹配，重复区间不能再次领取已经锁定的真实标签。"
+    },
+    {
+      "type": "综合题",
+      "description": "VU-E10｜题目：同一视频三片段的两类概率为 (0.6,0.4)、(0.2,0.8)、(0.3,0.7)。用均值聚合出视频的预测，并与只看首片段对比。\n解析：两列均值为 (11/30,19/30)。首片段首选第一类，整段概率平均首选第二类。没有每片段标签时，这不提供动作的持续时间或发生位置。\n掌握检查：聚合应在同一视频范围内，重复片段或变时长片段应注明权重。"
+    },
+    {
+      "type": "实验题",
+      "description": "VU-E11｜题目：用两个独立视频来源的配对测试核验时间使用。静态基线原序 18/24、乱序 18/24；时序模型原序 21/24、乱序 15/24。计算两个差并给出控制变量。\n解析：静态差为 0，时序原序比例 7/8、乱序 5/8，差 1/4。固定相同帧集合、解码、裁剪、模型预算和标签判定，按源视频配对重采样。若乱序改变标签语义，原标签分数应作为敏感度指标。\n掌握检查：仅有汇总率不能知道哪几个样本发生了改变，也不能从一次乱序确立因果机制。"
+    },
+    {
+      "type": "实验题",
+      "description": "VU-E12｜题目：合成目标的四帧单像素序列为 (1,3,5,7)。模型甲恰好输出该序列，模型乙输出 (1,5,3,7)。比较两序列的单帧值直方图，以及相邻差分对目标的均方误差。\n解析：两序列独立帧值直方图相同。目标与甲差分均为 (2,2,2)，误差 0。乙差分 (4,−2,4)，与目标相差 (2,−4,2)，均方 (4+16+4)/3=8。实际生成要另外检查多种可行后续与条件一致性。\n掌握检查：按时间顺序求差。相同边际值分布可能对应不同时间结构。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "合成动作片段的识别和定位",
+      "description": "生成带方向、起止和原始视频标识的短片段。对逐帧平均基线、时差或序列基线测试正常与反向，另实现按 tIoU 的定位评估。按视频留出数据，保留错误例和相同计算预算下的采样对照。",
+      "deliverable": "可运行的数据和评估代码、按视频分组的切分、分阈值 AP、误差表和失败片段时序图。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 VU-E01–E12 至少九题，VU-E01、E03、E07–E09、E11 必须正确。",
+    "proficient": "完成 VU-E01–E12 和项目，能用固定口径复算时空成本、定位匹配与按源视频的时序对照。",
+    "researchReady": "能按 VU-E09–E12 设计多模态视频理解或生成评价的基准与误差分析。片段分类和合成时间指标不能证明实际因果理解或真实世界视频连贯性。"
+  }
+}

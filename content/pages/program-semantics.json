@@ -1,0 +1,372 @@
+{
+  "schemaVersion": 2,
+  "slug": "program-semantics",
+  "title": "程序语义",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用操作语义、指称语义和公理语义说明程序如何执行、对状态产生什么变换，以及能证明哪些性质。学完能写小步规则、计算循环的指称近似，并为整数程序证明终止与后置条件。",
+  "why": "编程语言原理提供抽象语法和求值模型，数理逻辑提供推理规则、归纳和蕴涵。入门前应能从抽象语法树分辨两条赋值的执行顺序，并能判断一个断言是否蕴涵另一个断言。这里使用纯表达式和整数状态的顺序小语言，为静态程序分析确定具体语义，为形式化验证准备推导与规范。先读 [PS-T] 手算执行，再读 [PS-D] 比较循环近似，最后依 [PS-H] 和 [PS-I] 提交不变式和终止证明并核对题解。并发、异常和堆模型留作后续阅读。习题和完成门槛由本项目编写，处于 draft 状态，各来源另有考核。",
+  "lesson": {
+    "intuition": "一段赋值和循环可以有三种互补的描述。操作语义记录每次程序变短或状态变化，可定位哪一步更新了变量。指称语义把语句解释为部分状态变换，并通过组合已有变换处理顺序和分支。公理语义记录执行前需要的条件与执行后可证明的条件。循环把三种视角连在一起。逐步执行给出轨迹，有界展开告诉我们哪些初态已能得到终态，不变式和严格下降的自然数让我们分别处理结果与终止。练习使用数学整数与无副作用的表达式，便于把规则错误和算术错误分开定位。",
+    "definitions": [
+      {
+        "term": "状态与配置",
+        "english": "store and configuration",
+        "statement": "状态 σ 给每个变量分配一个整数，σ[x↦v] 只更新 x。配置 ⟨c,σ⟩ 携带待执行命令 c 与当前状态。",
+        "cite": {
+          "source": "PS-T",
+          "at": "The IMP language 和 Small-step operational semantics 的 variable map"
+        }
+      },
+      {
+        "term": "小步操作语义",
+        "english": "small-step operational semantics",
+        "statement": "⟨c,σ⟩→⟨c′,σ′⟩ 表示一次基本执行。有限多步记为 →*，正常结束以 ⟨skip,σ′⟩ 表示。",
+        "cite": {
+          "source": "PS-T",
+          "at": "Small-step semantics for IMP 与 Big-step semantics for IMP"
+        }
+      },
+      {
+        "term": "大步操作语义",
+        "english": "big-step operational semantics",
+        "statement": "⟨c,σ⟩⇓σ′ 表示存在一棵有限规则树，将命令从初态求值到终态。顺序规则把第一条命令的终态交给第二条。",
+        "cite": {
+          "source": "PS-T",
+          "at": "Big-step semantics for IMP 的规则表"
+        }
+      },
+      {
+        "term": "组合性和指称",
+        "english": "compositionality and denotation",
+        "statement": "命令指称是部分函数 Σ⇀Σ。顺序 c₁;c₂ 的指称是 ⟦c₂⟧∘⟦c₁⟧；第一条无结果时顺序也无结果。",
+        "cite": {
+          "source": "PS-D",
+          "at": "§1.1 Slide 2 的 compositionality、§1.2 Slide 10 的部分函数组合"
+        }
+      },
+      {
+        "term": "最小不动点",
+        "english": "least fixed point",
+        "statement": "按部分函数的图包含定序，空函数为 ⊥。循环指称取 F(W)=W 的最小解，它只收集可由有限次展开得到的终态。",
+        "cite": {
+          "source": "PS-D",
+          "at": "§1.2 Example: while-loops as fixed points，Slides 10–12 与 §1.2 的 w₀ 至 w∞"
+        }
+      },
+      {
+        "term": "Hoare 三元组",
+        "english": "Hoare triple",
+        "statement": "部分正确性三元组 {P} c {Q} 要求对每个满足 P 的初态，若 c 正常终止于 σ′，则 Q(σ′) 成立。全正确性另要求对所有这些初态终止。",
+        "cite": {
+          "source": "PS-H",
+          "at": "Hoare Triples，valid_hoare_triple；While Loops，hoare_while 与之后的部分正确性说明"
+        }
+      },
+      {
+        "term": "循环不变式与递减量",
+        "english": "loop invariant and ranking function",
+        "statement": "不变式在进入循环前成立，且在守卫为真时经过循环体恢复。全正确性的证明可另给取自然数的递减量，每次继续迭代都严格下降。",
+        "cite": {
+          "source": "PS-I",
+          "at": "Finding Loop Invariants；全正确性主题见 [PS-C] Description 第 2 项"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "把循环后置条件与终止分别证明",
+      "claim": "在本文的确定性整数语言中，设 B 是循环守卫，I 是不变式，V 是循环头上自然数值的递减量。若 P⇒I、循环体从 I∧B 的任一状态有限执行并保持 I、V 严格下降，且 I∧¬B⇒Q，则从 P 出发循环终止且满足 Q。",
+      "assumptions": [
+        "表达式无副作用且总能求值，状态变量是数学整数。规则中的 I、P、Q 都是关于状态的谓词。",
+        "在保持 I 的迭代中，V 的值始终为自然数。需要单独证明循环体有限执行，循环体自身可以含循环。"
+      ],
+      "steps": [
+        "进入循环时由 P⇒I 得到不变式。若 B 为真，循环体终止，且执行结束恢复 I。",
+        "对完成的迭代次数归纳，得到每次回到循环头时 I 都为真。在循环体中间状态无需始终成立。",
+        "假设循环一直执行。循环体每次都返回，因此在循环头会产生无限严格下降的自然数列。",
+        "每次下降至少 1，从初态递减量 V(σ₀) 出发最多继续 V(σ₀) 次，故无限执行不可能。",
+        "唯一正常退出来自 B 为假。此时 I∧¬B 成立，从而得到 Q。若仅证明 I 与退出蕴涵，得到部分正确性。"
+      ],
+      "conclusion": "分别交付初始蕴涵、保持、退出和终止证据，可对应到逻辑规则、状态轨迹与完整规范。",
+      "cite": {
+        "source": "PS-H",
+        "at": "While Loops，hoare_while 与之后的部分正确性说明；自然数递减论证为本页补充，[PS-C] Description 第 2 项给全正确性范围"
+      }
+    },
+    "example": {
+      "title": "在递减循环中跟踪一个二次不变量",
+      "problem": "初态为 (x,y)=(4,1)。在 x>0 时顺序执行 y:=y+2x 与 x:=x−1。手算终态，并写一个能证明同样结果和终止的不变式与递减量。",
+      "steps": [
+        "每轮开始时以旧 x 计算 y 的新值，再把 x 减一。循环头依次为 (4,1)、(3,9)、(2,15)、(1,19)、(0,21)。",
+        "令 I 为 x≥0 且 y+x(x+1)=21。若旧值为 (x,y)，新值给出 y+2x+(x−1)x=y+x(x+1)，故在守卫为真时保持 I。",
+        "取 V=x，每轮由正整数减为其前一个非负整数。守卫为假与 I 联合得到 x=0，进而 y=21。"
+      ],
+      "answer": "正常终态 (0,21)，循环头不变式为 x≥0∧y+x(x+1)=21，递减量是 x。",
+      "check": "区分赋值中间态和循环头。两条命令合起来才恢复二次不变量。",
+      "cite": {
+        "source": "PS-I",
+        "at": "Finding Loop Invariants 的保持与退出思路；程序、状态和递减证明为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "大步语义找不到终态，已足以区分运行卡住和无限执行。",
+        "right": "无终态的两者都没有正常大步推导。小步可检查是否到达无规则的非终态，或者能构造无限转移。",
+        "cite": {
+          "source": "PS-S",
+          "at": "引言中的 nontermination 与 stuck states"
+        }
+      },
+      {
+        "wrong": "顺序指称可以把两条命令都作用在原状态，然后合并各自的更新。",
+        "right": "第二条命令接收第一条产生的状态。两步都写同一变量时，后一次会看到前一次。",
+        "cite": {
+          "source": "PS-D",
+          "at": "§1.2 Slide 10 Denotational semantics of sequential composition"
+        }
+      },
+      {
+        "wrong": "给出循环不变式并推出退出后的断言，就已经证明了终止。",
+        "right": "不变式约束到达的状态。全正确性还要给如自然数下降且循环体有限执行的证据。",
+        "cite": {
+          "source": "PS-H",
+          "at": "While Loops，hoare_while 与之后的部分正确性说明"
+        }
+      },
+      {
+        "wrong": "赋值规则把前置条件里的 x 全换成右式，就得到合法的后置条件。",
+        "right": "简单赋值的标准规则从后置 Q 倒推，把 Q 中要读的新 x 替换为旧状态右式，得到可检验的前置。",
+        "cite": {
+          "source": "PS-H",
+          "at": "Assignment 的 assertion substitution 和 hoare_asgn"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "为给定整数命令写配置，并跟踪一次状态读取与不可变更新。",
+    "按规则手算小步序列和大步推导，比较终止、卡住与发散。",
+    "写顺序与分支的组合指称，并计算循环从空函数展开的近似。",
+    "从后置条件倒推两条赋值的断言，并验证边界状态。",
+    "给循环分别证明初始、保持、退出与良基终止。",
+    "实现小语言的两种解释器，在有限输入上复查终态和观察量。"
+  ],
+  "coreTopics": [
+    "抽象语法、状态和配置",
+    "小步规则及终态",
+    "大步规则和有限推导",
+    "部分状态变换和组合",
+    "循环的最小不动点",
+    "断言替换与 Hoare 规则",
+    "不变式和递减量",
+    "语义等价与观察量"
+  ],
+  "syllabus": [
+    {
+      "title": "语法、状态和小步",
+      "topics": [
+        "本页把右式的纯求值与赋值合为一个命令步。顺序先对左命令做一步，若左侧已是 skip 则改为右命令。while B do C 先展开为 if B then (C; while B do C) else skip，下一步才判断守卫。",
+        "读 [PS-T] Small-step semantics for IMP 的赋值与顺序规则，以及 [PS-D] §1.2 的 while 展开，做 PS-E01、E02、E04。"
+      ]
+    },
+    {
+      "title": "大步规则和终止对照",
+      "topics": [
+        "一棵有限推导给出完整输入输出。顺序由中间状态连接，循环真分支含一次循环体与剩余循环的两棵子树。",
+        "读 [PS-T] Big-step semantics for IMP 与 [PS-S] Equivalence of Big-Step and Small-Step，做 PS-E03、E10。"
+      ]
+    },
+    {
+      "title": "组合指称和循环近似",
+      "topics": [
+        "顺序拼接部分函数，条件按守卫选择分支。循环由 W₀=⊥、Wₖ₊₁=F(Wₖ) 和图的并来给定，区分固定点方程和它的最小解。",
+        "读 [PS-D] §1.1–1.2，做 PS-E05、E06。"
+      ]
+    },
+    {
+      "title": "Hoare 三元组和赋值",
+      "topics": [
+        "把满足断言的状态集合与命令关系连起来。赋值从后置倒推，顺序要为相邻命令找到同一个中间断言。",
+        "读 [PS-H] Hoare Triples、Assignment、Sequencing，做 PS-E07。"
+      ]
+    },
+    {
+      "title": "循环不变式和终止",
+      "topics": [
+        "不变式负责恢复和推出退出后置条件。自然数递减量与体的终止负责证明整体终止。",
+        "读 [PS-H] While Loops、[PS-I] Finding Loop Invariants，对照 [PS-C] Description 第 2 项，做主例和 PS-E08、E09。"
+      ]
+    },
+    {
+      "title": "等价、工程对照与节点边界",
+      "topics": [
+        "明确观察终态、总步数还是轨迹，再断言等价或写回归测试。抽象解释与自动证明工具留给后续静态程序分析和形式化验证。",
+        "读 [PS-C] Description 的等价与编译正确性内容，做 PS-E11、E12 并完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[PS-T] CS 345H Lecture 4: IMP and Operational Semantics",
+      "institution": "James Bornholt，University of Texas at Austin",
+      "url": "https://www.cs.utexas.edu/~bornholt/courses/cs345h-24sp/lectures/4-operational/",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[PS-D] Denotational Semantics",
+      "institution": "Andrew M. Pitts，University of Cambridge",
+      "url": "https://www.cl.cam.ac.uk/teaching/1112/DenotSem/dens-notes-bw.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[PS-S] Programming Language Foundations: Smallstep",
+      "institution": "Software Foundations，University of Pennsylvania",
+      "url": "https://softwarefoundations.cis.upenn.edu/plf-current/Smallstep.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[PS-H] Programming Language Foundations: Hoare Logic, Part I",
+      "institution": "Software Foundations，University of Pennsylvania",
+      "url": "https://softwarefoundations.cis.upenn.edu/plf-current/Hoare.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "进阶教材",
+      "title": "[PS-I] Programming Language Foundations: Hoare Logic, Part II",
+      "institution": "Software Foundations，University of Pennsylvania",
+      "url": "https://softwarefoundations.cis.upenn.edu/plf-current/Hoare2.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[PS-C] Programming Language Semantics",
+      "institution": "Carnegie Mellon University Computer Science Department",
+      "url": "https://csd.cs.cmu.edu/course/15314/s24",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "PS-T",
+      "sourceType": "教师讲义",
+      "title": "[PS-T] CS 345H Lecture 4: IMP and Operational Semantics",
+      "institution": "James Bornholt，University of Texas at Austin",
+      "url": "https://www.cs.utexas.edu/~bornholt/courses/cs345h-24sp/lectures/4-operational/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PS-D",
+      "sourceType": "教师讲义",
+      "title": "[PS-D] Denotational Semantics",
+      "institution": "Andrew M. Pitts，University of Cambridge",
+      "url": "https://www.cl.cam.ac.uk/teaching/1112/DenotSem/dens-notes-bw.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PS-S",
+      "sourceType": "教材",
+      "title": "[PS-S] Programming Language Foundations: Smallstep",
+      "institution": "Software Foundations，University of Pennsylvania",
+      "url": "https://softwarefoundations.cis.upenn.edu/plf-current/Smallstep.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PS-H",
+      "sourceType": "教材",
+      "title": "[PS-H] Programming Language Foundations: Hoare Logic, Part I",
+      "institution": "Software Foundations，University of Pennsylvania",
+      "url": "https://softwarefoundations.cis.upenn.edu/plf-current/Hoare.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PS-I",
+      "sourceType": "教材",
+      "title": "[PS-I] Programming Language Foundations: Hoare Logic, Part II",
+      "institution": "Software Foundations，University of Pennsylvania",
+      "url": "https://softwarefoundations.cis.upenn.edu/plf-current/Hoare2.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PS-C",
+      "sourceType": "大学课程",
+      "title": "[PS-C] Programming Language Semantics",
+      "institution": "Carnegie Mellon University Computer Science Department",
+      "url": "https://csd.cs.cmu.edu/course/15314/s24",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "PS-E01｜题目：从 (x,y)=(2,5) 执行 x:=y 再执行 y:=x+1。比较两条右式都先从初态求值后一起写入的结果。\n解析：顺序先得到 (5,5)，然后读到 x=5，结果 (5,6)。一起写入的约定先算出 y=5 和旧 x+1=3，结果 (5,3)。需用语法或规则区分两种写法。\n掌握检查：右式读取哪一版状态决定结果，赋值的执行顺序属于语言定义。"
+    },
+    {
+      "type": "综合题",
+      "description": "PS-E02｜题目：本页采用一次原子赋值、一条去掉前导 skip 的顺序规则。给出 x:=x+2 之后 y:=3x 从 (−1,4) 的小步轨迹。\n解析：第一步在顺序左侧做赋值，剩 skip;y:=3x、状态 (1,4)。第二步去掉 skip，剩 y:=3x、状态不变。第三步设置 y=3，剩 skip、状态 (1,3)。共三步。\n掌握检查：更新状态后再执行右侧，去掉 skip 也是一个独立的命令小步。"
+    },
+    {
+      "type": "综合题",
+      "description": "PS-E03｜题目：从 (n,a)=(3,2) 求大步语义结果。循环守卫 n>0，体为 a:=a+3 之后 n:=n−1。写四个循环判断及其子推导顺序。\n解析：真守卫三次，每次先有体的顺序推导，得到中间态 (2,5)、(1,8)、(0,11)，再在该态递归推出剩余循环。最深处守卫为假，直接回传 (0,11)。相同终态沿三层真规则向上。\n掌握检查：循环真规则的第二个子推导以体执行后的状态为输入。"
+    },
+    {
+      "type": "证明题",
+      "description": "PS-E04｜题目：加一条无小步、非正常结束的命令 abort。从 x=1 比较 abort 与 while x>0 do x:=x+2。用循环展开、守卫、赋值、消除 skip 四种转移说明后者走八步的位置。\n解析：abort 本身就是卡住的非终态。循环的每个正状态 x 都有四步回到同一命令，状态变为 x+2。八步后循环头 x=5，此后守卫继续为真，可归纳得到无限转移。两者都无正常大步结果。\n掌握检查：只观察八步不足以认定发散，必须证明能重复正守卫。"
+    },
+    {
+      "type": "综合题",
+      "description": "PS-E05｜题目：程序先按 x<0 分支。真分支执行 x:=−x 之后 y:=x+2，假分支执行 y:=x−2。写作用于初态 (u,v) 的分段指称，算两个输入 (−3,9)、(3,9)。\n解析：u<0 时先变到 (−u,v)，再变到 (−u,2−u)。u≥0 时得到 (u,u−2)。两个输入输出 (3,5) 与 (3,1)。组合顺序必须让 y 的真分支读取新 x。\n掌握检查：用 u=0 检查守卫边界，此时指称为 (0,−2)。"
+    },
+    {
+      "type": "证明题",
+      "description": "PS-E06｜题目：令 W₀ 为处处未定义。令 Wₖ₊₁(σ) 在 x≤0 时返回 σ，否则在执行体后查 Wₖ。体为 a:=a+x 之后 x:=x−2。对初态 (x,a)=(3,0) 求第一个有定义的 Wₖ 和输出，另指出 x≤0 的初态何时有定义。\n解析：状态 (3,0) 经两轮到 (1,3)、(−1,4)。W₁ 只检查立即退出，W₂ 最多处理一轮后退出，均对 (3,0) 未定义。W₃ 能在两轮后检查到假守卫，返回 (−1,4)。守卫一开始为假则 W₁ 已返回初态。\n掌握检查：索引从空函数 W₀ 开始。最后一次检查为假也要一次函数展开。"
+    },
+    {
+      "type": "证明题",
+      "description": "PS-E07｜题目：顺序执行 x:=x+3、y:=x−y，要求 y≥4。倒推最弱前置条件，并检查两个初态 (2,1)、(1,1)。\n解析：在第二句之前需要 x−y≥4。将第一句右侧 x+3 代入，得到 x+3−y≥4，等价于 x−y≥1。赋值总是终止，这与终态断言等价，故是最弱的。第一个初态得到 (5,4)，第二个得到 (4,3)。\n掌握检查：替换从后向前，每次只替换当前命令所写变量。"
+    },
+    {
+      "type": "证明题",
+      "description": "PS-E08｜题目：固定 n≥0，从 t=a=0 起，在 t<n 时执行 a:=a+2t+1 之后 t:=t+1。证明结束时 a=n²，给递减量，并计算 n=4 的终态。\n解析：由初态得 0≤t≤n 且 a=t²。若 t<n，体后 a′=t²+2t+1=(t+1)²，t′=t+1≤n，故恢复。V=n−t 是自然数，真守卫时下降 1，体为两条总赋值。退出时 t≥n 与 I 合出 t=n、a=n²。n=4 时 (t,a)=(4,16)。\n掌握检查：不变式要含 t≤n，否则仅由 t≥n 难推出 t=n。"
+    },
+    {
+      "type": "证明题",
+      "description": "PS-E09｜题目：整数语言中 while k≠0 do k:=k+1。判断 {真} c {k=0} 的部分正确性和全正确性，分别从 k=−2、k=2 说明。\n解析：任何正常退出都源于 k≠0 为假，故部分正确。从 −2 出发两次更新到 −1、0，结束。从 2 出发每轮增一，归纳 k 始终为正，无法退出。全正确性失败。若把前置加强为 k≤0，在真守卫时可取 V=−k 证明终止。\n掌握检查：退出蕴涵与终止要分别证明。递减量只需在选定的前置和不变式可达域上良基。"
+    },
+    {
+      "type": "编程题",
+      "description": "PS-E10｜题目：实现赋值原子求值的两种解释器。用 (x,y)=(2,3) 与 while x>0 do (y:=2y; x:=x−1) 比较。小步规则采用展开为 if、选择分支、赋值、顺序丢弃 skip，并报告正常步数。\n解析：大步先让体变到 (1,6)、(0,12)，假守卫回传 (0,12)。小步每轮为展开、真分支、赋值 y、内层丢弃 skip、赋值 x、外层丢弃 skip，共六步。末次展开与假分支再两步，合计十四步，终态与大步一致。\n掌握检查：计数基于指定的粒度。解释器耗尽步数上限要报告未知结果，不能因此宣称发散。"
+    },
+    {
+      "type": "综合题",
+      "description": "PS-E11｜题目：比较 c₁ 为 x:=x+2 再 x:=x+3，与 c₂ 为 x:=x+5。从 (4,7) 给终态、x 的首次写入值和小步数。用不同观察判断等价。\n解析：对任意整数初态，二者都终止且 x 增加 5，其他变量不改，故终态观察等价。给定初态的终态均 (9,7)。c₁ 首次写 6，随后写 9，中间还要丢弃 skip，共三步。c₂ 首次写 9，共一步。写入轨迹或转移数可以区分。\n掌握检查：先写观察的定义，再决定能否替换程序。"
+    },
+    {
+      "type": "证明题",
+      "description": "PS-E12｜题目：在顺序语言中证明 skip;c、c;skip 和 c 有相同的大步终态关系。用 PS-E05 的程序从 (−3,9) 做一次回归核对。\n解析：由顺序规则，skip;c 的第一条命令只可能保留 σ，故其正常推导等价于 c 从 σ 的推导。c;skip 类似，最后一个 skip 不改变中间态。反向可将任意 c 的有限推导与相应 skip 规则拼接。若 c 无终态，两种顺序也无终态。给定初态三者均到 (3,5)。\n掌握检查：证明两方向，且不假定 c 对所有初态终止。回归单例只检查实现。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "为一门确定性整数语言做语义对照",
+      "description": "实现 skip、赋值、顺序、条件和循环的抽象语法、步进器及有界大步解释器。测试终止轨迹、非终止前缀和教学 abort，把每种结果分别记录。对一个自拟循环写不变式与递减量，再为一次改写选择观察量并比较。",
+      "deliverable": "Python 实现与运行方法、规则清单和可重放测试、循环证明、等价观察设定及反例。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 PS-E01–E12 中至少九题，PS-E02、E04、E06、E07、E08、E09 必须正确。",
+    "proficient": "完成 PS-E01–E12 和项目，给一个新循环做终态推导与全正确性证明，并用反例区分两类观察。",
+    "researchReady": "能用 PS-E06–E12 为静态程序分析选择具体语义，为形式化验证写出断言和证明义务。本页的有限测试仅覆盖小语言与选定输入。"
+  }
+}

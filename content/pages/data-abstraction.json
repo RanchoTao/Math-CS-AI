@@ -1,0 +1,211 @@
+{
+  "schemaVersion": 2,
+  "slug": "data-abstraction",
+  "title": "数据抽象与接口",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "先按可见行为定义抽象数据类型（abstract data type，ADT），再用抽象函数和表示不变量说明具体数据如何实现它。学完能编写操作契约、替换内部表示，并用同一套客户端测试检验两种实现是否满足公开约定。",
+  "why": "API 与接口设计会复用这里的契约、信息隐藏与实现替换。本页用 Python 函数和小数据值说明抽象边界，面向对象节点负责对象与方法组织，数据结构节点负责选择表示及分析代价，跨进程 API 的传输和版本策略留给后续。开始前，试着写一个接收列表并返回条目数的函数，再区分复制列表与令两个变量引用同一列表。先读 [DA3] 的抽象屏障（abstraction barrier）和 [DA1] 的不变量，手算课内例子，再完成 DA-E01–DA-E12 后对照解析。习题和完成门槛是本项目编写的草稿（draft），并非任何学校的作业或评分标准。",
+  "lesson": {
+    "intuition": "假设几个同学共同维护一张预约表。有人只写下已经被预约的编号，有人则给每个名额留一个格子，用勾表示已经占用。查询一个名额是否被占用的人，只需要获得同样的答案。两张表都要约定怎样表示一份完整记录，例如第一张不能把相同编号记两遍，第二张不能漏掉最后一格。还要说清一个请求不成功时原表会怎样，以及返回的列表能不能被调用者继续改。只要每个公开操作给出的结果相同，两人就可以替换记法。写程序也一样，需要分别给出外界能依赖的行为、内部记录成立的条件，以及怎样从内部记录读出它代表的预约情况。",
+    "definitions": [
+      {
+        "term": "抽象数据类型与操作契约",
+        "english": "abstract data type and operation contract",
+        "statement": "抽象数据类型由一组抽象值及其允许的操作确定。公开操作约定调用需要满足的前置条件（precondition），以及有效调用后应满足的后置条件（postcondition），例如返回值、状态变化、错误和可见的修改。函数名与参数类型是使用接口的一部分，契约还要交代这些行为。",
+        "cite": { "source": "DA4", "at": "§8.1 Specifications 对函数输入、输出、前置与后置条件的说明" }
+      },
+      {
+        "term": "表示不变量",
+        "english": "representation invariant, RI",
+        "statement": "表示不变量 RI(r) 判定一个具体值 r 是否是该实现内部允许的状态。构造操作应建立 RI，每项使用合法表示的公开操作在返回时应保留它。检查的是具体存储的数据，例如编号范围和具体值中有无重复。",
+        "cite": { "source": "DA2", "at": "§8.3.4 Representation Invariants 与 §8.3.5 Implementing the Representation Invariant" }
+      },
+      {
+        "term": "抽象函数",
+        "english": "abstraction function, AF",
+        "statement": "抽象函数 AF 把每个满足 RI 的具体表示映射到一个抽象值，说明该记录在客户端角度代表什么。同一个抽象值可以有多种合法表示。比如两份次序不同的已预约编号表都可表示同一个编号集合。",
+        "cite": { "source": "DA1", "at": "Reading 7 的 Rep invariant and abstraction function" }
+      },
+      {
+        "term": "表示独立性",
+        "english": "representation independence",
+        "statement": "只通过公开操作使用某个数据类型的客户端，可以替换满足同一契约的实现。对相同抽象初值和同一组有效调用，两种实现应给出契约承诺的返回值、错误和后续可见状态。具体字段顺序和存储格式可以不同。",
+        "cite": { "source": "DA3", "at": "§2.2.3 Abstraction Barriers 与 §2.2.4 The Properties of Data" }
+      }
+    ],
+    "derivation": {
+      "title": "两种预约表为何能给出同样的预约结果",
+      "claim": "抽象预约状态是 (n,B)，n 为编号总数，B 为已约编号的集合。只要两种具体表示合法且都表示 (n,B)，对同一合法编号执行预约后，它们返回同样的成功标志并表示同一个后继状态。",
+      "assumptions": [
+        "n 是非负整数，编号为 0,…,n−1。`reserve(r,i)` 接收合法句柄 r 和范围内的整数 i，返回 (r′,ok)。i 已在 B 时返回 False，B 保持原样；否则返回 True，新集合包含原 B 与 i。两种情况都保留旧句柄的外部状态。",
+        "表示 A 是 (n,ids)，ids 为无重复、取值都在范围内的整数元组，内部顺序任意。AF_A 将 ids 解释为已约集合。",
+        "表示 B 是 (n,flags)，flags 恰有 n 个布尔位，AF_B 将为 True 的位置解释为已约集合。两种状态均用不可变记录实现，返回的编号快照约定为升序元组。"
+      ],
+      "steps": [
+        "先只问抽象问题：i 是否在 B。根据抽象函数，A 中等价于 i 出现在 ids 中，B 中等价于 flags[i] 为 True。",
+        "若 i 已预约，两种实现都返回 False 和等价于原状态的句柄，两种不变量继续成立。",
+        "若 i 未预约，A 在新的元组末尾加入 i。它在范围内且未出现过，所以新元组仍满足 A 的不变量。",
+        "相同情况下，B 复制旧布尔序列并只把第 i 位设为 True，再形成新元组。长度及元素类型保持不变，旧句柄不受修改。",
+        "应用各自抽象函数。前者新增一个编号，后者新增一个为 True 的位置，新集合都等于把 i 加入原 B，且两者均返回 True。",
+        "两种情况覆盖所有合法输入。再用公开的升序快照或剩余数量查询，两种表示给出相同答案。"
+      ],
+      "conclusion": "对一个操作同时检查表示有效性和抽象效果。只要构造对应同一初始状态，且每个后续操作都保持这种对应，就能逐步验证相同的客户端调用序列。",
+      "cite": { "source": "DA2", "at": "§8.3.3 Commutative Diagrams 与 §8.3.4 Representation Invariants（预约状态与推导为原创）" }
+    },
+    "example": {
+      "title": "同一次预约和撤销在两份表里怎样记录",
+      "problem": "n=5。A 的编号元组是 (3,1)，B 的布尔元组是 (False,True,False,True,False)。依次预约 4、预约 1、取消 3。取消已约编号应成功并将其移出，取消未约编号应返回 False。给出每步结果和最后的快照及剩余数。",
+      "steps": [
+        "两种记录起初均表示已预约集合 {1,3}。编号 4 可预约，A 得 (3,1,4)，B 得 (False,True,False,True,True)，两者均返回 True。",
+        "编号 1 已约，重复预约返回 False，两个具体值都可保持原样。",
+        "取消编号 3 时，A 从元组移掉 3，B 把第 3 位设为 False。新表示分别为 (1,4) 和 (False,True,False,False,True)，都返回 True。",
+        "将已约编号按从小到大输出为 (1,4)，以总数减已预约数得到 5−2=3。"
+      ],
+      "answer": "返回标志依次为 True、False、True。最终 `snapshot` 返回 (1,4)，`free` 返回 3。初始句柄在三个操作后仍可查询到原快照 (1,3)。",
+      "check": "从最终布尔序列重新数出两个 True 并写下它们的下标，再对照 A 的整数元组。对每一步都检查编号范围、元素不重复与布尔表长度。",
+      "cite": { "source": "DA3", "at": "§2.2.3 Abstraction Barriers 的跨表示使用原则（预约数据为本页原创）" }
+    },
+    "misconceptions": [
+      {
+        "wrong": "只要两个函数的名称、参数和返回类型相同，客户端就可以直接替换。",
+        "right": "调用者还可能依赖返回值的意义、排列与异常约定。比如快照保证升序，两个元素相同但顺序不同也可能破坏已有测试。",
+        "cite": { "source": "DA4", "at": "§8.1 Specifications 对函数行为和契约的说明" }
+      },
+      {
+        "wrong": "快照接口返回升序，所以内部元组也必须保持升序。",
+        "right": "表示 A 只约定编号合法且无重复。查询快照时可以排序，含同一批编号的 (3,1) 和 (1,3) 都可合法表示同一个抽象状态。",
+        "cite": { "source": "DA1", "at": "Reading 7 的 Rep invariant and abstraction function" }
+      },
+      {
+        "wrong": "只要函数使用了下划线字段名，客户端就改不了内部内容。",
+        "right": "如果把内部的可变列表原样返回，调用者就能借同一对象改列表。将它复制为独立列表或返回只含整数的不可变元组，可以控制这种表示泄漏。",
+        "cite": { "source": "DA1", "at": "Reading 7 的 Rep exposure 讨论与 Documenting the AF, RI, and safety from rep exposure" }
+      },
+      {
+        "wrong": "一项操作检查了不变量，说明它已经符合公开契约。",
+        "right": "重复预约时，错误实现也可能返回一个无重复的合法状态，却把成功标志写成 True。应分开检查合法表示、抽象上的变化与返回值。",
+        "cite": { "source": "DA2", "at": "§8.3.3 Commutative Diagrams 与 §8.3.4 Representation Invariants" }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "为一个小模块写出公开操作的参数、返回值、失败行为与旧值是否被修改。",
+    "为两种具体存储分别写表示不变量与抽象函数，用给定表示判断是否合法及是否等价。",
+    "对有效操作按成功及失败分支检查表示不变量、布尔结果和抽象后继状态。",
+    "用 Python 实现同一契约的两种表示，通过相同的客户端调用与有限穷举测试。",
+    "构造一个由共享可变对象导致的表示泄漏，并检验复制或不可变快照是否避免它。",
+    "用既有接口组合出新操作，在扩展或替换实现时判断哪些客户端行为必须保留。"
+  ],
+  "coreTopics": [
+    "公开接口与操作契约",
+    "抽象值、具体表示与抽象函数",
+    "表示不变量及初始化",
+    "操作的结果与状态对应",
+    "封装、别名与表示泄漏",
+    "客户端测试与表示独立性",
+    "接口扩展与可见行为约定"
+  ],
+  "syllabus": [
+    {
+      "title": "先写调用者能依赖的行为",
+      "topics": [
+        "为每个操作说明输入条件、返回值、失败方式和是否保留旧值。预约模块的编号界限属于输入约定，是否有内部重复项则是表示不变量。",
+        "把行为描述写在抽象值上。`new(n)` 创建空表，`reserve(r,i)` 与 `cancel(r,i)` 返回新状态句柄和布尔标志；`snapshot(r)` 返回升序元组，`free(r)` 返回未预约数。编号越界时预约和取消抛出 ValueError，合法记录未受修改。",
+        "读 [DA4] §8.1 和 [DA3] §2.2.3，完成 DA-E01、DA-E06。"
+      ]
+    },
+    {
+      "title": "表示不变量与抽象函数",
+      "topics": [
+        "先列允许的具体值，再写 AF 如何解释它。整数元组可留下内部顺序，布尔元组用位置表示已约编号。",
+        "构造空表时建立 RI，每次操作后检查编号范围与元组长度等条件。两个不同的具体记录可以映射到同一个抽象值。",
+        "读 [DA1] 的 Rep invariant and abstraction function 与 [DA2] §8.3.1、§8.3.4，完成 DA-E02、DA-E03。"
+      ]
+    },
+    {
+      "title": "把操作实现与模型对应起来",
+      "topics": [
+        "从具体输入执行程序，观察到的标志和 AF 对新记录的解释应与先抽象再执行规则一致。两种表示都需要核对有效调用的每种分支。",
+        "查询操作只观察抽象状态。例如升序快照可以排序编号或从布尔向量按序筛下标，剩余数是 n 减去已约编号数。",
+        "读 [DA2] §8.3.3–8.3.5，完成 DA-E03、DA-E04。"
+      ]
+    },
+    {
+      "title": "封装与共享对象",
+      "topics": [
+        "封装（encapsulation）将内部数据的访问限在模块边界内。把可变对象的引用直接交给客户端，会产生别名（alias）并允许外部改变内部表示。",
+        "对于只含整数的预约记录，输入复制成独立元组可隔开调用者列表，查询返回的快照可用元组保持不可变。若元素本身可变，最外层的复制需要进一步核对。",
+        "读 [DA1] 的 Documenting the AF, RI, and safety from rep exposure 与 [DA6] §5.4.1，完成 DA-E05。"
+      ]
+    },
+    {
+      "title": "相同客户端和可复用测试",
+      "topics": [
+        "同一段测试通过公开操作观察返回值、异常和快照，可以同时应用于两种实现。比较具体元组会把内部差异混入功能测试。",
+        "选择会产生不同结果的输入，例如先预约后重复预约，再对四个编号做穷举。测试要检验失败标志和旧状态，而不只看最后结果。",
+        "读 [DA3] §2.2.3–2.2.4 和 [DA2] §8.3.3，完成 DA-E07–DA-E09。"
+      ]
+    },
+    {
+      "title": "组合操作与扩展",
+      "topics": [
+        "将多个公开调用组合成规则，可以复用同一份客户端代码。需要整批成功时，先在临时新状态上尝试每项，任何项失败就返回原状态。",
+        "新增查询可先实现于公开接口上。若以后改用更省存储的表示，先核对原有返回格式、顺序和异常是否仍满足契约。",
+        "对照 [DA5] 的 Interfaces 及 [DA3] §2.2.3 的跨层调用，完成 DA-E10–DA-E12。"
+      ]
+    },
+    {
+      "title": "接口边界与后续学习",
+      "topics": [
+        "对客户端记录参数与语义，对实现维护者记录 AF、RI 和何处会返回可变对象。用同一套公开测试检查新的实现。",
+        "本页处理本地模块和小数据值。数据结构节点分析存储与运算代价，进一步的 API 设计会处理更多调用方及长期兼容性。",
+        "读 [DA4] §8.1 和 [DA6] §5.4.1，重做 DA-E05、DA-E09、DA-E12，再完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    { "type": "讲义", "title": "[DA1] MIT 6.102 Spring 2023：Abstraction Functions & Rep Invariants", "institution": "MIT", "url": "https://web.mit.edu/6.031/www/sp23/classes/07-abstraction-functions-rep-invariants/", "verification": "已核验" },
+    { "type": "主教材", "title": "[DA2] Cornell CS3110：Module Documentation §8.3", "institution": "Cornell University", "url": "https://cs3110.github.io/textbook/chapters/correctness/module_docs.html", "verification": "已核验" },
+    { "type": "主教材", "title": "[DA3] Composing Programs：Data Abstraction §2.2", "author": "John DeNero", "url": "https://composingprograms.com/pages/22-data-abstraction.html", "verification": "已核验" },
+    { "type": "主教材", "title": "[DA4] Cornell CS3110：Specifications §8.1", "institution": "Cornell University", "url": "https://cs3110.github.io/textbook/chapters/correctness/specifications.html", "verification": "已核验" },
+    { "type": "讲义", "title": "[DA5] MIT 6.102 Spring 2023：Defining ADTs with Interfaces, Generics, Enums, and Functions", "institution": "MIT", "url": "https://web.mit.edu/6.031/www/sp23/classes/08-interfaces-subtyping/", "verification": "已核验" },
+    { "type": "进阶教材", "title": "[DA6] Cornell CS3110：Encapsulation §5.4", "institution": "Cornell University", "url": "https://cs3110.github.io/textbook/chapters/modules/encapsulation.html", "verification": "已核验" }
+  ],
+  "exercises": [
+    { "type": "基础题", "description": "DA-E01｜题目：从 n=4 的空表开始，依次预约 2、预约 2、取消 1、取消 2。写返回的布尔标志、最终快照和未预约数。\n解析：第一次预约 2 成功，已约集合变为 {2}。重复预约失败，集合不变。取消未约的 1 失败，集合不变。取消已约的 2 成功，最终集合为空。标志为 True、False、False、True，快照为 ()，未预约数为 4。\n掌握检查：调用者可以通过标志区分成功与无变化的操作，不能从某一步有返回值推断它成功。" },
+    { "type": "综合题", "description": "DA-E02｜题目：n=5。决定表示 A 的编号元组 (2,0)、(0,2)、(2,2)、(0,5) 哪些满足 RI，说明合法者表示的集合和未预约数。检查表示 B 的 (True,False,True,False,False) 是否与其中一种等价。\n解析：前两个编号均在 0–4 且无重复，所以都合法，AF 均为 {0,2}，有 3 个未预约。第三个重复 2，第四个使用越界编号 5，均不合法。布尔表长度为 5，下标 0、2 为 True，故表示同一抽象状态。\n掌握检查：先检查 RI，再求 AF。无重复与内部升序是两个条件，本例只要求前者。" },
+    { "type": "证明题", "description": "DA-E03｜题目：证明取消操作在两种表示下都保留 RI，并符合「已约才成功」的契约。另从 n=4、已约集合 {0,2} 开始，依次取消 1、取消 2，给出标志与最后快照。\n解析：若 i 未约，保留原有合法状态并返回 False。若已经预约，A 只移除一次 i，其他合法编号的范围及唯一性不变；B 只将 i 置为 False，长度和元素类型不变。两个抽象集合都恰好删去 i，并返回 True。样例得到 False、True，最终快照为 (0,)，未预约数为 3。\n掌握检查：分别核对失败与成功分支，并解释为什么删去元素后无需重新分配其他编号。" },
+    { "type": "编程题", "description": "DA-E04｜题目：用 Python 实现两种表示的 `snapshot` 与 `free`。n=6，A 的编号元组为 (5,0,3)，B 的布尔元组为 (True,False,False,True,False,True)。两种实现应返回什么？\n解析：A 用排序后的编号构造新元组，B 按下标从小到大取标记为 True 的位置。二者的快照都是 (0,3,5)。从 n 减去快照长度得到 3。查询不修改内部顺序。\n掌握检查：在调用后仍能用同一旧句柄查询到相同结果。测试既检查元素，也检查结果为升序元组。" },
+    { "type": "实验题", "description": "DA-E05｜题目：诊断一个可变实现。用 n=4、列表 raw=[2] 初始化，构造器将原列表直接放进内部状态，查询函数也原样返回它。分别试验在构造后对 raw 执行 append(7)，以及对一次新建实例的返回列表执行 append(2)。哪个 RI 被破坏？怎样修？\n解析：第一次改了构造器仍持有的同一个列表，内部变成 [2,7]，7 越界。另一次通过查询得到的列表改成 [2,2]，违反无重复。构造时把合法输入复制为独立记录；查询返回升序整数元组作为快照。对修复后的独立样例改原列表，快照仍应为 (2,)。\n掌握检查：要分别测试输入和输出别名；确认加了复制之后，从客户端无法通过这两条路径改变状态。" },
+    { "type": "编程题", "description": "DA-E06｜题目：为两个实现统一处理越界。在 n=4 的新表中先调用 reserve(-1)，再 reserve(4)，然后 reserve(0)，最后 cancel(-1)。给出各次的异常或标志和最终状态。\n解析：前两次越界都抛 ValueError，表仍为空；预约 0 成功，返回 True；最后一次同样越界，抛 ValueError 且不改表。最终快照 (0,)，未预约数 3。可在操作开头检查 0≤i<n，再查询具体表示。\n掌握检查：负下标在某些 Python 容器里指向尾部，直接索引实现 B 会把本应拒绝的输入当作有效。" },
+    { "type": "编程题", "description": "DA-E07｜题目：写一个只通过公开操作调用任一实现的客户端。以 n=6 的空表为起点，依次预约 0、预约 5、取消 1、预约 1、取消 0。记录每项标志及最终查询结果。\n解析：逐次用操作返回的新句柄作为下一轮输入。集合的顺序变化是 {0}、{0,5}、{0,5}、{0,1,5}、{1,5}。所以标志依次是 True、True、False、True、True，最终快照为 (1,5)，未预约数为 4。\n掌握检查：替换实现只需更换调用的函数集合。客户端在查询时无需解包具体的 ids 或 flags 元组。" },
+    { "type": "证明题", "description": "DA-E08｜题目：某实现的 reserve 在编号已约时保持状态，却仍返回 True。从 n=3 的空表开始，构造能发现它的最短操作序列，并说明只核对最终快照为什么会漏掉错误。\n解析：任意首次预约的合法编号原本都空闲，这一调用无法区分。预约 1 后再预约 1，正确标志为 True、False，错误实现得到 True、True，而且两者最终快照都是 (1,)。因此两次操作足以区分，单次从空表预约无法发现。\n掌握检查：必须检查每步公开标志，且测试从约定初值出发。若已有初始预约，一个重复调用就可区分。" },
+    { "type": "实验题", "description": "DA-E09｜题目：枚举 n=4 时的所有抽象预约集合。每个集合上分别针对每个合法编号单独尝试一次预约和一次取消。给出用例总数及可逐例比较的内容。\n解析：每个编号有已约或空闲两种，状态数为 2⁴=16；每个状态有 4 个编号和 2 项操作，故共有 128 个用例。每例从同一抽象初值各构建两种表示，分别对照预期标志和升序快照，并验证旧句柄结果和新表示 RI。\n掌握检查：每次都从该用例的原状态开始，别让上一例的结果污染下一例。数值只覆盖给定 n 和遍历到的操作。" },
+    { "type": "编程题", "description": "DA-E10｜题目：写 reserve_many(r,ids)，整批都能预约才返回新状态和 True，任何一项失败都返回原状态和 False。编号按题设都合法。n=5，起始快照 (1,3)，依次尝试批次 [0,3,4] 和 [0,4]，给两批结果。\n解析：让临时候选句柄从 r 开始，每轮调用 reserve。第一批临时预约 0 成功，遇到已约的 3 即失败，返回 r，快照仍 (1,3)。第二批从原值开始，0、4 都成功，得到 (0,1,3,4)，未预约数 1。若一批内部重复，也由第二次调用失败。\n掌握检查：分别断言失败后旧状态不含 0，以及成功后保留原有预约；该组合依赖单次调用保留旧句柄。" },
+    { "type": "编程题", "description": "DA-E11｜题目：只通过 snapshot 与 free 写 first_free(r)，返回最小未约编号，全部预约则返回 None。测试 n=4 已约 {0,1,3}、n=3 全约、n=0 三个输入。\n解析：先取得已约编号。总数 n 可由快照元素数与 free 相加求出，再从 0 起检查哪个编号最先未出现。第一输入返回 2；第二、第三均找不到合法未约编号，返回 None。\n掌握检查：对空表区分容量为 0 和容量大于 0 的情况，后者的第一个可预约编号是 0。" },
+    { "type": "综合题", "description": "DA-E12｜题目：旧快照接口承诺升序整数元组。新实现将内部编号元组直接返回，测试输入 n=5、内部存储 (4,1)。判断能否替换旧实现，给一个预期输出及修订办法。\n解析：此状态的抽象已约集合是 {1,4}，公开快照必须为 (1,4)。直接返回 (4,1) 虽然两个编号都齐全，却违反公开顺序。保留内部任意顺序并在接口返回前排序即可修复。\n掌握检查：同一测试应用于替换前后，断言快照恰为 (1,4) 且类型为 tuple，避免只比较集合。" }
+  ],
+  "projects": [
+    {
+      "title": "两种可互换的预约模块",
+      "description": "实现正文的五个操作和 DA-E10 的整批预约，用两种方式存同一抽象预约表。写出每种的 AF、RI、越界约定和旧句柄语义。编写一段通过接口预约与取消的客户端，分别用两种实现执行。完成时对 n=4 检查所有 128 个单步条件，再跑一条同时有重复预约、失败批次和取消的调用轨迹，逐步比较标志、异常和快照。",
+      "deliverable": "两个可运行的 Python 实现、用法和接口契约说明、表示不变量和抽象函数，以及可运行的共用测试。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 DA-E01–DA-E12 中至少 9 道，且 DA-E02、DA-E03、DA-E05、DA-E08 正确。能根据同一条调用分别列出抽象规则和两种表示变化。",
+    "proficient": "完成 DA-E01–DA-E12 所有题，运行 DA-E06 的越界测试与 DA-E09 的 128 个用例。再提交一个额外序列，能区别合法但违反公开契约的实现。",
+    "researchReady": "完成项目，用 DA-E05、DA-E10、DA-E12 核对快照隔离、组合操作失败和兼容行为后，可继续学习 API 与接口设计。此处测试和推导针对给定的本地模块契约，更大范围的性能、并发及跨进程兼容需另行验证。"
+  },
+  "sources": [
+    { "id": "DA1", "sourceType": "教师讲义", "title": "[DA1] MIT 6.102 Spring 2023 Reading 7：Abstraction Functions & Rep Invariants", "institution": "MIT", "url": "https://web.mit.edu/6.031/www/sp23/classes/07-abstraction-functions-rep-invariants/", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "DA2", "sourceType": "教材", "title": "[DA2] Cornell CS3110 §8.3 Module Documentation", "institution": "Cornell University", "url": "https://cs3110.github.io/textbook/chapters/correctness/module_docs.html", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "DA3", "sourceType": "教材", "title": "[DA3] Composing Programs §2.2 Data Abstraction", "url": "https://composingprograms.com/pages/22-data-abstraction.html", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "DA4", "sourceType": "教材", "title": "[DA4] Cornell CS3110 §8.1 Specifications", "institution": "Cornell University", "url": "https://cs3110.github.io/textbook/chapters/correctness/specifications.html", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "DA5", "sourceType": "教师讲义", "title": "[DA5] MIT 6.102 Spring 2023 Reading 8：Defining ADTs with Interfaces, Generics, Enums, and Functions", "institution": "MIT", "url": "https://web.mit.edu/6.031/www/sp23/classes/08-interfaces-subtyping/", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "DA6", "sourceType": "教材", "title": "[DA6] Cornell CS3110 §5.4 Encapsulation", "institution": "Cornell University", "url": "https://cs3110.github.io/textbook/chapters/modules/encapsulation.html", "verification": "已核验", "checkedAt": "2026-11-30" }
+  ]
+}

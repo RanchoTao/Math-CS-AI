@@ -1,0 +1,329 @@
+{
+  "schemaVersion": 2,
+  "slug": "operator-theory",
+  "title": "算子理论",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "研究线性算子的谱、伴随、紧性与定义域。学完能从坐标或乘法模型求预解式，辨认非特征谱点，并核对无界自伴算子的定义域和离散谱条件。",
+  "why": "泛函分析提供有界线性映射、Hilbert 空间、稠密性和闭图思路。开始前应能计算有限对角矩阵的算子范数，并解释 ℓ² 中有限截断为什么逼近每个向量。本页聚焦线性谱、紧算子、无界定义域和函数演算示意；非线性泛函分析研究非线性映射，偏微分方程与微局部分析接着按具体微分算子阐述。先读 [OPT-M]、[OPT-N] 作主例和 OPT-E01–E09，再读 [OPT-D]、[OPT-L] 的相关位置做剩余题，逐项对照解析。习题和门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "在有限矩阵中，T−zI 不能反解时可找到一条特征向量。无限维中也可能每个非零向量都不进核，解却需要无限放大。乘法算子把坐标逐个缩得越来越小时，有限截断的最小对角项虽然非零，逆范数会不断增大。反过来，无界对角算子本身不能作用于任意平方可和向量，预解式却可能把全空间送回其定义域并且紧。",
+    "definitions": [
+      {
+        "term": "闭算子和定义域",
+        "english": "closed operator and domain",
+        "statement": "T:D(T)⊆H→H 的图在 H×H 闭就称闭。无界情形必须给 D(T)，同一公式在不同域上可给不同算子。",
+        "cite": {
+          "source": "OPT-N",
+          "at": "§2.1.1 的闭性与 Example 2.1.8 的最大乘法定义域"
+        }
+      },
+      {
+        "term": "伴随、对称、自伴",
+        "english": "adjoint, symmetric, and self-adjoint",
+        "statement": "稠密定义 T 的伴随由内积恒等式的有界代表定义。对称表示 T⊆T*，自伴要有操作和定义域都相等。",
+        "cite": {
+          "source": "OPT-N",
+          "at": "§2.2.2 的无界伴随、Definition 2.2.10 与 Example 2.2.14"
+        }
+      },
+      {
+        "term": "预解集、谱和点谱",
+        "english": "resolvent set, spectrum, and point spectrum",
+        "statement": "ρ(T) 上的 T−zI 从 D(T) 到 H 双射且逆在 H 有界，σ(T)=ℂ∖ρ(T)，ker(T−zI) 非零时 z 属点谱。",
+        "cite": {
+          "source": "OPT-N",
+          "at": "§4.1 Definition 4.1.1 与 Proposition 4.1.8"
+        }
+      },
+      {
+        "term": "连续谱与剩余谱",
+        "english": "continuous and residual spectrum",
+        "statement": "这里对闭算子分互斥类型。T−zI 单射且像稠密但未满时为连续谱；单射而像不稠密时为剩余谱。",
+        "cite": {
+          "source": "OPT-D",
+          "at": "§1.18(ix) 的 Spectrum of an Operator；本文明确排除点谱后分类"
+        }
+      },
+      {
+        "term": "紧算子",
+        "english": "compact operator",
+        "statement": "有界线性算子把有界集送入相对紧集。紧自伴算子有正交特征分解，非零特征值有限重且无非零聚点。",
+        "cite": {
+          "source": "OPT-N",
+          "at": "§5.3 Theorem 5.3.4 的紧自伴算子谱"
+        }
+      },
+      {
+        "term": "紧预解式",
+        "english": "compact resolvent",
+        "statement": "若某个 z∈ρ(T) 的 R(z) 紧，则由预解恒等式可传到其它预解点。自伴时得到离散特征谱，在无限维中无有限聚点。",
+        "cite": {
+          "source": "OPT-N",
+          "at": "§5.5 Proposition 5.5.1 与 §6.1 的紧预解式"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从最大定义域得到实对角算子的预解",
+      "claim": "对实序列 (aₙ)，在 H=ℓ² 上定义 Tx=(aₙxₙ)，D(T)={x∈ℓ²∣(aₙxₙ)∈ℓ²}。T 自伴，谱为 {aₙ} 的闭包。若 |aₙ|→∞，该算子有紧预解式。",
+      "assumptions": [
+        "以 n≥1 编号，采用 R(z)=(T−zI)⁻¹。用标准 ℓ² 内积和范数。"
+      ],
+      "steps": [
+        "有限支撑向量全在 D(T)，故稠密。若 xᵏ→x 且 Txᵏ→y，逐坐标得到 yₙ=aₙxₙ，故 x∈D(T) 且 Tx=y。",
+        "若 y∈D(T*)，用每个基向量 eₙ 检验伴随恒等式，得到 (T*y)ₙ=aₙyₙ，故 y∈D(T)。反向由 aₙ 实及内积恒等式成立，得自伴。",
+        "若 δ=infₙ|aₙ−z|>0，则 xₙ=yₙ/(aₙ−z) 给有界 ℓ² 解。由 aₙxₙ=yₙ+zxₙ∈ℓ² 验证 x∈D(T)，且逆范数为 1/δ。",
+        "若有 aₙ=z 就得到非零核。否则 δ=0 时有基向量 eₙⱼ 的 ‖(T−zI)eₙⱼ‖→0，排除有界逆。",
+        "若 |aₙ|→∞，任一预解点的逆对角元素趋零。只取前 N 坐标的乘法算子有限秩，算子范数误差为 supₙ>N |aₙ−z|⁻¹，趋零，故 R(z) 紧。"
+      ],
+      "conclusion": "计算先找定义域，再查逆的存在和界。紧性可落在预解式而非算子本身。",
+      "cite": {
+        "source": "OPT-N",
+        "at": "§4.2.3 Proposition 4.2.14 与 Example 4.2.18 的乘法算子谱、§2.2.2 的无界伴随、Definition 2.2.10 与 Example 2.2.14 与 §5.5 Proposition 5.5.1 与 §6.1 的紧预解式；离散版本为本页推导"
+      }
+    },
+    "example": {
+      "title": "一个无界对角模型的紧预解式",
+      "problem": "取 aₙ=2n+1（n≥1），在最大定义域上取 z=2。算 R(2) 的前三个对角元、范数，把它作用于 (1,3,5,0,…) 并求截到前三坐标的算子范数误差。",
+      "steps": [
+        "前三项 aₙ−2 分别是 1、3、5，逆对角是 1、1/3、1/5。",
+        "差值模的最小值为 1，逆范数为 1。向量逐项除以 (1,3,5,…) 得 (1,1,1,0,…)。",
+        "前 3 个之外最小 aₙ−2 在 n=4 为 7，尾部范数为 1/7。"
+      ],
+      "answer": "R(2) 范数 1，示例向量变成前三项为 1，三项截断误差 1/7。",
+      "check": "逆必须在 H 上有界，且输出进入 D(T)。从前三项公式还要确认尾部的最小距离。",
+      "cite": {
+        "source": "OPT-N",
+        "at": "§4.1 Definition 4.1.1 与 Proposition 4.1.8 与 §5.5 Proposition 5.5.1 与 §6.1 的紧预解式；序列为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "所有谱点都是某个非零向量的特征值。",
+        "right": "先查核、值域和逆有界性。用单位向量的残差趋零可以检测非特征谱点。",
+        "cite": {
+          "source": "OPT-N",
+          "at": "§4.1 Definition 4.1.1 与 Proposition 4.1.8 与 §4.2.3 Proposition 4.2.14 与 Example 4.2.18 的乘法算子谱"
+        }
+      },
+      {
+        "wrong": "对称的无界算子自动自伴。",
+        "right": "伴随的定义域可能更大，要独立计算两边的域。",
+        "cite": {
+          "source": "OPT-N",
+          "at": "§2.2.2 的无界伴随、Definition 2.2.10 与 Example 2.2.14"
+        }
+      },
+      {
+        "wrong": "紧预解式说明无界算子本身是紧算子。",
+        "right": "紧的是从 H 到 H 的逆。原算子的定义域可能是严格子空间且在 H 范数下无界。",
+        "cite": {
+          "source": "OPT-N",
+          "at": "§5.5 Proposition 5.5.1 与 §6.1 的紧预解式"
+        }
+      },
+      {
+        "wrong": "有限截断显示特征值就能确认无限维谱的同类性质。",
+        "right": "固定比较的空间和延拓规则，证明范数误差或检查值域。谱型需要原问题的证据。",
+        "cite": {
+          "source": "OPT-N",
+          "at": "§4.1 Definition 4.1.1 与 Proposition 4.1.8 与 §5.5 Proposition 5.5.1 与 §6.1 的紧预解式"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "对对角算子求谱、范数和有限秩截断误差。",
+    "用算子恒等式和 Neumann 级数复算预解式的差及尾界。",
+    "通过内积与坐标收敛核对伴随域、自伴性和闭性。",
+    "构造只有近似证人的谱点，并区分稠密值域和满射。",
+    "用紧自伴分解计算一个有限维多项式演算。",
+    "给出紧预解式的验证，并标明补零截断的谱伪影。"
+  ],
+  "coreTopics": [
+    "闭图和定义域",
+    "伴随与自伴性",
+    "预解与 Neumann 级数",
+    "点谱、连续谱、剩余谱",
+    "紧算子及有限秩逼近",
+    "紧预解式与函数演算",
+    "截断误差与边界条件"
+  ],
+  "syllabus": [
+    {
+      "title": "有界算子、紧性与谱",
+      "topics": [
+        "从双射和有界逆定义谱，检查有限秩逼近及移位反例。对角范数用上确界和基向量验。",
+        "读 [OPT-M] Lectures 20–22 与 [OPT-N] §4.1、§5.3，做 OPT-E01–E03。"
+      ]
+    },
+    {
+      "title": "预解式与稳定估计",
+      "topics": [
+        "用 R(z)−R(w)=(z−w)R(z)R(w) 复核符号、乘法次序与范数。用 Neumann 级数控制远场误差。",
+        "读 [OPT-N] §4.1 的 Lemma 4.1.4、Propositions 4.1.5、4.1.8，做 OPT-E04、E05。"
+      ]
+    },
+    {
+      "title": "紧自伴分解和函数作用",
+      "topics": [
+        "对正交特征空间做投影，按谱值施加多项式。改到非紧时可以有连续谱。",
+        "读 [OPT-M] Lecture 22 与 [OPT-N] Theorem 5.3.4、§6.1，做 OPT-E06、E11。"
+      ]
+    },
+    {
+      "title": "无界定义域和自伴条件",
+      "topics": [
+        "逐坐标验证闭图，使用稠密测试向量计算伴随域。最大域与有限支撑限制必须区分。",
+        "读 [OPT-N] §2.1.1、§2.2.2–§2.2.3 与 [OPT-D] §1.18(iii)，做 OPT-E07–E09。"
+      ]
+    },
+    {
+      "title": "乘法模型、连续谱和紧预解",
+      "topics": [
+        "用局部支撑的单位向量验证连续谱，用逆尾部验证紧性。谱点有近似证人时再查核和值域。",
+        "读 [OPT-N] §4.2.3 Proposition 4.2.14、§5.5，做主例、OPT-E10、E12。"
+      ]
+    },
+    {
+      "title": "边界与应用入口",
+      "topics": [
+        "无界微分算子应先规定定义域及边界条件。其它谱型、扰动和 Banach 代数留给进一步专题。",
+        "读 [OPT-M] Lecture 23、[OPT-L] 的 Unbounded self-adjoint operators、[OPT-D] §1.18(iv)，完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[OPT-N] Introduction to Spectral Theory · Fall 2023",
+      "institution": "Stéphane Nonnenmacher，Université Paris-Saclay",
+      "url": "https://www.imo.universite-paris-saclay.fr/~stephane.nonnenmacher/enseign/Spectral%20Theory%202023%20chap1-8.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[OPT-M] 18.102 Introduction to Functional Analysis · Lecture Notes and Readings",
+      "institution": "Casey Rodriguez，MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-102-introduction-to-functional-analysis-spring-2021/pages/lecture-notes-and-readings/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[OPT-L] Math 7380 Seminar in Functional Analysis: Operator Theory · Fall 2025",
+      "institution": "Stephen Shipman，Louisiana State University",
+      "url": "https://www.math.lsu.edu/~shipman/courses_25B-7380.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[OPT-D] Digital Library of Mathematical Functions · §1.18",
+      "institution": "NIST",
+      "url": "https://dlmf.nist.gov/1.18",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "OPT-N",
+      "sourceType": "教师讲义",
+      "title": "[OPT-N] Introduction to Spectral Theory · Fall 2023",
+      "institution": "Stéphane Nonnenmacher，Université Paris-Saclay",
+      "url": "https://www.imo.universite-paris-saclay.fr/~stephane.nonnenmacher/enseign/Spectral%20Theory%202023%20chap1-8.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "OPT-M",
+      "sourceType": "大学课程",
+      "title": "[OPT-M] 18.102 Introduction to Functional Analysis · Lecture Notes and Readings",
+      "institution": "Casey Rodriguez，MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-102-introduction-to-functional-analysis-spring-2021/pages/lecture-notes-and-readings/",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "OPT-L",
+      "sourceType": "大学课程",
+      "title": "[OPT-L] Math 7380 Seminar in Functional Analysis: Operator Theory · Fall 2025",
+      "institution": "Stephen Shipman，Louisiana State University",
+      "url": "https://www.math.lsu.edu/~shipman/courses_25B-7380.html",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "OPT-D",
+      "sourceType": "官方文档",
+      "title": "[OPT-D] Digital Library of Mathematical Functions · §1.18",
+      "institution": "NIST",
+      "url": "https://dlmf.nist.gov/1.18",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "证明题",
+      "description": "OPT-E01｜题目：取 K 的 ℓ² 对角元 kₙ=1/(n+2)，n≥1。求 K 范数、前 4 项截断的范数误差与 0 的谱型。\n解析：两范数由最大坐标元得 1/3、1/7。各 kₙ>0，核为零，像含有限支撑故稠密；向量 yₙ=kₙ 属 ℓ²，逆像必须是全 1 序列，故未满。0 是连续谱。\n掌握检查：非零特征值可以向非特征谱点积聚。截断误差是尾部最大值。"
+    },
+    {
+      "type": "证明题",
+      "description": "OPT-E02｜题目：对 ℓ² 上右移 S(x₁,x₂,…)=(0,x₁,x₂,…) 求范数、伴随及紧性。\n解析：S 保持平方范数，故 ‖S‖=1。配对逐项换指标给 S*y=(y₂,y₃,…)。像中的 Seₙ=eₙ₊₁ 任意两项距离平方 2，故单位球像不相对紧。\n掌握检查：伴随不是 S 本身。紧性依据有界列的像是否有收敛子列。"
+    },
+    {
+      "type": "证明题",
+      "description": "OPT-E03｜题目：对 OPT-E02 的 S 判断 0、1 的谱型。在 1 处用前 N 项均为 1/√N 的单位向量给残差，取 N=8 复算。\n解析：0 处 S 单射、像首项为 0 故不稠密。1 处 Sx=x 迫使全部零；S*y=y 要求常值平方可和，故仅零，像稠密。对给定向量，(S−I) 只剩首项 −1/√N 与第 N+1 项 1/√N，残差 √(2/N)=1/2（N=8）。排除有界逆，故 1 是连续谱。\n掌握检查：先证明像稠密，再用残差排除满射；仅近似向量不能单独辨别剩余谱。"
+    },
+    {
+      "type": "基础题",
+      "description": "OPT-E04｜题目：M 两行是 (2,1)、(0,2)，以 R(z)=(M−zI)⁻¹ 算 z=3、4 两个逆，验证预解恒等式。\n解析：R(3) 的对角为 −1、上三角元 −1；R(4) 的对角为 −1/2、上三角元 −1/4。相减对角 −1/2、上三角 −3/4；乘积 R(3)R(4) 的对应元素 1/2、3/4，乘 3−4 相同。\n掌握检查：若使用 (zI−M)⁻¹ 另有符号，核对定义再验恒等式。"
+    },
+    {
+      "type": "证明题",
+      "description": "OPT-E05｜题目：设 ‖A‖≤3，取 z=5。用 Neumann 级数给 R(5) 的范数上界和保留 k=0、1 时的尾界。\n解析：R(5)=−(1/5)Σₖ≥₀(A/5)ᵏ，以 q=3/5 控制。全和范数≤(1/5)/(1−3/5)=1/2，尾≤(1/5)(3/5)²/(1−3/5)=9/50。\n掌握检查：保留两项使首个漏项为 k=2。逆的负号来自 A−5I。"
+    },
+    {
+      "type": "基础题",
+      "description": "OPT-E06｜题目：在 ℂ² 取实向量 u=(1,2)，T x=⟨x,u⟩u（内积对首项线性）。给谱和对 x=(3,−1) 的特征投影及 Tx。\n解析：Tu=‖u‖²u=5u，正交补映为零，所以是秩一自伴算子，谱 {0,5}。⟨x,u⟩=1，投影为 u/5=(1/5,2/5)，Tx=(1,2)。\n掌握检查：归一化除以平方范数；谱投影与乘上特征值后的算子输出不同。"
+    },
+    {
+      "type": "证明题",
+      "description": "OPT-E07｜题目：对主例的 aₙ，判断 xₙ=1/n 是否在 D(T)，复算 n=2、5 的形式乘积，并说明图闭性。\n解析：x 属 ℓ²，但 aₙxₙ=2+1/n 不趋零，两项 5/2、11/5。故 x 不在 D(T)。图闭性需双收敛：xᵏ→x、Txᵏ→y 强蕴含每坐标收敛，给 y=形式乘积∈ℓ²。\n掌握检查：对序列逐项写公式不意味着它在 H 中取值。"
+    },
+    {
+      "type": "证明题",
+      "description": "OPT-E08｜题目：仍用主例公式但只定义在有限支撑 c₀₀ 上，求伴随的定义域。用 yₙ=1/n² 验证它更大，复算伴随输出第 2、5 项。\n解析：对所有 eₙ 测试，伴随输出必须为 aₙyₙ；若其属 ℓ²，内积恒等式对所有有限支撑向量成立。所以伴随域是最大域。y 有无限支撑，但乘积为 O(1/n)，仍属 ℓ²，对应值 5/4、11/25。限制是对称但非自伴。\n掌握检查：有限支撑域稠密，所以存在时伴随代表唯一。自伴比较的是整个定义域。"
+    },
+    {
+      "type": "基础题",
+      "description": "OPT-E09｜题目：主例取 z=i。证明该点在预解集，算 R(i) 的范数和 R(i)e₁ 的第一个坐标。\n解析：|aₙ−i|≥√10，且 n=1 达最小，故有界逆并由 y+ix∈ℓ² 回到定义域。范数 1/√10，逆第一个坐标 (3+i)/10。\n掌握检查：无界范围并不妨碍任何非实 z 的自伴预解。范数用距离，不只看虚部。"
+    },
+    {
+      "type": "证明题",
+      "description": "OPT-E10｜题目：在 L²([0,1]) 上取乘法 M f(t)=t f(t)。对 λ=1/3 使用在 [λ−ε,λ+ε] 上归一化的示性函数，ε=1/12，算残差平方并判断谱型。\n解析：‖(M−λI)f‖²=(1/(2ε))∫₋ε^ε s²ds=ε²/3=1/432；令 ε→0 排除有界逆。核只能支撑在零测集 {λ}，故为零，自伴给值域稠密。由闭图知若满射则逆有界，所以是连续谱。\n掌握检查：归一化须平方后积分。单点有坐标概念，但 L² 中零测点没有非零特征向量。"
+    },
+    {
+      "type": "基础题",
+      "description": "OPT-E11｜题目：取投影 P=(1/2)[[1,1],[1,1]]，T=2P+5(I−P)。对 p(t)=t²−1 算 p(T) 与其在 (1,−1) 的作用。\n解析：P 与 I−P 是互相正交的投影，故 p(T)=3P+24(I−P)=(1/2)[[27,−21],[−21,27]]。反对称向量完全落在 I−P，输出 (24,−24)。\n掌握检查：可与直接平方相互核对。谱函数作用在特征值，非逐元素对矩阵平方。"
+    },
+    {
+      "type": "证明题",
+      "description": "OPT-E12｜题目：主例取 R(0)=T⁻¹。用前 N=4 项并在余项补零，求范数误差。若反而把有限维 T₄ 直接补零到 ℓ²，0 的谱如何变？\n解析：R(0) 的逆对角元为 1/(2n+1)，尾最大 1/11。补零的 T₄ 在所有后续基向量为零，0 成为无限重特征值；原 T 的最小对角元 3，0 在预解集。\n掌握检查：先决定逼近 T 还是 R(z)，以及比较的空间。截断误差小的结论只针对此处 R(0)。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "比较有界和无界对角模型",
+      "description": "自拟一个趋零对角与一个趋无穷实对角。分别给最大定义域、谱集、缺失的核或值域及可核对的截断界。输出三个截断层级的数值并解释哪一类谱点只是补零伪影。",
+      "deliverable": "数学证明、标准库复算脚本、截断误差表及边界条件说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 OPT-E01–E12 至少九题，OPT-E01、E03–E05、E07–E10 正确。",
+    "proficient": "完成 OPT-E01–E12 与项目，为新的对角序列核对三种谱型和尾部误差。",
+    "researchReady": "依据 OPT-E07–E12 阅读具体微分算子的谱或微局部分析，先检查定义域、边界和拓扑。有限截断仅在所证明的范数或收敛假设下提供证据。"
+  }
+}

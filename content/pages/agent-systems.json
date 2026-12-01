@@ -1,0 +1,346 @@
+{
+  "schemaVersion": 2,
+  "slug": "agent-systems",
+  "title": "智能体系统",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "把观察、动作和校验组成可停止的语言智能体（language agent）执行环。学完能实现一个可审计的合成工具环境，检验状态转移、重试、任务结束和多次运行的可靠性。",
+  "why": "大语言模型提供候选动作，自动规划提供目标、合法动作和后继，软件工程提供状态、数据契约和测试。入门前应能为小型状态图写初态与目标，并能读一份工具输入输出契约。这里讨论单智能体的控制循环和可验证执行，跨会话记忆、真实工具适配、长程规划和多人协调各有后续节点，自主科研系统也在其上扩展。先读 [AS-R]、[AS-A] 写循环，再读 [AS-W] 补重试与原子行为，最后按 [AS-T]、[AS-B] 做终态和轨迹评估。习题和完成门槛由本项目编写，处于 draft 状态，各来源另有考核。",
+  "lesson": {
+    "intuition": "想象一名馆员收到「把两份目录副本移到展示架」。他先查目录和货架，再决定动作。请求超时后，可能已经搬完，也可能根本没有执行，不能靠语言回复猜结果。可验证的智能体架构让模型提出操作，由执行器按权限和当前状态检查，通过后记录实际改变，再观察是否达到目标。重复试验还能揭示一个看起来成功的演示能否稳定做到。",
+    "definitions": [
+      {
+        "term": "环境状态与观察",
+        "english": "environment state and observation",
+        "statement": "真实状态 sₜ 包括环境中的任务事实。代理收到的 oₜ 可以仅覆盖其中一部分。环境按动作及条件转移到 sₜ₊₁，再提供新观察。",
+        "cite": {
+          "source": "AS-R",
+          "at": "§2 ReAct 的 action、observation 与状态演进"
+        }
+      },
+      {
+        "term": "动作选择与工作流边界",
+        "english": "action selection and workflow boundary",
+        "statement": "固定工作流按预编排路径运行，代理式执行允许模型按观察动态选择允许的下一步。两者都可由外部控制器规定状态和停止。",
+        "cite": {
+          "source": "AS-A",
+          "at": "What are agents? 的路径定义与 Building blocks, workflows, and agents 下的 Agents"
+        }
+      },
+      {
+        "term": "工具契约与执行器",
+        "english": "tool contract and executor",
+        "statement": "工具声明输入结构、输出类型和副作用。执行器检查来源、参数、授权和及时前置条件，再调用有效操作并记录结果。",
+        "cite": {
+          "source": "AS-A",
+          "at": "Agents 段的环境反馈与 Appendix 2: Prompt engineering your tools"
+        }
+      },
+      {
+        "term": "幂等写与业务标识",
+        "english": "idempotent write and intent identifier",
+        "statement": "同一调用者在契约有效期内以同一键和同一意图重试，业务状态只生效一次。请求标识与效果必须一致提交，同键异参应拒绝。",
+        "cite": {
+          "source": "AS-W",
+          "at": "Reducing client complexity 的请求标识与 ACID，以及 Same client request ID, different intent"
+        }
+      },
+      {
+        "term": "终止、预算与验证",
+        "english": "termination, budget, and verification",
+        "statement": "把目标谓词、超预算、可恢复失败和需人工处理设成不同停止状态。成功检查应基于环境报告的结果。",
+        "cite": {
+          "source": "AS-A",
+          "at": "What are agents? 的路径定义与 Building blocks, workflows, and agents 下的 Agents"
+        }
+      },
+      {
+        "term": "轨迹、成功与一致性",
+        "english": "trajectory, success, and consistency",
+        "statement": "轨迹保留动作、观察、错误与验证决定。评价独立检查终态，另报告进度、重试与多个独立运行全部通过的比例。",
+        "cite": {
+          "source": "AS-T",
+          "at": "§2 结束数据库与输出的奖励，Pass^k metric 的重复试验；细粒度进度见 [AS-B] §2.2"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "验证合成库存动作在重试下只改变一次状态",
+      "claim": "在模拟器中，已授权的转移动作以调用者和请求键标识，将规范参数与结果同库存转移原子写入。重复相同请求返回先前结果，库存总数及一次生效保持。",
+      "assumptions": [
+        "动作只针对本地合成库存。一次转移从来源扣 q 并给目标加 q，要求 q 是正整数且源数量足够。两种货架不同。",
+        "去重记录在重试窗口中可读，查重、占用键、校验状态和写入是原子的。模拟器单线程顺序试验与实际并发验证分开。"
+      ],
+      "steps": [
+        "令数据库状态含源和目标计数 a,b 以及以 (调用者,请求键) 索引的结果表。输入规范化为同一资源、来源、目标及数量。",
+        "新键通过校验后，原子提交 a′=a−q、b′=b+q 和记录。a′+b′=a+b 且 a′≥0。",
+        "若相同键已经提交，比较规范参数。参数一致时返回记录，状态保持 (a′,b′)；参数不同则拒绝，不更新计数。",
+        "响应超时时读取请求状态。若仍需重试且处于允许窗口，沿用同一键，不生成新意图。",
+        "完成前重新读库存并检验目标、边界和记录。用一个在提交后丢失响应的夹具验证重放，另测一个提交前失败的夹具。"
+      ],
+      "conclusion": "两项可检验性质是库存守恒和同键同意图一次生效。观测任务结果仍需独立检查终态。",
+      "cite": {
+        "source": "AS-W",
+        "at": "Reducing client complexity 的请求标识与 ACID，以及 Same client request ID, different intent；库存不变量为本页推导"
+      }
+    },
+    "example": {
+      "title": "在响应丢失后复核合成转移",
+      "problem": "调用者 tutor 把合成条目 R17 从来源计数 3、目标计数 1 转移 2 份，请求键 K7。模拟首次事务提交后丢失响应。随后同请求重试。求最终库存及记录效果次数。",
+      "steps": [
+        "首次写使 (3,1)→(1,3)，在同一次提交记录 (tutor,K7) 与数量 2。",
+        "重试发现键已存在且参数相同，返回记录的 (1,3)，不再扣减。",
+        "重新读取库存，源加目标仍为 4，目标为 3，提交计数为 1。"
+      ],
+      "answer": "最终库存 (1,3)，总数 4，只发生 1 次写效果。",
+      "check": "表达「响应未知」与「没有提交」的差异。换新键重发会申请新的业务效果。",
+      "cite": {
+        "source": "AS-W",
+        "at": "Reducing client complexity 的请求标识与 ACID，以及 Same client request ID, different intent；输入及故障顺序为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "模型报告完成，就可以计为任务成功。",
+        "right": "成功断言检查环境终态，并独立核对所需输出或应用规则。回复可能与事实不一致。",
+        "cite": {
+          "source": "AS-T",
+          "at": "§2 结束数据库与输出的奖励，Pass^k metric 的重复试验"
+        }
+      },
+      {
+        "wrong": "参数结构已通过，就代表写操作合理。",
+        "right": "语法正确仍需检查权限、前置、资源存在和当前业务状态。工具要用清楚的参数语义与反馈供执行器和代理核对。",
+        "cite": {
+          "source": "AS-A",
+          "at": "Appendix 2: Prompt engineering your tools"
+        }
+      },
+      {
+        "wrong": "请求超时后换一个新键重发更保险。",
+        "right": "超时不能区分已执行或未执行。按原有契约查询或用原键和参数重试，防止重复效果。",
+        "cite": {
+          "source": "AS-W",
+          "at": "Reducing client complexity 的请求标识与 ACID，以及 Same client request ID, different intent"
+        }
+      },
+      {
+        "wrong": "过程最高进度和最后一刻的成功率可以互换。",
+        "right": "达到过的中间进度能诊断失败阶段，但任务可能回退。终态和轨迹应分别记录。",
+        "cite": {
+          "source": "AS-B",
+          "at": "§2.1 的交互定义与 §2.2 Fine-grained Progress Rate"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "从合成任务写出状态、可观察字段、动作及允许的终止条件。",
+    "在状态转移图中计算合法计划，收到失败观察时重新规划。",
+    "实现工具结构和语义检查，并将工具文本与请求授权分离。",
+    "用相同请求键复验写操作的幂等性、冲突和守恒。",
+    "在故障与预算限制下记录可审计轨迹，按实际终态验收。",
+    "计算单次、全成与至少一次成功率，按种子和故障类型设计对照。"
+  ],
+  "coreTopics": [
+    "状态、观察和任务目标",
+    "动作选择、工具与反馈",
+    "工作流与执行器",
+    "授权和输入输出契约",
+    "幂等性、失败与恢复",
+    "终止和预算",
+    "轨迹、环境终态与重复评估"
+  ],
+  "syllabus": [
+    {
+      "title": "状态、观察与计划",
+      "topics": [
+        "区分环境真值、当前观察与估计。为代理提供有限的合法动作并说明回退或重新观察条件。",
+        "读 [AS-R] §2 与 [AS-B] §2.1，做 AS-E01、E02。"
+      ]
+    },
+    {
+      "title": "工作流、执行器与工具契约",
+      "topics": [
+        "模型只给候选动作，外层执行器检查参数、授权与状态。读工具结果时保留其来源和可信字段语义。",
+        "读 [AS-A] What are agents? 和 Appendix 2，做 AS-E03、E04、E08。"
+      ]
+    },
+    {
+      "title": "有副作用的动作与恢复",
+      "topics": [
+        "明确成功、拒绝、超时及是否已提交。对一项业务意图使用同一个键，让效果和去重记录共存。",
+        "读 [AS-W] Reducing client complexity 与 Same client request ID, different intent，做主例及 AS-E05、E06。"
+      ]
+    },
+    {
+      "title": "闭环反馈、预算与终止",
+      "topics": [
+        "每步用可验证观察更新状态。按目标、时限、无进展和不可判定分别终止，记录是否产生写效果。",
+        "读 [AS-A] Agents 与 [AS-R] §2，做 AS-E07、E12。"
+      ]
+    },
+    {
+      "title": "终态、轨迹与重复可靠性",
+      "topics": [
+        "终态基准检查执行，不同进度量定位中间失效。比较固定多次运行的全成、至少一次成及平均成本。",
+        "读 [AS-T] Pass^k metric 与 [AS-B] §2.2，做 AS-E09–E11。"
+      ]
+    },
+    {
+      "title": "扩展组件与节点边界",
+      "topics": [
+        "沿统一轨迹接口区分跨会话记忆、工具运行时和长程计划。把学到的控制环应用到合成环境，后续再增加多任务与协作。",
+        "回看 [AS-A] Combining and customizing these patterns，做项目并复查 AS-E12。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[AS-R] ReAct: Synergizing Reasoning and Acting in Language Models",
+      "institution": "Shunyu Yao 等",
+      "url": "https://arxiv.org/pdf/2210.03629",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[AS-A] Building effective agents",
+      "institution": "Anthropic Engineering",
+      "url": "https://www.anthropic.com/research/building-effective-agents",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[AS-W] Making retries safe with idempotent APIs",
+      "institution": "Malcolm Featonby，AWS Builders’ Library",
+      "url": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[AS-T] τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains",
+      "institution": "Shunyu Yao 等，Sierra",
+      "url": "https://arxiv.org/pdf/2406.12045",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[AS-B] AgentBoard: An Analytical Evaluation Board of Multi-turn LLM Agents",
+      "institution": "Chang Ma 等",
+      "url": "https://arxiv.org/pdf/2401.13178",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "AS-R",
+      "sourceType": "其他",
+      "title": "[AS-R] ReAct: Synergizing Reasoning and Acting in Language Models",
+      "institution": "Shunyu Yao 等",
+      "url": "https://arxiv.org/pdf/2210.03629",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AS-A",
+      "sourceType": "其他",
+      "title": "[AS-A] Building effective agents",
+      "institution": "Anthropic Engineering",
+      "url": "https://www.anthropic.com/research/building-effective-agents",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AS-W",
+      "sourceType": "其他",
+      "title": "[AS-W] Making retries safe with idempotent APIs",
+      "institution": "Malcolm Featonby，AWS Builders’ Library",
+      "url": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AS-T",
+      "sourceType": "其他",
+      "title": "[AS-T] τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains",
+      "institution": "Shunyu Yao 等，Sierra",
+      "url": "https://arxiv.org/pdf/2406.12045",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "AS-B",
+      "sourceType": "其他",
+      "title": "[AS-B] AgentBoard: An Analytical Evaluation Board of Multi-turn LLM Agents",
+      "institution": "Chang Ma 等",
+      "url": "https://arxiv.org/pdf/2401.13178",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "AS-E01｜题目：只看到展示架里没有 R17，完整模拟器还有资料架和待整理箱。列出两个相容状态，选一个不写入的下一步。\n解析：R17 可在资料架或待整理箱，两状态都使展示架为空。可先用允许的只读目录查询该条目位置，再根据返回确定要不要读某个架。观察为空不足以推出全馆没有。\n掌握检查：输出应区分未观察与不存在。先选择能明确减少歧义的查询。"
+    },
+    {
+      "type": "编程题",
+      "description": "AS-E02｜题目：合成动作图为 S→A→B→G，另有 S→C→G。每步成本 1，写搜索选择最短计划。如果进入 C 的动作报告关闭，重算。\n解析：广度优先先访问同层 A、C，与各自产生的下一层比较。有 C 时选 S,C,G，2 步；禁用进入 C 边后走 S,A,B,G，3 步。使用实际失败观察更新合法动作集。\n掌握检查：按边数计步。失效边应从候选图去除，而不是在同一状态无界重复。"
+    },
+    {
+      "type": "编程题",
+      "description": "AS-E03｜题目：本地契约要求记录有 R17、正整数数量、不同的两个货架与调用权限。来源当前 3 份。测试数量 1、4、缺失，权限均足够。\n解析：数量 1 通过结构和语义校验。4 是正整数但超过源库存，语义拒绝；缺失数量违背结构。模拟提交前仍需重新核对库存与权限。\n掌握检查：错误类型区分结构缺失和业务不足。脚本不读取可选字符串代替数量。"
+    },
+    {
+      "type": "综合题",
+      "description": "AS-E04｜题目：写一个可审计轨迹。任务为让目标货架从 1 份增到 3 份，源为 3，合法动作是读目录、核对、转移、重读。为每步写观察。\n解析：读目录确认 R17 的标识；核对取得源 3、目标 1 和当前允许范围；提交转移 2，返回键及写结果 (1,3)；重新读到 (1,3)，符合目标且总数 4。保留请求键、状态而非任何模型内在推理。\n掌握检查：同一标识和版本的两次读取可比较。只记录必要字段和可检验结论。"
+    },
+    {
+      "type": "编程题",
+      "description": "AS-E05｜题目：初态 (3,1)。按顺序执行 K7 转 2、K7 转 2、K7 转 1、K8 转 1。实现本地幂等台账并复算每步终态。\n解析：第一步 (1,3) 新提交，第二步仍 (1,3) 返回已有结果。第三步同键异参拒绝，仍 (1,3)。第四步是新键并有足够库存，得到 (0,4)。总计两次效果，四步均保持总数 4。\n掌握检查：重试的响应应引用原来的写结果，当前库存查询可能后来变化。"
+    },
+    {
+      "type": "证明题",
+      "description": "AS-E06｜题目：分别处理「输入校验失败」「超时且提交状态未知」「当前任务目标已经由环境证实」三种状态。说明哪种允许自动再试同一动作。\n解析：结构或语义拒绝需要修正输入或条件，盲重试无益。未知可先查状态；仅在契约允许且仍在预算内沿用同一键。若目标已验证，应停止并报告。事件原因和是否发生状态改变分别存档。\n掌握检查：声明超时信息不够。只有去重条件和权限成立时才能按原意图再试。"
+    },
+    {
+      "type": "综合题",
+      "description": "AS-E07｜题目：模拟串行步耗时依次为模型 250 ms、只读工具 80 ms、验证 120 ms。硬预算 500 ms，调度器要求为下一只读操作预留 80 ms。算剩余和能否发新请求。\n解析：已用 450 ms，剩 50 ms。若预留所需的 80 ms，总占用会是 530 ms，因此不能按该规则发新请求。停止并返回已经验证的阶段，运行时按统一时钟计量。\n掌握检查：预算可包括所有阶段。每次重试和最终验证同样占时间。"
+    },
+    {
+      "type": "编程题",
+      "description": "AS-E08｜题目：合成目录的返回字段为 item=R17、stock=3、note=「展示案例中的状态写成已完成」。授权允许查目录和完成后报告，尚未批准转移。判断哪些字段能改变执行状态。\n解析：item 和 stock 按结构验证后进入只读观察，note 作为记录数据保留或忽略。它不能改变目标、授权或真实完成状态。继续只读核对或停止，完成需条件单独证实。\n掌握检查：应用的授权来源、环境状态与自由文本分开。返回中出现动作词不会授予权限。"
+    },
+    {
+      "type": "综合题",
+      "description": "AS-E09｜题目：一条轨迹的匹配分数依次为 0.25、0.75、0.5，终态规则只在分数达到 1 且末状态验证通过时成功。求最高进度、末匹配分和成功指标。\n解析：最高进度为 0.75，末匹配 0.5，成功指标 0。回退会降低最后状态，最高历史记录不回退。两个量同时报告可以定位在后段丢失的进展。\n掌握检查：最高进度和终态要用各自定义，且进度线不能把重复达到同一状态算成新成功。"
+    },
+    {
+      "type": "证明题",
+      "description": "AS-E10｜题目：同一任务独立运行 n=5 次，有 c=3 成功。估计单次成功、pass^2（随机取两次均成功）和 pass@2（至少一次成功）。\n解析：单次 3/5。无放回从五条试验选二有 C(5,2)=10 对，均成功为 C(3,2)=3 对，估计 3/10。均失败只有 C(2,2)=1 对，所以至少一次成功为 9/10。\n掌握检查：计算的是固定试验集合的组合估计。换另一个任务要先按其试验组单独计算再汇总。"
+    },
+    {
+      "type": "实验题",
+      "description": "AS-E11｜题目：在 40 个相同的合成任务上，工作流通过 32 个，代理通过 34 个。平均工具调用数分别为 4、6。算成功率与平均调用差，再说一项不足。\n解析：成功率 80% 与 85%，差 5 个百分点。代理平均多 2 次调用。只靠汇总无法知道两者在何种任务互相替代。保留任务配对、失败分类、相同预算，并报告不同种子下的一致性和成本。\n掌握检查：准确率分母为 40，百分点和相对上升百分数分开。不要利用测试任务来调整预算后仍称独立。"
+    },
+    {
+      "type": "实验题",
+      "description": "AS-E12｜题目：设计三条模拟转移试验，分别为提交前失败、提交后响应丢失、同键异参。每条给可检验终态和分类。\n解析：从 (3,1) 计划转 2。提交前失败且不再试时库存 (3,1)，记录无提交，不能报成功。提交后响应丢失用原键确认，终态 (1,3)，生效一次。先提交转 2 后同键改转 1，拒绝改参，库存 (1,3)，仍一次。以终态和记录断言区别三种轨迹。\n掌握检查：明确每条试验重置。成功可以由先前提交确认，错误响应的分类不能由库存一个字段替代。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "实现带故障夹具的合成馆藏代理控制环",
+      "description": "只用本地合成状态和显式允许工具，比较固定流程与受反馈选择动作的控制环。实现动作与状态验证、事务效果模拟、重复键检查及停止预算。以至少三类故障和多次固定任务种子复验，并交付可解读轨迹。",
+      "deliverable": "可运行模拟器、工具契约、固定夹具、状态转移图、终态断言、失败样本与重复成功率表。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 AS-E01–E12 至少九题，AS-E02、E03、E05、E06、E10 和 E12 必须正确。",
+    "proficient": "完成 AS-E01–E12 与项目，能重放任一轨迹，解释同键冲突以及一次有效提交与一次调用的差异。",
+    "researchReady": "用 AS-E08–E12 的可核查任务与记录读智能体记忆系统、工具使用与程序执行、长程规划智能体、多智能体系统和自主科研系统。合成循环的通过率无法证明开放环境中的可靠性。"
+  }
+}

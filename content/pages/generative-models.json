@@ -1,0 +1,354 @@
+{
+  "schemaVersion": 2,
+  "slug": "generative-models",
+  "title": "生成模型",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把生成写成学习并采样一个数据分布。学完能区分可评分的显式模型和只能操作样本的隐式模型，计算自回归或潜变量的概率，并按条件检验生成样本。",
+  "why": "同群的变分自编码器、生成对抗网络、正规化流（normalizing flow）和扩散模型都会问同一件事，怎样用有限数据规定新样本的分布。本页比较能直接或间接评分的形式，写联合概率、潜变量边缘化和条件生成。具体训练损失与架构在后续节点展开。开始前应能从两项条件概率算联合概率，并说明训练损失与留出验证之间的分工。先读课程对分布和采样的图示，再写 GM-E01–E12 的小表格或程序，最后逐项核对解析。习题和完成门槛是本项目编写的 draft，与所引课程作业及评分规则各自独立。",
+  "lesson": {
+    "intuition": "想让一个程序画两排街区灯号，可以先看旧记录中每种灯号出现多少次，再用这份频率表掷骰子。也可以先决定第一盏灯，再按它是亮是灭来抽下一盏。规则写得明白时，你既能生成新灯号，也能算某一串灯号有多常见。有些机器只接收随机数并吐出灯号，没有现成的评分表，就得反复运行才能量出常见组合。白天和夜间的灯号规律还可能不同，验收时要分别看两个时段，单看混在一起后的频率会漏掉条件是否真的起作用。",
+    "definitions": [
+      {
+        "term": "生成模型",
+        "english": "generative model",
+        "statement": "用模型分布表示观测数据的产生规律。常问的两类问题是给样本算概率或密度，以及按照模型产生一个新样本。",
+        "cite": {
+          "source": "GM-M",
+          "at": "PDF 第 5 页 Generative modeling 的 Density Estimation 与 Sample Generation"
+        }
+      },
+      {
+        "term": "显式与隐式分布模型",
+        "english": "explicit and implicit distribution models",
+        "statement": "显式模型给出概率或密度的表达，具体求值还可能需要边缘化。隐式模型以随机采样过程定义分布，通常没有随模型提供的点密度求值规则。",
+        "cite": {
+          "source": "GM-B",
+          "at": "Chapter 20 开头对 evaluate 与 draw samples 的区分，§20.10.2 两种输出方式"
+        }
+      },
+      {
+        "term": "潜变量",
+        "english": "latent variable",
+        "statement": "模型中未随每个观测样本直接给出的变量 z。离散联合模型可写 p(x,z)=p(z)p(x∣z)，对 z 求和得到 p(x)，观测后还可求后验 p(z∣x)。",
+        "cite": {
+          "source": "GM-B",
+          "at": "§20.10.2 的式 (20.75) 与 §20.10.3 从 z 生成数据的段落"
+        }
+      },
+      {
+        "term": "条件生成",
+        "english": "conditional generation",
+        "statement": "给定条件 c，按 p(x∣c) 生成完整的 x；可以用条件输入改变采样规则。给定 x 预测类标的 p(c∣x) 描述相反方向的查询。",
+        "cite": {
+          "source": "GM-I",
+          "at": "Inference 首段的判别与生成任务对照及脚注 2"
+        }
+      },
+      {
+        "term": "自回归分解",
+        "english": "autoregressive factorization",
+        "statement": "将对象按固定顺序分成 n 个分量，通过每个前缀下的下一项分布相乘，得到该对象的联合概率。",
+        "cite": {
+          "source": "GM-A",
+          "at": "Representation 的 chain rule 公式"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "证明逐项条件分布构成归一化联合模型",
+      "claim": "在固定条件 c 下，归一化的离散前缀分布给出一个归一化的联合分布，逐项采样恰好具有该联合分布。",
+      "assumptions": [
+        "固定长度 n≥1，各分量取有限个值；每个给定前缀和条件 c 都有一份非负且和为 1 的下一项概率表。",
+        "定义 p(x∣c) 为稳定顺序中各下一项概率的乘积，并逐项使用对应的条件分布。"
+      ],
+      "steps": [
+        "对任一完整序列 x，非负因子相乘得到非负分数。固定前 n−1 项，对 xₙ 求和时，只有最后一个因子随它变化。",
+        "最后一张条件表的概率和为 1，消掉 xₙ 后剩下前 n−1 项的概率乘积。",
+        "继续从末项向前求和，直至第一项也用掉一张和为 1 的表。全部序列概率因此总和为 1。",
+        "逐项采样时，一个给定前缀的出现概率逐步乘以其后下一值的条件概率。用归纳得到完整序列出现概率正是原乘积。",
+        "给定观测序列且乘积为正，对乘积取对数成为逐项对数之和。若某个实际值概率为零，负对数似然（negative log-likelihood，NLL）为正无穷。"
+      ],
+      "conclusion": "同一套条件表支持评分和采样。评分读取已知前缀，生成使用之前实际生成的前缀。",
+      "cite": {
+        "source": "GM-A",
+        "at": "Representation 的条件链式分解与 Inference 中的 scoring、sequential sampling 段"
+      }
+    },
+    "example": {
+      "title": "给夜间双灯号写一份生成分布",
+      "problem": "条件 c 固定为夜间，首位亮灯概率为 3/5。首位为 0 时，次位亮灯概率 1/4；首位为 1 时，次位亮灯概率 2/3。求四个双位序列的概率及观测批 [01,11,11] 的平均负对数似然。",
+      "steps": [
+        "首位为 0 的总质量 2/5。按次位的概率分成 p(00)=(2/5)(3/4)=3/10 与 p(01)=(2/5)(1/4)=1/10。",
+        "首位为 1 的总质量 3/5，分成 p(10)=(3/5)(1/3)=1/5 与 p(11)=(3/5)(2/3)=2/5。",
+        "四项概率和为 1。采样时先取首位，再读取其对应的次位分布。例如已经抽到 0，就用 1/4 的亮灯率。",
+        "该批三个样本的概率乘积为 (1/10)(2/5)(2/5)=2/125。求平均负对数得 ln(125/2)/3。"
+      ],
+      "answer": "按 00、01、10、11 顺序概率为 3/10、1/10、1/5、2/5，平均负对数似然为 ln(125/2)/3。",
+      "check": "听写概率表后先求和。打分用给定观测前缀，采样用程序已抽到的首位。",
+      "cite": {
+        "source": "GM-A",
+        "at": "Representation 的 Bernoulli conditionals 和 Inference 的 log-conditionals"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "只要能抽取新样本，就可直接算观察数据的对数似然。",
+        "right": "采样是对分布的一个访问接口。得到点概率或密度要另一种方法，某些隐式模型没有现成的计算。",
+        "cite": {
+          "source": "GM-B",
+          "at": "Chapter 20 开头；§20.10.2 显式条件输出与直接输出样本的比较"
+        }
+      },
+      {
+        "wrong": "求 p(x) 时把最可能的 z 代进去，就完成了潜变量边缘化。",
+        "right": "边缘化要用先验对全部条件概率加权。最可能的 z 只能贡献其中一项。",
+        "cite": {
+          "source": "GM-B",
+          "at": "§20.10.2 式 (20.75)"
+        }
+      },
+      {
+        "wrong": "自回归评分和采样都要等待一次新的样本前缀。",
+        "right": "评分时观测前缀已知，可以直接读取条件行。采样要先得到实际前缀，再使用相应的行。",
+        "cite": {
+          "source": "GM-A",
+          "at": "Inference 的首两段"
+        }
+      },
+      {
+        "wrong": "以 p(c∣x) 分类的模型只要对标签准确，就可生成类标指定的观测。",
+        "right": "条件生成查询的是 p(x∣c)。要由后验分类输出反推它，还需知道 x 的边缘概率及条件概率的归一化常数。",
+        "cite": {
+          "source": "GM-I",
+          "at": "Inference 中判别预测与生成模型的条件推断任务"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "区分概率求值、条件采样和标签预测，按任务选择合适输出。",
+    "推导离散自回归的归一化与顺序采样等价，并计算给定序列似然。",
+    "给定有限隐变量，计算观测概率、隐变量后验和采样顺序。",
+    "为小样本模型实现条件解码和基于累积概率的直接采样。",
+    "比较可求和的显式模型与给定变换的隐式样本器，计算支持集反例。",
+    "固定生成预算和条件，测算直方图差异、覆盖及留出似然各自回答的问题。"
+  ],
+  "coreTopics": [
+    "概率求值和采样",
+    "显式与隐式模型",
+    "自回归因子分解",
+    "潜变量边缘化",
+    "条件采样",
+    "负对数似然",
+    "覆盖与条件误差"
+  ],
+  "syllabus": [
+    {
+      "title": "分布、条件与任务",
+      "topics": [
+        "生成模型解释 p(x) 或给定 c 的 p(x∣c)。分别检查能否给定点打分、进行无条件采样、或产生满足条件的样本。",
+        "读 [GM-M] PDF 第 5、8 页和 [GM-I] Inference，做 GM-E01、E02。"
+      ]
+    },
+    {
+      "title": "可评分的自回归模型",
+      "topics": [
+        "逐项乘归一化条件给联合分布。自然对数将乘积变成可加的项；评分用实际观测的前缀，逐项生成换成已采得的前缀。",
+        "读 [GM-A] Representation、Inference 与学习部分，做 GM-E06–E08、E11。"
+      ]
+    },
+    {
+      "title": "隐变量和边缘化",
+      "topics": [
+        "从潜变量先验抽一个 z，再采 x∣z。评分要求将所有 z 的贡献相加；从 x 找 z 是另一个后验推断问题。",
+        "读 [GM-L] Lecture 6 的 Latent Variable Models 回顾与 [GM-B] 式 (20.75)，做 GM-E03。"
+      ]
+    },
+    {
+      "title": "以采样变换规定分布",
+      "topics": [
+        "随机输入经可执行的 g 生成输出。可以对特殊 g 直接算分布，通用生成映射即使可采样也未必可求点密度；维度压低的样本可能全落在低维集合上。",
+        "读 [GM-B] Chapter 20 起首与 §20.10.2，做 GM-E04、E05。"
+      ]
+    },
+    {
+      "title": "条件差异和留出评估",
+      "topics": [
+        "按同一条件、样本数和特征空间比较参考与生成结果。边缘频数可能掩盖条件错误和联合缺失；有显式分数时再报告留出负对数似然。",
+        "读 [GM-I] Inference 与 [GM-M] Density Estimation / Sample Generation，做 GM-E09、E10、E12。"
+      ]
+    },
+    {
+      "title": "模型家族及节点边界",
+      "topics": [
+        "变分自编码器处理潜变量的近似推断，生成对抗网络用判别反馈训练采样器。Normalizing Flow 通过可逆变换求密度，扩散模型通过迭代过程产生样本，详细训练由对应节点展开。",
+        "读 [GM-D] Unsupervised Learning 的家族概览，再完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[GM-A] Stanford CS236 · Autoregressive Models",
+      "institution": "Aditya Grover",
+      "url": "https://deepgenerativemodels.github.io/notes/autoregressive/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[GM-I] Stanford CS236 · Introduction",
+      "institution": "Aditya Grover",
+      "url": "https://deepgenerativemodels.github.io/notes/introduction/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[GM-L] Stanford CS236 · Lecture 6: Latent Variable Models",
+      "institution": "Stanford University",
+      "url": "https://cs236.stanford.edu/assets/slides/cs236_lecture6.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[GM-B] Deep Learning · Chapter 20: Deep Generative Models",
+      "institution": "Goodfellow, Bengio and Courville",
+      "url": "https://www.deeplearningbook.org/contents/generative_models.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[GM-M] MIT 6.S191 · Lecture 4: Deep Generative Modeling",
+      "institution": "MIT",
+      "url": "https://introtodeeplearning.com/slides/6S191_MIT_DeepLearning_L4.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[GM-D] Dive into Deep Learning · Introduction",
+      "institution": "Zhang, Lipton, Li and Smola",
+      "url": "https://d2l.smola.org/chapter_introduction/",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "GM-A",
+      "sourceType": "教师讲义",
+      "title": "[GM-A] Stanford CS236 · Autoregressive Models",
+      "institution": "Aditya Grover",
+      "url": "https://deepgenerativemodels.github.io/notes/autoregressive/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "GM-I",
+      "sourceType": "教师讲义",
+      "title": "[GM-I] Stanford CS236 · Introduction",
+      "institution": "Aditya Grover",
+      "url": "https://deepgenerativemodels.github.io/notes/introduction/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "GM-L",
+      "sourceType": "大学课程",
+      "title": "[GM-L] Stanford CS236 · Lecture 6: Latent Variable Models",
+      "institution": "Stanford University",
+      "url": "https://cs236.stanford.edu/assets/slides/cs236_lecture6.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "GM-B",
+      "sourceType": "教材",
+      "title": "[GM-B] Deep Learning · Chapter 20: Deep Generative Models",
+      "institution": "Goodfellow, Bengio and Courville",
+      "url": "https://www.deeplearningbook.org/contents/generative_models.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "GM-M",
+      "sourceType": "大学课程",
+      "title": "[GM-M] MIT 6.S191 · Lecture 4: Deep Generative Modeling",
+      "institution": "MIT",
+      "url": "https://introtodeeplearning.com/slides/6S191_MIT_DeepLearning_L4.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "GM-D",
+      "sourceType": "教材",
+      "title": "[GM-D] Dive into Deep Learning · Introduction",
+      "institution": "Zhang, Lipton, Li and Smola",
+      "url": "https://d2l.smola.org/chapter_introduction/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "GM-E01｜题目：一份离散训练数据依次为 [0,0,1,0,2,2]。按经验频率写一个生成分布，并说明怎样用一次 [0,1) 上的均匀随机数采样。\n解析：计数为 [3,1,2]，除以 6 得 [1/2,1/6,1/3]。将 [0,1) 划成 [0,1/2)、[1/2,2/3)、[2/3,1) 三段，落在哪段就输出 0、1 或 2。\n掌握检查：每段长度要等于对应概率。结果是一个训练频率模型，未见数据还要单独评估。"
+    },
+    {
+      "type": "基础题",
+      "description": "GM-E02｜题目：P(C=A)=3/4、P(C=B)=1/4，P(X=1∣A)=1/5、P(X=1∣B)=4/5。求边缘 P(X=1) 和逆向 P(B∣X=1)。给定 B 生成 X 时应使用哪个值？\n解析：两项联合概率为 3/20、4/20，和为 7/20。第二项除以 7/20 得后验 4/7。给定 B 生成时按条件概率 4/5 决定是否输出 1。\n掌握检查：同一个模型可回答两个方向不同的问题，列明哪一个变量已给定。"
+    },
+    {
+      "type": "基础题",
+      "description": "GM-E03｜题目：潜变量 Z 为 0、1 的概率 2/3、1/3。条件下输出 X=1 的概率分别 1/4、3/4。求 P(X=1)、P(Z=1∣X=1) 及抽样次序。\n解析：边缘概率为 (2/3)(1/4)+(1/3)(3/4)=1/6+1/4=5/12。后验中 Z=1 权重为 (1/4)/(5/12)=3/5。先抽 Z，再按该行概率抽 X。\n掌握检查：比较 3/5 和先验 1/3。只取最常见的潜变量会遗漏另一项概率。"
+    },
+    {
+      "type": "证明题",
+      "description": "GM-E04｜题目：给定样本器 X=U²，U 在 [0,1] 均匀。求 X 的累积分布函数、区间内部密度及 P(1/4≤X≤9/16)。\n解析：在 0≤x≤1，X≤x 等价于 U≤√x，所以 F(x)=√x。x<0 时 F=0，x>1 时 F=1。在 0<x<1 求导得 1/(2√x)。所求概率为 3/4−1/2=1/4。\n掌握检查：端点单个取值概率为零。这个特定采样变换可写密度，其它映射须另行分析。"
+    },
+    {
+      "type": "综合题",
+      "description": "GM-E05｜题目：若 U 在 [0,1] 均匀，程序输出 (U,U)。说明所有样本所在集合、它的平面面积，以及为什么要区分生成过程和二维密度。\n解析：输出全在单位正方形的对角线 {(u,u):0≤u≤1}，总概率 1。线段面积为零，若有相对平面面积的密度，面积零集合只能得零质量，矛盾。把 100 个等距中点作为输入验证共 100 个输出满足坐标相等。\n掌握检查：可以对沿线的参数 u 写一维密度，但它与对平面区域求概率的二维密度分属不同基准。"
+    },
+    {
+      "type": "综合题",
+      "description": "GM-E06｜题目：固定条件 c。给定模型对序列 101 的实际三项概率为 p(1∣c)=3/4、p(0∣1,c)=4/5、p(1∣10,c)=1/2。算序列概率与负对数似然。若生成开头抽到 0，第二步能否沿用 4/5？\n解析：三项相乘得 3/10，负对数似然为 ln(10/3)。若已抽到 0，第二项要用以 0 为前缀的条件表，题中只给以 1 为前缀的表，信息不足。\n掌握检查：给观测评分时读其前缀，生成时读生成现场的前缀。"
+    },
+    {
+      "type": "编程题",
+      "description": "GM-E07｜题目：按主例联合概率，在顺序 00、01、10、11 上实现累积区间采样。区间左闭右开，输入 u=[0,3/10,2/5,3/5,999/1000]，输出对应序列。\n解析：累计上界是 3/10、2/5、3/5、1。对每个 u 找第一个严格大于 u 的上界，依次取 [00,01,10,11,11]。也可用二分搜索，必须保持同样的边界约定。\n掌握检查：若 u 等于累计界，要选下一个区间。最后区间应覆盖到 1 之前。"
+    },
+    {
+      "type": "基础题",
+      "description": "GM-E08｜题目：独立观测 [a,a,b]。模型 A 的 p(a)=3/4、p(b)=1/4，模型 B 两项都为 1/2。求两批联合似然，并以最大似然选模型。\n解析：A 的批似然为 (3/4)²(1/4)=9/64，B 为 (1/2)³=1/8=8/64，故在这批数据上 A 具有更高似然和更低平均负对数似然。\n掌握检查：不同模型用相同样本数量和自然对数。单批高似然不直接保证更好的新数据结果。"
+    },
+    {
+      "type": "综合题",
+      "description": "GM-E09｜题目：条件 A、B 各占一半，参考 P(X=1∣A)=1/5、P(X=1∣B)=4/5。模型将条件忽略，统一输出概率 1/2。对比边缘 P(X=1) 和两个条件的平均绝对误差。\n解析：参考边缘概率为 (1/2)(1/5+4/5)=1/2，与模型相同。条件误差分别为 |1/2−1/5|=3/10 和 |1/2−4/5|=3/10，平均仍 3/10。分别检验条件才能发现两行出错。\n掌握检查：平均时先对每行取绝对值，不能让一个条件的高估抵消另一个的低估。"
+    },
+    {
+      "type": "证明题",
+      "description": "GM-E10｜题目：参考四个二位串等概率，模型仅以相同概率放在 00、11。算两位各自的 1 的概率、参考支持集覆盖比例及总变差距离。\n解析：每一位在两个模型中皆为 1/2，但按四个正参考质量类别计，有样本可能性的只有两类，覆盖 1/2。总变差（total variation）取各类质量绝对差之和的一半，每类差 1/4，故距离 1/2。\n掌握检查：比较的是四类联合质量，每一位的边缘概率对齐也不能推出独立或联合匹配。"
+    },
+    {
+      "type": "基础题",
+      "description": "GM-E11｜题目：有两个类别 a、b，模型给 (1,0)，观测为 [a,b]。输出平均 NLL。再以权重 1/5 混入均匀分布，其余权重保留原模型，重算概率与平均 NLL。\n解析：原模型给 b 零概率，因此平均 NLL 为正无穷。混合后 p(a)=4/5+1/10=9/10，p(b)=1/10，乘积 9/100。平均 NLL 为 ln(100/9)/2。\n掌握检查：恢复有限 NLL 来自给所有观察支持。平滑参数要先在验证协议中规定。"
+    },
+    {
+      "type": "实验题",
+      "description": "GM-E12｜题目：对同一条件的四类参考分布 (1/4,1/4,1/4,1/4)，两个各采样 8 次的计数为 [3,1,2,2] 与 [4,0,0,4]。第二模型只有样本接口。给共享的频数距离和本样本的类别覆盖。\n解析：以 8 为分母，第一组绝对差之和 1/4，乘一半得经验总变差 1/8，四类均观察到。第二组的经验总变差是 1/2，只观察到两类。用相同样本预算、分层条件和多个随机种子复测。第二模型的 NLL 若不可算，用双方都有的样本指标做对照。\n掌握检查：零次观测是有限样本事实，不能直接断言模型给该类概率为零。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "条件评分表与双灯号生成器",
+      "description": "为白天和夜间各写一份二位条件概率表，同时实现给定序列的对数评分、按前缀采样与按联合表区间采样。确定边界单位和种子。先逐项枚举，证明两种采样的理论质量相同，再按相同数量分条件做模拟，相对精确表报告经验频数差、覆盖和留出 NLL。加入一个抹去条件的模型，并说明总边缘相同的情况下哪些指标能发现差异。",
+      "deliverable": "两套条件表、本地可运行 Python、精确枚举与采样边界测试、分条件直方图表、留出分数和误差解释。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 GM-E01–E12 中至少 9 道，GM-E02、E03、E04、E07、E08、E10 必须正确，并复算主例的联合概率和对数分数。",
+    "proficient": "完成 GM-E01–E12 与项目，为另一份未见条件表重算全部序列概率，报告经验误差与精确表的区别。",
+    "researchReady": "换一种潜变量和前缀顺序重做 GM-E03、E05、E08、E12，说明能否求点密度以及如何检验条件覆盖。满足其他前置后可进入变分自编码器、生成对抗网络、Normalizing Flow 或扩散模型。本页比较建立在有限合成数据和明示的评估条件上。"
+  }
+}

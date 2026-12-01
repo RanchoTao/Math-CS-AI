@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 2,
+  "slug": "matroid-theory",
+  "title": "拟阵理论",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用独立集、基、回路和秩统一描述矩阵列与无环边集。学完能判定增广公理，证明按权贪心何时最优，并用删除、收缩和对偶计算小拟阵。",
+  "why": "矩阵可选出独立列，图可选出无环边。这两个问题共享的交换性质解释了为什么有些组合选择可以按权重逐项做。线性代数提供秩和基，组合数学提供有限子集计数与交换论证。入门应能找四个向量中最大的一组线性无关向量，并枚举四元素集合的二元子集。本页处理有限拟阵、线性权重和小型次要运算，复杂的拟阵交算法、拟阵多面体的整数性及表示分类留给进阶阅读。先读 [MD-G] §4.1–§4.3、[MD-O] §1，做 MD-E01–E09，再读对偶与删缩并完成项目。习题和完成门槛为本项目编写的 draft，各课程另有考核。",
+  "lesson": {
+    "intuition": "按价格选几样物品，选到一半可能发现没有新物品可加。若只是一般限制，现在卡住并不说明已经选到同样多的东西。拟阵要求任意两个可行选集之间有一种增广：较大的总能提供一项给较小的，只要着眼于把它增大。这也约束了权重排序后的每个前缀。按从重到轻尝试添加，任何前缀中已选的数量都能达到该前缀的秩；累计这些数量，便能比较完整的加权目标。",
+    "definitions": [
+      {
+        "term": "独立系统与拟阵",
+        "english": "independence system and matroid",
+        "statement": "在有限 E 上，非空独立集族 ℐ 对取子集封闭。拟阵还要求若 I,J∈ℐ 且 |I|<|J|，存在 e∈J∖I 使 I∪{e}∈ℐ。",
+        "cite": {
+          "source": "MD-G",
+          "at": "§4.1 Definition of a Matroid 的 (I1)、(I2)"
+        }
+      },
+      {
+        "term": "基与回路",
+        "english": "basis and circuit",
+        "statement": "基是在包含关系下极大的独立集，增广保证它们等大。回路是在包含关系下极小的非独立集。给基 B 加一个外部元素 e，出现唯一的基本回路 C(e,B)。",
+        "cite": {
+          "source": "MD-O",
+          "at": "Definition 1.4 的极小相关性、§1 的基；基本回路另见 [MD-X] §5"
+        }
+      },
+      {
+        "term": "秩与闭包",
+        "english": "rank and closure",
+        "statement": "r(S) 是 S 内最大独立集的大小。r(X)+r(Y)≥r(X∩Y)+r(X∪Y)，即次模性。cl(S)={e∈E:r(S∪{e})=r(S)}。",
+        "cite": {
+          "source": "MD-G",
+          "at": "§4.3 Lemma 4.3 与 §4.3.1 Span 的 Definition 4.1"
+        }
+      },
+      {
+        "term": "线性拟阵与图拟阵",
+        "english": "linear and graphic matroids",
+        "statement": "线性拟阵以列编号为元素，独立性由给定域上的线性无关判定。图拟阵以无向图的边为元素，独立集为无环边集。r(S)=|V|−c(V,S)，孤立点计入连通分量 c。",
+        "cite": {
+          "source": "MD-G",
+          "at": "§4.1 Linear matroids 与 Graphic matroids，秩见 §4.3"
+        }
+      },
+      {
+        "term": "均匀拟阵与划分拟阵",
+        "english": "uniform and partition matroids",
+        "statement": "均匀拟阵 Uᵣ,ₙ 的独立集是大小至多 r 的子集；划分拟阵对互不相交组 Eⱼ 分别要求 |S∩Eⱼ|≤kⱼ。",
+        "cite": {
+          "source": "MD-G",
+          "at": "§4.1 的 uniform matroid 与 partition matroid"
+        }
+      },
+      {
+        "term": "对偶与删缩",
+        "english": "dual, deletion and contraction",
+        "statement": "对偶拟阵的基是原基在 E 中的补集。删除 e 只允许剩余元素，收缩满足 {e} 独立的元素 e 时，剩余 S 独立当且仅当 S∪{e} 在原拟阵独立。",
+        "cite": {
+          "source": "MD-C",
+          "at": "Lecture 15 §1.2 的 Duality、Deletion、Contraction；补集基见 [MD-O] Theorem 3.3"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从前缀秩证明按权贪心得到最大权基",
+      "claim": "给有限拟阵的元素任意实权，按非增权重扫描，只在保持独立时加入，所得 B 是最大总权重的基。",
+      "assumptions": [
+        "E={e₁,…,eₘ} 非空，权重 w₁≥⋯≥wₘ，并列时固定任意顺序。Pᵢ={e₁,…,eᵢ}。",
+        "目标是在基中比较，所有可比候选的元素数相同。"
+      ],
+      "steps": [
+        "令 Bᵢ 是扫描过前 i 项后已选的集合。每个 Pᵢ 内未入选的元素，早先加入时已违反独立性。由于 ℐ 对子集封闭，它与更大的已选集合合并仍不独立。",
+        "故 Bᵢ 在 Pᵢ 的限制拟阵中极大。由增广，它的大小为 r(Pᵢ)。之后不会再加入 Pᵢ 元素，所以 Bᵢ=B∩Pᵢ。",
+        "任取基 D，有 |D∩Pᵢ|≤r(Pᵢ)=|B∩Pᵢ|，而 |D|=|B|=r(E)。",
+        "把 wⱼ 写成 wₘ+Σ_{i=j}^{m−1}(wᵢ−wᵢ₊₁)，再交换有限和，即 w(D)=wₘ|D|+Σ_{i=1}^{m−1}(wᵢ−wᵢ₊₁)|D∩Pᵢ|。",
+        "末项权重差非负，基大小相同。代入前缀不等式，得 w(D)≤w(B)，证明最优性。"
+      ],
+      "conclusion": "每个前缀的秩是贪心优于任意基的证据。对于允许任意大小的加权独立集，可停止加入负权元素。",
+      "cite": {
+        "source": "MD-G",
+        "at": "§4.2 Theorem 4.2 与 §4.4 证明中的前缀秩；按权重差整理为本页推导"
+      }
+    },
+    "example": {
+      "title": "在四顶点图上计算最大权生成树",
+      "problem": "顶点 a,b,c,d，边 ab、ac、bc、bd、cd、ad 的权重依次为 6、5、4、3、2、1。按权贪心求最大权基，并用前缀秩复算。",
+      "steps": [
+        "先加入 ab 与 ac，连通 a、b、c。bc 将闭合三角形，跳过。",
+        "加入 bd，使 d 接入。得到三条无环边并连接四顶点，因此得到基 {ab,ac,bd}。",
+        "六个扫描前缀的秩依次是 (1,2,2,3,3,3)。在已连通后的前缀中，更多边无法增加森林的秩。",
+        "直接权重为 6+5+3=14。用权重差分公式也得 1·3+(1+2+2+3+3)=14。"
+      ],
+      "answer": "最优基 {ab,ac,bd}，权重 14，前缀秩 (1,2,2,3,3,3)。",
+      "check": "同图的权重越大越优，按降序。被跳过的 bc 权重高于 bd，但它会成环。",
+      "cite": {
+        "source": "MD-G",
+        "at": "§4.2 Theorem 4.2 后的最大权生成树说明；顶点、边权为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "极大独立集和最大独立集总是同义。",
+        "right": "极大指不能再加一个元素，最大是元素数达到上界。拟阵的增广使二者在独立集上等价，任意独立系统未必如此。",
+        "cite": {
+          "source": "MD-G",
+          "at": "§4.1 (I2) 后的 maximal 与 maximum 讨论"
+        }
+      },
+      {
+        "wrong": "只要可行集对取子集封闭，按权贪心就最优。",
+        "right": "独立系统还需增广来保证各前缀极大集的大小一致。缺增广时可以卡在较轻的极大集。",
+        "cite": {
+          "source": "MD-X",
+          "at": "§4 之 Theorem 4.8 的贪心刻画"
+        }
+      },
+      {
+        "wrong": "图拟阵的回路就是任意一个含环边集。",
+        "right": "回路要求极小相关。如果边集除了一个简单环还包含多余边，整个边集相关但不极小。",
+        "cite": {
+          "source": "MD-O",
+          "at": "Theorem 1.3 与 Definition 1.4 后的最小依赖说明"
+        }
+      },
+      {
+        "wrong": "删除与收缩的剩余基完全相同，因为都去掉一个元素。",
+        "right": "删除限制可选元素。收缩等效于先占用该元素，对单独成独立集的元素用与它合并后的独立性判定，可能改变秩与平行关系。",
+        "cite": {
+          "source": "MD-C",
+          "at": "§1.2.2 Deletion 与 §1.2.3 Contraction"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给小独立集族检查遗传性与增广，并构造反例见证。",
+    "从矩阵或无向图计算回路、基、秩和闭包。",
+    "用基扩展论证秩的次模性，并核对有限集合中的等号或严格例。",
+    "在任意实权下证明贪心的基最优性，用枚举核对一个实例。",
+    "区分最大权基与无基数限制的最大权独立集，处理负权。",
+    "在小图拟阵和线性拟阵上执行删缩或取对偶，比较秩和回路。"
+  ],
+  "coreTopics": [
+    "独立系统、遗传性与增广",
+    "均匀、划分、线性和图拟阵",
+    "基、回路与基本回路",
+    "秩、次模性和闭包",
+    "排序前缀与最大权基贪心",
+    "对偶、删除和收缩",
+    "独立性判定及枚举复核"
+  ],
+  "syllabus": [
+    {
+      "title": "拟阵的独立公理",
+      "topics": [
+        "从有限集合的遗传性出发，引入增广并推得极大独立集等大。对任意独立系统需要分别核对公理。",
+        "读 [MD-G] §4.1、[MD-O] Definition 1.4，做 MD-E01、E06。"
+      ]
+    },
+    {
+      "title": "矩阵、森林和分组限制",
+      "topics": [
+        "矩阵列独立与森林各提供一种判定接口。划分拟阵组间彼此独立，每组按容量截断。",
+        "读 [MD-G] §4.1 例子、[MD-O] Theorem 1.3，做 MD-E02、E03、E05。"
+      ]
+    },
+    {
+      "title": "秩、次模性和闭包",
+      "topics": [
+        "用互相嵌套的基证明秩不等式，记住闭包是加入后秩不变的元素。给图的无环边集加一边，可按连通性检查。",
+        "读 [MD-G] §4.3、§4.3.1，做 MD-E04、E09。"
+      ]
+    },
+    {
+      "title": "基交换和加权贪心",
+      "topics": [
+        "用基本回路找可交换的元素。用每个排序前缀的秩和固定的基规模，区分最大权基与任意独立集。",
+        "读 [MD-X] §4 的贪心刻画与 §5 基本回路段落、[MD-G] §4.2，做主例、MD-E07、E08、E11。"
+      ]
+    },
+    {
+      "title": "对偶和次拟阵",
+      "topics": [
+        "以原基的补集计算对偶基，把删边和收缩边映射到两种不同的独立判定。原来连在两个端点上的边可能收缩后变成平行边。",
+        "读 [MD-O] Definition 2.6、Theorem 3.3 及 [MD-C] §1.2，做 MD-E10、E12。"
+      ]
+    },
+    {
+      "title": "实验与优化范围",
+      "topics": [
+        "给独立性判定函数，比较扫描、枚举和公理反例。拟阵优化还能进一步用秩约束表述，可按需要继续研究拟阵交和多面体。",
+        "读 [MD-E] 摘要的秩与优化视角、[MD-G] §4.4 的引言，完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[MD-G] 18.433：Lecture Notes on Matroid Optimization",
+      "institution": "Michel X. Goemans，MIT",
+      "url": "https://math.mit.edu/~goemans/18433S11/matroid-notes.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[MD-O] Briefly, What Is a Matroid?",
+      "institution": "James Oxley，Louisiana State University",
+      "url": "https://www.math.lsu.edu/~oxley/matroid_intro_summ.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MD-X] What Is a Matroid?",
+      "institution": "James Oxley，Louisiana State University",
+      "url": "https://www.math.lsu.edu/~oxley/survey4.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[MD-C] CS 598CSC Combinatorial Optimization：Lecture 15",
+      "institution": "University of Illinois Urbana-Champaign",
+      "url": "https://courses.grainger.illinois.edu/cs598csc/sp2010/Lectures/Lecture15.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MD-E] Matroids and the Greedy Algorithm",
+      "institution": "Jack Edmonds，Mathematical Programming",
+      "url": "https://link.springer.com/article/10.1007/BF01584082",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "MD-G",
+      "sourceType": "教师讲义",
+      "title": "[MD-G] 18.433：Lecture Notes on Matroid Optimization",
+      "institution": "Michel X. Goemans，MIT",
+      "url": "https://math.mit.edu/~goemans/18433S11/matroid-notes.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MD-O",
+      "sourceType": "教师讲义",
+      "title": "[MD-O] Briefly, What Is a Matroid?",
+      "institution": "James Oxley，Louisiana State University",
+      "url": "https://www.math.lsu.edu/~oxley/matroid_intro_summ.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MD-X",
+      "sourceType": "其他",
+      "title": "[MD-X] What Is a Matroid?",
+      "institution": "James Oxley，Louisiana State University",
+      "url": "https://www.math.lsu.edu/~oxley/survey4.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MD-C",
+      "sourceType": "教师讲义",
+      "title": "[MD-C] CS 598CSC Combinatorial Optimization：Lecture 15",
+      "institution": "University of Illinois Urbana-Champaign",
+      "url": "https://courses.grainger.illinois.edu/cs598csc/sp2010/Lectures/Lecture15.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MD-E",
+      "sourceType": "其他",
+      "title": "[MD-E] Matroids and the Greedy Algorithm",
+      "institution": "Jack Edmonds，Mathematical Programming",
+      "url": "https://link.springer.com/article/10.1007/BF01584082",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "MD-E01｜题目：U₂,₄ 以 {a,b,c,d} 为底集。列出独立集、基和回路的个数，并求 r({a,b,c})。\n解析：独立集大小为 0、1、2，各有 1、4、6 个，合计 11。基恰为 6 个二元集，极小相关是 4 个三元集，r({a,b,c})=2。\n掌握检查：四元集相关，但含有三元相关子集，因此不是回路。"
+    },
+    {
+      "type": "综合题",
+      "description": "MD-E02｜题目：在 ℚ³ 上取列 1、2、3、4 分别为 e₁、e₂、e₁+e₂、e₃。求秩、全部基及最小相关列集。\n解析：前三列张成二维平面，任取其中两列线性无关。列 4 提供第三维，故秩 3，基为 {1,2,4}、{1,3,4}、{2,3,4}。最小相关只有 {1,2,3}，其余相关集包含它。\n掌握检查：同一个三元子集是否是基，取决于秩是否达到 3。"
+    },
+    {
+      "type": "编程题",
+      "description": "MD-E03｜题目：图边为 ab、bc、cd、da、ac。枚举最小相关集，计算三边基的个数和全图秩。\n解析：回路是两个三角形 {ab,bc,ac}、{ac,cd,da} 和一个四边形 {ab,bc,cd,da}。五边选三共 10 种，只有两组三角形相关，故三边基 8 个。四顶点连通，秩为 3。\n掌握检查：逐候选判断无环，并验证删掉回路中任一边后独立。"
+    },
+    {
+      "type": "证明题",
+      "description": "MD-E04｜题目：证明 r(X)+r(Y)≥r(X∩Y)+r(X∪Y)，并在 U₂,₄ 内给严格不等号例。\n解析：先取 X∩Y 的基 I，扩成 X 的基 J，再扩成 X∪Y 的基 K。因为 J 在 X 已极大，K∖J 只能来自 Y∖X。I∪(K∖J) 是 Y 的独立集，所以 r(Y)≥r(X∩Y)+r(X∪Y)−r(X)。U₂,₄ 取两不交二元集，左边 4，右边 2。\n掌握检查：增广支持逐次选择嵌套的基。交集的基不可任意换成另一组不在 K 中的基。"
+    },
+    {
+      "type": "综合题",
+      "description": "MD-E05｜题目：三组 {a,b,c}、{d,e}、{f,g} 的容量为 (1,1,2)，元素依次权重 (7,5,4,6,3,4,2)。求最大权基及 r({b,c,d,f})。\n解析：第一组取 a，第二组取 d，第三组取 f、g。基 {a,d,f,g} 的总权重 7+6+4+2=19。指定子集各组可最多贡献 1、1、1，秩为 3。\n掌握检查：每组单独截断容量。相同权重可能来自不同组，顺序仍需检查可行性。"
+    },
+    {
+      "type": "证明题",
+      "description": "MD-E06｜题目：底集 {a,b,c} 的可行集是 {a,b} 或 {c} 的所有子集。核对两公理，并按权重 (3,2,4) 比较贪心与最优。\n解析：对子集封闭。取 I={c}、J={a,b}，I 加 a 或 b 都不再可行，增广失败。降序先取 c 后被卡住，权重 4；{a,b} 可行且权重 5，枚举两分支可见是最优。\n掌握检查：指出一对具体的短、长可行集作为增广失败证据。"
+    },
+    {
+      "type": "综合题",
+      "description": "MD-E07｜题目：完整四顶点图上有基 A={ab,bc,cd} 与 B={ab,ac,bd}，移去 A 的 cd。试用 B∖A 的两条边分别替换。\n解析：移去 cd 后得到连通分量 {a,b,c} 与 {d}。ac 完全在前一分量内，加入形成三角形且不能接上 d；bd 跨分量，加入后成树 {ab,bc,bd}。\n掌握检查：基交换保证存在适当的元素，不保证所有 B∖A 的元素可换。"
+    },
+    {
+      "type": "综合题",
+      "description": "MD-E08｜题目：向标准基 b₁=e₁、b₂=e₂、b₃=e₃ 加入 v=(1,0,2)。求基本回路，并判断 v 可以替换哪一列。\n解析：关系 v−b₁−2b₃=0 给回路 {v,b₁,b₃}，任何两列独立。替换 b₁ 时 v 的第一坐标为 1，替换 b₃ 时第三坐标为 2，两次均得到基。替换 b₂ 后没有第二坐标方向，秩 2。\n掌握检查：用非零系数找基本回路，v 本身必须包含在回路中。"
+    },
+    {
+      "type": "综合题",
+      "description": "MD-E09｜题目：在完整四顶点图上求 S={ab,bc} 的秩与闭包；再求 U₂,₄ 的 cl({a}) 和 cl({a,b})。\n解析：S 形成两边路径，秩 2，顶点分量为 {a,b,c} 与 {d}。加入 ac 只成环，所以 cl(S)={ab,bc,ac}。任意连到 d 的边会加秩。U₂,₄ 中单点外的任意点可增秩，闭包为 {a}；二点已达满秩，闭包是整个 E。\n掌握检查：闭包包含 S。图拟阵里只有落在同一现有分量内的边不会加秩。"
+    },
+    {
+      "type": "综合题",
+      "description": "MD-E10｜题目：为 MD-E02 的线性拟阵列出对偶基、对偶秩和对偶回路。\n解析：取三个原基在 {1,2,3,4} 中的补集，得到 {3}、{2}、{1}。对偶秩 1。元素 4 没有出现于任何对偶基，所以 {4} 是单元素回路；其余回路为 {1,2}、{1,3}、{2,3}。\n掌握检查：对偶基用底集补集，包含 {4} 的二元集已非极小相关。"
+    },
+    {
+      "type": "综合题",
+      "description": "MD-E11｜题目：在 U₂,₃ 上给 (a,b,c) 权重 (4,−1,−3)，分别求最大权基与任意大小的最大权独立集。\n解析：三个基权重为 3、1、−4，故最大权基 {a,b}，权重 3。允许任意大小时，只取 a 得 4，其余可加入的权重均为负，最优独立集是 {a}。\n掌握检查：只选正权元素可用于不限基数的最优独立集。在必须满秩时可能需要纳入负权。"
+    },
+    {
+      "type": "综合题",
+      "description": "MD-E12｜题目：对 MD-E03 的图分别删除 ac 和收缩 ac，比较新图拟阵的秩、基的个数和最小相关集。\n解析：删除 ac 得四边形，秩 3，四个三边子集都是基，仅整个四环是回路。收缩 ac 后令两端合成一个顶点，ab 与 bc 平行，cd 与 da 平行。秩 2，从两对各取一边可得 4 个基，两对平行边各为一个二边回路。\n掌握检查：保留边的身份，收缩产生的平行边不能合并成同一条边。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "同一个贪心程序，两套独立性判定",
+      "description": "实现按权重扫描的算法，分别接入有理数矩阵列独立的判定与无向图无环的判定。在至少两组各至多七元素的实例上穷举基核对最优权重，并打印每个排序前缀的秩。加入一组重复权重或负权，以及一个不满足增广的系统作为对照。",
+      "deliverable": "可运行代码、两套判定和输入、前缀秩表、完整枚举与贪心的最优值，以及失败对照的具体增广见证。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 MD-E01–E10 中至少八题，E03、E04、E06、E08 必须正确。能够解释基大小与前缀秩的关系。",
+    "proficient": "完成 MD-E01–E12 和项目。换一组图边权并另作收缩，复算最大权基和回路。",
+    "researchReady": "能按 MD-E04、E08、E11、E12 说明次模秩、交换结构与线性贪心保证。可继续研究组合优化中的拟阵交、基多面体和表示分类，需要新的定理支撑。"
+  }
+}

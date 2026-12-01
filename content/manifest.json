@@ -42,6 +42,1829 @@
       "title": "概率论",
       "aliases": [],
       "path": "./content/pages/probability.json"
+    },
+    {
+      "slug": "neural-networks",
+      "title": "神经网络",
+      "aliases": [],
+      "path": "./content/pages/neural-networks.json"
+    },
+    {
+      "slug": "deep-learning",
+      "title": "深度学习",
+      "aliases": [],
+      "path": "./content/pages/deep-learning.json"
+    },
+    {
+      "slug": "sequence-models",
+      "title": "序列模型",
+      "aliases": [],
+      "path": "./content/pages/sequence-models.json"
+    },
+    {
+      "slug": "attention-mechanisms",
+      "title": "注意力机制",
+      "aliases": [],
+      "path": "./content/pages/attention-mechanisms.json"
+    },
+    {
+      "slug": "transformer",
+      "title": "Transformer",
+      "aliases": [],
+      "path": "./content/pages/transformer.json"
+    },
+    {
+      "slug": "automatic-differentiation",
+      "title": "自动微分",
+      "aliases": [
+        "autodiff",
+        "算法微分"
+      ],
+      "path": "./content/pages/automatic-differentiation.json"
+    },
+    {
+      "slug": "optimization",
+      "title": "最优化",
+      "aliases": [
+        "优化",
+        "optimization"
+      ],
+      "path": "./content/pages/optimization.json"
+    },
+    {
+      "slug": "mathematical-statistics",
+      "title": "数理统计",
+      "aliases": [
+        "统计推断"
+      ],
+      "path": "./content/pages/mathematical-statistics.json"
+    },
+    {
+      "slug": "elementary-algebra",
+      "title": "初等代数",
+      "aliases": [],
+      "path": "./content/pages/elementary-algebra.json"
+    },
+    {
+      "slug": "elementary-geometry",
+      "title": "初等几何",
+      "aliases": [],
+      "path": "./content/pages/elementary-geometry.json"
+    },
+    {
+      "slug": "sequences-recursion",
+      "title": "数列与递推",
+      "aliases": [],
+      "path": "./content/pages/sequences-recursion.json"
+    },
+    {
+      "slug": "trigonometry",
+      "title": "三角学",
+      "aliases": [],
+      "path": "./content/pages/trigonometry.json"
+    },
+    {
+      "slug": "discrete-structures",
+      "title": "基础离散结构",
+      "aliases": [],
+      "path": "./content/pages/discrete-structures.json"
+    },
+    {
+      "slug": "elementary-combinatorics",
+      "title": "初等组合计数",
+      "aliases": [],
+      "path": "./content/pages/elementary-combinatorics.json"
+    },
+    {
+      "slug": "set-maps",
+      "title": "集合与映射",
+      "aliases": [],
+      "path": "./content/pages/set-maps.json"
+    },
+    {
+      "slug": "logic-basics",
+      "title": "数理逻辑基础",
+      "aliases": [],
+      "path": "./content/pages/logic-basics.json"
+    },
+    {
+      "slug": "proof-methods",
+      "title": "数学证明",
+      "aliases": [],
+      "path": "./content/pages/proof-methods.json"
+    },
+    {
+      "slug": "mathematical-writing",
+      "title": "数学写作",
+      "aliases": [],
+      "path": "./content/pages/mathematical-writing.json"
+    },
+    {
+      "slug": "programming-fundamentals",
+      "title": "程序设计基础",
+      "aliases": [],
+      "path": "./content/pages/programming-fundamentals.json"
+    },
+    {
+      "slug": "functional-programming",
+      "title": "函数式编程基础",
+      "aliases": [],
+      "path": "./content/pages/functional-programming.json"
+    },
+    {
+      "slug": "object-oriented-programming",
+      "title": "面向对象程序设计",
+      "aliases": [],
+      "path": "./content/pages/object-oriented-programming.json"
+    },
+    {
+      "slug": "data-structures",
+      "title": "数据结构",
+      "aliases": [],
+      "path": "./content/pages/data-structures.json"
+    },
+    {
+      "slug": "recursion",
+      "title": "递归与分治思维",
+      "aliases": [],
+      "path": "./content/pages/recursion.json"
+    },
+    {
+      "slug": "complexity-analysis",
+      "title": "复杂度分析",
+      "aliases": [],
+      "path": "./content/pages/complexity-analysis.json"
+    },
+    {
+      "slug": "algorithmic-thinking",
+      "title": "算法思维",
+      "aliases": [],
+      "path": "./content/pages/algorithmic-thinking.json"
+    },
+    {
+      "slug": "data-abstraction",
+      "title": "数据抽象与接口",
+      "aliases": [],
+      "path": "./content/pages/data-abstraction.json"
+    },
+    {
+      "slug": "debugging-testing",
+      "title": "调试与测试基础",
+      "aliases": [],
+      "path": "./content/pages/debugging-testing.json"
+    },
+    {
+      "slug": "procedural-programming",
+      "title": "过程式编程",
+      "aliases": [],
+      "path": "./content/pages/procedural-programming.json"
+    },
+    {
+      "slug": "calculus",
+      "title": "微积分",
+      "aliases": [],
+      "path": "./content/pages/calculus.json"
+    },
+    {
+      "slug": "multivariable-calculus",
+      "title": "多元微积分",
+      "aliases": [],
+      "path": "./content/pages/multivariable-calculus.json"
+    },
+    {
+      "slug": "complex-analysis",
+      "title": "复分析",
+      "aliases": [
+        "复变函数",
+        "Complex Analysis"
+      ],
+      "path": "./content/pages/complex-analysis.json"
+    },
+    {
+      "slug": "numerical-analysis",
+      "title": "数值分析",
+      "aliases": [],
+      "path": "./content/pages/numerical-analysis.json"
+    },
+    {
+      "slug": "real-analysis-2",
+      "title": "实分析 II",
+      "aliases": [],
+      "path": "./content/pages/real-analysis-2.json"
+    },
+    {
+      "slug": "measure-theory",
+      "title": "测度与积分",
+      "aliases": [],
+      "path": "./content/pages/measure-theory.json"
+    },
+    {
+      "slug": "calculus-of-variations",
+      "title": "变分法",
+      "aliases": [],
+      "path": "./content/pages/calculus-of-variations.json"
+    },
+    {
+      "slug": "distribution-theory",
+      "title": "分布理论",
+      "aliases": [],
+      "path": "./content/pages/distribution-theory.json"
+    },
+    {
+      "slug": "functional-analysis",
+      "title": "泛函分析",
+      "aliases": [],
+      "path": "./content/pages/functional-analysis.json"
+    },
+    {
+      "slug": "harmonic-analysis",
+      "title": "调和分析",
+      "aliases": [],
+      "path": "./content/pages/harmonic-analysis.json"
+    },
+    {
+      "slug": "pde",
+      "title": "偏微分方程",
+      "aliases": [],
+      "path": "./content/pages/pde.json"
+    },
+    {
+      "slug": "nonlinear-analysis",
+      "title": "非线性泛函分析",
+      "aliases": [],
+      "path": "./content/pages/nonlinear-analysis.json"
+    },
+    {
+      "slug": "operator-theory",
+      "title": "算子理论",
+      "aliases": [],
+      "path": "./content/pages/operator-theory.json"
+    },
+    {
+      "slug": "geometric-analysis",
+      "title": "几何分析",
+      "aliases": [],
+      "path": "./content/pages/geometric-analysis.json"
+    },
+    {
+      "slug": "microlocal-analysis",
+      "title": "微局部分析",
+      "aliases": [],
+      "path": "./content/pages/microlocal-analysis.json"
+    },
+    {
+      "slug": "optimization-for-ml",
+      "title": "机器学习优化",
+      "aliases": [],
+      "path": "./content/pages/optimization-for-ml.json"
+    },
+    {
+      "slug": "probabilistic-modeling",
+      "title": "概率建模",
+      "aliases": [],
+      "path": "./content/pages/probabilistic-modeling.json"
+    },
+    {
+      "slug": "data-engineering-ai",
+      "title": "AI 数据工程",
+      "aliases": [],
+      "path": "./content/pages/data-engineering-ai.json"
+    },
+    {
+      "slug": "data-governance-ai",
+      "title": "数据治理与合规",
+      "aliases": [],
+      "path": "./content/pages/data-governance-ai.json"
+    },
+    {
+      "slug": "ml-experiment-design",
+      "title": "机器学习实验设计",
+      "aliases": [],
+      "path": "./content/pages/ml-experiment-design.json"
+    },
+    {
+      "slug": "ai-evaluation",
+      "title": "AI 评测",
+      "aliases": [],
+      "path": "./content/pages/ai-evaluation.json"
+    },
+    {
+      "slug": "programming-languages",
+      "title": "编程语言原理",
+      "aliases": [],
+      "path": "./content/pages/programming-languages.json"
+    },
+    {
+      "slug": "software-engineering",
+      "title": "软件工程",
+      "aliases": [],
+      "path": "./content/pages/software-engineering.json"
+    },
+    {
+      "slug": "api-design",
+      "title": "API 与接口设计",
+      "aliases": [],
+      "path": "./content/pages/api-design.json"
+    },
+    {
+      "slug": "compilers",
+      "title": "编译原理",
+      "aliases": [],
+      "path": "./content/pages/compilers.json"
+    },
+    {
+      "slug": "software-testing",
+      "title": "软件测试",
+      "aliases": [
+        "Software Testing",
+        "系统化测试"
+      ],
+      "path": "./content/pages/software-testing.json"
+    },
+    {
+      "slug": "dynamic-analysis",
+      "title": "动态程序分析",
+      "aliases": [
+        "Dynamic Program Analysis",
+        "Dynamic Analysis"
+      ],
+      "path": "./content/pages/dynamic-analysis.json"
+    },
+    {
+      "slug": "software-architecture",
+      "title": "软件架构",
+      "aliases": [],
+      "path": "./content/pages/software-architecture.json"
+    },
+    {
+      "slug": "type-systems",
+      "title": "类型系统",
+      "aliases": [],
+      "path": "./content/pages/type-systems.json"
+    },
+    {
+      "slug": "program-semantics",
+      "title": "程序语义",
+      "aliases": [],
+      "path": "./content/pages/program-semantics.json"
+    },
+    {
+      "slug": "static-analysis",
+      "title": "静态程序分析",
+      "aliases": [],
+      "path": "./content/pages/static-analysis.json"
+    },
+    {
+      "slug": "formal-verification",
+      "title": "形式化验证",
+      "aliases": [],
+      "path": "./content/pages/formal-verification.json"
+    },
+    {
+      "slug": "theorem-proving",
+      "title": "定理证明与证明助手",
+      "aliases": [],
+      "path": "./content/pages/theorem-proving.json"
+    },
+    {
+      "slug": "self-supervised-learning",
+      "title": "自监督学习",
+      "aliases": [],
+      "path": "./content/pages/self-supervised-learning.json"
+    },
+    {
+      "slug": "representation-learning",
+      "title": "表示学习",
+      "aliases": [],
+      "path": "./content/pages/representation-learning.json"
+    },
+    {
+      "slug": "convolutional-networks",
+      "title": "卷积神经网络",
+      "aliases": [],
+      "path": "./content/pages/convolutional-networks.json"
+    },
+    {
+      "slug": "graph-neural-networks",
+      "title": "图神经网络",
+      "aliases": [
+        "Graph Neural Networks",
+        "GNN",
+        "图深度学习"
+      ],
+      "path": "./content/pages/graph-neural-networks.json"
+    },
+    {
+      "slug": "metric-learning",
+      "title": "度量学习",
+      "aliases": [],
+      "path": "./content/pages/metric-learning.json"
+    },
+    {
+      "slug": "geometric-deep-learning",
+      "title": "几何深度学习",
+      "aliases": [],
+      "path": "./content/pages/geometric-deep-learning.json"
+    },
+    {
+      "slug": "neural-ode",
+      "title": "神经微分方程",
+      "aliases": [],
+      "path": "./content/pages/neural-ode.json"
+    },
+    {
+      "slug": "foundation-models",
+      "title": "基础模型",
+      "aliases": [],
+      "path": "./content/pages/foundation-models.json"
+    },
+    {
+      "slug": "large-language-models",
+      "title": "大语言模型",
+      "aliases": [],
+      "path": "./content/pages/large-language-models.json"
+    },
+    {
+      "slug": "gans",
+      "title": "生成对抗网络",
+      "aliases": [
+        "GAN",
+        "Generative Adversarial Networks"
+      ],
+      "path": "./content/pages/gans.json"
+    },
+    {
+      "slug": "generative-models",
+      "title": "生成模型",
+      "aliases": [],
+      "path": "./content/pages/generative-models.json"
+    },
+    {
+      "slug": "diffusion-models",
+      "title": "扩散模型",
+      "aliases": [],
+      "path": "./content/pages/diffusion-models.json"
+    },
+    {
+      "slug": "energy-based-models",
+      "title": "能量模型",
+      "aliases": [],
+      "path": "./content/pages/energy-based-models.json"
+    },
+    {
+      "slug": "normalizing-flows",
+      "title": "Normalizing Flow",
+      "aliases": [],
+      "path": "./content/pages/normalizing-flows.json"
+    },
+    {
+      "slug": "variational-autoencoders",
+      "title": "变分自编码器",
+      "aliases": [],
+      "path": "./content/pages/variational-autoencoders.json"
+    },
+    {
+      "slug": "instruction-tuning",
+      "title": "指令微调",
+      "aliases": [],
+      "path": "./content/pages/instruction-tuning.json"
+    },
+    {
+      "slug": "multimodal-foundation-models",
+      "title": "多模态基础模型",
+      "aliases": [],
+      "path": "./content/pages/multimodal-foundation-models.json"
+    },
+    {
+      "slug": "preference-optimization",
+      "title": "偏好优化",
+      "aliases": [],
+      "path": "./content/pages/preference-optimization.json"
+    },
+    {
+      "slug": "retrieval-augmented-generation",
+      "title": "检索增强生成",
+      "aliases": [],
+      "path": "./content/pages/retrieval-augmented-generation.json"
+    },
+    {
+      "slug": "score-based-models",
+      "title": "Score-based 生成",
+      "aliases": [],
+      "path": "./content/pages/score-based-models.json"
+    },
+    {
+      "slug": "reasoning-models",
+      "title": "推理模型",
+      "aliases": [],
+      "path": "./content/pages/reasoning-models.json"
+    },
+    {
+      "slug": "digital-logic",
+      "title": "数字逻辑",
+      "aliases": [],
+      "path": "./content/pages/digital-logic.json"
+    },
+    {
+      "slug": "computer-organization",
+      "title": "计算机组成原理",
+      "aliases": [],
+      "path": "./content/pages/computer-organization.json"
+    },
+    {
+      "slug": "instruction-set-architecture",
+      "title": "指令集体系结构",
+      "aliases": [],
+      "path": "./content/pages/instruction-set-architecture.json"
+    },
+    {
+      "slug": "pipeline-cache",
+      "title": "流水线与缓存",
+      "aliases": [],
+      "path": "./content/pages/pipeline-cache.json"
+    },
+    {
+      "slug": "computer-architecture",
+      "title": "计算机体系结构",
+      "aliases": [
+        "Computer Architecture",
+        "高级计算机体系结构"
+      ],
+      "path": "./content/pages/computer-architecture.json"
+    },
+    {
+      "slug": "embedded-systems",
+      "title": "嵌入式系统",
+      "aliases": [],
+      "path": "./content/pages/embedded-systems.json"
+    },
+    {
+      "slug": "gpu-architecture",
+      "title": "GPU 体系结构",
+      "aliases": [],
+      "path": "./content/pages/gpu-architecture.json"
+    },
+    {
+      "slug": "heterogeneous-computing",
+      "title": "异构计算",
+      "aliases": [],
+      "path": "./content/pages/heterogeneous-computing.json"
+    },
+    {
+      "slug": "multicore-architecture",
+      "title": "多核与一致性",
+      "aliases": [],
+      "path": "./content/pages/multicore-architecture.json"
+    },
+    {
+      "slug": "ai-accelerators",
+      "title": "AI 加速器",
+      "aliases": [],
+      "path": "./content/pages/ai-accelerators.json"
+    },
+    {
+      "slug": "hardware-software-codesign",
+      "title": "软硬件协同设计",
+      "aliases": [],
+      "path": "./content/pages/hardware-software-codesign.json"
+    },
+    {
+      "slug": "linguistics-for-nlp",
+      "title": "NLP 语言学基础",
+      "aliases": [],
+      "path": "./content/pages/linguistics-for-nlp.json"
+    },
+    {
+      "slug": "nlp",
+      "title": "自然语言处理",
+      "aliases": [],
+      "path": "./content/pages/nlp.json"
+    },
+    {
+      "slug": "image-processing",
+      "title": "图像处理",
+      "aliases": [
+        "数字图像处理",
+        "Image Processing"
+      ],
+      "path": "./content/pages/image-processing.json"
+    },
+    {
+      "slug": "computer-vision",
+      "title": "计算机视觉",
+      "aliases": [],
+      "path": "./content/pages/computer-vision.json"
+    },
+    {
+      "slug": "information-extraction",
+      "title": "信息抽取",
+      "aliases": [],
+      "path": "./content/pages/information-extraction.json"
+    },
+    {
+      "slug": "machine-translation",
+      "title": "机器翻译",
+      "aliases": [
+        "Machine Translation",
+        "MT",
+        "Neural Machine Translation"
+      ],
+      "path": "./content/pages/machine-translation.json"
+    },
+    {
+      "slug": "speech-audio",
+      "title": "语音与音频智能",
+      "aliases": [],
+      "path": "./content/pages/speech-audio.json"
+    },
+    {
+      "slug": "multimodal-learning",
+      "title": "多模态学习",
+      "aliases": [],
+      "path": "./content/pages/multimodal-learning.json"
+    },
+    {
+      "slug": "three-d-vision",
+      "title": "三维视觉",
+      "aliases": [],
+      "path": "./content/pages/three-d-vision.json"
+    },
+    {
+      "slug": "video-understanding",
+      "title": "视频理解",
+      "aliases": [],
+      "path": "./content/pages/video-understanding.json"
+    },
+    {
+      "slug": "systems-programming",
+      "title": "系统程序设计",
+      "aliases": [],
+      "path": "./content/pages/systems-programming.json"
+    },
+    {
+      "slug": "database-systems",
+      "title": "数据库系统",
+      "aliases": [],
+      "path": "./content/pages/database-systems.json"
+    },
+    {
+      "slug": "computer-networks",
+      "title": "计算机网络",
+      "aliases": [],
+      "path": "./content/pages/computer-networks.json"
+    },
+    {
+      "slug": "cloud-computing",
+      "title": "云计算",
+      "aliases": [],
+      "path": "./content/pages/cloud-computing.json"
+    },
+    {
+      "slug": "distributed-systems",
+      "title": "分布式系统",
+      "aliases": [],
+      "path": "./content/pages/distributed-systems.json"
+    },
+    {
+      "slug": "parallel-computing",
+      "title": "并行计算",
+      "aliases": [],
+      "path": "./content/pages/parallel-computing.json"
+    },
+    {
+      "slug": "reliability-observability",
+      "title": "可靠性与可观测性",
+      "aliases": [],
+      "path": "./content/pages/reliability-observability.json"
+    },
+    {
+      "slug": "storage-systems",
+      "title": "存储系统",
+      "aliases": [],
+      "path": "./content/pages/storage-systems.json"
+    },
+    {
+      "slug": "virtualization-containers",
+      "title": "虚拟化与容器",
+      "aliases": [
+        "Virtualization and Containers"
+      ],
+      "path": "./content/pages/virtualization-containers.json"
+    },
+    {
+      "slug": "high-performance-computing",
+      "title": "高性能计算",
+      "aliases": [],
+      "path": "./content/pages/high-performance-computing.json"
+    },
+    {
+      "slug": "information-theory",
+      "title": "信息论",
+      "aliases": [],
+      "path": "./content/pages/information-theory.json"
+    },
+    {
+      "slug": "ode",
+      "title": "常微分方程",
+      "aliases": [],
+      "path": "./content/pages/ode.json"
+    },
+    {
+      "slug": "control-theory",
+      "title": "控制理论",
+      "aliases": [],
+      "path": "./content/pages/control-theory.json"
+    },
+    {
+      "slug": "dynamical-systems",
+      "title": "动力系统",
+      "aliases": [],
+      "path": "./content/pages/dynamical-systems.json"
+    },
+    {
+      "slug": "rigorous-probability",
+      "title": "测度概率论",
+      "aliases": [
+        "严格概率论",
+        "Measure-Theoretic Probability"
+      ],
+      "path": "./content/pages/rigorous-probability.json"
+    },
+    {
+      "slug": "stochastic-processes",
+      "title": "随机过程",
+      "aliases": [],
+      "path": "./content/pages/stochastic-processes.json"
+    },
+    {
+      "slug": "brownian-motion",
+      "title": "Brownian 运动",
+      "aliases": [],
+      "path": "./content/pages/brownian-motion.json"
+    },
+    {
+      "slug": "ergodic-theory",
+      "title": "遍历理论",
+      "aliases": [],
+      "path": "./content/pages/ergodic-theory.json"
+    },
+    {
+      "slug": "martingales",
+      "title": "鞅论",
+      "aliases": [],
+      "path": "./content/pages/martingales.json"
+    },
+    {
+      "slug": "sde",
+      "title": "随机微分方程",
+      "aliases": [],
+      "path": "./content/pages/sde.json"
+    },
+    {
+      "slug": "stochastic-calculus",
+      "title": "随机积分与 Itô 公式",
+      "aliases": [],
+      "path": "./content/pages/stochastic-calculus.json"
+    },
+    {
+      "slug": "stochastic-analysis",
+      "title": "随机分析",
+      "aliases": [],
+      "path": "./content/pages/stochastic-analysis.json"
+    },
+    {
+      "slug": "ml-systems",
+      "title": "机器学习系统",
+      "aliases": [],
+      "path": "./content/pages/ml-systems.json"
+    },
+    {
+      "slug": "data-pipelines-ai",
+      "title": "大规模数据流水线",
+      "aliases": [],
+      "path": "./content/pages/data-pipelines-ai.json"
+    },
+    {
+      "slug": "gpu-computing-ai",
+      "title": "GPU 计算",
+      "aliases": [],
+      "path": "./content/pages/gpu-computing-ai.json"
+    },
+    {
+      "slug": "mlops",
+      "title": "MLOps",
+      "aliases": [],
+      "path": "./content/pages/mlops.json"
+    },
+    {
+      "slug": "model-monitoring",
+      "title": "模型监控",
+      "aliases": [],
+      "path": "./content/pages/model-monitoring.json"
+    },
+    {
+      "slug": "distributed-training",
+      "title": "分布式训练",
+      "aliases": [],
+      "path": "./content/pages/distributed-training.json"
+    },
+    {
+      "slug": "edge-ai",
+      "title": "边缘智能",
+      "aliases": [],
+      "path": "./content/pages/edge-ai.json"
+    },
+    {
+      "slug": "inference-systems",
+      "title": "推理系统",
+      "aliases": [],
+      "path": "./content/pages/inference-systems.json"
+    },
+    {
+      "slug": "model-compression",
+      "title": "模型压缩",
+      "aliases": [],
+      "path": "./content/pages/model-compression.json"
+    },
+    {
+      "slug": "model-serving",
+      "title": "模型服务与部署",
+      "aliases": [],
+      "path": "./content/pages/model-serving.json"
+    },
+    {
+      "slug": "ai-compilers",
+      "title": "AI 编译器",
+      "aliases": [],
+      "path": "./content/pages/ai-compilers.json"
+    },
+    {
+      "slug": "model-parallelism",
+      "title": "大模型并行",
+      "aliases": [],
+      "path": "./content/pages/model-parallelism.json"
+    },
+    {
+      "slug": "algorithm-design",
+      "title": "算法设计与分析",
+      "aliases": [],
+      "path": "./content/pages/algorithm-design.json"
+    },
+    {
+      "slug": "automata-formal-languages",
+      "title": "自动机与形式语言",
+      "aliases": [
+        "形式语言与自动机"
+      ],
+      "path": "./content/pages/automata-formal-languages.json"
+    },
+    {
+      "slug": "advanced-algorithms",
+      "title": "高级算法",
+      "aliases": [
+        "Advanced Algorithms",
+        "算法进阶"
+      ],
+      "path": "./content/pages/advanced-algorithms.json"
+    },
+    {
+      "slug": "coding-theory",
+      "title": "编码理论",
+      "aliases": [],
+      "path": "./content/pages/coding-theory.json"
+    },
+    {
+      "slug": "complexity-theory",
+      "title": "计算复杂性",
+      "aliases": [
+        "计算复杂性理论",
+        "Computational Complexity"
+      ],
+      "path": "./content/pages/complexity-theory.json"
+    },
+    {
+      "slug": "computability-cs",
+      "title": "可计算性理论",
+      "aliases": [],
+      "path": "./content/pages/computability-cs.json"
+    },
+    {
+      "slug": "computational-geometry",
+      "title": "计算几何",
+      "aliases": [],
+      "path": "./content/pages/computational-geometry.json"
+    },
+    {
+      "slug": "randomized-algorithms",
+      "title": "随机算法",
+      "aliases": [],
+      "path": "./content/pages/randomized-algorithms.json"
+    },
+    {
+      "slug": "approximation-algorithms",
+      "title": "近似算法",
+      "aliases": [],
+      "path": "./content/pages/approximation-algorithms.json"
+    },
+    {
+      "slug": "combinatorial-optimization",
+      "title": "组合优化",
+      "aliases": [],
+      "path": "./content/pages/combinatorial-optimization.json"
+    },
+    {
+      "slug": "online-algorithms",
+      "title": "在线算法",
+      "aliases": [],
+      "path": "./content/pages/online-algorithms.json"
+    },
+    {
+      "slug": "quantum-computing",
+      "title": "量子计算",
+      "aliases": [],
+      "path": "./content/pages/quantum-computing.json"
+    },
+    {
+      "slug": "streaming-algorithms",
+      "title": "流式算法",
+      "aliases": [],
+      "path": "./content/pages/streaming-algorithms.json"
+    },
+    {
+      "slug": "communication-complexity",
+      "title": "通信复杂性",
+      "aliases": [],
+      "path": "./content/pages/communication-complexity.json"
+    },
+    {
+      "slug": "mdp",
+      "title": "Markov 决策过程",
+      "aliases": [
+        "马尔可夫决策过程",
+        "MDP"
+      ],
+      "path": "./content/pages/mdp.json"
+    },
+    {
+      "slug": "reinforcement-learning",
+      "title": "强化学习",
+      "aliases": [],
+      "path": "./content/pages/reinforcement-learning.json"
+    },
+    {
+      "slug": "imitation-learning",
+      "title": "模仿学习",
+      "aliases": [],
+      "path": "./content/pages/imitation-learning.json"
+    },
+    {
+      "slug": "model-free-rl",
+      "title": "无模型强化学习",
+      "aliases": [],
+      "path": "./content/pages/model-free-rl.json"
+    },
+    {
+      "slug": "optimal-control",
+      "title": "最优控制",
+      "aliases": [],
+      "path": "./content/pages/optimal-control.json"
+    },
+    {
+      "slug": "state-estimation",
+      "title": "状态估计与滤波",
+      "aliases": [],
+      "path": "./content/pages/state-estimation.json"
+    },
+    {
+      "slug": "model-based-rl",
+      "title": "基于模型的强化学习",
+      "aliases": [],
+      "path": "./content/pages/model-based-rl.json"
+    },
+    {
+      "slug": "model-predictive-control",
+      "title": "模型预测控制",
+      "aliases": [],
+      "path": "./content/pages/model-predictive-control.json"
+    },
+    {
+      "slug": "offline-rl",
+      "title": "离线强化学习",
+      "aliases": [],
+      "path": "./content/pages/offline-rl.json"
+    },
+    {
+      "slug": "robotics",
+      "title": "机器人学",
+      "aliases": [],
+      "path": "./content/pages/robotics.json"
+    },
+    {
+      "slug": "embodied-ai",
+      "title": "具身智能",
+      "aliases": [],
+      "path": "./content/pages/embodied-ai.json"
+    },
+    {
+      "slug": "multi-agent-rl",
+      "title": "多智能体强化学习",
+      "aliases": [],
+      "path": "./content/pages/multi-agent-rl.json"
+    },
+    {
+      "slug": "analytic-geometry",
+      "title": "解析几何",
+      "aliases": [],
+      "path": "./content/pages/analytic-geometry.json"
+    },
+    {
+      "slug": "point-set-topology",
+      "title": "点集拓扑",
+      "aliases": [
+        "拓扑空间基础",
+        "Point-Set Topology"
+      ],
+      "path": "./content/pages/point-set-topology.json"
+    },
+    {
+      "slug": "algebraic-topology",
+      "title": "代数拓扑",
+      "aliases": [],
+      "path": "./content/pages/algebraic-topology.json"
+    },
+    {
+      "slug": "smooth-manifolds",
+      "title": "光滑流形",
+      "aliases": [],
+      "path": "./content/pages/smooth-manifolds.json"
+    },
+    {
+      "slug": "differential-geometry",
+      "title": "微分几何",
+      "aliases": [],
+      "path": "./content/pages/differential-geometry.json"
+    },
+    {
+      "slug": "advanced-algebraic-topology",
+      "title": "高级代数拓扑",
+      "aliases": [],
+      "path": "./content/pages/advanced-algebraic-topology.json"
+    },
+    {
+      "slug": "complex-geometry",
+      "title": "复几何",
+      "aliases": [],
+      "path": "./content/pages/complex-geometry.json"
+    },
+    {
+      "slug": "geometric-group-theory",
+      "title": "几何群论",
+      "aliases": [],
+      "path": "./content/pages/geometric-group-theory.json"
+    },
+    {
+      "slug": "geometric-measure-theory",
+      "title": "几何测度论",
+      "aliases": [],
+      "path": "./content/pages/geometric-measure-theory.json"
+    },
+    {
+      "slug": "geometric-topology",
+      "title": "几何拓扑",
+      "aliases": [],
+      "path": "./content/pages/geometric-topology.json"
+    },
+    {
+      "slug": "riemannian-geometry",
+      "title": "Riemann 几何",
+      "aliases": [],
+      "path": "./content/pages/riemannian-geometry.json"
+    },
+    {
+      "slug": "symplectic-geometry",
+      "title": "辛几何",
+      "aliases": [],
+      "path": "./content/pages/symplectic-geometry.json"
+    },
+    {
+      "slug": "hodge-theory",
+      "title": "Hodge 理论",
+      "aliases": [],
+      "path": "./content/pages/hodge-theory.json"
+    },
+    {
+      "slug": "classical-ai",
+      "title": "经典人工智能",
+      "aliases": [],
+      "path": "./content/pages/classical-ai.json"
+    },
+    {
+      "slug": "clustering",
+      "title": "聚类",
+      "aliases": [],
+      "path": "./content/pages/clustering.json"
+    },
+    {
+      "slug": "linear-models",
+      "title": "线性模型",
+      "aliases": [],
+      "path": "./content/pages/linear-models.json"
+    },
+    {
+      "slug": "search-ai",
+      "title": "搜索与启发式",
+      "aliases": [],
+      "path": "./content/pages/search-ai.json"
+    },
+    {
+      "slug": "constraint-satisfaction",
+      "title": "约束满足",
+      "aliases": [
+        "约束满足问题",
+        "CSP"
+      ],
+      "path": "./content/pages/constraint-satisfaction.json"
+    },
+    {
+      "slug": "dimensionality-reduction",
+      "title": "降维与流形学习",
+      "aliases": [],
+      "path": "./content/pages/dimensionality-reduction.json"
+    },
+    {
+      "slug": "game-playing",
+      "title": "博弈智能",
+      "aliases": [
+        "对弈搜索"
+      ],
+      "path": "./content/pages/game-playing.json"
+    },
+    {
+      "slug": "kernel-methods",
+      "title": "核方法",
+      "aliases": [
+        "Kernel Methods",
+        "核技巧"
+      ],
+      "path": "./content/pages/kernel-methods.json"
+    },
+    {
+      "slug": "knowledge-representation",
+      "title": "知识表示与推理",
+      "aliases": [],
+      "path": "./content/pages/knowledge-representation.json"
+    },
+    {
+      "slug": "planning-ai",
+      "title": "自动规划",
+      "aliases": [],
+      "path": "./content/pages/planning-ai.json"
+    },
+    {
+      "slug": "tree-ensembles",
+      "title": "树模型与集成学习",
+      "aliases": [],
+      "path": "./content/pages/tree-ensembles.json"
+    },
+    {
+      "slug": "graphical-models",
+      "title": "概率图模型",
+      "aliases": [],
+      "path": "./content/pages/graphical-models.json"
+    },
+    {
+      "slug": "elementary-number-theory",
+      "title": "初等数论",
+      "aliases": [],
+      "path": "./content/pages/elementary-number-theory.json"
+    },
+    {
+      "slug": "combinatorics",
+      "title": "组合数学",
+      "aliases": [],
+      "path": "./content/pages/combinatorics.json"
+    },
+    {
+      "slug": "graph-theory",
+      "title": "图论",
+      "aliases": [],
+      "path": "./content/pages/graph-theory.json"
+    },
+    {
+      "slug": "algebraic-number-theory",
+      "title": "代数数论",
+      "aliases": [
+        "Algebraic Number Theory"
+      ],
+      "path": "./content/pages/algebraic-number-theory.json"
+    },
+    {
+      "slug": "analytic-number-theory",
+      "title": "解析数论",
+      "aliases": [],
+      "path": "./content/pages/analytic-number-theory.json"
+    },
+    {
+      "slug": "extremal-combinatorics",
+      "title": "极值组合",
+      "aliases": [],
+      "path": "./content/pages/extremal-combinatorics.json"
+    },
+    {
+      "slug": "matroid-theory",
+      "title": "拟阵理论",
+      "aliases": [],
+      "path": "./content/pages/matroid-theory.json"
+    },
+    {
+      "slug": "probabilistic-method",
+      "title": "概率方法",
+      "aliases": [],
+      "path": "./content/pages/probabilistic-method.json"
+    },
+    {
+      "slug": "ramsey-theory",
+      "title": "Ramsey 理论",
+      "aliases": [],
+      "path": "./content/pages/ramsey-theory.json"
+    },
+    {
+      "slug": "modular-forms",
+      "title": "模形式",
+      "aliases": [],
+      "path": "./content/pages/modular-forms.json"
+    },
+    {
+      "slug": "arithmetic-geometry",
+      "title": "算术几何",
+      "aliases": [],
+      "path": "./content/pages/arithmetic-geometry.json"
+    },
+    {
+      "slug": "langlands",
+      "title": "Langlands 纲领",
+      "aliases": [],
+      "path": "./content/pages/langlands.json"
+    },
+    {
+      "slug": "relational-databases",
+      "title": "关系数据库",
+      "aliases": [],
+      "path": "./content/pages/relational-databases.json"
+    },
+    {
+      "slug": "data-mining",
+      "title": "数据挖掘",
+      "aliases": [
+        "Data Mining",
+        "知识发现"
+      ],
+      "path": "./content/pages/data-mining.json"
+    },
+    {
+      "slug": "data-visualization",
+      "title": "数据可视化",
+      "aliases": [],
+      "path": "./content/pages/data-visualization.json"
+    },
+    {
+      "slug": "data-warehouses",
+      "title": "数据仓库与 OLAP",
+      "aliases": [],
+      "path": "./content/pages/data-warehouses.json"
+    },
+    {
+      "slug": "information-retrieval",
+      "title": "信息检索",
+      "aliases": [],
+      "path": "./content/pages/information-retrieval.json"
+    },
+    {
+      "slug": "query-processing",
+      "title": "查询处理与优化",
+      "aliases": [],
+      "path": "./content/pages/query-processing.json"
+    },
+    {
+      "slug": "stream-processing",
+      "title": "流处理系统",
+      "aliases": [
+        "Stream Processing",
+        "流式处理"
+      ],
+      "path": "./content/pages/stream-processing.json"
+    },
+    {
+      "slug": "transaction-systems",
+      "title": "事务处理",
+      "aliases": [],
+      "path": "./content/pages/transaction-systems.json"
+    },
+    {
+      "slug": "distributed-databases",
+      "title": "分布式数据库",
+      "aliases": [],
+      "path": "./content/pages/distributed-databases.json"
+    },
+    {
+      "slug": "abstract-algebra-1",
+      "title": "抽象代数 I：群论",
+      "aliases": [],
+      "path": "./content/pages/abstract-algebra-1.json"
+    },
+    {
+      "slug": "abstract-algebra-2",
+      "title": "抽象代数 II：环与域",
+      "aliases": [],
+      "path": "./content/pages/abstract-algebra-2.json"
+    },
+    {
+      "slug": "field-theory",
+      "title": "域论",
+      "aliases": [],
+      "path": "./content/pages/field-theory.json"
+    },
+    {
+      "slug": "galois-theory",
+      "title": "Galois 理论",
+      "aliases": [],
+      "path": "./content/pages/galois-theory.json"
+    },
+    {
+      "slug": "module-theory",
+      "title": "模论",
+      "aliases": [],
+      "path": "./content/pages/module-theory.json"
+    },
+    {
+      "slug": "category-theory",
+      "title": "范畴论",
+      "aliases": [],
+      "path": "./content/pages/category-theory.json"
+    },
+    {
+      "slug": "commutative-algebra",
+      "title": "交换代数",
+      "aliases": [],
+      "path": "./content/pages/commutative-algebra.json"
+    },
+    {
+      "slug": "homological-algebra",
+      "title": "同调代数",
+      "aliases": [],
+      "path": "./content/pages/homological-algebra.json"
+    },
+    {
+      "slug": "lattice-theory",
+      "title": "格理论与格算法",
+      "aliases": [],
+      "path": "./content/pages/lattice-theory.json"
+    },
+    {
+      "slug": "representation-theory",
+      "title": "表示论",
+      "aliases": [],
+      "path": "./content/pages/representation-theory.json"
+    },
+    {
+      "slug": "algebraic-geometry",
+      "title": "代数几何",
+      "aliases": [],
+      "path": "./content/pages/algebraic-geometry.json"
+    },
+    {
+      "slug": "derived-categories",
+      "title": "导出范畴",
+      "aliases": [],
+      "path": "./content/pages/derived-categories.json"
+    },
+    {
+      "slug": "computer-graphics",
+      "title": "计算机图形学",
+      "aliases": [],
+      "path": "./content/pages/computer-graphics.json"
+    },
+    {
+      "slug": "hci",
+      "title": "人机交互",
+      "aliases": [],
+      "path": "./content/pages/hci.json"
+    },
+    {
+      "slug": "interaction-design",
+      "title": "交互设计",
+      "aliases": [],
+      "path": "./content/pages/interaction-design.json"
+    },
+    {
+      "slug": "computer-animation",
+      "title": "计算机动画",
+      "aliases": [],
+      "path": "./content/pages/computer-animation.json"
+    },
+    {
+      "slug": "visual-analytics",
+      "title": "可视分析",
+      "aliases": [
+        "Visual Analytics",
+        "视觉分析"
+      ],
+      "path": "./content/pages/visual-analytics.json"
+    },
+    {
+      "slug": "geometric-processing",
+      "title": "几何处理",
+      "aliases": [],
+      "path": "./content/pages/geometric-processing.json"
+    },
+    {
+      "slug": "physical-simulation",
+      "title": "物理仿真",
+      "aliases": [],
+      "path": "./content/pages/physical-simulation.json"
+    },
+    {
+      "slug": "rendering",
+      "title": "基于物理的渲染",
+      "aliases": [],
+      "path": "./content/pages/rendering.json"
+    },
+    {
+      "slug": "vr-ar",
+      "title": "虚拟现实与增强现实",
+      "aliases": [],
+      "path": "./content/pages/vr-ar.json"
+    },
+    {
+      "slug": "cybersecurity-foundations",
+      "title": "网络空间安全基础",
+      "aliases": [],
+      "path": "./content/pages/cybersecurity-foundations.json"
+    },
+    {
+      "slug": "cryptography",
+      "title": "现代密码学",
+      "aliases": [
+        "Cryptography",
+        "Modern Cryptography"
+      ],
+      "path": "./content/pages/cryptography.json"
+    },
+    {
+      "slug": "network-security",
+      "title": "网络安全",
+      "aliases": [],
+      "path": "./content/pages/network-security.json"
+    },
+    {
+      "slug": "software-security",
+      "title": "软件安全",
+      "aliases": [],
+      "path": "./content/pages/software-security.json"
+    },
+    {
+      "slug": "system-security",
+      "title": "系统安全",
+      "aliases": [
+        "System Security"
+      ],
+      "path": "./content/pages/system-security.json"
+    },
+    {
+      "slug": "privacy-computing",
+      "title": "隐私计算",
+      "aliases": [],
+      "path": "./content/pages/privacy-computing.json"
+    },
+    {
+      "slug": "trusted-computing",
+      "title": "可信执行与硬件安全",
+      "aliases": [],
+      "path": "./content/pages/trusted-computing.json"
+    },
+    {
+      "slug": "homomorphic-encryption",
+      "title": "同态加密",
+      "aliases": [],
+      "path": "./content/pages/homomorphic-encryption.json"
+    },
+    {
+      "slug": "post-quantum-cryptography",
+      "title": "后量子密码",
+      "aliases": [],
+      "path": "./content/pages/post-quantum-cryptography.json"
+    },
+    {
+      "slug": "zero-knowledge",
+      "title": "零知识证明",
+      "aliases": [],
+      "path": "./content/pages/zero-knowledge.json"
+    },
+    {
+      "slug": "bayesian-inference",
+      "title": "Bayesian 推断",
+      "aliases": [
+        "贝叶斯推断"
+      ],
+      "path": "./content/pages/bayesian-inference.json"
+    },
+    {
+      "slug": "statistical-learning-theory",
+      "title": "统计学习理论",
+      "aliases": [
+        "Statistical Learning Theory"
+      ],
+      "path": "./content/pages/statistical-learning-theory.json"
+    },
+    {
+      "slug": "causal-inference",
+      "title": "因果推断",
+      "aliases": [],
+      "path": "./content/pages/causal-inference.json"
+    },
+    {
+      "slug": "information-theoretic-learning",
+      "title": "信息论学习视角",
+      "aliases": [],
+      "path": "./content/pages/information-theoretic-learning.json"
+    },
+    {
+      "slug": "monte-carlo-methods",
+      "title": "Monte Carlo 与 MCMC",
+      "aliases": [],
+      "path": "./content/pages/monte-carlo-methods.json"
+    },
+    {
+      "slug": "online-learning",
+      "title": "在线学习",
+      "aliases": [],
+      "path": "./content/pages/online-learning.json"
+    },
+    {
+      "slug": "pac-learning",
+      "title": "PAC 学习",
+      "aliases": [],
+      "path": "./content/pages/pac-learning.json"
+    },
+    {
+      "slug": "uncertainty-quantification",
+      "title": "不确定性量化",
+      "aliases": [],
+      "path": "./content/pages/uncertainty-quantification.json"
+    },
+    {
+      "slug": "variational-inference",
+      "title": "变分推断",
+      "aliases": [],
+      "path": "./content/pages/variational-inference.json"
+    },
+    {
+      "slug": "generalization-theory",
+      "title": "深度学习泛化理论",
+      "aliases": [],
+      "path": "./content/pages/generalization-theory.json"
+    },
+    {
+      "slug": "computational-social-science",
+      "title": "计算社会科学",
+      "aliases": [],
+      "path": "./content/pages/computational-social-science.json"
+    },
+    {
+      "slug": "numerical-linear-algebra",
+      "title": "数值线性代数",
+      "aliases": [],
+      "path": "./content/pages/numerical-linear-algebra.json"
+    },
+    {
+      "slug": "scientific-computing",
+      "title": "科学计算",
+      "aliases": [],
+      "path": "./content/pages/scientific-computing.json"
+    },
+    {
+      "slug": "bioinformatics",
+      "title": "生物信息学",
+      "aliases": [],
+      "path": "./content/pages/bioinformatics.json"
+    },
+    {
+      "slug": "computational-economics",
+      "title": "计算经济学",
+      "aliases": [],
+      "path": "./content/pages/computational-economics.json"
+    },
+    {
+      "slug": "computational-physics",
+      "title": "计算物理",
+      "aliases": [],
+      "path": "./content/pages/computational-physics.json"
+    },
+    {
+      "slug": "computational-science",
+      "title": "计算科学",
+      "aliases": [],
+      "path": "./content/pages/computational-science.json"
+    },
+    {
+      "slug": "evolutionary-computation",
+      "title": "进化计算",
+      "aliases": [],
+      "path": "./content/pages/evolutionary-computation.json"
+    },
+    {
+      "slug": "agent-systems",
+      "title": "智能体系统",
+      "aliases": [],
+      "path": "./content/pages/agent-systems.json"
+    },
+    {
+      "slug": "artificial-life",
+      "title": "人工生命",
+      "aliases": [],
+      "path": "./content/pages/artificial-life.json"
+    },
+    {
+      "slug": "continual-learning",
+      "title": "持续学习",
+      "aliases": [],
+      "path": "./content/pages/continual-learning.json"
+    },
+    {
+      "slug": "memory-systems-ai",
+      "title": "智能体记忆系统",
+      "aliases": [],
+      "path": "./content/pages/memory-systems-ai.json"
+    },
+    {
+      "slug": "meta-learning",
+      "title": "元学习",
+      "aliases": [],
+      "path": "./content/pages/meta-learning.json"
+    },
+    {
+      "slug": "multi-agent-systems",
+      "title": "多智能体系统",
+      "aliases": [],
+      "path": "./content/pages/multi-agent-systems.json"
+    },
+    {
+      "slug": "neuro-symbolic-ai",
+      "title": "神经符号 AI",
+      "aliases": [],
+      "path": "./content/pages/neuro-symbolic-ai.json"
+    },
+    {
+      "slug": "tool-use-ai",
+      "title": "工具使用与程序执行",
+      "aliases": [],
+      "path": "./content/pages/tool-use-ai.json"
+    },
+    {
+      "slug": "world-models",
+      "title": "世界模型",
+      "aliases": [],
+      "path": "./content/pages/world-models.json"
+    },
+    {
+      "slug": "open-ended-learning",
+      "title": "开放式学习",
+      "aliases": [],
+      "path": "./content/pages/open-ended-learning.json"
+    },
+    {
+      "slug": "planning-agents",
+      "title": "长程规划智能体",
+      "aliases": [],
+      "path": "./content/pages/planning-agents.json"
+    },
+    {
+      "slug": "digital-life",
+      "title": "数字生命",
+      "aliases": [],
+      "path": "./content/pages/digital-life.json"
+    },
+    {
+      "slug": "mathematical-logic",
+      "title": "数理逻辑",
+      "aliases": [],
+      "path": "./content/pages/mathematical-logic.json"
+    },
+    {
+      "slug": "computability-theory",
+      "title": "递归论与可计算性",
+      "aliases": [],
+      "path": "./content/pages/computability-theory.json"
+    },
+    {
+      "slug": "axiomatic-set-theory",
+      "title": "公理集合论",
+      "aliases": [],
+      "path": "./content/pages/axiomatic-set-theory.json"
+    },
+    {
+      "slug": "model-theory",
+      "title": "模型论",
+      "aliases": [],
+      "path": "./content/pages/model-theory.json"
+    },
+    {
+      "slug": "proof-theory",
+      "title": "证明论",
+      "aliases": [],
+      "path": "./content/pages/proof-theory.json"
+    },
+    {
+      "slug": "type-theory-math",
+      "title": "类型论",
+      "aliases": [],
+      "path": "./content/pages/type-theory-math.json"
+    },
+    {
+      "slug": "higher-category-theory",
+      "title": "高阶范畴",
+      "aliases": [],
+      "path": "./content/pages/higher-category-theory.json"
+    },
+    {
+      "slug": "homotopy-type-theory",
+      "title": "同伦类型论",
+      "aliases": [],
+      "path": "./content/pages/homotopy-type-theory.json"
+    },
+    {
+      "slug": "adversarial-ml",
+      "title": "对抗机器学习",
+      "aliases": [],
+      "path": "./content/pages/adversarial-ml.json"
+    },
+    {
+      "slug": "ai-governance",
+      "title": "AI 治理",
+      "aliases": [],
+      "path": "./content/pages/ai-governance.json"
+    },
+    {
+      "slug": "ai-safety",
+      "title": "AI 安全",
+      "aliases": [
+        "AI Safety"
+      ],
+      "path": "./content/pages/ai-safety.json"
+    },
+    {
+      "slug": "interpretability",
+      "title": "可解释性",
+      "aliases": [],
+      "path": "./content/pages/interpretability.json"
+    },
+    {
+      "slug": "privacy-ml",
+      "title": "隐私机器学习",
+      "aliases": [],
+      "path": "./content/pages/privacy-ml.json"
+    },
+    {
+      "slug": "robustness",
+      "title": "鲁棒机器学习",
+      "aliases": [],
+      "path": "./content/pages/robustness.json"
+    },
+    {
+      "slug": "scientific-ml",
+      "title": "科学机器学习",
+      "aliases": [],
+      "path": "./content/pages/scientific-ml.json"
+    },
+    {
+      "slug": "ai-for-mathematics",
+      "title": "AI for Mathematics",
+      "aliases": [],
+      "path": "./content/pages/ai-for-mathematics.json"
+    },
+    {
+      "slug": "ai-for-science",
+      "title": "AI for Science",
+      "aliases": [],
+      "path": "./content/pages/ai-for-science.json"
+    },
+    {
+      "slug": "alignment",
+      "title": "AI 对齐",
+      "aliases": [],
+      "path": "./content/pages/alignment.json"
+    },
+    {
+      "slug": "trustworthy-ai",
+      "title": "可信人工智能",
+      "aliases": [],
+      "path": "./content/pages/trustworthy-ai.json"
+    },
+    {
+      "slug": "autonomous-science",
+      "title": "自主科研系统",
+      "aliases": [],
+      "path": "./content/pages/autonomous-science.json"
     }
   ]
 }

@@ -1,0 +1,382 @@
+{
+  "schemaVersion": 2,
+  "slug": "online-algorithms",
+  "title": "在线算法",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "研究请求逐个揭示时怎样做出当场决定。学完能定义公平的离线对照，证明竞争上界或构造反例，实现分页模拟，并区分竞争比与相对固定决策的遗憾。",
+  "why": "算法设计与分析给出贪心、归纳和下界论证，概率论用于随机策略的输入固定期望。入门前应能比较两个算法在同一输入上的成本，并对离散随机选择算期望。本页覆盖一次性承诺、作业分派、分页、匹配等在线问题，学习型更新规则、梯度和遗憾界由后续在线学习展开。先读 [OA-A] 与 [OA-M]，完成 OA-E01–E05；再读 [OA-W]、[OA-P]、[OA-K] 并做分页与匹配；最后用 [OA-H] 对照遗憾并核对解析。习题与完成门槛为本项目编写的 draft，各课程另有考核。",
+  "lesson": {
+    "intuition": "一个人第几天买装备，往往取决于还会用多少天。没有人告诉他活动何时结束时，只能用走到今天时已经知道的信息。为了判断这个决定有多好，可以把它和提前知道结束日期的人在同一轮活动里的开销相比。这个想法也适用于缓存和作业安排。证明上界要覆盖所有合法输入，找下界则要构造算法无论怎样决定都可能遇到的困难。若允许掷硬币，输入是否能看见已经作出的选择会改变比较结果。",
+    "definitions": [
+      {
+        "term": "在线决策与离线最优",
+        "english": "online decision and offline optimum",
+        "statement": "请求按顺序揭示，在线算法只能读取当下及过去信息。离线最优 OPT 知道整条序列，但仍遵守相同可行性规则和初态。",
+        "cite": {
+          "source": "OA-M",
+          "at": "Motivation 与 Definition: competitive ratio"
+        }
+      },
+      {
+        "term": "竞争比",
+        "english": "competitive ratio",
+        "statement": "最小化中若对所有 σ 有 C_A(σ)≤c OPT(σ)+b，且 b 与 σ 无关，称 c 竞争。要求 b=0 时是纯乘法保证。最大化时可用收益至少为 OPT 的某一份额。",
+        "cite": {
+          "source": "OA-A",
+          "at": "§23.1 的 Definitions 1–2"
+        }
+      },
+      {
+        "term": "不观察随机选择的对手",
+        "english": "oblivious adversary",
+        "statement": "对手在算法随机选择实现之前固定完整输入。按一条固定输入对内部随机性取期望，再要求对全部输入成立。",
+        "cite": {
+          "source": "OA-M",
+          "at": "Randomized Online Algorithms 小节的 adversaries 列表"
+        }
+      },
+      {
+        "term": "租用或买断",
+        "english": "rent-or-buy or ski rental",
+        "statement": "每轮可继续按单位价格租用，或者支付一次买断费用覆盖此后各轮。最终长度未知。离线基线在租完整段和一开始买之间选较低成本。",
+        "cite": {
+          "source": "OA-A",
+          "at": "§23.1.1 Example: Rent-or-Buy"
+        }
+      },
+      {
+        "term": "在线列表调度",
+        "english": "online list scheduling",
+        "statement": "每项作业一到就被分给一台相同机器，分派不可撤回。Graham 规则每次选择当前累计负载最小的机器，以全部作业的最大负载衡量成本。",
+        "cite": {
+          "source": "OA-M",
+          "at": "Graham’s Rule"
+        }
+      },
+      {
+        "term": "分页与最远未来替换",
+        "english": "paging and farthest-in-future eviction",
+        "statement": "缓存满时，缺页要替换已有页。最近最少使用（least recently used，LRU）移走最近访问时刻最早的页，离线规则 MIN 移走下一次访问最晚或不再访问的页。",
+        "cite": {
+          "source": "OA-P",
+          "at": "§4 Paging 开头的 LRU、MIN 定义及定理"
+        }
+      },
+      {
+        "term": "单侧到达的二分匹配",
+        "english": "one-sided online bipartite matching",
+        "statement": "一侧顶点预先已知，另一侧逐个带邻接信息到达。到达时要选一个空闲邻居或放弃。Ranking 为已知侧随机选一次优先次序，再尽可能撮合。",
+        "cite": {
+          "source": "OA-K",
+          "at": "§2 Problem Statement 与 The Ranking Algorithm 段落"
+        }
+      },
+      {
+        "term": "相对固定决策的遗憾",
+        "english": "regret against a fixed decision",
+        "statement": "在逐轮损失下，固定对照的遗憾 R(T)=Σₜ₌₁ᵀℓₜ(aₜ)−minₐΣₜ₌₁ᵀℓₜ(a)，其中对照用同一动作完成全部轮。它用差值衡量，比较对象也需明确。",
+        "cite": {
+          "source": "OA-H",
+          "at": "§1.1 The Online Convex Optimization Setting 中的式 (1.1)"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "为按天租买问题证明并匹配最优竞争比",
+      "claim": "日租为 1，整数买断价格 B≥2。对未知正整数使用天数，先租 B−1 天、若有第 B 天则买的最坏竞争比是 2−1/B，任意确定性策略都不能更低。",
+      "assumptions": [
+        "每天开始先知道今天还有需求；在为当天付租之前可以选择买。买断覆盖当天及之后，无残值。",
+        "离线比较者具有相同价格和初态，并知道总需求天数 d。算法的成本比较使用 b=0。"
+      ],
+      "steps": [
+        "知道 d 的最优花费是 min(d,B)。如果要买，第一天买省去之前的租金。",
+        "当 d<B，阈值策略只租，成本 d。当 d≥B，它付 B−1 天租金和买断费 B，成本 2B−1，故最坏比为 (2B−1)/B。",
+        "对任一确定性策略，考虑持续有需求时的第一次买断日 k。若永不买，随 d 增大成本比无界。",
+        "若在 k 买，反例可结束在第 k 天，算法成本 k−1+B。k≤B 时比为 1+(B−1)/k≥2−1/B。",
+        "k≥B 时离线成本 B，故比为 (k−1+B)/B≥2−1/B。上、下界在 k=B 匹配。"
+      ],
+      "conclusion": "要写清请求和付费出现的先后。对确定性算法可以先计算它的买断日，再写成一条固定反例；随机情形的对手权限需要另定。",
+      "cite": {
+        "source": "OA-A",
+        "at": "§23.1.1、Lemma 1 的算法与证明"
+      }
+    },
+    "example": {
+      "title": "比较不同终止日和买断阈值",
+      "problem": "日租为 1，买断 B=7。分别在 d=3、7、11 比较阈值 k=7 的成本和 OPT，再算买断日 k=5 与 9 的各自最坏比。",
+      "steps": [
+        "d=3 时只租，在线和离线成本均为 3，比为 1。",
+        "d=7 或 11 时都在第 7 天买断，成本 6+7=13，离线都是 7，两个比都为 13/7。",
+        "k=5 时，第 5 天一买便结束会得到 (4+7)/5=11/5，其前成本比为 1，之后离线成本不再降低。",
+        "k=9 同样在买断日达到最坏比 (8+7)/7=15/7；买断之前最长只租 8 天，最大比 8/7。"
+      ],
+      "answer": "k=7 在三个输入的比分别为 1、13/7、13/7。k=5、9 的最坏比分别为 11/5、15/7。",
+      "check": "第 k 天买时只租 k−1 天。求最坏比时也要核对还没买的输入。",
+      "cite": {
+        "source": "OA-A",
+        "at": "§23.1.1 的阈值成本分析与 Lemma 1；阈值与测试天数为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "离线最优可以无限加缓存或把已经付的租金退掉。",
+        "right": "对照知道更多输入但遵守同一物理约束。允许增加资源时要明确写出两者的资源量。",
+        "cite": {
+          "source": "OA-P",
+          "at": "§4 Paging 中随两种快存大小变化的比较模型"
+        }
+      },
+      {
+        "wrong": "测出几条输入的最大比，就证明了算法的竞争保证。",
+        "right": "竞争上界对任意合法序列成立。枚举可产生反例或证明有限范围，范围外需再论证。",
+        "cite": {
+          "source": "OA-A",
+          "at": "§23.1 的 Definitions 1–2"
+        }
+      },
+      {
+        "wrong": "随机算法的最坏比可以在看到随机结果后挑输入，再直接套固定输入分析。",
+        "right": "固定输入期望要求序列先确定。观察行为后再定输入可能改变联合分布，应先声明计分模型。",
+        "cite": {
+          "source": "OA-M",
+          "at": "Randomized Online Algorithms 小节"
+        }
+      },
+      {
+        "wrong": "最佳固定动作可以在每一轮切换到当轮最优。",
+        "right": "固定对照在全部轮使用同一动作；每轮另选是更强的对照，给出的遗憾可能大得多。",
+        "cite": {
+          "source": "OA-H",
+          "at": "§1.1 式 (1.1) 及 §10.1 Dynamic Regret"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "为租买、分页、调度问题写出信息时序、动作约束和公平离线基线。",
+    "证明整数租买问题的确定性竞争上界，构造匹配的最坏输入。",
+    "对固定输入的随机阈值计算期望，并说明对手何时获知决定。",
+    "利用负载下界证明列表调度上界，检查达到界的具体轨迹。",
+    "实现 LRU 和离线比较器，枚举小序列并区分实验与一般定理。",
+    "证明在线贪心匹配的一半保证，区分竞争份额与加性遗憾。"
+  ],
+  "coreTopics": [
+    "在线信息与不可撤销选择",
+    "离线比较器与竞争比",
+    "租用与买断",
+    "随机策略和对手",
+    "列表调度和负载下界",
+    "分页、LRU 与最远未来法",
+    "在线二分匹配",
+    "固定对照与遗憾"
+  ],
+  "syllabus": [
+    {
+      "title": "在线问题的动作时序",
+      "topics": [
+        "定义输入揭示、即时选择、成本和离线最优。纯乘法与容许固定常数的定义要分开。",
+        "读 [OA-A] §23.1–23.1.1，完成主例及 OA-E01、E02。"
+      ]
+    },
+    {
+      "title": "随机策略和对手",
+      "topics": [
+        "先为一条固定序列计算内部随机选择的期望，再在输入上取最坏。若对手观察过去决定，明示它能何时改输入。",
+        "读 [OA-M] 的 Randomized Online Algorithms 小节，做 OA-E03。"
+      ]
+    },
+    {
+      "title": "列表调度与下界",
+      "topics": [
+        "分派到最轻机器，用平均负载和最长作业给离线最优的下界。找出最后完成的关键作业分析其被分派的时点。",
+        "读 [OA-M] Graham’s Rule，做 OA-E04、E05。"
+      ]
+    },
+    {
+      "title": "分页与有限轨迹",
+      "topics": [
+        "用 LRU 和离线 MIN 逐步回放同一序列。用相位把单条轨迹变成能比较上下界的分段。",
+        "读 [OA-P] §4、[OA-W] 的 LRU 和 phases 分析，做 OA-E06–E08、E12。"
+      ]
+    },
+    {
+      "title": "不可撤销的二分图匹配",
+      "topics": [
+        "用极大匹配的计数比较离线最大匹配。试验按固定和随机优先级选取未匹配的邻居。",
+        "读 [OA-K] 开头的单侧到达设定与 RANKING，做 OA-E09、E10。"
+      ]
+    },
+    {
+      "title": "固定对照与在线学习边界",
+      "topics": [
+        "同一例分别比较成本比和损失差。在线学习继续讨论逐轮反馈、更新和遗憾界。",
+        "读 [OA-H] §1.1 的遗憾定义，做 OA-E11 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[OA-A] CMPUT 498/501 Lecture 23：Online Algorithms, Paging, Secretary Problem",
+      "institution": "University of Alberta",
+      "url": "https://webdocs.cs.ualberta.ca/~mreza/courses/AdvancedF25/scribe23.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[OA-M] 6.854 Notes #25：Online Algorithms",
+      "institution": "MIT CSAIL",
+      "url": "https://courses.csail.mit.edu/6.854/21/Notes/n25-online.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[OA-W] CS 466 Lecture 17：Online Algorithms & Paging",
+      "institution": "University of Waterloo",
+      "url": "https://cs.uwaterloo.ca/~r5olivei/courses/2024-spring-cs466/lecture17.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[OA-P] Amortized Efficiency of List Update and Paging Rules",
+      "institution": "Daniel D. Sleator、Robert E. Tarjan",
+      "url": "https://www.cs.cmu.edu/~sleator/papers/amortized-efficiency.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[OA-K] An Optimal Algorithm for On-line Bipartite Matching",
+      "institution": "Richard M. Karp、Umesh V. Vazirani、Vijay V. Vazirani",
+      "url": "https://people.eecs.berkeley.edu/~vazirani/pubs/online.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "进阶教材",
+      "title": "[OA-H] Introduction to Online Convex Optimization",
+      "institution": "Elad Hazan",
+      "url": "https://arxiv.org/pdf/1909.05207",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "OA-A",
+      "sourceType": "大学课程",
+      "title": "[OA-A] CMPUT 498/501 Lecture 23：Online Algorithms, Paging, Secretary Problem",
+      "institution": "University of Alberta",
+      "url": "https://webdocs.cs.ualberta.ca/~mreza/courses/AdvancedF25/scribe23.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OA-M",
+      "sourceType": "大学课程",
+      "title": "[OA-M] 6.854 Notes #25：Online Algorithms",
+      "institution": "MIT CSAIL",
+      "url": "https://courses.csail.mit.edu/6.854/21/Notes/n25-online.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OA-W",
+      "sourceType": "大学课程",
+      "title": "[OA-W] CS 466 Lecture 17：Online Algorithms & Paging",
+      "institution": "University of Waterloo",
+      "url": "https://cs.uwaterloo.ca/~r5olivei/courses/2024-spring-cs466/lecture17.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OA-P",
+      "sourceType": "其他",
+      "title": "[OA-P] Amortized Efficiency of List Update and Paging Rules",
+      "institution": "Daniel D. Sleator、Robert E. Tarjan",
+      "url": "https://www.cs.cmu.edu/~sleator/papers/amortized-efficiency.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OA-K",
+      "sourceType": "其他",
+      "title": "[OA-K] An Optimal Algorithm for On-line Bipartite Matching",
+      "institution": "Richard M. Karp、Umesh V. Vazirani、Vijay V. Vazirani",
+      "url": "https://people.eecs.berkeley.edu/~vazirani/pubs/online.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "OA-H",
+      "sourceType": "教材",
+      "title": "[OA-H] Introduction to Online Convex Optimization",
+      "institution": "Elad Hazan",
+      "url": "https://arxiv.org/pdf/1909.05207",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "OA-E01｜题目：日租 2，买断 9。买断日 k=3、4、5、6 的各自最坏竞争比是多少？证明全体确定性阈值里哪天最优。\n解析：用 d=k 时成本 2(k−1)+9，除以 min(2k,9)，四个比分别为 13/6、15/8、17/9、19/9。对 d≥k，在线成本固定而分母不降。对 d<k，租金比至多为 max(1,2(k−1)/9)，不会超过 d=k 的结果。k≤4 时比 1+7/(2k) 递减，k≥5 时比 (2k+7)/9 递增。比较 15/8<17/9，最优为第 4 天。\n掌握检查：先比较两个靠近价格交叉处的整数日。日租不为 1 时不可直接套整数买价结论。"
+    },
+    {
+      "type": "编程题",
+      "description": "OA-E02｜题目：日租 1，买断 8。用准确分数枚举阈值 k=1,…,12 和需求 d=1,…,20，输出最小的最坏比和达到它的阈值。为何需求超过 20 不引入新最坏值？\n解析：函数返回 min(d,8) 作分母。d<k 时在线付 d，反之付 k−1+8。逐阈值求最大再取最小，唯一最优 k=8、比 15/8，d=8…20 都达界。d>20 时已超过所有测试阈值和买价，两个成本不再变。\n掌握检查：先对单一阈值取最坏输入，再求最优阈值。调换顺序等于让算法先知道 d。"
+    },
+    {
+      "type": "实验题",
+      "description": "OA-E03｜题目：日租 1、买价 4。掷公平硬币选择第 3 或 4 天买。输入天数在掷硬币之前固定。分 d<3、d=3、d≥4 求期望成本与竞争比，并与确定性最优比对照。\n解析：d<3 时两支都租，期望成本 d、比 1。d=3 时两支花 6、3，期望 9/2，比 3/2。d≥4 时为 6、7，期望 13/2，比 13/8。最坏为 13/8，低于确定性 7/4。若看到买断后才能决定结束，d 会和硬币相关，不能复用这个结论。\n掌握检查：固定同一 d 对两种成本取平均。先给每次硬币结果挑自己的最坏 d 会改变对手模型。"
+    },
+    {
+      "type": "综合题",
+      "description": "OA-E04｜题目：三台相同机器空闲，作业长度依次为 (2,2,2,3,3,3,6)。用最轻负载规则分派，并证明离线最优。\n解析：前六件使负载成 (5,5,5)，最后作业使一台为 11。离线可给大作业独占一台，另两台分别用 (3,2,2) 和 (3,3,2)，负载 6、7、8。若最大负载≤7，长度 6 必独占，另外两台总容量仅 14，装不下剩余长度 15。故 OPT=8，比 11/8。\n掌握检查：平均负载下界是 7，仍需要容量反证排除可达到 7。"
+    },
+    {
+      "type": "证明题",
+      "description": "OA-E05｜题目：证明 m 台同速机器的最轻负载规则满足 C≤(2−1/m)OPT。给出 m=3 达到该界的实例。\n解析：设最后完成的关键作业长度 p，分派前接收机器负载 L。它当时最轻，已分派工作的总量至少 mL，全部工作量 W≥mL+p，故 C=L+p≤W/m+(1−1/m)p。OPT≥W/m 且 OPT≥p，得到上界。三台机器先来六件单位工作，再来一件长度 3。在线前六件每台 2，结果最大 5。离线将六件分到两台各 3，大作业单独 3，OPT=3，比例 5/3。\n掌握检查：关键工作按完成时点确定，可以并非最后到达。离线下界同时用平均和单件长度。"
+    },
+    {
+      "type": "编程题",
+      "description": "OA-E06｜题目：空缓存容量 2，访问序列 A,B,C,A,B,A,C。实现 LRU 与 MIN，列出从 1 开始的缺页位置和成本。\n解析：LRU 在命中时也把该页移到最近端。它的缺页位置为 (1,2,3,4,5,7)，合计 6。MIN 每次缺页看各旧页的下一位置，挑最晚或无后续的。它在 (1,2,3,5,7) 缺页，合计 5；第 3 步换出 B 留 A。\n掌握检查：命中只更新 LRU 的次序。MIN 使用未来访问是离线对照；遇到并列可任意选但成本不变。"
+    },
+    {
+      "type": "证明题",
+      "description": "OA-E07｜题目：容量 k。把序列切成最多含 k 个不同页的最长连续相位。证明 LRU 每相位最多 k 次缺页，且 OPT 在任意两个相邻相位组成的区间至少缺页一次。再划分 k=2 的 A,B,A,C,B,C,A。\n解析：同相位两次访问同一页之间至多访问 k−1 个其他页，所以第二次访问前该页未被挤出。每个不同页至多造成一次缺页。前一相位因下一页超出 k 才结束，前一相位加后一相位首请求就有 k+1 页，区间开始时缓存至多 k，至少一页缺页。给定序列划为 (A,B,A)、(C,B,C)、(A)。配不相交的相位对可得 OPT≥⌊相位数/2⌋，这是一个粗下界。\n掌握检查：相邻相位的缺页区间可能重叠。下界相加时需要保证计数区间不重合。"
+    },
+    {
+      "type": "综合题",
+      "description": "OA-E08｜题目：容量 2，初始空，依次请求 ABC 的循环前缀。比较长度 9 和 18 的 LRU、MIN 缺页数，并说明比值为何趋向 2。\n解析：LRU 每次需要已被挤出的页，所以缺页 9、18。MIN 最先两次缺页，第 3 次之后保留下一次要访问的页，形成缺页、命中交替。长度 n≥3 时缺页为 2+ceil((n−2)/2)，故长度 9 时 6，长度 18 时 10。分母约为 n/2 加固定量，比趋向 2。\n掌握检查：这是对 LRU 的坏输入族。要给全部确定性算法下界，需另用对手构造。"
+    },
+    {
+      "type": "证明题",
+      "description": "OA-E09｜题目：每个到达点如果有空闲邻居便随便选一个。证明最终匹配数至少是离线最优的一半，并给两次到达的紧例。\n解析：若结束时仍有一条边的两端都未匹配，左侧端点到达时右侧也空闲，贪心会接住它，矛盾，所以匹配已极大。最优的每条边至少碰到一条贪心边；一条贪心边的两个端点各至多关联一条最优边，所以最多收费两次。若第一个邻接 {A,B} 后选 A，第二个只有 {A}，贪心得 1，最优先配 B 后配 A 得 2。\n掌握检查：极大说明不能再添单边；最大比较匹配总基数。证明把最大解的边收费给贪心。"
+    },
+    {
+      "type": "综合题",
+      "description": "OA-E10｜题目：在 OA-E09 的两次到达输入上，Ranking 先为 A、B 选均匀随机次序，算匹配数期望与 OPT 份额。\n解析：A 优先时第一个配 A，第二个找不到邻居，得 1。B 优先时第一个配 B，第二个配 A，得 2。期望 3/2，对照 OPT=2，份额 3/4。这是这一输入的份额，不能由此推出全部输入的界。\n掌握检查：两次到达共用同一次排列。从固定输入对算法随机性求平均。"
+    },
+    {
+      "type": "综合题",
+      "description": "OA-E11｜题目：四轮的 (A,B) 损失是 (1,0),(1,0),(0,1),(0,1)。若在线按 (A,A,B,B) 做，计算相对最佳固定动作的遗憾。若另一串恰好是 (B,B,A,A) 又如何？\n解析：A、B 固定策略各损失 2。第一串损失 4，遗憾 2；第二串损失 0，固定对照遗憾 −2。逐轮最优可取得 0，第一串相对它的差为 4，而纯乘法比不能除以 0。\n掌握检查：对照先对每个固定动作求整段总和再取最小，不能把最小化放进求和。"
+    },
+    {
+      "type": "实验题",
+      "description": "OA-E12｜题目：对 A、B、C 三页的全部长度 6 序列，空缓存容量 2，用 OA-E06 的两个实现求 LRU/MIN 最大比。报告序列总数和达最大比的序列数，并用状态动态规划核对 MIN。\n解析：共有 3⁶=729。枚举各序列的 LRU 和 MIN，最大比 3/2，共 6 条达到，其中 ABCABC 的成本 6 和 4。动态规划以当前请求下标和缓存集合为状态，命中零代价；缺页付 1，空间满时对可换出的页取后续最小，检查全部结果一致。\n掌握检查：用完全相同的初态和容量检查。枚举指定长度的最大值还不能外推到任意长度。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "带对照的在线决策小工具",
+      "description": "实现租买、分页和单侧匹配的在线策略。每个策略的接口只接收当前请求。另写独立的离线比较器，对不同长度的随机和构造序列按成本、竞争比或份额输出结果。记录每个反例的决策过程，并用至少一条一般性上界解释观察到的指标。",
+      "deliverable": "可运行代码、输入与种子、在线接口、离线基线及一致初态、反例、表格和证明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 OA-E01–E12 中至少九题，OA-E03、E05、E06、E11 必须正确。写出可知信息和离线基线。",
+    "proficient": "完成 OA-E01–E12 和项目，再给出一组随长度增长的反例并证明其极限或界。",
+    "researchReady": "能用 OA-E03、E07、E09、E11 说明对手和比较器怎样决定保证，可进入在线学习的反馈与遗憾界。有限轨迹验证不能替代模型下的全序列证明。"
+  }
+}

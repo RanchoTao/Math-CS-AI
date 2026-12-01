@@ -1,0 +1,330 @@
+{
+  "schemaVersion": 2,
+  "slug": "trustworthy-ai",
+  "title": "可信人工智能",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "围绕具体用途组织 AI 系统的可靠性、公平性、透明度和保障证据。学完能推导分组指标之间的约束，复现审计表，并用分项证据作出带范围的验收决定。",
+  "why": "AI 安全提供风险与缓解框架，可解释性提供行为证据，鲁棒机器学习关注分布变化，隐私机器学习给出数据保护的条件。入门前先说明为什么平均性能可能掩盖子群失败，再列出一个隐私审计要保留的证据。本页把这些工具用于组合审计，另学习算法细节时分别回对应节点。先读 [TA-N] 与 [TA-M] 做 TA-E01、E02、E06–E12，再读 [TA-H] 和 [TA-C] 复算主例与 TA-E03–E05，最终逐题对照解析。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "一套合成零件检查器总体正确率上升，少见工况可能反而退步。每个报告数字需要可追到样本、标签、阈值、版本和统计口径。分组指标有时因真实正例比例不同而拉开，就算两组的条件错误率完全相同也一样。可信的发布依据因此需要能指出测过的场景、证据覆盖、缺口、监测信号和谁负责响应。",
+    "definitions": [
+      {
+        "term": "有效性与可靠性",
+        "english": "validity and reliability",
+        "statement": "有效性关乎是否满足指定用途的要求，可靠性关乎在给定条件和时间内持续符合要求。检验时须明示适用场景。",
+        "cite": {
+          "source": "TA-N",
+          "at": "§3.1 Valid and Reliable 与 Table 3 MEASURE 2.3–2.6"
+        }
+      },
+      {
+        "term": "均等赔率",
+        "english": "equalized odds",
+        "statement": "对二元真实标签 Y，每一标签条件下预测为正的概率在各组相同，即真阳性率和假阳性率同时相同。",
+        "cite": {
+          "source": "TA-H",
+          "at": "§2 Definition 2.1 与 §2.1 Definition 2.2"
+        }
+      },
+      {
+        "term": "机会均等",
+        "english": "equal opportunity",
+        "statement": "在正类是受关注结果的约定下，要求各组真阳性率相同。该条件只约束一个真实标签层。",
+        "cite": {
+          "source": "TA-H",
+          "at": "§2 Definition 2.1 与 §2.1 Definition 2.2"
+        }
+      },
+      {
+        "term": "正预测值与预测平等",
+        "english": "positive predictive value and predictive parity",
+        "statement": "正预测值 PPV=P(Y=1∣Ŷ=1,A)。预测平等要求在指定阈值上各组的该量相同。",
+        "cite": {
+          "source": "TA-C",
+          "at": "Definition 2 与 §2.3 Eq. (2.6)"
+        }
+      },
+      {
+        "term": "模型卡",
+        "english": "model card",
+        "statement": "描述模型版本、目标用途、限制、评测数据、分组结果和注意事项的发布文档。",
+        "cite": {
+          "source": "TA-M",
+          "at": "§4 Model Card Sections、Figure 1 与 §4.7 Quantitative Analyses"
+        }
+      },
+      {
+        "term": "保障证据",
+        "english": "assurance evidence",
+        "statement": "将面向特定用途的要求与可复现的测试、记录和审查连接，明确误差及剩余风险。",
+        "cite": {
+          "source": "TA-N",
+          "at": "§5.3 Measure、Table 3 MEASURE 2.1–2.13"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "相同条件错误率下的不同正预测值",
+      "claim": "对组 g，设真实正类比例 p_g，真阳性率 a、假阳性率 b。则 PPV_g=a p_g/[a p_g+b(1−p_g)]。在 a,b 均正且相同的两组，p_g 不同就有 PPV 不同。",
+      "assumptions": [
+        "二分类、分组与标签在选定评测快照中确定。每组 0<p_g<1，两个类条件错误率和 PPV 都有可用分母。",
+        "以相同阈值或各系统在评测前登记的固定阈值计算。边界情形 a=0 或 b=0 要另处理。"
+      ],
+      "steps": [
+        "在固定组内，真实正且预测正的联合质量为 P(Ŷ=1∣Y=1,g)P(Y=1∣g)=a p_g。",
+        "真实负而预测正的联合质量为 b(1−p_g)。两项相加是预测正的总质量。",
+        "用 Bayes 公式除出 PPV_g。将赔率 PPV_g/(1−PPV_g) 改写成 (a/b)·p_g/(1−p_g)。",
+        "在 a,b 都正时，上式随 p_g 严格增加。固定两类条件率并不能同时固定不同先验组的 PPV。",
+        "报告应说明选择的指标反映哪类后果，同时公布真实正例比例、分母和标签限制。"
+      ],
+      "conclusion": "比较不同分母上的指标之前要说明各自的条件事件。定义或数据生成条件变动会改变比较结论。",
+      "cite": {
+        "source": "TA-C",
+        "at": "Definition 2 与 §2.3 Eq. (2.6)"
+      }
+    },
+    "example": {
+      "title": "两个工况条件率相同的验收差异",
+      "problem": "两个模拟工况的缺陷比例分别为 1/2、1/4。检测率都为 3/4，误报率都为 1/4。计算两组 PPV。",
+      "steps": [
+        "甲组真阳性质量 3/8，假阳性质量 1/8，PPV=(3/8)/(4/8)=3/4。",
+        "乙组真阳性质量 3/16，假阳性质量 3/16，PPV=1/2。",
+        "TPR、FPR 在两组相同，但预测为缺陷的样本中真实缺陷的比例相差 1/4。"
+      ],
+      "answer": "两组 PPV 依次为 3/4、1/2，相差 1/4。",
+      "check": "不能把给定实际正类时的概率和给定预测为正时的概率互换。",
+      "cite": {
+        "source": "TA-C",
+        "at": "§2.3 Eq. (2.6) 对先验比例与错误率的分解，工况为本站构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "某次汇总准确率上升可以代替所有分组结果。",
+        "right": "按已登记的因素与交集分组，报告每组分母。不确定度随样本量变化。",
+        "cite": {
+          "source": "TA-M",
+          "at": "§4 Model Card Sections、Figure 1 与 §4.7 Quantitative Analyses"
+        }
+      },
+      {
+        "wrong": "满足机会均等就必定满足均等赔率。",
+        "right": "机会均等只要求正类的条件率。均等赔率还要求负类的条件率。",
+        "cite": {
+          "source": "TA-H",
+          "at": "§2 Definition 2.1 与 §2.1 Definition 2.2"
+        }
+      },
+      {
+        "wrong": "在每组都校准的连续分数必定在固定阈值产生相同 PPV。",
+        "right": "分箱校准是给分数定条件，PPV 给越过阈值定条件。阈值以上分数构成仍可在各组不同。",
+        "cite": {
+          "source": "TA-C",
+          "at": "Definition 2 与 §2.3 Eq. (2.6)"
+        }
+      },
+      {
+        "wrong": "发布前通过一次测试，此后就可沿用相同结论。",
+        "right": "为新时间段和环境记录监控结果、阈值与应对责任。对变化的条件重新收集证据。",
+        "cite": {
+          "source": "TA-N",
+          "at": "Table 3 MEASURE 3.1 与 Table 4 MANAGE 4.1–4.3"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给定混淆矩阵复算子群率、汇总率及分母。",
+    "在非退化二分类条件下证明三种组指标的约束。",
+    "为校准、分组和漂移设计独立的测试及不确定度报告。",
+    "建立面向限定用途的模型卡并链接可复算证据。",
+    "按预设阈值实现多指标验收和未知状态回退。",
+    "用版本化日志设计事后复查并归因证据缺口。"
+  ],
+  "coreTopics": [
+    "用途界定与可靠性",
+    "分组混淆矩阵",
+    "均等赔率和机会均等",
+    "基率、PPV 与校准",
+    "模型卡和不确定度",
+    "证据与发布门槛",
+    "持续监测和回退"
+  ],
+  "syllabus": [
+    {
+      "title": "用途与度量口径",
+      "topics": [
+        "从使用场景确定需保护的输出性质。以混淆矩阵和条件概率记录测量对象与分母。",
+        "阅读 [TA-N] §3.1、Table 3 MEASURE 2.1–2.5 与 [TA-M] Figure 1，完成 TA-E01、E02。"
+      ]
+    },
+    {
+      "title": "分组公平指标与基率",
+      "topics": [
+        "给定组内标签和模型输出比较 TPR、FPR、PPV。阈值选择、标签误差和组构成要明确记录。",
+        "阅读 [TA-H] Definitions 2.1–2.2、[TA-C] §2.3 Eq. (2.6)，复算主例及 TA-E03、E04。"
+      ]
+    },
+    {
+      "title": "校准、切片和不确定度",
+      "topics": [
+        "先设定分箱和切片，报告样本数、点估计和误差范围。少数样本对应更不稳定的经验率。",
+        "阅读 [TA-C] Definition 2 前的校准讨论与 [TA-M] §4.7，完成 TA-E05、E06。"
+      ]
+    },
+    {
+      "title": "风险审计与版本化证据",
+      "topics": [
+        "按风险场景记录测试集、已覆盖条件和证据缺口。说明隐私、鲁棒及透明度证据来自何种检查。",
+        "阅读 [TA-N] §5.3、Table 3 MEASURE 2.6–2.13，完成 TA-E07、E08。"
+      ]
+    },
+    {
+      "title": "门槛、回退与信息披露",
+      "topics": [
+        "以风险登记中预先确定的组合门槛作决定。将结果归入成功、未通过或暂缺证据，并说明适用范围。",
+        "阅读 [TA-M] §4 Figure 1 和 [TA-N] Table 4 MANAGE 4.1–4.3，完成 TA-E09–E11。"
+      ]
+    },
+    {
+      "title": "上线后观察与节点边界",
+      "topics": [
+        "把线上观察和离线基准同时记录，由职责明确的人复查触发与恢复。AI 治理另研究组织责任安排，安全和隐私节点提供各自的证明与技术。",
+        "阅读 [TA-N] Table 3 MEASURE 3.1 和 Table 4 MANAGE 4.1，完成 TA-E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "官方文档",
+      "title": "[TA-N] Artificial Intelligence Risk Management Framework (AI RMF 1.0)",
+      "institution": "NIST",
+      "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[TA-M] Model Cards for Model Reporting",
+      "institution": "Margaret Mitchell 等",
+      "url": "https://arxiv.org/pdf/1810.03993",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[TA-H] Equality of Opportunity in Supervised Learning",
+      "institution": "Moritz Hardt、Eric Price、Nathan Srebro",
+      "url": "https://arxiv.org/pdf/1610.02413",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[TA-C] Fair prediction with disparate impact",
+      "institution": "Alexandra Chouldechova",
+      "url": "https://arxiv.org/pdf/1703.00056",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "TA-N",
+      "sourceType": "官方文档",
+      "title": "[TA-N] Artificial Intelligence Risk Management Framework (AI RMF 1.0)",
+      "institution": "NIST",
+      "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "TA-M",
+      "sourceType": "其他",
+      "title": "[TA-M] Model Cards for Model Reporting",
+      "institution": "Margaret Mitchell 等",
+      "url": "https://arxiv.org/pdf/1810.03993",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "TA-H",
+      "sourceType": "其他",
+      "title": "[TA-H] Equality of Opportunity in Supervised Learning",
+      "institution": "Moritz Hardt、Eric Price、Nathan Srebro",
+      "url": "https://arxiv.org/pdf/1610.02413",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "TA-C",
+      "sourceType": "其他",
+      "title": "[TA-C] Fair prediction with disparate impact",
+      "institution": "Alexandra Chouldechova",
+      "url": "https://arxiv.org/pdf/1703.00056",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "编程题",
+      "description": "TA-E01｜题目：用混淆矩阵 TP=18、FN=6、FP=4、TN=12，计算 TPR、FPR、PPV 和准确率。没有正类的切片怎样处理 TPR？\n解析：TPR=18/24=3/4，FPR=4/16=1/4，PPV=18/22=9/11，准确率 (18+12)/40=3/4。TPR 分母为零时记录不可估计和样本量。\n掌握检查：先区分真实标签条件和预测结果条件。不要把缺分母写成零。"
+    },
+    {
+      "type": "实验题",
+      "description": "TA-E02｜题目：两工况有 90 和 10 个样本。基准答对 81、6，新模型答对 86、4。求汇总准确率和等工况均值，并查最差组。\n解析：汇总由 87/100 到 90/100。等工况均值从 (81/90+6/10)/2=3/4 降至 (86/90+4/10)/2=61/90。最差组由 3/5 降到 2/5。\n掌握检查：两种聚合都应报告分母及权重；本题的变化不是模型对所有工况的单调改善。"
+    },
+    {
+      "type": "综合题",
+      "description": "TA-E03｜题目：甲有 10 个真实正类和 10 个真实负类，判定结果 TP=8、FP=2。乙有 5 个真实正类和 15 个真实负类，TP=4、FP=3。计算两组条件率，判断两种均等条件。\n解析：甲 TPR=8/10、FPR=2/10，乙 TPR=4/5、FPR=3/15，两组的 TPR 都是 4/5，FPR 都是 1/5。因此在这张经验表上同时满足机会均等和均等赔率。PPV 为 4/5 与 4/7。\n掌握检查：判断限于这个样本汇总。统计上还要考虑样本量、标签质量和误差范围。"
+    },
+    {
+      "type": "证明题",
+      "description": "TA-E04｜题目：固定共同的 a>0、b>0，证明 PPV 随 0<p<1 增加。若 b=0、a>0 且 p>0，会怎样？\n解析：设 D=ap+b(1−p)，导数为 [aD−ap(a−b)]/D²=ab/D²>0。若 b=0，则预测正的质量全来自真正例，PPV=1，与 p 无关。\n掌握检查：非退化条件用来保证严格正导数。不能将分母为零的角落直接套入式中。"
+    },
+    {
+      "type": "编程题",
+      "description": "TA-E05｜题目：四个分数为 1/4 的样本中有一个真阳；四个分数为 3/4 的样本中有两个真阳。按这两个分箱求样本加权校准误差。\n解析：两箱分别偏离 |1/4−1/4|=0、|3/4−1/2|=1/4。各占一半，故指标为 1/8。输出两箱频数及各自误差。\n掌握检查：该指标依赖分箱和数据。校准也不同于固定阈值的组间 PPV 一致。"
+    },
+    {
+      "type": "实验题",
+      "description": "TA-E06｜题目：两切片的 TPR 都是 4/5，分子分母分别为 4/5、80/100。在独立 Bernoulli 示意下用经验率估计标准误，解释报告影响。\n解析：用 √(p(1−p)/n) 得 √(4/125)≈0.1789 和 0.04。切片点估计相同，小切片的样本误差更大。实务中要先选考虑依赖性与小样本边界的区间方法。\n掌握检查：这里计算的是一个近似标准误，不能用单个点或近似值声称两切片性能相等。"
+    },
+    {
+      "type": "编程题",
+      "description": "TA-E07｜题目：固定同一阈值，两个时段各有 20 个样本，错误数为 2、6。计算错误率差。若两时段第二种工况占比不同，先安排哪项排查？\n解析：错误率由 1/10 上升到 3/10，差 1/5。先按工况用同一口径分层，比较条件错误率与工况占比，再检查标签和数据版本。\n掌握检查：可观察变化与原因不同，冻结阈值才能把阈值改动排除在这个对照之外。"
+    },
+    {
+      "type": "综合题",
+      "description": "TA-E08｜题目：风险登记有 8 个场景，测试 6 个且通过 5 个。分别计算覆盖、已测通过和相对全部的已证通过比例。\n解析：覆盖为 6/8=3/4，已测中的通过率为 5/6，全部中的已证通过是 5/8。两项未测单列为未知，另外一项为已测失败。\n掌握检查：不能从已测通过率推出全量通过率。说明场景是否等权及是否有强制项。"
+    },
+    {
+      "type": "编程题",
+      "description": "TA-E09｜题目：合成验收门槛为总体正确率≥9/10、各关键组 TPR≥3/4、隐私证据状态为通过。观测为 19/20、关键组 (4/5,7/10)，隐私证据缺失，给出状态。\n解析：汇总通过。第二关键组不达标，隐私为未知。组合条件未满足，记录具体失败和缺项，再安排复查。\n掌握检查：把未知和失败存成两种状态。总分高无法覆盖硬门槛。"
+    },
+    {
+      "type": "研究型问题",
+      "description": "TA-E10｜题目：公开评测表里两个合成切片各有 4、30 个案例，预定公开表门槛 n≥10。写发布行数，说明证据限制。\n解析：公开表只显示有 30 个案例的切片，共 1 行。小切片记为受限制，访问受控的审计仍应记下缺口和决策。若其他表的总数可反推小切片，要一起审查。\n掌握检查：固定小样本门槛是此题的披露规则，不能据此推导差分隐私或匿名性。"
+    },
+    {
+      "type": "实验题",
+      "description": "TA-E11｜题目：模拟 30 条请求，21 条由模型直接处理、9 条回退审查。直接处理答对 18 条，审查后答对 8 条。计算覆盖率、直接选择性正确率、最终正确率。\n解析：直接覆盖为 21/30=7/10，直接正确率 18/21=6/7，最终 (18+8)/30=13/15。另报告审查量 9 和等待时间。\n掌握检查：给定直接覆盖的分母是 21。不能把审查队列当成零开销。"
+    },
+    {
+      "type": "实验题",
+      "description": "TA-E12｜题目：窗口 1、2、3 各 25 条，请求失败分别为 2、4、3。约定连续两窗失败率至少 3/25 就触发复查。给触发时点和复查的最小记录。\n解析：窗 1 未达到，窗 2 达到，窗 3 恰好达到，第一次在窗 3 后触发。保留快照、模型阈值、每窗分母、工况组构成、错误记录及负责人。\n掌握检查：用相同时间窗和分母计算。触发用于开启诊断，不能直接替代原因分析。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "合成检查系统的发布证据",
+      "description": "构造两个工况、两版本和三个独立时间窗的模拟标签与预测。预先登记可靠性、主要组指标、披露和监测条件。实现分组混淆矩阵、可复算的门槛检查与触发记录，产出带已测场景、限制和应对责任的模型卡。",
+      "deliverable": "合成数据、可运行指标与验收脚本、模型卡、两版本配对比较和模拟监测处理日志。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 TA-E01–E12 至少九题，TA-E01、E03、E04、E08、E09 正确。",
+    "proficient": "完成 TA-E01–E12 和项目，用新工况重跑审计，解释聚合和分母何时改变。",
+    "researchReady": "用 TA-E07–E12 的证据表开始独立复查，把每个保障主张绑定适用环境、数据和负责人。模拟合格只支持该合成场景的验收。"
+  }
+}

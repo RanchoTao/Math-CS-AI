@@ -1,0 +1,314 @@
+{
+  "schemaVersion": 2,
+  "slug": "hodge-theory",
+  "title": "Hodge 理论",
+  "aliases": [],
+  "kind": "frontier",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "用椭圆 Laplacian 为 de Rham 上同调类选取调和代表，再利用 Kähler 度量按复型分解。学完能算具体形式的正交投影、用 Hodge 数检验拓扑约束，并检验硬 Lefschetz 映射。",
+  "why": "复几何给出 (p,q) 型与 Kähler 度量，代数拓扑组织上同调，泛函分析解释自伴算子及像的闭性。开始前先算一个闭形式的周期，再为给定内积写出伴随等式。本页讨论紧无边界情形的调和代表和复分解，复几何另处理局部全纯坐标及丛。先读 [HO-H] Appendix A 做 HO-E01–E06，再读 [HO-V] 及 [HO-J] 做 E07–E12，逐步检查投影、共轭和次数。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "上同调类允许加任何恰当形式。度量提供内积，调和代表把这种自由度消去，于是能用形式的范数、星算子和类型研究一个拓扑类。进一步要求 Kähler 条件时，Laplace 算子保持双次数，每个调和代表的型分量可单独进入同调。",
+    "definitions": [
+      {
+        "term": "de Rham 上同调",
+        "english": "de Rham cohomology",
+        "statement": "Hᵏ=ker(d:Ωᵏ→Ωᵏ⁺¹)/im(d:Ωᵏ⁻¹→Ωᵏ)。",
+        "cite": {
+          "source": "HO-J",
+          "at": "Synopsis Lecture 3"
+        }
+      },
+      {
+        "term": "Hodge 星",
+        "english": "Hodge star",
+        "statement": "定向和度量决定 α∧★β=⟨α,β⟩vol 的线性算子，送实 k-形式到 (n−k)-形式。",
+        "cite": {
+          "source": "HO-H",
+          "at": "Appendix A.A，式 (1.33)"
+        }
+      },
+      {
+        "term": "调和形式",
+        "english": "harmonic form",
+        "statement": "Δd=dδ+δd，调和表示 Δdα=0。在闭 Riemann 流形上等价于 dα=δα=0。",
+        "cite": {
+          "source": "HO-H",
+          "at": "Appendix A，Lemma A.19 与 Theorem A.21"
+        }
+      },
+      {
+        "term": "正交 Hodge 分解",
+        "english": "orthogonal Hodge decomposition",
+        "statement": "光滑 k-形式正交分成调和、恰当与余恰当三项。每个上同调类恰有一个调和代表。",
+        "cite": {
+          "source": "HO-H",
+          "at": "Corollaries A.22–A.23"
+        }
+      },
+      {
+        "term": "复 Hodge 分解",
+        "english": "Hodge decomposition by bidegree",
+        "statement": "紧 Kähler 流形的复上同调 Hᵏ(X,ℂ)=⊕ₚ₊q₌ₖHᵖ,q，其中各分量可用相应型调和形式代表。",
+        "cite": {
+          "source": "HO-H",
+          "at": "Theorems 3.34、3.36"
+        }
+      },
+      {
+        "term": "Lefschetz 算子",
+        "english": "Lefschetz operator",
+        "statement": "算子 L 是与 Kähler 类 [ω] 作杯积。若复维数 n，硬 Lefschetz 给 Lⁿ⁻ᵏ:Hᵏ→H²ⁿ⁻ᵏ 在 k≤n 时为同构。",
+        "cite": {
+          "source": "HO-V",
+          "at": "Introduction Theorem 0.3，式 (0.4)"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "闭形式有唯一调和代表",
+      "claim": "在闭定向 Riemann 流形上，映射 ℋᵏ→Hᵏ_dR、α↦[α] 为同构。",
+      "assumptions": [
+        "以 L² 内积取形式伴随 δ，使用 Hodge 正交分解。",
+        "所有形式光滑。没有边界项。调和代表依赖度量。"
+      ],
+      "steps": [
+        "伴随恒等式给 ⟨Δdα,α⟩=‖dα‖²+‖δα‖²，所以调和形式都闭且余闭。",
+        "若 α 闭，把 α 写成 h+dβ+δγ。内积 ⟨α,δγ⟩=⟨dα,γ⟩=0。",
+        "由正交性，上一内积等于 ‖δγ‖²，故余恰当分量为零。于是 [α]=[h]。",
+        "若一个调和形式 h=dβ 恰当，则 ‖h‖²=⟨β,δh⟩=0，说明这种代表唯一。",
+        "若进一步 Kähler，Δd 保持型，各型分量仍调和。于是用调和代表将分解传到 Hᵏ。"
+      ],
+      "conclusion": "调和代表的存在使用椭圆 Hodge 分解。唯一性直接来自伴随等式，复型分解还使用 Kähler 恒等式。",
+      "cite": {
+        "source": "HO-H",
+        "at": "Appendix A Theorem A.21、Corollaries A.22–A.23、Theorem 3.34"
+      }
+    },
+    "example": {
+      "title": "平坦二环面的一形式投影",
+      "problem": "在 ℝ²/ℤ² 取标准度量和定向。设 c=cos(2πx)，分解 α=(2+c)dx+(−1+3c)dy。",
+      "steps": [
+        "常数 1-形式 h=2dx−dy 闭且余闭。",
+        "令 β=sin(2πx)/(2π)，则 dβ=c dx。",
+        "取 γ=−3β dx∧dy。由 δ=−★d★ 得 δγ=3c dy。三项正交，系数的周期均值为 (2,−1)。"
+      ],
+      "answer": "调和项 h=2dx−dy，恰当项 c dx，余恰当项 3c dy。平方范数分别为 5、1/2、9/2。",
+      "check": "α 本身不闭。只有闭形式才表示 de Rham 类，分解则适用于所有形式。",
+      "cite": {
+        "source": "HO-H",
+        "at": "Corollary A.22，具体环面系数为本站构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "闭且调和表示同一条件。",
+        "right": "还要检查余闭。闭形式可有一个非零恰当分量。",
+        "cite": {
+          "source": "HO-H",
+          "at": "Corollary A.22，式 (1.46)–(1.47)"
+        }
+      },
+      {
+        "wrong": "任意紧复流形有同样的复 Hodge 分解。",
+        "right": "这里的类型保持与 Laplacian 等式来自 Kähler 条件。",
+        "cite": {
+          "source": "HO-V",
+          "at": "Theorem 0.6、Corollary 0.7"
+        }
+      },
+      {
+        "wrong": "复共轭保持 Hᵖ,q 的型。",
+        "right": "共轭交换 p、q 并给反线性双射。",
+        "cite": {
+          "source": "HO-H",
+          "at": "Theorem 3.34"
+        }
+      },
+      {
+        "wrong": "维数相同就证明 Lⁿ⁻ᵏ 是同构。",
+        "right": "维数相同还须证明该具体杯积映射可逆。硬 Lefschetz 提供这一点。",
+        "cite": {
+          "source": "HO-V",
+          "at": "Theorem 0.3 与后面的维数说明"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "根据给定度量写出 Hodge 星、伴随与 Laplacian 的约定。",
+    "证明闭形式的调和代表唯一，并说明存在性使用的定理。",
+    "在平坦环面计算显式形式的三个正交分量。",
+    "在 Kähler 假设下从 Laplacian 比较推出按型分解。",
+    "用共轭和对偶约束给定 Hodge 数表。",
+    "在具体上同调环中检验硬 Lefschetz 和本原条件。"
+  ],
+  "coreTopics": [
+    "de Rham 类与形式伴随",
+    "调和投影",
+    "Hodge 星与对偶",
+    "Kähler 恒等式",
+    "双次数与共轭",
+    "硬 Lefschetz",
+    "本原分量"
+  ],
+  "syllabus": [
+    {
+      "title": "形式空间与星算子",
+      "topics": [
+        "度量给出 L² 内积，星算子依赖定向。度零与最高度可用体积元对应。",
+        "阅读 [HO-H] Appendix A，Corollaries A.23–A.24 与 [HO-J] Lecture 3，完成 HO-E01、E02。"
+      ]
+    },
+    {
+      "title": "实 Hodge 分解",
+      "topics": [
+        "由自伴椭圆问题获得调和与像的正交分解。配合 d²=0 抽出恰当和余恰当项。",
+        "阅读 [HO-H] Theorem A.21、Corollaries A.22–A.23，完成 HO-E03–E06。"
+      ]
+    },
+    {
+      "title": "Kähler Laplacian 和类型",
+      "topics": [
+        "在 Kähler 条件下，Δd=2Δ∂=2Δ∂̄。右端保持型，左端的调和核继承分型。",
+        "阅读 [HO-V] Theorem 0.6 与 [HO-H] Theorems 3.31、3.34，完成 HO-E07。"
+      ]
+    },
+    {
+      "title": "Hodge 数与拓扑约束",
+      "topics": [
+        "复共轭交换型。奇次数的各项两两配对，得到奇数次 Betti 数的偶性。",
+        "阅读 [HO-H] Theorems 3.34、3.36 和 [HO-J] Lecture 5，完成 HO-E08、E09。"
+      ]
+    },
+    {
+      "title": "Lefschetz 同构和本原类",
+      "topics": [
+        "根据 Kähler 类的幂检查次数。低于中间维数的 L 为单射，本原类由适当的 L 幂的核定义。",
+        "阅读 [HO-V] Theorem 0.3、Corollary 0.4 与其后定义，完成 HO-E10、E11。"
+      ]
+    },
+    {
+      "title": "Hodge 类和节点边界",
+      "topics": [
+        "光滑射影复流形上的有理 (p,p) 类给出代数循环问题的入口。调和性、来源于有理上同调与来自代数循环是不同条件。",
+        "阅读 [HO-J] Lecture 5 的 Hodge Conjecture 与 [HO-V] Introduction 中射影与 Kähler 的说明，完成 HO-E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[HO-H] Kähler Geometry and Hodge Theory",
+      "institution": "Andreas Höring",
+      "url": "https://math.univ-cotedazur.fr/u/hoering/hodge2/hodge.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[HO-V] Hodge Theory and Complex Algebraic Geometry I：Introduction",
+      "institution": "Claire Voisin，Cambridge University Press",
+      "url": "https://assets.cambridge.org/97805218/02604/excerpt/9780521802604_excerpt.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[HO-J] Complex manifolds and Kähler geometry",
+      "institution": "Dominic Joyce，University of Oxford",
+      "url": "https://people.maths.ox.ac.uk/joyce/KahlerGeom2022/index.html",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "HO-H",
+      "sourceType": "教师讲义",
+      "title": "[HO-H] Kähler Geometry and Hodge Theory",
+      "institution": "Andreas Höring",
+      "url": "https://math.univ-cotedazur.fr/u/hoering/hodge2/hodge.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "HO-V",
+      "sourceType": "教材",
+      "title": "[HO-V] Hodge Theory and Complex Algebraic Geometry I：Introduction",
+      "institution": "Claire Voisin，Cambridge University Press",
+      "url": "https://assets.cambridge.org/97805218/02604/excerpt/9780521802604_excerpt.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "HO-J",
+      "sourceType": "大学课程",
+      "title": "[HO-J] Complex manifolds and Kähler geometry",
+      "institution": "Dominic Joyce，University of Oxford",
+      "url": "https://people.maths.ox.ac.uk/joyce/KahlerGeom2022/index.html",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "HO-E01｜题目：标准定向平面求 ★(3dx−2dy) 和 ★²(3dx−2dy)。\n解析：★dx=dy，★dy=−dx，因此第一次为 2dx+3dy，第二次为 −3dx+2dy。\n掌握检查：二维一形式的 ★² 为负恒等。"
+    },
+    {
+      "type": "综合题",
+      "description": "HO-E02｜题目：在单位平坦环面上求常形式 5dx+2dy 沿两条各自正向坐标环路的周期与平方 L² 范数。\n解析：沿坐标环路分别积分出 5、2。点态平方范数是 25+4=29，单位面积给相同 L² 平方范数。\n掌握检查：固定坐标周期均为 1。"
+    },
+    {
+      "type": "证明题",
+      "description": "HO-E03｜题目：在闭定向流形上证明一个同时恰当且余闭的一形式为零。\n解析：若 α=dβ、δα=0，则 ‖α‖²=⟨dβ,α⟩=⟨β,δα⟩=0，故 α=0。\n掌握检查：伴随等式使用同一度量和无边界条件。"
+    },
+    {
+      "type": "综合题",
+      "description": "HO-E04｜题目：在主例环面用 h+2c dx−c dy 替换 α，h=dx+4dy。求三个分量的范数平方。\n解析：常项 h 的平方范数是 17；2c dx 恰当，范数平方为 4·1/2=2；−c dy 余恰当，范数平方为 1/2。\n掌握检查：余弦项平均为零，恰当与余恰当的方向由导数和星决定。"
+    },
+    {
+      "type": "证明题",
+      "description": "HO-E05｜题目：给定闭形式 α=h+dβ+δγ，证明任何同类代表的 L² 范数都不小于 ‖h‖。\n解析：闭条件迫使 δγ=0。任意另一个代表为 h+dη，由正交性其平方范数为 ‖h‖²+‖dη‖²。只有 dη=0 才取等。\n掌握检查：相同类变化的是恰当项，由正交性得到全局最小。"
+    },
+    {
+      "type": "综合题",
+      "description": "HO-E06｜题目：单位平坦圆周上 f(x)=cos(6πx)，对非负 Hodge Laplacian 计算特征值，说明它是否调和。\n解析：Δd f=−f″=(6π)²f，所以特征值 36π²，f 不是调和的。\n掌握检查：Hodge Laplacian 在函数上取非负谱约定。"
+    },
+    {
+      "type": "证明题",
+      "description": "HO-E07｜题目：若 α=α¹,²+α²,¹ 且 Δdα=0，证明在 Kähler 假设下每个分量调和。\n解析：Δd=2Δ∂̄，而 ∂̄ 与其伴随分别增加及减少 q，组合保持双次数。两种型和为零时各自为零，所以各分量都调和。\n掌握检查：说明型空间直和与保持型分别在哪一步用到。"
+    },
+    {
+      "type": "综合题",
+      "description": "HO-E08｜题目：某紧 Kähler 曲线有 b₁=6，求 h¹,⁰、h⁰,¹。若另有一条紧复曲线被报告 b₁=5，该值能否与紧 Kähler 条件共存？\n解析：一次分型只有两项且由共轭等维，故两项各 3。b₁=5 违反这项配对得到的必要条件。\n掌握检查：偶数 b₁ 只通过一项必要检查。"
+    },
+    {
+      "type": "综合题",
+      "description": "HO-E09｜题目：若紧 Kähler 复曲面 b₂=14，h²,⁰=3，计算 h¹,¹。\n解析：h⁰,²=3，故 h¹,¹=14−3−3=8。\n掌握检查：复化后 dimℂ H² 等于实 Betti 数。"
+    },
+    {
+      "type": "综合题",
+      "description": "HO-E10｜题目：设 X=ℂP¹×ℂP¹，环有 A²=B²=0、∫AB=1。取 [ω]=2A+3B，算 L²(1)，验证 H⁰ 到 H⁴ 的同构。\n解析：交换律在度二给 (2A+3B)²=12AB。乘非零系数 12 在两条一维空间间可逆。\n掌握检查：交叉项有两个，系数为 2·2·3。"
+    },
+    {
+      "type": "综合题",
+      "description": "HO-E11｜题目：沿用 E10，找出 H² 中本原线性子空间。\n解析：L(aA+bB)=(3a+2b)AB。本原条件为 L=0，解得由 2A−3B 张成的一维子空间。\n掌握检查：指数 n−k+1=1，测试 L 而非 L²。"
+    },
+    {
+      "type": "研究型问题",
+      "description": "HO-E12｜题目：某浮点 (1,1) 调和形式积分近似一组有理数。列出把它作为有理 Hodge 类所需的证据。\n解析：先注明紧光滑射影复流形和精确的上同调比较映射。要在有理基上证明其类确实来自 H²(X,ℚ)，同时证明该类在复化后处于 H¹,¹。近似周期只用于提示候选，代数循环表达另需论证。\n掌握检查：区分数值接近、精确有理性、类型和代数来源。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "环面 Hodge 投影与双次数表",
+      "description": "为有限 Fourier 模态的一形式实现常项、纵向与横向投影。在零模态单独检查维数。记录复维一、二例子的 Betti 数、共轭和可验证的 Lefschetz 关系。",
+      "deliverable": "解析分解、可运行复核、正交性误差表和两份 Hodge 数表。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 HO-E01–E12 至少九题，HO-E03、E05、E07、E10 正确。",
+    "proficient": "完成 HO-E01–E12 和项目，从环面的另一组周期模态重新计算三个分量。",
+    "researchReady": "用 HO-E07–E12 的分型及杯积计算进入代数循环和周期结构阅读。有限模态练习只检验相应算例，解析定理的假设要逐个验证。"
+  }
+}

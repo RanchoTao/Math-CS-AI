@@ -1,0 +1,215 @@
+{
+  "schemaVersion": 2,
+  "slug": "discrete-structures",
+  "title": "基础离散结构",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用等价关系（equivalence relation）把对象分成互不重叠的类，用偏序（partial order）刻画可以比较的对象，用图（graph）和树（tree）描述连边和路径。学完能在有限例子中检查条件、画出关系图，并用反例区分局部相邻、可达和可比。",
+  "why": "图论要把画出来的连线看成有定义的数学对象，自动机与形式语言会用可达性描述状态，编程语言原理会用偏序区分能否比较的类型。这里聚焦有限集合上的关系、划分、偏序以及无向简单图和树。集合与映射提供元素、笛卡尔积和函数语言；图的算法、形式逻辑和数论另由相应节点讲授。开始前在纸上列出 {a,b}×{0,1} 的四个有序对，并判断两个不同的元素能否映到同一个值。先读开放教材的定义和反例，再对照另一套课程给出的关系图，独立完成 DSTR-E01–DSTR-E12，最后核对解析。习题和完成门槛由本项目编写，当前为草稿（draft），学校作业和评分标准另见各校材料。",
+  "lesson": {
+    "intuition": "同一批纸样可以按材质和宽度分到几个抽屉里。若规定两项这两种标签都相同才放在一起，那么查看任意一件就能找到同抽屉的全部纸样。从哪一件开始查都一样，原因是能把它们归为一类的规则可以交换顺序，也可以接力。比较纸样能否塞进另一种尺寸的封套时，保留下来的关系不同。有些纸样一项边长较大、另一项较小，两边都无法装进对方的封套。地图上的相邻又是另一回事。两个地点没有直达走廊，也可能经过中间地点到达。离散结构的第一步是把这些问题各自写成清楚的规则，再检查哪些推断能沿规则传下去。",
+    "definitions": [
+      {
+        "term": "等价关系",
+        "english": "equivalence relation",
+        "statement": "集合 A 上的二元关系 R⊆A×A 若满足自反性（每个 x 都有 xRx）、对称性（xRy 蕴含 yRx）以及传递性（xRy 且 yRz 蕴含 xRz），就称为等价关系。",
+        "cite": { "source": "DSTR1", "at": "§2.6 定义 2.6.10、定义 2.6.14" }
+      },
+      {
+        "term": "等价类与划分",
+        "english": "equivalence class and partition",
+        "statement": "对集合 A 上的等价关系 R 和任意 x∈A，类 [x] 是满足 xRy 的所有 y∈A 组成的集合。A 的划分是若干非空子集的集合，这些子集两两不交，且并起来等于 A。",
+        "cite": { "source": "DSTR1", "at": "§2.6 Equivalence Classes and Partitions 小节，定义 2.6.18、定义 2.6.21" }
+      },
+      {
+        "term": "偏序",
+        "english": "partial order",
+        "statement": "本页的偏序取非严格约定：集合 A 上的关系 ≼ 满足自反性、反对称性（x≼y 且 y≼x 蕴含 x=y）和传递性。若任意两元素都满足 x≼y 或 y≼x，它也是全序（total order）。",
+        "cite": { "source": "DSTR4", "at": "§9.6.3 定义 9.6.12–9.6.13 与 §9.8 Linear Orders" }
+      },
+      {
+        "term": "无向简单图",
+        "english": "undirected simple graph",
+        "statement": "有限无向简单图写成 G=(V,E)，V 是顶点集合，E 是由 V 中两个不同顶点组成的二元子集的集合。因此一条边没有方向，同一对顶点之间最多有一条边，也没有从顶点到自身的环边。",
+        "cite": { "source": "DSTR2", "at": "§2.1 定义 2.1.2 Graph" }
+      },
+      {
+        "term": "树",
+        "english": "tree",
+        "statement": "本页约定树是非空的有限无向简单图，任意两个顶点之间都有路径（path），且不存在由至少三条边围成的简单环（cycle）。含单个顶点而没有边的图也是树。",
+        "cite": { "source": "DSTR3", "at": "§2.2 开头的 connected 与 acyclic 条件及命题 2.2.3" }
+      }
+    ],
+    "derivation": {
+      "title": "等价关系与划分可以相互还原",
+      "claim": "任意等价关系的等价类组成一个划分；任意划分定义的同块关系是等价关系，且两步来回得到原对象。",
+      "assumptions": [
+        "R 是同一集合 A 上的等价关系，使用自反、对称、传递三条条件。",
+        "反向从 A 的任意划分 P 出发，每个元素恰好落在其中一个非空块。"
+      ],
+      "steps": [
+        "由自反性，每个 x∈A 属于 [x]，因此每个类非空，所有类并起来覆盖 A。",
+        "若 [x] 与 [y] 有公共元素 z，则 xRz 和 yRz；用对称性把 yRz 改写为 zRy，再以传递性得到 xRy。",
+        "若 xRy，则 yRx。任取 w∈[x]，由 yRx 和 xRw 得 yRw。交换 x、y 再做一次，得到两类相等。于是两类要么完全相同，要么不相交。",
+        "归并重复的类后，得到互不相交且覆盖 A 的非空块。若只知道这个划分，检验 x、y 同块就能重建 R：xRy 蕴含类相同，反之 y 在 x 的块中就给出 xRy。",
+        "反向给定划分 P，规定 x≈y 当且仅当它们在同一个块。每个元素和自己同块，同块也可以交换顺序，所以 ≈ 自反且对称。",
+        "若 x≈y 且 y≈z，两次使用的块都含 y，因此只能是同一个块，推出 x≈z。这证明传递性。",
+        "对于 x∈A，按 ≈ 取类 [x] 时，恰好取出 P 中 x 所在的整块，所以重建的划分就是 P。"
+      ],
+      "conclusion": "等价关系与划分一一对应。可以用成对条件证明能分组，也可以用分组重建全部有序对。",
+      "cite": { "source": "DSTR1", "at": "§2.6 Equivalence Classes and Partitions，定理 2.6.24" }
+    },
+    "example": {
+      "title": "从标签还原纸样的等价类",
+      "problem": "七张纸样的标签为 a=(白,窄)、b=(灰,宽)、c=(白,窄)、d=(灰,宽)、e=(白,宽)、f=(白,窄)、g=(灰,窄)。规定材色和宽度标签都相同才相关。列出等价类，并计算关系中的有序对总数。",
+      "steps": [
+        "比较的是完整标签。两标签都相同具有自反、对称、传递三条性质，故可按等价类分组。",
+        "依两标签找组员，(白,窄) 对应 {a,c,f}，(灰,宽) 对应 {b,d}，(白,宽) 对应 {e}，(灰,窄) 对应 {g}。",
+        "规模为 m 的类产生 m² 个组内有序对，含对角上的自反对。没有跨组有序对，因此共有 3²+2²+1²+1²=15 个。"
+      ],
+      "answer": "四个等价类是 {a,c,f}、{b,d}、{e}、{g}，关系中有 15 个有序对。",
+      "check": "逐行在同组名单中打勾；按 a 到 g 顺序，每行勾数为 3、2、3、2、1、3、1，合计仍为 15。",
+      "cite": { "source": "DSTR1", "at": "§2.6 Example 2.6.23 与定理 2.6.24；纸样标签与计数自编" }
+    },
+    "misconceptions": [
+      {
+        "wrong": "两个分组都含有 b，也可以是一个划分。",
+        "right": "划分要求每个元素属于且仅属于一块。若两块都是等价类并共享一个元素，证明它们相等后只保留一块。",
+        "cite": { "source": "DSTR1", "at": "§2.6 Equivalence Classes and Partitions，定理 2.6.24" }
+      },
+      {
+        "wrong": "反对称意味着自反箭头也要删掉。",
+        "right": "反对称只禁止两个不同元素彼此相关。自反箭头在非严格偏序里都存在，哈斯图只是在画法上省去了它们。",
+        "cite": { "source": "DSTR5", "at": "§6.3.2 Partial Orderings 的哈斯图说明与 Figure 6.3.6" }
+      },
+      {
+        "wrong": "哈斯图上没有直接连边，就说明两个点不可比。",
+        "right": "有限偏序的哈斯图保留覆盖关系；沿图从低处向高处经过多条边也能复原比较。比如 p 在 r 下面、r 在 s 下面，仍有 p≼s。",
+        "cite": { "source": "DSTR5", "at": "§6.3.2 Figure 6.3.6–6.3.9" }
+      },
+      {
+        "wrong": "每两个点连通的图都是一棵树。",
+        "right": "三个顶点各两两相连的三角形图连通，但绕一圈会回到起点且中途顶点不重复，构成环。树还要求无环。",
+        "cite": { "source": "DSTR3", "at": "§2.2 树的定义与命题 2.2.3" }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "在有限载体上把二元关系（binary relation）列成有序对，逐项验证自反、对称、反对称和传递条件。",
+    "从已知的等价关系得到互不相交的类，从给定划分复原有序对并核对数量。",
+    "识别有限偏序集（partially ordered set）的不可比对、极大极小元和最大最小元，并从覆盖关系重建比较。",
+    "在无向简单图中列出邻接点和度数，用度数和核对边数。",
+    "区分游走、路径与环，从有限图列出连通分量，并证明可达性得到的类构成划分。",
+    "用连通性和无环性判断树与森林，追踪删边、加边及更换树根怎样影响路径或层次。"
+  ],
+  "coreTopics": ["有序对与关系性质", "等价类、划分与复原", "非严格偏序与可比性", "覆盖关系与哈斯图", "简单图、邻接与度数", "游走、路径、环与分量", "树、森林与根"],
+  "syllabus": [
+    {
+      "title": "用有序对精确记录关系 [DSTR1, DSTR5]",
+      "topics": [
+        "A 上的二元关系是 A×A 的一个子集，有序对 (x,y) 约定从 x 到 y。检查自反性时，载体 A 的每个元素都要核对一遍，即使它没有出现在其他对里。",
+        "对称要从 xRy 推出 yRx，反对称要从两向都成立推出 x=y，传递要补全两步可合成的端点对。证明一条性质要覆盖全部情况，推翻它只需一个符合前提的反例。",
+        "阅读 [DSTR1] §2.6 的关系性质及 [DSTR5] §6.3 开头，完成 DSTR-E01–DSTR-E02。"
+      ]
+    },
+    {
+      "title": "用等价类分组 [DSTR1, DSTR4]",
+      "topics": [
+        "对有定义域 A 的函数 f，规定 xRy 当且仅当 f(x)=f(y)，则 f 的每个非空原像是一个等价类。有限类大小为 m 时，类内有 m² 个有序对。",
+        "等价类中的代表元可更换，类本身不变。每个元素恰好落在一个块，写成重叠的列表不能得到同样的分组。",
+        "阅读 [DSTR1] §2.6 Equivalence Classes and Partitions 或 [DSTR4] §9.10，复写推导两方向并完成 DSTR-E03–DSTR-E04。"
+      ]
+    },
+    {
+      "title": "可比与不可比 [DSTR4, DSTR5]",
+      "topics": [
+        "集合包含、依次增加许可条件等例子可以形成偏序。若 x≼y 与 y≼x 都不成立，则 x、y 不可比；偏序仍可含多个这样的对。",
+        "极小元（minimal element）下方没有其他更小元素，最小元（least element）则小于等于全部元素。极大元（maximal element）与最大元（greatest element）同理；一个偏序中可以同时有多个极小元，也可以同时有多个极大元。",
+        "阅读 [DSTR4] §9.6.3、§9.8 与 [DSTR5] §6.3.2，用 DSTR-E05–DSTR-E06 逐个判定比较关系。"
+      ]
+    },
+    {
+      "title": "哈斯图画出必要的比较 [DSTR5]",
+      "topics": [
+        "记 x≺y 表示 x≼y 且 x≠y。在有限偏序中，若 x≺y 且没有 z 满足 x≺z≺y，则称 y 覆盖（cover）x。哈斯图（Hasse diagram）只沿覆盖把 x 放在 y 下方连接。",
+        "图中省去自反对和可由中间点推出的边。读图时沿上行链复原比较，再给每个顶点补回自反对；单纯画得更高不表示可比。",
+        "阅读 [DSTR5] §6.3.2 Figure 6.3.6–6.3.9，独立画并还原 DSTR-E05–DSTR-E06。"
+      ]
+    },
+    {
+      "title": "无向边、邻接与度数 [DSTR2, DSTR4]",
+      "topics": [
+        "在无向简单图中，两点有边相连时称相邻（adjacent）。顶点的度（degree）是与它相接的边数，度为零的顶点仍属于图。",
+        "每条边分别给两个端点贡献一次，所以度数和是边数的两倍。换一种顶点摆放方式而保持边集时，所描述的图不会变。",
+        "阅读 [DSTR2] §2.1 的 Graph 与度数部分，或 [DSTR4] §11.1 Vertex Adjacency and Degrees，完成 DSTR-E07。"
+      ]
+    },
+    {
+      "title": "从相邻走到可达 [DSTR2, DSTR4]",
+      "topics": [
+        "游走（walk）每步沿边移动，允许重复经过顶点。简单路径（simple path）不重复顶点，简单环只把首尾同一点重复写出，其他顶点互异且至少经过三条边。",
+        "无向图中把存在游走的两点看作可达，可逆向走也可拼接两段。两点间若存在游走，去掉其中重复顶点之间的段就得到一条路径。连通分量（connected component）是可达等价类在原图中保留这些点之间的所有边。",
+        "阅读 [DSTR4] §11.8 Simple Walks 与 §11.9 Connectivity，完成 DSTR-E08–DSTR-E09。"
+      ]
+    },
+    {
+      "title": "树与森林 [DSTR3, DSTR6]",
+      "topics": [
+        "树中任意两不同顶点间恰有一条简单路径。若有两条，取分岔后再次相遇的两段就形成环；有限树有 |V|−1 条边。",
+        "森林（forest）允许多个树分量，若有 c 个分量则边数为 |V|−c。选根（root）后，每个非根点沿通往根的路径取得唯一父点；根的选择不改变原有边集。",
+        "阅读 [DSTR3] §2.2 的命题 2.2.3、森林推论与 Rooted Trees，或 [DSTR6] §10.1.2，完成 DSTR-E10–DSTR-E12。"
+      ]
+    },
+    {
+      "title": "用同一组对象比较三种结构 [DSTR1, DSTR4]",
+      "topics": [
+        "对同一载体可以同时有按标签的等价分组、按包含的比较以及按直接连边的图。复做 DSTR-E03、DSTR-E06、DSTR-E09，写出每种结构允许的推断。",
+        "精读 [DSTR1] §2.6 定理 2.6.24 与 [DSTR4] §11.10 的树和森林判断。算法实现、自动机的接受条件及可计算性问题留给对应节点。"
+      ]
+    }
+  ],
+  "resources": [
+    { "type": "主教材", "title": "[DSTR1] Levin《Discrete Mathematics: An Open Introduction》第 4 版：2.6 关系与图", "author": "Oscar Levin", "url": "https://discrete.openmathbooks.org/dmoi4/sec_gt-relations.html", "verification": "已核验" },
+    { "type": "主教材", "title": "[DSTR2] Levin《Discrete Mathematics: An Open Introduction》第 4 版：2.1 问题与定义", "author": "Oscar Levin", "url": "https://discrete.openmathbooks.org/dmoi4/sec_gt-intro.html", "verification": "已核验" },
+    { "type": "主教材", "title": "[DSTR3] Levin《Discrete Mathematics: An Open Introduction》第 4 版：2.2 树", "author": "Oscar Levin", "url": "https://discrete.openmathbooks.org/dmoi4/sec_trees.html", "verification": "已核验" },
+    { "type": "讲义", "title": "[DSTR4] MIT 6.042J《Mathematics for Computer Science》：第 9、11 章", "institution": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/mit6_042js15_textbook.pdf", "verification": "已核验" },
+    { "type": "主教材", "title": "[DSTR5] Doerr–Levasseur《Applied Discrete Structures》：6.3 关系性质", "institution": "University of Massachusetts Lowell", "url": "https://faculty.uml.edu/klevasseur/ads/s-properties-of-relations.html", "verification": "已核验" },
+    { "type": "主教材", "title": "[DSTR6] Doerr–Levasseur《Applied Discrete Structures》：10.1 什么是树", "institution": "University of Massachusetts Lowell", "url": "https://faculty.uml.edu/klevasseur/ads/s-what-is-a-tree.html", "verification": "已核验" }
+  ],
+  "exercises": [
+    { "type": "基础题", "description": "DSTR-E01｜题目：A={u,v,w,z}，R 包含四个自反对，另外有 (u,v)、(v,w)、(u,w)，无其他对。判断它是否自反、对称、反对称、传递，并计数。\n解析：四个元素的自反对都在内，所以自反；(u,v) 的反向对缺失，故不对称。不同元素从未成双向对，所以反对称。除与自反对拼接外，唯一可拼接的是 (u,v) 接 (v,w)，所得 (u,w) 已在内，故传递。共 4+3=7 个对，因此是偏序。\n掌握检查：元素 z 只有自反对也不能漏算；可写出一项反例说明对称和反对称在此有不同结果。" },
+    { "type": "证明题", "description": "DSTR-E02｜题目：在 {p,q,r} 上，设“相同或在 p—q—r 链上直接相邻”定义关系。判断它是否为等价关系，给出补边最少的修正，并算修正后的有序对数。\n解析：相同给自反，直接相邻可交换方向给对称。但 pRq 且 qRr 而缺 pRr，所以无法传递。保留已有关系时，传递强制补 (p,r)，对称再强制补 (r,p)。两对一补，关系就是全体 3×3=9 个对，自反、对称、传递都成立，两个新增是必须的。\n掌握检查：写清反例中前两对均已存在；若只补第一对会破坏对称。" },
+    { "type": "证明题", "description": "DSTR-E03｜题目：七个样品 a 到 g 的检测标签 f 依次为 2、0、2、1、0、2、1。规定 f(x)=f(y) 才相关。证明这是等价关系，列类并数出全部有序对。\n解析：f(x)=f(x)，所以自反；可交换等号两侧，所以对称；f(x)=f(y) 和 f(y)=f(z) 推出 f(x)=f(z)，所以传递。三个类为 {a,c,f}、{b,e}、{d,g}。每个组内可独立选两个元素作首尾，数量分别为 3²、2²、2²，总计 17。\n掌握检查：两个元素有同一标签不要求元素本身相同；把每类按代表元重写一遍，类集仍只有三块。" },
+    { "type": "基础题", "description": "DSTR-E04｜题目：在 A={a,b,c,d,e} 上比较 P={{a,c},{b,e},{d}} 与 Q={{a,c},{b,c},{d,e}}。哪一个是划分？对有效的划分写出 a、c 及 d 的类，并算同块关系的对数。\n解析：P 的每个块非空、两两不交且并为 A，所以是划分；[a]=[c]={a,c}，[d]={d}。对数为 2²+2²+1²=9。Q 的第一、第二块交于 c 且不相等，因而不是划分。把 Q 的同块关系写出来会有 a 与 c 同块、c 与 b 同块、a 与 b 不同块，直接违反传递。\n掌握检查：验证并集覆盖并不能排除重叠，并指出从 Q 找到的缺失对 (a,b)。" },
+    { "type": "综合题", "description": "DSTR-E05｜题目：在 A={∅,{a},{b},{b,c},{a,b,c}} 上用包含关系作为偏序。列出哈斯图全部下到上的边，找一对不可比元素，再写最小元和最大元。\n解析：从 ∅ 向上只能直接到 {a}、{b}。从 {a} 到 {a,b,c} 之间无本集合内中间点；从 {b} 先到 {b,c}，再到 {a,b,c}。故恰有五条覆盖边。{a} 与 {b,c} 互不包含；∅ 被所有元素包含，是最小元；{a,b,c} 包含所有元素，是最大元。\n掌握检查：中间点必须属于本题的载体。∅ 与 {b,c} 有比较，但已有经 {b} 的链，所以不画直连边。" },
+    { "type": "综合题", "description": "DSTR-E06｜题目：载体为 {p,q,r,s,t}，哈斯图只画 p→r、q→r、r→s、r→t。还原全部偏序对的数量，并区分四种极值元。\n解析：四个箭头给四个严格对。两步链另外给 p≺s、p≺t、q≺s、q≺t，没有更长的上行链。加五个自反对共 4+4+5=13 个。极小元为 p、q，极大元为 s、t；两对各自不可比，所以既无最小元也无最大元。\n掌握检查：把坐在同一高度的两个点当作不同元素，勿因高低或摆放误加比较。" },
+    { "type": "基础题", "description": "DSTR-E07｜题目：G 的顶点为 A、B、C、D、E、F，边集合用端点简写为 AB、AC、BC、CD、DE。按 A 到 F 给出各度数，核对边数，并指出孤立点。\n解析：A 连 B、C，B 连 A、C，C 连 A、B、D，D 连 C、E，E 只连 D，F 没有邻点。因此度为 2、2、3、2、1、0，总和 10，恰为 5 条边的两倍。F 度为零，是孤立点（isolated vertex）。\n掌握检查：边 CD 同时给两个端点贡献一度，省掉 F 会改变顶点集，虽然度数和恰好不变。" },
+    { "type": "综合题", "description": "DSTR-E08｜题目：沿用 DSTR-E07 的图，列出从 A 到 E 的所有简单路径及长度，找一个简单环，判断 A、B、A、C、D、E 构成什么。\n解析：E 仅邻 D，D 另一边通向 C，所以路径的末段必为 C—D—E。从 A 首次到 C 只能直接走 A—C 或经 A—B—C。两条完整路径长分别为 3、4。A—B—C—A 是长为 3 的简单环。给出的六顶点序列每一步都有边，故是长度 5 的游走，但重复 A，因此无法算简单路径。\n掌握检查：长度是边数。说明尾段为必经段才能保证路径列表没有遗漏。" },
+    { "type": "证明题", "description": "DSTR-E09｜题目：在 DSTR-E07 的图上，以“能用游走从 x 到 y”定义关系，允许长度为零。证明这是等价关系，写出全部等价类和关系对数。\n解析：空移动给出 xRx，反走一条游走给对称，顺次接起两条游走给传递。A、B、C、D、E 可沿边到达彼此，F 无边，只能以长度零到自己。因此类为 {A,B,C,D,E} 和 {F}，有序对数为 5²+1²=26。\n掌握检查：说明 A、E 可以可达却不相邻；空移动确保每个孤立点也在一个类里。" },
+    { "type": "综合题", "description": "DSTR-E10｜题目：顶点为 a 到 f，边为 ab、bc、bd、de、df。先判断它是否为树并求 c 到 f 的路径。分别考察两种变动：直接加 cf，或先删 bd 再加 cf。\n解析：原图所有点可由 b 出发访问。a、c、e、f 都是度一的叶子（leaf），不能出现在环上，余下只有 b、d 和它们的一条边，所以无环，是树。c 到 f 的唯一路径为 c—b—d—f。直接加 cf 形成 c—b—d—f—c 的环；若先删 bd，则分成 {a,b,c} 与 {d,e,f}，各自无环，加 cf 接合二者，没有回路能再回到原分量，故恢复成树。\n掌握检查：直接加边时是 6 条边，删后再加仍为 5 条；判断依据是实际连通和环，而不只看边数。" },
+    { "type": "证明题", "description": "DSTR-E11｜题目：构造一个有 6 个顶点、5 条边但不是树的无向简单图，再删去一条边使它成为有两个连通分量的森林，并验边数。\n解析：令 a、b、c 三点成环，d、e、f 三点排成路径，分别用 3 和 2 条边。得到 5 条边，但图不连通，且第一块有环。删去环边 ac 后，第一块变成路径 a—b—c，第二块未变，两块无环成为森林。剩 4 条边，等于 6−2。\n掌握检查：画出两个分量以及被删的边，说明反例的两个问题由什么图形证据确定。" },
+    { "type": "综合题", "description": "DSTR-E12｜题目：在 DSTR-E10 的原树上，分别以 a、e 为根，按 a 到 f 的顺序写出各顶点离根的边数，并比较 b 的父点。\n解析：根为 a 时，从 a 经 b 到 c、d，接着经 d 到 e、f，距离依次是 0、1、2、2、3、3，b 的父点为 a。根为 e 时，由 e 到 d，从 d 分支到 b、f，再由 b 到 a、c，按原顺序得 3、2、3、1、0、2，b 的父点为 d。\n掌握检查：两次根的位置都应标为深度 0；树的边仍相同，父点与深度随根调整。" }
+  ],
+  "projects": [
+    {
+      "title": "一张地图，三种核对表",
+      "description": "自编一张至少 7 个地点的无向路线图，分成两个连通分量，一边是树，另一边至少有一个环。用邻接表、度数和同分量分组相互核对。为每个地点分配一个通行许可集合，对不重复的集合按包含画哈斯图。举出可达但不相邻的地点对，再举出虽不可达、对应许可集却可比的地点对。",
+      "deliverable": "地点和边的清单、度数核对、两组可达类及其理由、标注不可比点对的哈斯图、两条反例。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 DSTR-E01–DSTR-E12 中至少 9 题，且 DSTR-E02 的反例、DSTR-E05 的覆盖关系、DSTR-E09 的可达证明与 DSTR-E10 的删加边判断正确。",
+    "proficient": "完成 DSTR-E01–DSTR-E12 全部题目及地图项目；用边表独立校验项目中的路径和度数，并从项目的哈斯图还原两个通过中间点得到的比较。",
+    "researchReady": "复写等价关系与划分的两向推导，并用 DSTR-E09、DSTR-E12 比较分组、原始边集与根的作用。满足其他必要前置后可进入图论或自动机与形式语言。本页有限例子无法支持任意图算法的效率结论，也未说明一般计算问题是否可判定。"
+  },
+  "sources": [
+    { "id": "DSTR1", "sourceType": "教材", "title": "[DSTR1] Oscar Levin《Discrete Mathematics: An Open Introduction》第 4 版，2.6 Relations and Graphs", "url": "https://discrete.openmathbooks.org/dmoi4/sec_gt-relations.html", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "DSTR2", "sourceType": "教材", "title": "[DSTR2] Oscar Levin《Discrete Mathematics: An Open Introduction》第 4 版，2.1 Problems and Definitions", "url": "https://discrete.openmathbooks.org/dmoi4/sec_gt-intro.html", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "DSTR3", "sourceType": "教材", "title": "[DSTR3] Oscar Levin《Discrete Mathematics: An Open Introduction》第 4 版，2.2 Trees", "url": "https://discrete.openmathbooks.org/dmoi4/sec_trees.html", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "DSTR4", "sourceType": "大学课程", "title": "[DSTR4] MIT 6.042J《Mathematics for Computer Science》，9.6、9.8、9.10、11.1、11.8–11.10", "institution": "MIT OpenCourseWare", "url": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-spring-2015/mit6_042js15_textbook.pdf", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "DSTR5", "sourceType": "教材", "title": "[DSTR5] Doerr–Levasseur《Applied Discrete Structures》，6.3 Properties of Relations", "institution": "University of Massachusetts Lowell", "url": "https://faculty.uml.edu/klevasseur/ads/s-properties-of-relations.html", "verification": "已核验", "checkedAt": "2026-11-29" },
+    { "id": "DSTR6", "sourceType": "教材", "title": "[DSTR6] Doerr–Levasseur《Applied Discrete Structures》，10.1 What Is a Tree?", "institution": "University of Massachusetts Lowell", "url": "https://faculty.uml.edu/klevasseur/ads/s-what-is-a-tree.html", "verification": "已核验", "checkedAt": "2026-11-29" }
+  ]
+}

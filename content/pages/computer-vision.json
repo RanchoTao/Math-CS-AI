@@ -1,0 +1,362 @@
+{
+  "schemaVersion": 2,
+  "slug": "computer-vision",
+  "title": "计算机视觉",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "从图像或短视频中预测类别、物体位置与像素标签。学完能为不同任务选择特征和标注，手算框匹配与分割指标，并用受控实验区分定位、重复预测和数据偏差。",
+  "why": "机器人学常把视觉检测或掩码作为后续感知的输入，视频理解需要把这样的图像表示扩展到时间维。图像处理提供滤波、梯度和重采样，卷积神经网络提供特征图。本页把特征图接到分类、目标检测和分割任务，讨论二维输出和评估，并用短片对照说明时间顺序。三维视觉单独处理深度和跨视角几何，完整的视频任务留给视频理解。开学前应能读出给定卷积特征图的通道与空间位置，并能在像素网格上执行一次水平翻转。先读 [CV4] §§50.3–50.6 的任务与输出，再按 [CV1] 运行框评估、按 [CV3] 检查像素输出，最后用题目解析核对坐标和评估协议。习题和完成门槛是本项目编写的草稿（draft），与学校作业和评分标准无关。",
+  "lesson": {
+    "intuition": "想象一张工作台的俯拍图。要判断桌面上有无垫片，看整张图的结论就够了。要机械臂分别去取两枚垫片，需要给出两处位置。要测量垫片占了多少面积，需要回答每个像素属于什么。两枚垫片如果挨在一起，还要给各自的像素编不同的编号。卷积特征可以为这些输出提供线索，保留还是汇总位置信息取决于任务。评估也要重现相同的要求。一个高分预测可能只看见半枚垫片，两个高分框也可能围住同一枚，所以得同时检查范围、配对和漏检。",
+    "definitions": [
+      {
+        "term": "图像分类、目标检测和分割",
+        "english": "image classification, object detection, and segmentation",
+        "statement": "分类为整张图预测类别分数。目标检测输出一组类别、置信度和边界框。语义分割给每个像素一个类别，实例分割为各个对象输出分开的掩码，即使它们属于同类。",
+        "cite": {
+          "source": "CV4",
+          "at": "§50.3.1 Formulation、§50.4.1 Formulation、§§50.5–50.6。"
+        }
+      },
+      {
+        "term": "视觉特征图",
+        "english": "visual feature map",
+        "statement": "图像经卷积网络某一层得到形状为 C×H′×W′ 的张量 F。固定空间位置时，C 个通道值描述对应输入区域。对空间位置作全局平均可输出 C 维向量，逐位置处理则可保留与坐标对应的特征。",
+        "cite": {
+          "source": "CV3",
+          "at": "2017 Lecture 11 幻灯片 22–24，Fully Convolutional 中的 D×H×W 特征与 C×H×W 得分。"
+        }
+      },
+      {
+        "term": "交并比",
+        "english": "intersection over union (IoU)",
+        "statement": "面积非零的框 A、B 的 IoU 为 I/(|A|+|B|−I)，I=|A∩B|。求相交边长时把负值截为零。掩码也能用这个定义，此时面积改为像素数。",
+        "cite": {
+          "source": "CV1",
+          "at": "在线 §32.4.2 Intersection over Union 与图 32.4.1，离散像素集同用此定义。"
+        }
+      },
+      {
+        "term": "逐类非极大值抑制",
+        "english": "class-wise non-maximum suppression (NMS)",
+        "statement": "同图同类别的候选预测按得分排序。保留当前最高分框，移除与它 IoU 大于指定阈值的余框，重复到队列为空。等分时本页按输入顺序处理。",
+        "cite": {
+          "source": "CV1",
+          "at": "在线 §32.4.4 Predicting Bounding Boxes with Non-Maximum Suppression。逐类、严格大于和同分顺序为本页约定。"
+        }
+      },
+      {
+        "term": "检测精确率与召回率",
+        "english": "detection precision and recall",
+        "statement": "对同类预测按置信度降序处理。找同图同类尚未匹配且 IoU 最大的真值。最大值达到阈值时配对并计 TP，否则计 FP。等分预测和并列真值按各自输入顺序处理。未匹配的真值计 FN。在分母非零时，精确率 P=TP/(TP+FP)，召回率 R=TP/(TP+FN)。",
+        "cite": {
+          "source": "CV4",
+          "at": "§50.4.3 Evaluation 的按分数匹配与 precision–recall。本文取达到即 ≥，同分时按输入顺序。"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "相同大小的框能偏多少才算检测正确",
+      "claim": "宽 w、高 h 完全相同且竖直对齐的两个框，若横向偏移 d≥0，检测匹配要求 IoU≥τ（0<τ≤1），则恰在 d≤w(1−τ)/(1+τ) 时通过。",
+      "assumptions": [
+        "框为轴对齐的半开区域 [左,右)×[上,下)，w,h>0；只沿水平方向移动。",
+        "匹配条件以 IoU≥τ 计。没有像素端点的额外加一。"
+      ],
+      "steps": [
+        "竖直范围相同，交集高度为 h。沿 x 方向交集宽度为 max(0,w−d)。",
+        "当 d≥w 时交集面积为零，IoU=0，故达不到正阈值。其余情况交集面积为 h(w−d)。",
+        "两个框面积均为 wh。按容斥，重叠时并集面积为 2wh−h(w−d)=h(w+d)。",
+        "约去正数 h，得到重叠时 IoU=(w−d)/(w+d)。IoU≥τ 等价于 w−d≥τ(w+d)，因 w+d>0。",
+        "收集 d 项得 w(1−τ)≥d(1+τ)。除以正数 1+τ 可得上界。这个上界严格小于 w，所以也覆盖前面分出的零交集情形。"
+      ],
+      "conclusion": "允许偏移随框的宽度变化。同一像素偏移对窄框影响更大，同宽框达到等号时在本页匹配协议下仍计通过。",
+      "cite": {
+        "source": "CV4",
+        "at": "§50.4.2 的 IoU 定义和图 50.18 的横移比较。一般 w、h 与阈值的不等式为本项目推导。"
+      }
+    },
+    "example": {
+      "title": "合成零件的重复检测与匹配",
+      "problem": "同图有两个同类真值 G₁=(0,0,6,4)、G₂=(12,0,18,4)，框按 (左,上,右,下) 表示。候选 A=(2,0,8,4)、B=(3,0,9,4)、C=(12,0,18,4)，分数依次为 0.90、0.80、0.70。分别计算直接匹配、先以 IoU>1/2 做抑制再匹配的精确率和召回率。匹配取 IoU≥1/2。",
+      "steps": [
+        "A、B 对 G₁ 分别偏移 2、3，因此 IoU 为 (6−2)/(6+2)=1/2 和 (6−3)/(6+3)=1/3。A 按等号通过，B 在给定阈值下是 FP，C 与 G₂ 重合而命中。直接匹配得到两个 TP、一个 FP、零 FN。",
+        "A 和 B 的偏移只有 1，IoU=(6−1)/(6+1)=5/7，超过抑制阈值。按分数先保留 A，删除 B。C 与 A 不相交，仍保留。",
+        "抑制后 A、C 与各自真值都通过，得到两个 TP、零 FP、零 FN。按头两步列出的计数计算 P 和 R。"
+      ],
+      "answer": "直接匹配 P=2/3、R=1。抑制后 P=1、R=1。",
+      "check": "先列预测对预测的 IoU，再列预测对真值的 IoU。抑制用第一种配对，是否命中用第二种配对。检查 A 在任一流程中的匹配都不应被等号排除。",
+      "cite": {
+        "source": "CV1",
+        "at": "在线 §§32.4.2、32.4.4；预测与真值的评估匹配另见 [CV4] §50.4.3。坐标、分数和阈值约定为本项目编写。"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "一张图分类分数很高，就说明框的位置也很准确。",
+        "right": "图像级标签不含坐标。检测还要对每个真值位置检查 IoU，且一个真值最多贡献一次 TP。",
+        "cite": {
+          "source": "CV4",
+          "at": "§50.3.1 与 §50.4.3。"
+        }
+      },
+      {
+        "wrong": "抑制阈值和命中阈值都用 IoU，调高它们的效果是一样的。",
+        "right": "抑制比较两个预测框。给定一对框，调高抑制阈值使删除条件更难满足。匹配比较预测与真值，调高匹配阈值使给定配对更难通过。交叠的真实个体还可能被抑制，参见 CV-E12。",
+        "cite": {
+          "source": "CV1",
+          "at": "在线 §32.4.4 与 §32.4.6 第 4 题所述被移除预测的局限。"
+        }
+      },
+      {
+        "wrong": "背景占多数时，只看像素准确率也能比较前景效果。",
+        "right": "准确率按像素计数，大背景可盖过小物体的错误。用各类 IoU 和平均 IoU 同时观察，保留背景是否参与平均的约定。",
+        "cite": {
+          "source": "CV4",
+          "at": "§50.5 Class Segmentation 末尾的像素准确率与每类平均 IoU。"
+        }
+      },
+      {
+        "wrong": "同一个场景的翻转图放进测试集，数据量就增加了一份独立证据。",
+        "right": "翻转仍保留原场景的物体和背景。要测试跨场景能力，应按场景先划分再变换，把不同条件的结果分开记录。",
+        "cite": {
+          "source": "CV5",
+          "at": "§§35.2–35.3 与 §35.5.5 Testing and Benchmark Bias，按场景划分是本页的实验约定。"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "对给定图像分别写出分类标签、检测框、语义掩码和实例掩码的有效输出。",
+    "从卷积特征图计算汇总向量和位置索引，并比较分类与密集预测所需的信息。",
+    "对给定半开框精确计算 IoU，推导等宽平移时的容许偏移。",
+    "用 Python 实现逐类 NMS 和掩码 IoU，覆盖阈值相等与缺席类别。",
+    "按置信度及一对一匹配规则计算精确率、召回率和题设的平均精度。",
+    "设计合成视觉评估，对照颜色偏移或物体交叠的条件，并区分漏检和重复预测。",
+    "对倒放短片构造一个空间特征相同、时序特征不同的反例。"
+  ],
+  "coreTopics": [
+    "视觉任务的标注与输出",
+    "共享空间特征和分类汇总",
+    "半开边界框与交并比",
+    "候选得分、坐标回归与抑制",
+    "一对一匹配与精确率–召回率",
+    "语义与实例分割",
+    "场景划分、增广和条件误差",
+    "时间顺序与短片基线"
+  ],
+  "syllabus": [
+    {
+      "title": "从场景到预测",
+      "topics": [
+        "分类给整图出分数，检测输出带类别的框，语义分割逐像素分类，实例分割还区分同类个体。先用输出的数量和坐标要求区分任务，边缘图只标记局部像素变化。",
+        "读 [CV4] §§50.3–50.6 的 formulation 及 [CV3] Lecture 11 的 Other Computer Vision Tasks，做 CV-E01。"
+      ]
+    },
+    {
+      "title": "视觉表示与任务输出",
+      "topics": [
+        "从卷积特征图 F 读取局部描述。在保持通道数的情况下，对 H′×W′ 取全局平均可供整图分类。检测和分割的任务头（head）需要给出位置，须保留空间信息或使用带位置的区域特征。",
+        "读 [CV4] §50.3.1 和 [CV3] 第 22–24 张幻灯片的像素得分图，做 CV-E08，对比汇总后还能记录的信息。"
+      ]
+    },
+    {
+      "title": "框坐标、候选与抑制",
+      "topics": [
+        "按半开坐标求框交并比。检测器可以先生成不同形状的候选框，再预测类别和坐标修正。推断时先按分数排序，然后逐类抑制相似框。",
+        "读 [CV1] 在线 §§32.4.1–32.4.4。看清模型给候选分数与评估判命中各用什么信息，再做 CV-E02–CV-E04。"
+      ]
+    },
+    {
+      "title": "检测匹配与分数排序",
+      "topics": [
+        "按分数顺序把候选与尚未使用的匹配真值配对，再从 TP、FP、FN 得到精确率和召回率。扫候选分数可形成精确率–召回率曲线，平均精度（average precision, AP）的数值依赖积分约定。",
+        "读 [CV4] §50.4.3 Evaluation，做 CV-E05。记录置信度门槛、NMS 阈值和匹配阈值的用途，完成 CV-E12。"
+      ]
+    },
+    {
+      "title": "密集像素分类与实例掩码",
+      "topics": [
+        "在同一对齐网格上，每个位置取最大类别得分得到语义图。可用下采样提取特征，再上采样（upsampling）对齐位置。每类像素 IoU 用该类真值与预测的像素集计算。",
+        "读 [CV2] 在线 §§32.9.1–32.9.2 及 [CV4] §§50.5–50.6，做 CV-E06、CV-E07。实例计数要求区分同类掩码。"
+      ]
+    },
+    {
+      "title": "对齐变换与评估条件",
+      "topics": [
+        "同一次几何变换应作用于图像、框和掩码，避免标签错位。按来源场景划分训练、验证和测试，再对测试条件分别报指标，可看见总分掩盖的偏差。",
+        "读 [CV5] §§35.2–35.3、35.5.5 和 [CV2] §32.9.2.1，做 CV-E09、CV-E10。"
+      ]
+    },
+    {
+      "title": "短片基线与节点边界",
+      "topics": [
+        "逐帧产生图像特征，再做不带位置的平均会消除时间顺序。显式使用时间差是一个可检查的顺序基线，完整的动作识别、跟踪与时空建模留给视频理解。",
+        "读 [CV6] Lecture 10 的 Single-Frame CNN 与 Late Fusion (with pooling)，做 CV-E11。三维重建和跨模态表示各由对应后续节点展开。"
+      ]
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "CV-E01｜题目：在 5×5 的瓷片网格上，两枚同类零件中，第一枚的掩码包含 (0,0)、(1,0)、(1,1)，第二枚包含 (2,1)、(2,2)。坐标写 (x,y)。分别给出整图是否含该类、检测最紧半开框、语义前景像素数和实例掩码数。\n解析：整图标签为存在。第一枚最紧框 (0,0,2,2)，第二枚 (2,1,3,3)，右和下边界各比最大像素索引大 1。语义前景为两集合并集，共 5 个像素。实例分割输出 2 张各自的掩码。两个实例在网格上相邻，所以把语义前景作四邻域连通划分只得到 1 片。\n掌握检查：框表示法覆盖第一枚没有占用的 (0,1)。框、语义图和逐实例掩码可编码的信息不同。"
+    },
+    {
+      "type": "基础题",
+      "description": "CV-E02｜题目：对 A=(1,2,6,5)，分别计算与 B=(4,1,8,4)、C=(6,2,8,5)、D=(2,3,4,4) 的 IoU。按半开框计算。\n解析：A 面积 15，B 面积 12，交集宽 2、高 2，IoU=4/(15+12−4)=4/23。C 只邻接 A 的右边界，交集面积为 0，IoU=0。D 在 A 内，面积 2，并集面积 15，IoU=2/15。\n掌握检查：相交范围用边界相减，碰到边界不会平白增加一列。"
+    },
+    {
+      "type": "证明题",
+      "description": "CV-E03｜题目：一对完整且未裁剪的等大框宽 9、高 2，只相差整数横移。若命中阈值为 2/3，求非负的最大允许偏移，再核对偏移 1 和 2。\n解析：由主推导 d≤9(1−2/3)/(1+2/3)=9/5，允许的非负整数偏移为 0、1。偏移 1 的 IoU 为 8/10=4/5，偏移 2 时为 7/11<2/3。\n掌握检查：跨乘应保留整数界。几何上界 1.8 格，不能四舍五入到 2 格。"
+    },
+    {
+      "type": "编程题",
+      "description": "CV-E04｜题目：实现逐类 NMS。四条输入按 A、B、C、D 排列，框分别为 (0,0,6,4)、(2,0,8,4)、(1,0,7,4)、(0,0,6,4)，得分 0.90、0.80、0.70、0.65。前三条同类，D 属于另一类。阈值 1/2，只在超过时抑制，输出保留编号。\n解析：以得分降序遍历，每条只和已保留的同类框算 IoU。A 保留，B 和 A 的 IoU 正好为 1/2 而保留。C 与 A 的 IoU 为 5/7，跳过。D 不与异类 A 比较，保留。结果为 A、B、D。\n掌握检查：将边界条件写成 IoU>阈值，验证完全重复的异类框和正好等阈值的同类框都能留下。"
+    },
+    {
+      "type": "基础题",
+      "description": "CV-E05｜题目：某合成单类检测有 3 个真值。四项降序候选依次精确框住 G₁、重复精确框住 G₁、框住 G₂、与全体真值不交。G₁、G₂、G₃ 两两不交。用 1/2 的匹配阈值列出每步累计 P、R。用无插值阶梯规则 AP=Σ(召回增量×该处精确率) 计算。\n解析：候选顺序为 TP、FP、TP、FP。累计 P 为 1、1/2、2/3、1/2，R 为 1/3、1/3、2/3、2/3。只有第一和第三项让召回增加，AP=(1+2/3)/3=5/9。漏掉的 G₃ 留在召回分母里。\n掌握检查：重复候选计一次误报。不要对四个 P 直接取平均，也不要把这里的 AP 数值混作别的插值或多阈值协议。"
+    },
+    {
+      "type": "基础题",
+      "description": "CV-E06｜题目：一张 12 像素二类图有 9 个背景、3 个前景。预测命中 2 个前景、把 1 个背景误报为前景。求像素准确率、两类 IoU 和 mIoU。全猜背景的准确率和前景 IoU 如何？\n解析：前景真值 3、预测 3、相交 2，IoU=2/4=1/2。背景真值 9、预测 9、相交 8，IoU=8/10=4/5。准确率 (2+8)/12=5/6，两类等权 mIoU=(1/2+4/5)/2=13/20。全猜背景时准确率为 3/4，前景 IoU=0。\n掌握检查：背景类同样有自己的交集与并集。两类平均用每类 IoU，和像素正确总数没有同一个分母。"
+    },
+    {
+      "type": "编程题",
+      "description": "CV-E07｜题目：写 Python 函数 mask_iou(truth,pred,classes)，返回有非空并集的各类 IoU 和它们的均值。给定 truth=(0,1,2,2,1,0)，pred=(0,2,2,0,1,0)，classes=(0,1,2,3)。两数组已对齐。\n解析：对每类同步遍历像素对。两标签同时为该类则交集计数加一，至少一方为该类则并集计数加一；并集为零跳过。0 类 2/3，1 类 1/2，2 类 1/3，3 类缺席，均值 1/2。若没有任何参与的类，返回均值缺失，避免除零。\n掌握检查：确认不存在的类既未以 0 也未以 1 加进分母；发现 truth、pred 长度不同时应报错。"
+    },
+    {
+      "type": "基础题",
+      "description": "CV-E08｜题目：某一通道特征图为 [0,1,4]、[0,2,0] 两行。每行循环向右移一格，比较全局平均以及最大值的唯一位置，位置以 (行,列) 从零起算。\n解析：原图总和 7、平均 7/6，最大值 4 位于 (0,2)。移动后两行为 [4,0,1]、[0,0,2]，总和仍为 7，平均仍为 7/6，峰值在 (0,0)。两空间排列不同，但只读取这个均值就无法区分。\n掌握检查：循环平移重排已有元素，均值不变来自保留全部数据；不能据此假定真实卷积网络对任意平移都不敏感。"
+    },
+    {
+      "type": "证明题",
+      "description": "CV-E09｜题目：在宽 10 的图像上水平翻转 A=(1,1,4,3)、B=(3,1,8,3)，给翻转后的框，证明 IoU 不变。\n解析：连续边界映射 x↦10−x，左右互换，得到 A′=(6,1,9,3)、B′=(2,1,7,3)。共同反射保持两框和交集面积，因此并集也不变。原交集面积为 (4−3)×2=2，并集 6+10−2=14，前后 IoU 都是 1/7。像素索引用 9−x，与边界采用的 10−x 一致，因为原来索引 x 的像素段反射到索引 9−x。\n掌握检查：同步变换掩码与框。把像素索引公式照搬到半开边界会将框整体错一格。"
+    },
+    {
+      "type": "实验题",
+      "description": "CV-E10｜题目：用正方形与圆形做二分类。训练场景里正方形总呈蓝色、圆形总呈橙色。设计拆分，在四个独立测试场景（两类各两个）各画相符颜色与对调颜色两版。比较只看颜色和按形状判断的规则，写出两条件和整体的准确率。\n解析：先按底层布局或场景 ID 划分训练、验证、测试，同一场景的两版只进入同一集合。保持形状、尺度等内容不变，两版只换颜色。颜色规则在相符组 4/4、对调组 0/4、整体 4/8；理想形状规则分别为 4/4、4/4、8/8。报告分组样本数，这个设计只识别当前两条规则对颜色的依赖。\n掌握检查：不能让同一场景的一版进训练、另一版进测试。先定规则或用独立验证集选参数，再看测试结果。"
+    },
+    {
+      "type": "综合题",
+      "description": "CV-E11｜题目：同一亮点在两段三帧短片上的一维位置是 (0,1,3) 与 (3,1,0)。若只取逐帧坐标均值，能区分方向吗？写出相邻差分和末减首，用数值证明一个可用特征。\n解析：两片均值都是 4/3，所以均值不能分辨方向。相邻差分分别为 (+1,+2)、(−2,−1)，末减首为 +3、−3。差分保留时间关系，可在这里用总差符号区分正向与反向。\n掌握检查：使用有符号差。取绝对值再求和会让这两条轨迹都得到 3。"
+    },
+    {
+      "type": "实验题",
+      "description": "CV-E12｜题目：设计 NMS 阈值比较。同类真值框 G₁=(0,0,6,4)、G₂=(2,0,8,4)。按分数降序有 A=G₁、B=G₂、C=(1,0,7,4)。测试抑制阈值 2/5、3/5、4/5；匹配阈值固定 1/2，规则沿用主例。求各组保留序列、P、R，解释高低阈值各会怎样错。\n解析：A 对 B 的 IoU=1/2，A 对 C、B 对 C 都为 5/7。阈值 2/5 仅保留 A，P=1、R=1/2。阈值 3/5 保留 A、B，P=1、R=1。阈值 4/5 保留 A、B、C，前两项各命中一个真值，C 无可用真值，P=2/3、R=1。低阈值可能丢近邻目标，高阈值可能留重复框。\n掌握检查：系统比较时固定候选和匹配规则、改变抑制阈值，分别报告密集布局与稀疏布局；在验证集选阈值后，才在其他布局测试。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "合成零件图的检测与分割评估器",
+      "description": "生成独立场景编号的矩形或网格零件图，标注类别、半开框和像素掩码。用可调的位置偏移、重复框、错误类别与掩码缺口合成预测。实现逐类抑制、排序匹配与逐类 IoU，在交叠和分离布局上分别比较。至少检查阈值相等、无候选、类别缺席和重复预测四个情形，并写下空分母约定。",
+      "deliverable": "可运行 Python、合成场景与标注、固定配置和逐场景日志、一张各条件的 P/R 与 mIoU 对照表、两条可由日志重现的错误分析。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 CV-E01 至 CV-E12 至少 9 题，其中 CV-E02、CV-E04、CV-E05、CV-E07 正确。能从给定标签说明每项指标所用的计数。",
+    "proficient": "提交 12 题和合成评估器，复现 CV-E09 的不变性及 CV-E12 的三组结果，并在两个新布局上保留匹配日志。",
+    "researchReady": "用 CV-E10、CV-E11、CV-E12 的对照方法检查一个新场景，注明标注和评价协议。可进入三维视觉、视频理解、多模态学习等后续节点；要评估跨场景泛化需另外收集独立条件的结果。"
+  },
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[CV1] Zhang、Lipton、Li、Smola，Dive into Deep Learning §32.4 Anchor Boxes",
+      "institution": "Dive into Deep Learning",
+      "url": "https://d2l.ai/chapter_computer-vision/anchor.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[CV2] Zhang、Lipton、Li、Smola，Dive into Deep Learning §32.9 Semantic Segmentation and the Dataset",
+      "institution": "Dive into Deep Learning",
+      "url": "https://d2l.ai/chapter_computer-vision/semantic-segmentation-and-dataset.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CV3] Stanford CS231n Spring 2017 Lecture 11：Detection and Segmentation",
+      "institution": "Stanford University",
+      "url": "https://cs231n.stanford.edu/slides/2017/cs231n_2017_lecture11.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[CV4] Torralba、Isola、Freeman，Foundations of Computer Vision 第 50 章 Object Recognition",
+      "institution": "MIT Press",
+      "url": "https://visionbook.mit.edu/object_recognition_v3.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "进阶教材",
+      "title": "[CV5] Torralba、Isola、Freeman，Foundations of Computer Vision 第 35 章 Data Bias and Shift",
+      "institution": "MIT Press",
+      "url": "https://visionbook.mit.edu/bias_and_shift.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CV6] Stanford CS231n Spring 2026 Lecture 10：Video Understanding",
+      "institution": "Stanford University",
+      "url": "https://cs231n.stanford.edu/slides/2026/lecture_10.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "CV1",
+      "sourceType": "教材",
+      "title": "[CV1] Zhang、Lipton、Li、Smola，Dive into Deep Learning §32.4 Anchor Boxes",
+      "institution": "Dive into Deep Learning",
+      "url": "https://d2l.ai/chapter_computer-vision/anchor.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CV2",
+      "sourceType": "教材",
+      "title": "[CV2] Zhang、Lipton、Li、Smola，Dive into Deep Learning §32.9 Semantic Segmentation and the Dataset",
+      "institution": "Dive into Deep Learning",
+      "url": "https://d2l.ai/chapter_computer-vision/semantic-segmentation-and-dataset.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CV3",
+      "sourceType": "大学课程",
+      "title": "[CV3] Stanford CS231n Spring 2017 Lecture 11：Detection and Segmentation",
+      "institution": "Stanford University",
+      "url": "https://cs231n.stanford.edu/slides/2017/cs231n_2017_lecture11.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CV4",
+      "sourceType": "教材",
+      "title": "[CV4] Torralba、Isola、Freeman，Foundations of Computer Vision 第 50 章 Object Recognition",
+      "institution": "MIT Press",
+      "url": "https://visionbook.mit.edu/object_recognition_v3.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CV5",
+      "sourceType": "教材",
+      "title": "[CV5] Torralba、Isola、Freeman，Foundations of Computer Vision 第 35 章 Data Bias and Shift",
+      "institution": "MIT Press",
+      "url": "https://visionbook.mit.edu/bias_and_shift.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CV6",
+      "sourceType": "大学课程",
+      "title": "[CV6] Stanford CS231n Spring 2026 Lecture 10：Video Understanding",
+      "institution": "Stanford University",
+      "url": "https://cs231n.stanford.edu/slides/2026/lecture_10.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}

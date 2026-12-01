@@ -1,0 +1,390 @@
+{
+  "schemaVersion": 2,
+  "slug": "scientific-computing",
+  "title": "科学计算",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把连续问题离散成可运行的计算，分别检验方程残差、网格误差和模型与观测的差异。学完能实现一维有限差分，检查显式步进的稳定条件，并复现三组网格的误差表。",
+  "why": "计算科学与计算物理会反复使用这一流程，从完整的数学问题出发，给出离散方案、求解结果及支撑结论的误差证据。本页用一维稳态方程与扩散仿真串起数值建模、网格检查、稳定性和复算记录。数值分析提供误差与收敛的基础，程序设计基础提供循环、函数和测试输入。分解、迭代法与矩阵条件的深入分析由数值线性代数展开，跨学科模型与真实数据分析留给相应应用节点。开始前应能从一个近似值算出绝对误差，并用列表循环对相邻项做运算。先读 [SC1] 的网格简介和 [SC2] §5.5，做 SC-E01 至 SC-E06，再参考 [SC3]、[SC4] 实现步进和误差对照，运行后逐项核对题解。习题和完成门槛是本项目编写的草稿（draft），与学校作业和评分标准无关。",
+  "lesson": {
+    "intuition": "想画一根细杆上某个量的分布。连续模型规定每一点如何与左右邻域联系，也规定了杆两端取什么值。计算机先选一串等距位置，用相邻三个样本代替连续曲线的弯曲程度。这个离散关系能解得十分精确，得到的点列仍会与原曲线隔一段距离。检验时把网格间距连续减半，看两者的距离是否按所预计的比例减少。若还要模拟随时间的扩散，每一步从上一层取值；步长过大可能把一个小波动放大。最后用另一个来源的观测检查模型，区分数值越来越接近方程解和方程是否适合那组观察。",
+    "definitions": [
+      {
+        "term": "网格与差分模板",
+        "english": "grid and finite-difference stencil",
+        "statement": "在 [0,1] 取 N≥2 个等长小区间，网格点 xᵢ=ih，h=1/N。内部点上用 Dₕ²Vᵢ=(Vᵢ₋₁−2Vᵢ+Vᵢ₊₁)/h² 近似二阶导数。若采用狄利克雷条件（Dirichlet condition），两个端点各用给定的值。",
+        "cite": {
+          "source": "SC9",
+          "at": "§10.3.2 Second derivative，定义 10.3.3、式 (10.3.10) 的内部行，以及 [SC1] 第 3 讲离散拉普拉斯。"
+        }
+      },
+      {
+        "term": "制造解法",
+        "english": "method of manufactured solutions",
+        "statement": "先选解析函数 u，再把它代入目标连续方程的微分算子得到右端项，并用 u 的值构造所需初值或边界。求解程序接收这一组数据，在网格上与 u 比较。制造解通常用于测试数值实现与收敛阶。",
+        "cite": {
+          "source": "SC8",
+          "at": "Patrick Knupp 章节 §3 Code Verification Testing Practices 中 Method of Manufactured Solutions 的步骤与适用性。"
+        }
+      },
+      {
+        "term": "残差、离散误差与观测阶",
+        "english": "residual, discretization error, and observed order",
+        "statement": "对候选 V 的内部离散残差取 rᵢ=Dₕ²Vᵢ−f(xᵢ)。若 Uₕ 精确满足离散方程，离散误差为 Uₕ−u|网格。本页记 ‖v‖∞=maxᵢ|vᵢ|。比较 h 与 h/2 上非零的同口径误差 E 时，观测阶为 log₂(Eₕ/Eₕ⁄₂)。",
+        "cite": {
+          "source": "SC4",
+          "at": "Order of Grid Convergence 和 Asymptotic Range of Convergence。残差符号及最大范数为本页约定。"
+        }
+      },
+      {
+        "term": "显式扩散步进与最大值控制",
+        "english": "explicit diffusion update and maximum principle",
+        "statement": "对 uₜ=κuₓₓ、κ>0，令 r=κΔt/h²。显式欧拉更新为 Uᵢⁿ⁺¹=rUᵢ₋₁ⁿ+(1−2r)Uᵢⁿ+rUᵢ₊₁ⁿ。若 0≤r≤1/2，系数非负且总和为一，内点新值夹在旧邻域的最大和最小之间。相同固定端点的两个解之差也不会在最大范数下放大。",
+        "cite": {
+          "source": "SC3",
+          "at": "第 15 讲 The discrete Maximum principle 的命题与重写式，取显式 θ=0。[SC7] 第 14 讲 Ex.: Heat equation 和 FD Scheme。"
+        }
+      },
+      {
+        "term": "数值核验与模型确认",
+        "english": "verification and validation",
+        "statement": "数值核验检验代码是否正确落实数学方程，并估计某次求解的数值误差。模型确认比较模型预测和与用途相关的独立观察，需对齐输入、条件、单位和评价量，并注明观测不确定性。",
+        "cite": {
+          "source": "SC5",
+          "at": "Validation、Validation Assessment Process 的比较与不确定性。[SC8] Patrick Knupp 章节 §§2–3 的代码核验范围。"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "一个连续问题的全网格误差可以精确求出",
+      "claim": "在 [0,1] 上以 u(x)=x⁴−x 制造方程 u″=12x²，给定 u(0)=u(1)=0。用 N 个等长区间及中心三点差分求解，唯一离散解满足 Uᵢ−u(xᵢ)=h²xᵢ(1−xᵢ)。N 为偶数时，最大绝对网格误差恰为 h²/4。",
+      "assumptions": [
+        "N≥2，h=1/N，端点直接给值，方程在内部点 i=1,…,N−1 上成立。",
+        "先在精确算术中推导，误差以离散解和同一网格上的连续解样本之差定义。"
+      ],
+      "steps": [
+        "直接对 u 微分两次得 12x²。x⁴ 与 x 在两个端点的值相同，所以齐次边界成立。",
+        "将 (x+h)⁴ 和 (x−h)⁴ 展开，奇次 h 项相消，中心分子中的四次项剩 12x²h²+2h⁴。线性项 −x 的二阶差分为零，因此 Dₕ²u=12x²+2h²。",
+        "取 q(x)=x(1−x)。由于 q=x−x²，Dₕ²q=−2，且两端 q=0。",
+        "对候选 U=u|网格+h²q|网格 应用差分，内部结果为 12x²+2h²−2h²=12x²。两端保持给定零值。",
+        "若还存在第二个离散解，二者之差的二阶差分为零。它的相邻一阶差值必须恒定，又因两端差值均为零，这个常数为零，故候选唯一。",
+        "因 q=1/4−(x−1/2)²，网格上的误差非负且最大值出现在最接近 1/2 的网格点。偶数 N 恰含中点，误差因此为 h²/4。"
+      ],
+      "conclusion": "在该构造算例中，连续解样本的局部差分缺陷为 2h²，经边值约束求出的全局误差最大值是 h²/4。对其他方程，局部差分精度与全局误差的关系仍需独立核验。",
+      "cite": {
+        "source": "SC9",
+        "at": "§10.3.2 式 (10.3.10) 的三点内部差分；制造解方法见 [SC8] Knupp 章节 §3。本页四次函数、误差校正及唯一性推导为原创。"
+      }
+    },
+    "example": {
+      "title": "在三个网格上复算同一个稳态方程",
+      "problem": "对正文四次制造解，从 N=4、8、16 的均匀网格求离散解中点值和最大误差。给出可从差分方程独立求解的方法，并由误差比计算观测阶。",
+      "steps": [
+        "连续中点值为 (1/2)⁴−1/2=−7/16。N 均为偶数，中点包含在三个网格，误差最大值 E=h²/4。",
+        "先令试探数组 W₀=W₁=0，按 Wᵢ₊₁=2Wᵢ−Wᵢ₋₁+h²·12xᵢ² 递推出 W_N。再在第 i 点减去 iW_N/N，得到满足右端点为零的解。校正项是线性的，因此内部差分不变。",
+        "由精确误差或逐点检验得到 E 分别为 1/64、1/256、1/1024。把误差加到 −7/16，离散中点依序是 −27/64、−111/256、−447/1024。",
+        "连续两组粗细误差之比都是 4。每次 h 减半，所以两次观测阶均为 log₂4=2。"
+      ],
+      "answer": "N=4、8、16 的中点值依序为 −27/64、−111/256、−447/1024，最大误差分别为 1/64、1/256、1/1024，两次观测阶都为 2。",
+      "check": "用递推加线性校正求 U，逐点复代残差并检查边界。另在每张网格上减去解析值，独立求最大值和粗细误差比。求解器只使用方程右端与边界。",
+      "cite": {
+        "source": "SC4",
+        "at": "Order of Grid Convergence 的误差与网格间距关系。方程、网格、递推实现与数值为本项目编写。"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "残差已经是零，采样点上就一定等于连续解。",
+        "right": "零残差表示满足给定离散方程。主例的离散解残差为零，中点仍与连续解相差 h²/4。",
+        "cite": {
+          "source": "SC9",
+          "at": "§10.3.2 说明网格微分矩阵的近似关系；[SC4] Order of Grid Convergence 用离散解与连续解的差定义误差。"
+        }
+      },
+      {
+        "wrong": "空间网格减半，把时间步也减半就会保住同样的稳定条件。",
+        "right": "显式扩散的 r 由 Δt/h² 控制。两者都减半时 r 翻倍。若要保持同样的 r，应把时间步缩为四分之一。",
+        "cite": {
+          "source": "SC7",
+          "at": "第 14 讲 FD Scheme 中 r 的定义，及 Growth factor 下的稳定界。"
+        }
+      },
+      {
+        "wrong": "网格越细，任一浮点差分的误差都会越小。",
+        "right": "截断误差可以下降，近似相等的浮点数相减也会损失有效数字。SC-E10 中过小步长使自变量的两次取值舍入到同一点。",
+        "cite": {
+          "source": "SC2",
+          "at": "§5.5.2 Stability 的舍入分析，式 (5.5.8) 和例 5.5.4。"
+        }
+      },
+      {
+        "wrong": "通过制造解测试，就能判断模型符合实际观测。",
+        "right": "制造解测试针对规定方程。模型确认还需要独立观测，并要说明对齐方式和容许偏差。",
+        "cite": {
+          "source": "SC8",
+          "at": "Patrick Knupp 章节 §§2–3 的数值核验限制；[SC5] Validation 对观测比较的说明。"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "将带单位、边界和可观测量的一维问题写成固定端值的离散数组。",
+    "推导三点差分对多项式的局部误差，并用唯一性解释主例的全局误差。",
+    "用 Python 运行依次读取旧时间层的显式扩散步进，在给定 r 下检验范围控制。",
+    "对同一个观测量绘制或列出三张网格的误差、观测阶和外推值。",
+    "用独立测试定位离散残差、未达收敛的求解误差、舍入误差或模型偏差。",
+    "交付一份能复算的参数和环境记录，说明在两种对照中各固定了哪些条件。"
+  ],
+  "coreTopics": [
+    "数值建模与可观测量",
+    "空间网格与边值",
+    "三点差分和制造解",
+    "残差与误差传播",
+    "显式时间步进与稳定",
+    "网格收敛和外推",
+    "浮点误差与缺陷定位",
+    "模型确认与可复算记录"
+  ],
+  "syllabus": [
+    {
+      "title": "从科学问题到数学输入",
+      "topics": [
+        "写清空间区间、时间范围、单位、参数、初始和边界值，为结论指定同一观测量。把连续模型转成网格后，边界行与内部模板分别构造。",
+        "读 [SC1] 第 3 讲开头和 [SC9] §10.3.2，完成 SC-E01、SC-E03。"
+      ]
+    },
+    {
+      "title": "三点模板和可检验解",
+      "topics": [
+        "用 Dₕ²Vᵢ=(Vᵢ₋₁−2Vᵢ+Vᵢ₊₁)/h² 建立方程。制造解将连续右端和边界先确定，再运行只使用这些输入的求解器。",
+        "读 [SC9] 式 (10.3.10) 的内部行与 [SC8] Knupp 章节 §3，做 SC-E02、SC-E11，独立复算正文推导。"
+      ]
+    },
+    {
+      "title": "残差、求解误差和离散误差",
+      "topics": [
+        "候选与离散方程的残差用于查实现或求解收敛，求解误差是候选到离散方程精确解的差。精确离散解到连续解样本的差另行量化，误差口径固定到同一网格量。",
+        "读 [SC8] Knupp 章节 §§2–3 和 [SC4] Order of Grid Convergence，完成 SC-E06。"
+      ]
+    },
+    {
+      "title": "显式步进和稳定条件",
+      "topics": [
+        "显式时间层从旧数组读入，内点更新是三个值的加权和。对该一维扩散式，0≤κΔt/h²≤1/2 保证非负权重；网格加密要一并解释步长和工作量。",
+        "读 [SC3] 第 15 讲的离散最大值原理与 [SC7] 第 14 讲热方程稳定界，完成 SC-E07 至 SC-E09。"
+      ]
+    },
+    {
+      "title": "网格加密与收敛阶",
+      "topics": [
+        "保持方程、边界、求解口径和比较量一致，在几张网格上比较非零误差。若相邻网格差符合单一主项，再用理查森外推（Richardson extrapolation）消去首项，记录外推假设。",
+        "读 [SC4] 的 Order of Grid Convergence、Asymptotic Range of Convergence 和 Richardson Extrapolation，做 SC-E04、SC-E05。"
+      ]
+    },
+    {
+      "title": "精度限制和故障诊断",
+      "topics": [
+        "舍入、过早停止、错误模板和参数更改都可能使误差比偏离预期。先验证简单多项式与边界，再改变单一因素，观察误差由谁主导。",
+        "读 [SC2] §5.5.2 的舍入例和 [SC8] Knupp 章节 §3，完成 SC-E06、SC-E10、SC-E11。"
+      ]
+    },
+    {
+      "title": "模型确认与复现记录",
+      "topics": [
+        "在独立观测量上明确单位、容许差和测量条件，对照网格误差与观测差异。保留方程与代码版本、网格和时间参数、运行命令及原始输出，再用新输入检查结论的适用范围。",
+        "读 [SC5] 的 Validation Assessment Process 和 [SC6] 的 Software、Keeping track of changes，完成 SC-E12 与项目。"
+      ]
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "SC-E01｜题目：长度为 1 的区间分成 4 个等长区间。在扩散式中 κ=1/8，空间和时间单位满足 κ 的量纲为长度平方除以时间。时间步 Δt=1/8。求网格点数、内点数、r 及允许的最大时间步。\n解析：h=1/4，共 5 个网格点、3 个内点。r=(1/8)(1/8)/(1/4)²=1/4。要保持 0≤r≤1/2，最大步长为 h²/(2κ)=(1/16)/(1/4)=1/4。\n掌握检查：区分小区间和点数。检查 r 是无量纲，边界两点不做内部更新。"
+    },
+    {
+      "type": "证明题",
+      "description": "SC-E02｜题目：取 v(x)=x³+2x²，在 x=1/4 用三点差分，步长先取 1/8 再取 1/4。推导两次结果，并判断由这两个误差能否估计收敛阶。\n解析：二次项的二阶差分为 4。展开三次项，(x+h)³−2x³+(x−h)³=6xh²，所以两次都是 6/4+4=11/2，与 v″ 一致。两次误差都为 0，误差比 0/0 无定义。\n掌握检查：这一测试可检查系数与索引。用会产生非零截断误差的制造解测试阶数。"
+    },
+    {
+      "type": "综合题",
+      "description": "SC-E03｜题目：在 [0,1] 等分为 3 个小区间。给 u″=2、u(0)=0、u(1)=3，写两条内部差分方程，解出两个内点，并与 u=x²+2x 比较。\n解析：乘 h²=1/9 后得 U₂−2U₁=2/9 及 U₁−2U₂=−25/9，第二式已经移入右端的边界值 3。联立得 U₁=7/9、U₂=16/9，正好等于连续解在 1/3、2/3 的取值。\n掌握检查：逐点检查两端值与内部残差，尤其是右端 3 移到方程右侧时的符号。"
+    },
+    {
+      "type": "综合题",
+      "description": "SC-E04｜题目：正文四次制造解改为 N=5。求最大绝对网格误差及出现位置。比较它与 h²/4 的关系。\n解析：离中点最近的是 x=2/5、3/5，此时 x(1−x)=6/25。乘 h²=1/25 得 6/625，两点达到相同最大值。因为网格不含 x=1/2，最大误差比 h²/4=1/100 小。\n掌握检查：误差最大值取在离散点上，检查位置与最大值都满足题设而非在整个连续区间取最大。"
+    },
+    {
+      "type": "综合题",
+      "description": "SC-E05｜题目：同一可观测量在 N=6、12、24 的网格上为 Q₆=29/36、Q₁₂=55/72、Q₂₄=217/288。网格每次减半。若误差只有同一个幂次的主项，求观测阶并由两张细网格外推。\n解析：两次粗值减细值为 1/24、1/96，比例为 4，所以 p=2。设 Qₕ=Q+C h²，两张细网格的首项比为 4。计算 (4Q₂₄−Q₁₂)/3=3/4，消去 C h²。若还有更高项，得到的是外推估计。\n掌握检查：先确认比较的是同一位置、单位和定义。若相邻差为零或改变符号，单一主项模型还需要额外检查。"
+    },
+    {
+      "type": "综合题",
+      "description": "SC-E06｜题目：对正文 N=4 的稳态方程，比较精确离散解 U 与连续解在网格上的样本 W。分别计算内部最大残差 ‖Dₕ²V−f‖∞ 和相对连续解样本的最大绝对误差。\n解析：对 U，残差为 0，样本误差 h²/4=1/64。对 W，样本误差为 0，Dₕ²W−f=2h²=1/8，所以残差最大值为 1/8。\n掌握检查：这两个指标回答不同问题。比较残差时要使用同一缩放，这里使用已经除以 h² 的模板。"
+    },
+    {
+      "type": "编程题",
+      "description": "SC-E07｜题目：在固定两端为零的 5 点网格，用 r=1/4 演化初值 [0,3,1,2,0] 两步。用 Python 实现每一步，并写出两个时间层。\n解析：第一层三点内部更新为 7/4、7/4、5/4。再用整个第一层做旧值，得 21/16、13/8、17/16。输出 [0,7/4,7/4,5/4,0] 与 [0,21/16,13/8,17/16,0]。两层的内部值均未超出初始与边界值的范围。\n掌握检查：每步写入新数组，逐点读旧层。若从左到右覆盖同一个数组，第二个更新就会读取已经改变的邻居。"
+    },
+    {
+      "type": "证明题",
+      "description": "SC-E08｜题目：在 4 点周期网格上，首尾视为相邻，初值 [1,−1,1,−1]。证明这组值经过显式扩散一步后整体乘同一倍数。比较 r=1/4 和 r=3/4 两步后的最大绝对值。\n解析：左右邻居都等于当前值的相反数。更新为 [−r+(1−2r)−r] 乘当前值，所以倍数 1−4r。r=1/4 时倍数 0，两步后最大值 0；r=3/4 时倍数 −2，两步后最大绝对值 4。\n掌握检查：指出后一组放大的原因是该特定模式的倍数绝对值大于一。本题比较固定初值和算法，只有 r 变化。"
+    },
+    {
+      "type": "实验题",
+      "description": "SC-E09｜题目：用 κ=1、r=1/4 的显式更新模拟到 T=1/8。区间 [0,1] 的 N 先取 4 再取 8。计算两种运行步数与内点更新次数，把一次内点更新计为一个工作量单位。\n解析：N=4 时 Δt=1/64，共 8 步，3 个内点，做 24 次更新。N=8 时 Δt=1/256，共 32 步，7 个内点，做 224 次更新。更新数之比为 28/3。模型计数针对相同物理终止时间和相同 r。\n掌握检查：区分空间点数、时间步数和两者乘积。观察到的耗时还会受实现和环境影响。"
+    },
+    {
+      "type": "实验题",
+      "description": "SC-E10｜题目：用前向差分 ((1+h)²−1)/h 近似 x² 在 x=1 的导数。按二进制双精度，分别取 h=2⁻²⁶、2⁻⁵⁴，比较运行值和精确算术。\n解析：精确式展开为 2+h，两次离真实导数 2 都差 h。双精度下，h=2⁻²⁶ 时读数为 2+2⁻²⁶。h=2⁻⁵⁴ 时，1+h 舍入成 1，整个差分为 0，离导数差 2。\n掌握检查：报告 h、是否发生 1+h=1、差分值和误差。保留精确分数对照，将浮点损失和截断误差分开。"
+    },
+    {
+      "type": "编程题",
+      "description": "SC-E11｜题目：对正文的 u，在 x=1/2 以 h=1/4、1/8 分别计算 Dₕ²u。再运行一个错误版本，分子相同但除以 h。比较两版本对真值 3 的绝对误差，并写一条能识别错误的断言。\n解析：正确值为 3+2h²，误差分别 1/8、1/32，误差比为 4。错误版本给 h(3+2h²)，分别为 25/32、97/256，对 3 的绝对误差为 71/32、671/256。可在精确算术中断言两组误差正好为 1/8、1/32，再检查误差比为 4。\n掌握检查：同一 x 和连续函数应在两次测试中保持固定。错误版的差分本身变小，并不能视为误差变小。"
+    },
+    {
+      "type": "实验题",
+      "description": "SC-E12｜题目：把正文稳态模型用于一份独立的合成观察。中点观测值为 −2/5，约定同单位允许偏差 1/100。比较 N=4、8 的模型计算与观测，再比较连续方程中点解与观测，分别说明数值和模型两项能得出什么。\n解析：N=4 的计算值与观测相差 7/320，N=8 相差 43/1280。连续解 −7/16 与观测差 3/80，三者均超过阈值。加密使与连续方程的误差从 1/64 降至 1/256，离观测的差反而增大。因此数值向所给方程收敛，该模型在题设观测上未达到容许偏差。\n掌握检查：把参考方程解、独立观测、数值解三个对象列开。此题的观察是合成的，结论限于给定中点和阈值。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "一维扩散与网格误差复核",
+      "description": "提交一份小型 Python 实验。任选平滑多项式制造一个稳态边值问题，用同一求解器计算三张网格并从另一实现或精确式复核；再用给定初值运行两种 r 的短时扩散，比较最大范数。固定每组对照的模型参数，记录误差、残差、容许量和一个不通过的测试。",
+      "deliverable": "连续问题与参数表、可运行程序和命令、Python 版本、三网格结果、步进轨迹及一页误差解释。"
+    }
+  ],
+  "completion": {
+    "basic": "独立正确完成 SC-E01 至 SC-E12 至少 9 题，且 SC-E03、SC-E05、SC-E06、SC-E07、SC-E12 正确。对照公式说明误差和残差各用哪个参照。",
+    "proficient": "完成全部 12 题以及一维扩散项目。另换一组边界数据复核 SC-E03 的端点，重跑 SC-E07、SC-E11，保留逐点结果和可复现命令。",
+    "researchReady": "结合 SC-E05、SC-E06、SC-E08、SC-E10、SC-E12 检验一份未见模拟，说明稳定条件、误差参照和观测适用性。可以进入计算科学或计算物理，复杂模型假设、真实测量和更高维算法需要相应的额外证据。"
+  },
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[SC1] MIT 18.303 秋季 2014 第 3 讲 Finite-Difference Methods and Accuracy",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-303-linear-partial-differential-equations-analysis-and-numerics-fall-2014/cb356fd55e96f5d879271582df709f55_MIT18_303F14_Lecture3.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[SC2] Driscoll、Braun，Fundamentals of Numerical Computation §5.5 Convergence of Finite Differences",
+      "institution": "Fundamentals of Numerical Computation",
+      "url": "https://fncbook.com/fd-converge/",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[SC3] Tyrone Rees，Oxford Numerical Solution of Differential Equations 第 15 讲",
+      "institution": "University of Oxford",
+      "url": "https://www.numerical.rl.ac.uk/media/people/tyrone-rees/nsde/notes/Lecture15.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[SC4] NASA Glenn，Examining Spatial (Grid) Convergence",
+      "institution": "NASA Glenn Research Center",
+      "url": "https://www.grc.nasa.gov/www/wind/valid/tutorial/spatconv.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SC6] Wilson 等，Good Enough Practices in Scientific Computing",
+      "institution": "PLOS Computational Biology",
+      "url": "https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1005510",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SC8] Patrick Knupp，Code Verification for Phenomenological Modeling and Simulation Software",
+      "institution": "NASA Technical Publications",
+      "url": "https://www.nas.nasa.gov/assets/nas/pdf/papers/NASA-TP-2016-219422_and_JANNAF-GL-2016-0001.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "SC1",
+      "sourceType": "大学课程",
+      "title": "[SC1] MIT 18.303 秋季 2014 第 3 讲 Finite-Difference Methods and Accuracy",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-303-linear-partial-differential-equations-analysis-and-numerics-fall-2014/cb356fd55e96f5d879271582df709f55_MIT18_303F14_Lecture3.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SC2",
+      "sourceType": "教材",
+      "title": "[SC2] Driscoll、Braun，Fundamentals of Numerical Computation §5.5 Convergence of Finite Differences",
+      "institution": "Fundamentals of Numerical Computation",
+      "url": "https://fncbook.com/fd-converge/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SC3",
+      "sourceType": "大学课程",
+      "title": "[SC3] Tyrone Rees，Oxford Numerical Solution of Differential Equations 第 15 讲",
+      "institution": "University of Oxford",
+      "url": "https://www.numerical.rl.ac.uk/media/people/tyrone-rees/nsde/notes/Lecture15.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SC4",
+      "sourceType": "官方文档",
+      "title": "[SC4] NASA Glenn，Examining Spatial (Grid) Convergence",
+      "institution": "NASA Glenn Research Center",
+      "url": "https://www.grc.nasa.gov/www/wind/valid/tutorial/spatconv.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SC5",
+      "sourceType": "官方文档",
+      "title": "[SC5] NASA Glenn，Validation Assessment",
+      "institution": "NASA Glenn Research Center",
+      "url": "https://www.grc.nasa.gov/www/wind/valid/tutorial/valassess.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SC6",
+      "sourceType": "其他",
+      "title": "[SC6] Wilson 等，Good Enough Practices in Scientific Computing",
+      "institution": "PLOS Computational Biology",
+      "url": "https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1005510",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SC7",
+      "sourceType": "大学课程",
+      "title": "[SC7] MIT 18.336 春季 2009 第 14 讲 Von Neumann Stability Analysis",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-336-numerical-methods-for-partial-differential-equations-spring-2009/c7c12accea163007923288875bb42604_MIT18_336S09_lec14.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SC8",
+      "sourceType": "其他",
+      "title": "[SC8] Patrick Knupp，Code Verification for Phenomenological Modeling and Simulation Software",
+      "institution": "NASA Technical Publications",
+      "url": "https://www.nas.nasa.gov/assets/nas/pdf/papers/NASA-TP-2016-219422_and_JANNAF-GL-2016-0001.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SC9",
+      "sourceType": "教材",
+      "title": "[SC9] Driscoll、Braun，Fundamentals of Numerical Computation §10.3 Differentiation Matrices",
+      "institution": "Fundamentals of Numerical Computation",
+      "url": "https://fncbook.com/diffmats/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}

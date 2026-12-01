@@ -1,0 +1,389 @@
+{
+  "schemaVersion": 2,
+  "slug": "transaction-systems",
+  "title": "事务处理",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "以事务为单位分析并发读写与崩溃恢复。学完能检查冲突可串行化和死锁，解释不同快照的读值，并用数据库预写日志推导重启结果。",
+  "why": "数据库系统介绍事务、锁、页和预写日志，操作系统提供互斥、阻塞和持久 I/O 的概念。本页继续追问多个事务交错时谁能看到哪个值，锁何时被授予，哪些已提交和未提交的更新需要在重启时处理。存储系统讨论文件和设备的块级恢复，查询处理与优化讨论同一查询的执行计划。本页把事务身份、隔离承诺与数据库日志联系起来，供分布式数据库进一步讨论跨节点的事务。开始前应能解释什么是已提交读写，并沿一条页写入指出缓冲与持久边界。先读 [TX1]、[TX2] 并画冲突图，做 TX-E01 至 TX-E05，再读 [TX5]、[TX6]、[TX7]，逐项复算日志和快照。习题与完成门槛由本项目以草稿（draft）编写，与学校作业及评分标准无关。",
+  "lesson": {
+    "intuition": "展馆的登记系统需要同时维护两个展柜的数据。一位工作人员改动第一柜时，另一位可以改动互不相干的第二柜；读取两柜的事务还需知道自己看到的是哪一版。在并发执行的纸面记录里，可以画箭头表达谁的读写必须先于谁。若每笔事务先取得所需权限，再进入只释放权限的阶段，所有这种箭头会朝同一个时间顺序。另一个时间顺序来自持久存储。页可能尚未写入，数据库却已经确认提交；页也可能带着待撤销的改动先写出。恢复要依靠单独保存的事务日志判断哪些记录重做，以及哪些事务还没有撤销完。",
+    "definitions": [
+      {
+        "term": "事务与 ACID",
+        "english": "transaction and ACID",
+        "statement": "事务是一组以提交或中止为边界的操作。原子性使这组效果作为整体生效或消失；一致性要求正确事务与已声明约束保持合法状态；隔离性规定并发事务的可见性及交错保证；持久性要求已确认的提交在约定故障后可恢复。",
+        "cite": {
+          "source": "TX1",
+          "at": "PDF 第 1 页 Transactions、ACID 释义与并发示例。"
+        }
+      },
+      {
+        "term": "调度与冲突图",
+        "english": "schedule and conflict graph",
+        "statement": "调度是保持每个事务内部顺序的交错序列。两个不同事务访问同一数据对象且至少有一次写时，这对操作冲突。按先后给事务连有向边。冲突可串行化（conflict serializability）等价于该图无环，任一拓扑序都给出一种冲突等价的串行顺序。",
+        "cite": {
+          "source": "TX2",
+          "at": "Conflict Serializability 及 Conflict Dependency Graph 的冲突条件、边向和无环判据。"
+        }
+      },
+      {
+        "term": "两阶段锁与严谨两阶段锁",
+        "english": "two-phase locking and rigorous two-phase locking",
+        "statement": "读取持共享锁 S，写入持排他锁 X。同一对象上多个 S 可并存，X 排斥其他事务的 S 或 X。基本两阶段锁（2PL）从第一次释放起不得再获得新锁。严谨两阶段锁在提交或撤销完成后释放该事务所有 S、X 锁。",
+        "cite": {
+          "source": "TX3",
+          "at": "§§1–2 Transaction Locks、Two-Phase Locking 与 Strong Strict Two-Phase Locking。"
+        }
+      },
+      {
+        "term": "多版本并发控制与快照",
+        "english": "multiversion concurrency control and snapshot",
+        "statement": "多版本并发控制保存同一对象的多个版本并按可见性规则选择。快照（snapshot）规定一次读能看到哪一批提交版本。不同隔离级别可以在每条语句或每个事务开始读时确定视图；写入冲突和跨行不变量由具体隔离规则进一步约束。",
+        "cite": {
+          "source": "TX6",
+          "at": "§13.2 引言、§§13.2.1–13.2.3 的语句快照、事务快照和串行化差异。"
+        }
+      },
+      {
+        "term": "预写日志与页序号",
+        "english": "write-ahead logging and page log sequence number",
+        "statement": "日志序号（LSN）给日志记录排序。pageLSN 是当前页映像所反映的最近更新的序号，flushedLSN 是已经持久的日志前缀末尾。允许页写出前要求 pageLSN≤flushedLSN；返回提交成功前须使该事务的提交记录及之前的日志持久。",
+        "cite": {
+          "source": "TX5",
+          "at": "§2 WAL Records、图 1，以及 §3 Normal Execution 对页写出与提交的顺序；[TX8] §5 Write-Ahead Logging 的提交步骤。"
+        }
+      },
+      {
+        "term": "重复历史与补偿日志",
+        "english": "repeat history and compensation log record",
+        "statement": "数据库恢复算法 ARIES（Algorithms for Recovery and Isolation Exploiting Semantics）先重建事务表与脏页表。recLSN 记某页可能未持久的最早更新序号，重做按序补上页所缺的历史。撤销沿同一事务的前序日志 prevLSN 逆行，补偿日志记录（CLR）保存撤销动作的重做信息和下一条待撤销位置 undoNextLSN，重启后据此接续。",
+        "cite": {
+          "source": "TX5",
+          "at": "§§3–5 的 Transaction Abort、Dirty Page Table、Fuzzy Checkpoints、Analysis、Redo、Undo。"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用最后一次授锁证明冲突可串行化",
+      "claim": "在无锁升级的有限读写调度中，若访问都持合适的锁，互斥规则有效，且各事务遵守基本 2PL，则按最后一次获锁时刻排列事务，所得串行顺序保持全部冲突对的方向。",
+      "assumptions": [
+        "事件为全序，授锁和释放各自在清楚的位置发生。读持 S 或 X，写持 X。假设业务对象已完整列出，本文不处理范围锁和锁升级。",
+        "考察已执行完的读写调度，至少访问一个对象的每笔事务都有最后一次授锁时刻。允许在提交前释锁，事务回滚与读写可见性另外判定。"
+      ],
+      "steps": [
+        "记事务 Tᵢ 最后一次获锁的位置为 Lᵢ。由于第一次释放后不再获锁，Tᵢ 的所有释放事件都发生在 Lᵢ 之后。",
+        "取冲突图的一条边 Tᵢ→Tⱼ。存在同一对象 x 上先执行的 Tᵢ 操作和后执行的 Tⱼ 操作，至少有一边持 X。",
+        "两个用于这对操作的持锁区间不相交，且分别包含各自操作。由于 Tᵢ 的操作先发生，Tᵢ 必须在 Tⱼ 得到该锁之前释放自己的对应锁。",
+        "因此 Lᵢ 小于 Tᵢ 的对应释放时刻，释放又小于 Tⱼ 的对应授锁时刻，而后者不大于 Lⱼ。每条边都满足 Lᵢ<Lⱼ。",
+        "按 L 从小到大串行执行，能保留各事务内顺序以及每一对冲突操作的原有先后关系，所以与原调度冲突等价。",
+        "同样的严格递增关系排除了冲突图中的环。若有事务持锁互等而未完成，这个证明不提供它们仍能完成的保证。"
+      ],
+      "conclusion": "每条读写冲突边在最后授锁时刻上严格向前，证明了基本 2PL 允许的已完成调度具有冲突等价串行顺序。持锁到结束与死锁处理提供另外两类保证。",
+      "cite": {
+        "source": "TX3",
+        "at": "§§1–2 授锁互斥和 2PL 的两阶段规则；[TX1] PDF 第 2 页的两阶段锁定理，[TX2] Conflict Dependency Graph。按最后授锁时刻的证明为本页编写。"
+      }
+    },
+    "example": {
+      "title": "两个修改者与一个读取者的锁轨迹",
+      "problem": "柜 A=5、B=9。给事件序号，1 授 T1 X(A)，2 授 T2 X(B)，3 T1 写 A=7，4 T2 写 B=12，5 T3 请求 S(A)，6 T1 提交并释锁，7 授 T3 S(A)，8 T3 读 A，9 T3 请求 S(B)，10 T2 提交并释锁，11 授 T3 S(B)，12 T3 读 B，13 T3 提交并释锁。指出两处等待、最后授锁时刻、读值及冲突等价顺序。",
+      "steps": [
+        "事件 5 中 T3 等待 T1 的 X(A)；事件 9 中 T3 等待 T2 的 X(B)。在对应事务释锁后，T3 于事件 7、11 实际获锁。",
+        "T1、T2、T3 的最后授锁位置分别为 1、2、11。T3 可在已持 S(A) 时继续申请 S(B)，并在最后一起释放。",
+        "写 A 在读 A 之前，写 B 在读 B 之前，得到边 T1→T3、T2→T3。T1、T2 操作对象不同，无二者之间的边。T3 读到 7、12。"
+      ],
+      "answer": "两次等待发生在 5、9。读值按 A、B 为 7、12。按锁点得 T1、T2、T3；冲突图还允许 T2、T1、T3。",
+      "check": "把授锁时刻与申请时刻分别标记，按成功的读写操作画冲突图，并用两种串行顺序逐项检查读值。",
+      "cite": {
+        "source": "TX3",
+        "at": "§§1–3 的 S/X 许可、严谨两阶段锁和等待边；展柜取值和事件为本项目编写。"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "两阶段锁保证调度正确，就不会出现互相等待。",
+        "right": "两阶段限制的是已完成事务如何获得与释放锁。几个事务可以各持一把并互等下一把，等待图此时有环。",
+        "cite": {
+          "source": "TX3",
+          "at": "§2 的保障边界与 §3 Deadlock Handling。"
+        }
+      },
+      {
+        "wrong": "数据库提交成功时，所有改过的数据页一定已经写入主存储。",
+        "right": "NO-FORCE 下以提交记录和所需日志持久为提交前提，数据页可以晚些写出。崩溃时根据已持久日志补做。",
+        "cite": {
+          "source": "TX4",
+          "at": "PDF 第 3 页 Disk-intact recovery，steal、no force 和 WAL。"
+        }
+      },
+      {
+        "wrong": "两笔事务更新不同的行，固定快照就自动满足跨行约束。",
+        "right": "若两笔事务用同一旧快照检查跨行条件，只比较各自的写集合可能漏掉相互影响。需要按所选隔离协议处理这类依赖。",
+        "cite": {
+          "source": "TX6",
+          "at": "§13.2.2 与 §13.2.3 的 serialization anomaly、读写依赖和重试。"
+        }
+      },
+      {
+        "wrong": "恢复只重做已提交事务就等于 ARIES 的重做阶段。",
+        "right": "ARIES 先重复相关历史，包括未完成事务的更新和既有的 CLR。再用撤销阶段消除未完成事务的影响。",
+        "cite": {
+          "source": "TX5",
+          "at": "§1 Repeating History During Redo，§5 Redo Phase、Undo Phase。"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给一份多对象更新写出提交与撤销的可见结果，以及需要保持的业务不变量。",
+    "从有限读写调度构造冲突图，判断是否冲突可串行化并列出串行顺序。",
+    "用获锁点证明基本两阶段锁的保障，另用等待图判断死锁并验证释放顺序。",
+    "比较语句快照、事务快照与可串行化，举例解释写偏斜怎样破坏跨行约束。",
+    "根据页与日志序号判断允许刷页和确认提交的时刻。",
+    "按分析、重做、撤销和补偿记录推演一个给定崩溃日志的最终状态。"
+  ],
+  "coreTopics": [
+    "ACID 与业务不变量",
+    "冲突图与串行顺序",
+    "共享锁和排他锁",
+    "两阶段锁、级联撤销与死锁",
+    "快照与多版本并发",
+    "预写日志与页写出",
+    "ARIES 分析、重做及撤销",
+    "脏页表和补偿记录"
+  ],
+  "syllabus": [
+    {
+      "title": "事务约束与可见结果",
+      "topics": [
+        "把一组读写划成提交或中止的单位，先列出正常完成应保持的业务不变量。并发隔离、崩溃持久和业务逻辑都可用独立用例核对。",
+        "阅读 [TX1] 第 1 页和 [TX2] Transactions，做 TX-E01。"
+      ]
+    },
+    {
+      "title": "由冲突边检查串行顺序",
+      "topics": [
+        "对同一对象且至少一次写的跨事务操作连边，读读同对象不连边。无环图的任一拓扑序保留全部冲突顺序。",
+        "阅读 [TX2] Conflict Serializability、Conflict Dependency Graph，做 TX-E02、TX-E03。"
+      ]
+    },
+    {
+      "title": "两阶段锁与等待图",
+      "topics": [
+        "读写先取兼容的 S、X，第一次释放标志着不再获锁。严谨 2PL 持锁至事务结束可避免读取待撤销写入；等待图描述正在阻塞谁。",
+        "阅读 [TX3] §§1–3，复算正文推导及 TX-E04、TX-E05。"
+      ]
+    },
+    {
+      "title": "隔离级别、版本和异常",
+      "topics": [
+        "查询可以使用语句级或事务级快照。辨别脏读、重复读变化和谓词结果变化，固定快照下仍需检查写偏斜等串行化异常。",
+        "阅读 [TX6] §§13.2.1–13.2.3 和表 13.1，做 TX-E06、TX-E07，再用 [TX7] 做 TX-E12。"
+      ]
+    },
+    {
+      "title": "事务日志与缓冲写出",
+      "topics": [
+        "STEAL 允许未提交改动写出，NO-FORCE 允许提交时页尚未写出，分别引入撤销和重做需要。前序日志持久才可刷页，确认提交需要持久提交记录。",
+        "阅读 [TX4] 的 Disk-intact recovery、[TX8] §2 Buffer Pool Management Policies 和 §5 Write-Ahead Logging 及 [TX5] §2，做 TX-E08。"
+      ]
+    },
+    {
+      "title": "分析、重复历史和可重启撤销",
+      "topics": [
+        "分析识别未完成事务与可能缺少更新的脏页，从最小 recLSN 起扫描重做。按页序号筛选更新和 CLR，逆着未完成事务的日志链撤销并记录接续点。",
+        "阅读 [TX5] 的 Fuzzy Checkpoints、§5 ARIES Recovery 和 Transaction Abort 中的 CLR，做 TX-E09 至 TX-E11。"
+      ]
+    },
+    {
+      "title": "本地证据与后续边界",
+      "topics": [
+        "为了复现，固定合成初值、调度、隔离模式、稳定日志前缀与故障点。存储层块安装、数据库事务日志和未来多节点提交分别依赖各自的状态和持久化条件。",
+        "阅读 [TX7] Isolation And Concurrency 与 [TX5] §5，检查 TX-E12 与项目的观测范围。"
+      ]
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "TX-E01｜题目：展览同组的两柜挂件数最初 (A,B)=(7,5)，总和应为 12。一笔事务从 A 移 3 件给 B，分别写两个柜数。给正常提交、中止后应观察的状态，并判断 (4,5) 是否可作为事务完成状态。\n解析：事务提交时同时保留 A=7−3=4、B=5+3=8，观察 (4,8)。中止则恢复 (7,5)。若完成后为 (4,5)，既只保留了事务一半效果，合计也仅 9，违反业务约束。\n掌握检查：中止不能只停止余下操作，还须去除已经产生的效应。核对两种合法状态都保留合计 12。"
+    },
+    {
+      "type": "编程题",
+      "description": "TX-E02｜题目：把以下调度写成列表，依序 R₁(x)、R₂(x)、W₁(y)、R₃(y)、W₂(x)、W₂(z)、R₃(z)。用 Python 枚举跨事务冲突并找所有拓扑顺序。\n解析：x 上的两次读互不冲突，R₁(x) 在 W₂(x) 前给边 1→2。y 给 1→3，z 给 2→3。边集为 {(1,2),(1,3),(2,3)}，唯一顺序是 (1,2,3)。\n掌握检查：只看不同事务的配对。把冲突边与源操作一起列出以便验证边向。"
+    },
+    {
+      "type": "证明题",
+      "description": "TX-E03｜题目：调度 R₁(u)、R₂(v)、W₁(v)、W₂(u) 是否冲突可串行化？说明基本 2PL 能否把这四个读写都按题设顺序执行。\n解析：u 上 R₁ 在 W₂ 前，给 1→2；v 上 R₂ 在 W₁ 前，给 2→1。有环。若基本 2PL 能产生这条已完成调度，正文的锁点证明将要求 L₁<L₂ 且 L₂<L₁，矛盾，所以不能。\n掌握检查：不要因对象总数少就把交错误判成某种串行顺序，冲突约束来自两条边。"
+    },
+    {
+      "type": "综合题",
+      "description": "TX-E04｜题目：初始 x=3。基本 2PL 的玩具调度为 T1 取得 X(x)、写 8、释放；T2 取得 S(x)、读 x、释放，此时它还未提交；T1 随后中止，把 x 恢复为 3。给 T2 的旧读值、恢复值和需要连带中止的事务。严谨 2PL 会怎样安排读？\n解析：提前释锁符合基本的增长和收缩阶段约束。T2 读到仍未提交的写 8；T1 中止后 x 恢复 3，T2 依赖该撤销值，需连带中止。严谨 2PL 让 T2 的 S 请求等到 T1 完成撤销与释锁，再读到 3。\n掌握检查：检查读取当时 T1 是否已经提交。持锁到撤销完成可阻止这一未提交读。"
+    },
+    {
+      "type": "综合题",
+      "description": "TX-E05｜题目：T1 持 X(A) 等 X(B)，T2 持 X(B) 等 X(C)，T3 持 X(C) 等 X(A)。画等待图。若只中止 T3，并让获准事务随后各自完成并释放，分别列出解除顺序及还剩的等待边数。\n解析：初始边 1→2、2→3、3→1 构成环。T3 中止后释放 C，取消其请求。T2 获 C 后不再等待，只剩 1→2 一条等待边。T2 完成后释放 B，T1 获准，等待边变为 0。\n掌握检查：边的方向是等待方指向当前持锁者。被中止者的等待请求与已持锁都要清理。"
+    },
+    {
+      "type": "基础题",
+      "description": "TX-E06｜题目：按 PostgreSQL 18 普通只读 SELECT 的规则，R 第一次查询读 x=10。另一事务把 x 改为 20 并提交。R 在同一事务做第二次相同查询。READ COMMITTED 和 REPEATABLE READ 各读到什么？\n解析：READ COMMITTED 的每条 SELECT 用开启该语句时可见的提交版本，两次得 (10,20)。REPEATABLE READ 复用事务起始阶段获得的快照，两次得 (10,10)。没有读到对方未提交值。\n掌握检查：明确这里无本事务写入、查询也无额外锁子句。不要把 PostgreSQL 具体实现当成每个引擎的同名级别。"
+    },
+    {
+      "type": "证明题",
+      "description": "TX-E07｜题目：两盏展柜灯初始开关为 (X,Y)=(1,1)，要求至少一盏亮。T1 在读取 Y=1 后可令 X=0；T2 在读取 X=1 后可令 Y=0。两事务读取同一初始快照，并且玩具规则仅排除写入同一项的并发。给结果并遍历两种串行顺序。\n解析：并发时两者都看到另一盏亮，写集合不同，结果 (0,0) 违反约束。若先 T1，T2 看到 X=0 就保持 Y=1，结果 (0,1)；若先 T2，T1 保持 X=1，得 (1,0)。所以并发结果与任一串行顺序都不符，这类异常称写偏斜。\n掌握检查：两个写集合互不相交并未消除读写依赖。若只复核单行状态，可能漏掉关于两行的约束。"
+    },
+    {
+      "type": "综合题",
+      "description": "TX-E08｜题目：在启用 STEAL、NO-FORCE 的事务日志模型里，flushedLSN=40，拟写页 P、Q、R 的 pageLSN 分别是 30、40、50。另一笔事务的提交记录 LSN=60。哪些页可按 WAL 检查写出，何时可以返回提交成功？\n解析：P、Q 的页序号不超过 40，允许写出两页。R 至少要等日志前缀到 50。提交需要持久前缀覆盖 LSN 60，在 40 不能确认。NO-FORCE 下数据页尚未刷完也可以在前缀到 60 后确认。\n掌握检查：分别检查刷新数据页和确认提交的约束。日志缓冲里已有记录尚不足以替代持久前缀。"
+    },
+    {
+      "type": "编程题",
+      "description": "TX-E09｜题目：给持久日志 (10,T1,x,0→4)、(20,T1,提交)、(30,T2,x,4→9)、(40,T2,y,8→6)、(50,T3,z,1→7)、(60,T3,提交)。x、y 在 P 页，z 在 Q 页。崩溃盘上 P=(9,8)、pageLSN=30；Q=(1)、pageLSN=0。假设页包含其序号以前的更新，完整日志从头扫。确定提交者、重做和撤销顺序、最终值。\n解析：分析得 T1、T3 已提交，T2 未结束。重做按序，10、30 对 P 已反映，执行 40 得 P=(9,6)，执行 50 得 Q=(7)。撤销 T2 按 40、30 逆序，恢复 y=8、x=4，最终 (x,y,z)=(4,8,7)。每次撤销应登记相应 CLR。\n掌握检查：T2 也参与重做，随后才卸除其效果。核对页序号已包含的前缀及 T2 的同页两次更新。"
+    },
+    {
+      "type": "综合题",
+      "description": "TX-E10｜题目：沿用 TX-E09。一次恢复已把 P 的重做写至 LSN 40，Q 写至 50。撤销 y 后持久化 CLR 70，记 P 上 y=8、undoNextLSN=30，但对应数据页尚未写出即再次崩溃。给二次恢复的重做和撤销步骤。\n解析：磁盘 P 仍为 (9,6)，页序号 40。重做旧更新时都被页序号跳过，重做 CLR 70 将 y 设为 8，P 页序号变为 70。撤销阶段读 CLR 的接续点，从 30 恢复 x=4 并写下一条补偿记录。最终仍为 (4,8,7)。\n掌握检查：CLR 本身只需重做。已经撤销的 40 不再作为下一条撤销动作。"
+    },
+    {
+      "type": "综合题",
+      "description": "TX-E11｜题目：某检查点记录序号 80。分析后的脏页表 recLSN 为 P:35、Q:65、R:105。持久页序号分别 95、55、0。需要核对的更新是 35(P)、65(Q)、95(P)、105(R)。重做从哪里开始，哪些更新实际应用？\n解析：从最小 recLSN=35 开始扫描，检查点位置 80 只是分析的起点信息。P 的 35 和 95 两条均不大于其已持久页序号 95，跳过。Q 的 65>55 和 R 的 105>0 尚未反映，实际应用序号 65、105。\n掌握检查：区别扫描起点、页面最早可能待重做的位置和磁盘页已包含的位置。不要仅按检查点前后过滤。"
+    },
+    {
+      "type": "实验题",
+      "description": "TX-E12｜题目：使用 SQLite 临时本地库及两条连接。令 journal_mode=WAL，记录 x 初值 15。连接 R 显式开始读事务并先读一次；W 更新 x=29 后提交；R 在同一事务再读，结束后重读。记录三次结果和 SQLite 版本。\n解析：在复核环境中，R 前两次读到 15、15。它结束读事务后，新读取获得 29。写者提交使结果对新读快照可见，已建立的旧快照保持原值。脚本先确认 WAL 模式，再运行两条连接。\n掌握检查：第一次 SELECT 要在 W 提交之前执行，以建立旧快照。对照结果只验证 SQLite 这组安排的可见性，实际断电恢复另有试验。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "合成事务的调度与重启检查",
+      "description": "给三笔本地合成事务写一条无环、一条有环的调度，画冲突与等待图并写出理由。构造一段含同一页两事务更新、一次提交和一个补偿记录的日志，重放至少两个断点。再用 SQLite 或独立手算对照一个快照可见性场景。",
+      "deliverable": "调度、事务和页状态表、可运行 Python、本地测试输入、精确预期输出和两种断点的恢复报告。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 TX-E01 至 TX-E12 至少 9 题，且 TX-E02、TX-E05、TX-E07、TX-E08、TX-E09 正确。能够说明每步根据的约束和序号。",
+    "proficient": "完成全部 12 题与本地项目，另换冲突对象复算 TX-E02、TX-E05，并用初值和日志前缀重跑 TX-E10、TX-E12。",
+    "researchReady": "综合 TX-E03、TX-E07、TX-E09、TX-E10、TX-E11 分析一个新的单机事务模型，逐项说明可见性、锁和持久前缀。可以进入分布式数据库，跨节点故障和提交保证需要后续推导。"
+  },
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[TX1] MIT 6.830 秋季 2010 第 10 讲 Transactions and Locking",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-830-database-systems-fall-2010/10b223dc3daf6fda4001272799b153a0_MIT6_830F10_lec10.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[TX2] UC Berkeley CS 186 春季 2023，Transactions and Concurrency I",
+      "institution": "UC Berkeley",
+      "url": "https://cs186berkeley.net/resources/static/notes/n11-Xact1.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[TX3] CMU 15-445/645 秋季 2024 第 17 讲 Two-Phase Locking",
+      "institution": "Carnegie Mellon University",
+      "url": "https://15445.courses.cs.cmu.edu/fall2024/notes/17-twophaselocking.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[TX5] CMU 15-445/645 秋季 2024 第 21 讲 Database Crash Recovery",
+      "institution": "Carnegie Mellon University",
+      "url": "https://15445.courses.cs.cmu.edu/fall2024/notes/21-recovery.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[TX6] PostgreSQL 18 §13.2 Transaction Isolation",
+      "institution": "PostgreSQL",
+      "url": "https://www.postgresql.org/docs/18/transaction-iso.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[TX7] SQLite，Isolation In SQLite",
+      "institution": "SQLite",
+      "url": "https://www.sqlite.org/isolation.html",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "TX1",
+      "sourceType": "大学课程",
+      "title": "[TX1] MIT 6.830 秋季 2010 第 10 讲 Transactions and Locking",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-830-database-systems-fall-2010/10b223dc3daf6fda4001272799b153a0_MIT6_830F10_lec10.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "TX2",
+      "sourceType": "大学课程",
+      "title": "[TX2] UC Berkeley CS 186 春季 2023，Transactions and Concurrency I",
+      "institution": "UC Berkeley",
+      "url": "https://cs186berkeley.net/resources/static/notes/n11-Xact1.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "TX3",
+      "sourceType": "大学课程",
+      "title": "[TX3] CMU 15-445/645 秋季 2024 第 17 讲 Two-Phase Locking",
+      "institution": "Carnegie Mellon University",
+      "url": "https://15445.courses.cs.cmu.edu/fall2024/notes/17-twophaselocking.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "TX4",
+      "sourceType": "大学课程",
+      "title": "[TX4] MIT 6.830 秋季 2010 第 12 讲 Recovery",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-830-database-systems-fall-2010/f8656ba4421eb5f58cd138b085d89a72_MIT6_830F10_lec12.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "TX5",
+      "sourceType": "大学课程",
+      "title": "[TX5] CMU 15-445/645 秋季 2024 第 21 讲 Database Crash Recovery",
+      "institution": "Carnegie Mellon University",
+      "url": "https://15445.courses.cs.cmu.edu/fall2024/notes/21-recovery.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "TX6",
+      "sourceType": "官方文档",
+      "title": "[TX6] PostgreSQL 18 §13.2 Transaction Isolation",
+      "institution": "PostgreSQL",
+      "url": "https://www.postgresql.org/docs/18/transaction-iso.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "TX7",
+      "sourceType": "官方文档",
+      "title": "[TX7] SQLite，Isolation In SQLite",
+      "institution": "SQLite",
+      "url": "https://www.sqlite.org/isolation.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "TX8",
+      "sourceType": "大学课程",
+      "title": "[TX8] CMU 15-445/645 秋季 2024 第 20 讲 Database Logging",
+      "institution": "Carnegie Mellon University",
+      "url": "https://15445.courses.cs.cmu.edu/fall2024/notes/20-logging.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}
