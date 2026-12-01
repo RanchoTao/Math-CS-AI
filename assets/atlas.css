@@ -132,6 +132,7 @@ html, body.atlas-page { height: 100%; overflow: hidden; overscroll-behavior: non
 .cap::after { content: ""; display: block; width: 28px; height: 1px; background: var(--rule); }
 
 /* Nodes */
+.node[hidden] { display: none !important; }
 .node {
   --c: var(--ink); --tint: var(--paper-2); --tint2: var(--paper-3);
   position: absolute; left: 0; top: 0;
