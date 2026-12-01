@@ -964,7 +964,7 @@
       "cluster": "m-geometry",
       "stage": 1,
       "type": "course",
-      "summary": "解析几何的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把距离、垂直与对称条件写成坐标方程，再从方程读出直线、圆和几种二次曲线。用精确代入判断交点，并把同样的方法迁移到空间向量、直线和平面。",
       "prerequisites": [
         "elementary-geometry",
         "elementary-algebra"
@@ -984,7 +984,7 @@
       "cluster": "m-geometry",
       "stage": 3,
       "type": "course",
-      "summary": "点集拓扑的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用开集定义空间和连续映射，再通过开覆盖与开集分离研究紧致和连通。学完能构造子空间、有限积和商空间，证明连续映射保持哪些性质，并判断何时一个连续双射是同胚。",
       "prerequisites": [
         "set-maps",
         "real-analysis-1"
@@ -1004,7 +1004,7 @@
       "cluster": "m-geometry",
       "stage": 4,
       "type": "course",
-      "summary": "光滑流形的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用相容的局部坐标在球面、曲面以及抽象空间上做微积分。学完能证明切向速度与换坐标相容，求正则水平集的切空间，并用微分形式计算带定向的边界积分。",
       "prerequisites": [
         "multivariable-calculus",
         "linear-algebra",
@@ -1025,7 +1025,7 @@
       "cluster": "m-geometry",
       "stage": 5,
       "type": "course",
-      "summary": "微分几何的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "在光滑流形上用度量表示长度，用联络描述沿曲线的变化，并用曲率比较不同方向的微小移动。学完能在给定局部度量后计算联络、测地线和截面曲率。",
       "prerequisites": [
         "smooth-manifolds",
         "linear-algebra"
@@ -1045,7 +1045,7 @@
       "cluster": "m-geometry",
       "stage": 6,
       "type": "course",
-      "summary": "Riemann 几何的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "从 Riemann 度量研究测地线的全局延拓、相邻测地线如何分离，以及曲率怎样约束直径。学完能区分完备与极小、解常曲率 Jacobi 方程并检验比较定理的条件。",
       "prerequisites": [
         "differential-geometry",
         "real-analysis-2"
@@ -1065,7 +1065,7 @@
       "cluster": "m-geometry",
       "stage": 4,
       "type": "course",
-      "summary": "代数拓扑的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用基本群（fundamental group）、覆盖空间（covering space）、同调与上同调比较拓扑空间。学完能借路径提升计算圆周上的环路，写出有限单纯复形的边界，并判断一个闭合链或一个取值规则代表什么类。",
       "prerequisites": [
         "point-set-topology",
         "abstract-algebra-1"
@@ -1085,7 +1085,7 @@
       "cluster": "m-geometry",
       "stage": 6,
       "type": "course",
-      "summary": "高级代数拓扑的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用高阶同伦、纤维化与滤过比较空间。学完能追踪长正合列和 Serre 谱序列的低次信息，识别扩张与局部系数，并用悬挂解释稳定同伦和广义上同调的基本计算。",
       "prerequisites": [
         "algebraic-topology",
         "homological-algebra"
@@ -1105,7 +1105,7 @@
       "cluster": "m-geometry",
       "stage": 6,
       "type": "course",
-      "summary": "几何拓扑的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用分割、粘合、结补空间和手柄构造低维流形，并用不变量检查构造结果。学完能从 Morse 临界点读取局部变化，从结补边界的填充斜率计算一阶同调。",
       "prerequisites": [
         "algebraic-topology",
         "smooth-manifolds"
@@ -1125,7 +1125,7 @@
       "cluster": "m-geometry",
       "stage": 6,
       "type": "course",
-      "summary": "几何群论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用 Cayley 图和度量空间上的群作用研究群的粗尺度。学完能比较生成集的距离和增长、检查轨道映射的条件，并用图上的测地三角形和射线判断典型的双曲群。",
       "prerequisites": [
         "abstract-algebra-1",
         "point-set-topology"
@@ -1145,7 +1145,7 @@
       "cluster": "m-geometry",
       "stage": 6,
       "type": "course",
-      "summary": "辛几何的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "研究闭且非退化的 2-形式怎样决定局部坐标和 Hamilton 流。学完能检查保辛映射、构造余切丛上的 Lagrangian 子流形，并解释周期轨道怎样进入 Floer 理论。",
       "prerequisites": [
         "smooth-manifolds",
         "dynamical-systems",
@@ -1166,7 +1166,7 @@
       "cluster": "m-geometry",
       "stage": 6,
       "type": "course",
-      "summary": "复几何的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "研究具有全纯坐标过渡的流形及其 Hermitian 和 Kähler 度量。学完能计算型分解与 Dolbeault 算子，验证度量从局部拼成全局，并用射影直线和复环面检验闭性及体积。",
       "prerequisites": [
         "complex-analysis",
         "smooth-manifolds"
@@ -1186,7 +1186,7 @@
       "cluster": "m-geometry",
       "stage": 7,
       "type": "frontier",
-      "summary": "Hodge 理论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用椭圆 Laplacian 为 de Rham 上同调类选取调和代表，再利用 Kähler 度量按复型分解。学完能算具体形式的正交投影、用 Hodge 数检验拓扑约束，并检验硬 Lefschetz 映射。",
       "prerequisites": [
         "complex-geometry",
         "algebraic-topology",
@@ -1207,7 +1207,7 @@
       "cluster": "m-geometry",
       "stage": 6,
       "type": "course",
-      "summary": "几何测度论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用覆盖、弱极限和变分来研究可能有粗糙边界或奇点的几何对象。学完能求 Hausdorff 测度、在面积与余面积公式中处理重数和切片，并计算有向流的边界和最小质量。",
       "prerequisites": [
         "measure-theory",
         "differential-geometry",

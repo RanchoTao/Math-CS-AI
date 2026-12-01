@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 2,
+  "slug": "differential-geometry",
+  "title": "微分几何",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "在光滑流形上用度量表示长度，用联络描述沿曲线的变化，并用曲率比较不同方向的微小移动。学完能在给定局部度量后计算联络、测地线和截面曲率。",
+  "why": "光滑流形给出坐标与切空间，线性代数提供内积、基变换和行列式。本页把这些工具用于曲线长度、平行移动、测地线和局部曲率。后续几何处理用它们设计曲面量，几何深度学习需要区分坐标与几何对象，Riemann 几何和几何分析进一步研究完备性、比较与几何方程。入门应能写出坐标变换的 Jacobian，以及在给定基下检查内积矩阵的正定性。先读 [DG-T] §3.1–3.2 算度量和联络，再结合 [DG-G] 解测地线，最后用 [DG-L] 检查曲率及解答。习题和完成门槛为本项目编写的 draft，各课程使用自己的考核。",
+  "lesson": {
+    "intuition": "把一张有方格的地图卷成圆柱，方格在空间中的方向会改变。如果卷起时纸没有伸缩，沿纸测得的局部长度与角度仍保持。度量记录这些局部测量。在曲面上走路时，想让箭头始终朝前，需要约定如何比较路径上相邻切平面中的箭头。联络给出这条规则。曲率可以用来量化按两种顺序作小范围移动所产生的差异。给出度量后可逐层计算这些对象，检查计算是否依赖坐标选取。",
+    "definitions": [
+      {
+        "term": "Riemann 度量",
+        "english": "Riemannian metric",
+        "statement": "在每个切空间 TₚM 上给对称正定内积 gₚ，且在局部坐标中矩阵平滑变化。曲线 γ 的长度为 ∫√g(γ̇,γ̇) dt。",
+        "cite": {
+          "source": "DG-T",
+          "at": "§3.1 的 metric 定义与 §3.1.1 Riemannian Manifolds"
+        }
+      },
+      {
+        "term": "协变导数与度量相容性",
+        "english": "covariant derivative and metric compatibility",
+        "statement": "联络的 ∇ₓY 以 X 为微分方向，并对 Y 满足乘积法则。度量相容性是 X(g(Y,Z))=g(∇ₓY,Z)+g(Y,∇ₓZ)。再加无挠条件便唯一指定 Levi–Civita 联络。",
+        "cite": {
+          "source": "DG-T",
+          "at": "§3.2.3 The Levi-Civita Connection 的定理和式 (3.110)"
+        }
+      },
+      {
+        "term": "Christoffel 符号",
+        "english": "Christoffel symbols",
+        "statement": "在坐标基中以 ∇_{∂ᵢ}∂ⱼ=Σₖ Γᵏᵢⱼ∂ₖ 定义系数。它们依赖坐标，局部可由 g 的一阶导数与逆矩阵计算。",
+        "cite": {
+          "source": "DG-T",
+          "at": "§3.2.3 式 (3.110) 及 An Example: Flat Space"
+        }
+      },
+      {
+        "term": "平行移动",
+        "english": "parallel transport",
+        "statement": "沿曲线 γ 移动向量场 V 时，令 ∇_{γ̇}V=0，给定起点向量可解线性初值问题。若联络度量相容，移动保持内积。",
+        "cite": {
+          "source": "DG-T",
+          "at": "§3.3 Parallel Transport 式 (3.118)、(3.119)"
+        }
+      },
+      {
+        "term": "测地线",
+        "english": "geodesic",
+        "statement": "按仿射参数写的曲线 γ 满足 ∇_{γ̇}γ̇=0，即速度沿自身平行。坐标方程为 γ̈ᵏ+ΣᵢⱼΓᵏᵢⱼγ̇ⁱγ̇ʲ=0。",
+        "cite": {
+          "source": "DG-T",
+          "at": "§3.3.1 Geodesics Revisited 式 (3.120)、(3.121)"
+        }
+      },
+      {
+        "term": "曲率张量与截面曲率",
+        "english": "curvature tensor and sectional curvature",
+        "statement": "取 R(X,Y)Z=∇ₓ∇ᵧZ−∇ᵧ∇ₓZ−∇_{[X,Y]}Z。对线性无关的 X,Y，截面曲率为 g(R(X,Y)Y,X)/(g(X,X)g(Y,Y)−g(X,Y)²)。曲面上每点只有一个切平面作为截面。",
+        "cite": {
+          "source": "DG-L",
+          "at": "第 8 章 Definition 8.4 与 Lemma 8.5"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "由局部度量推出一类曲面的截面曲率",
+      "claim": "对局部度量 g=du²+f(u)² dv²，f(u)>0，取前述曲率符号，截面曲率为 K=−f″(u)/f(u)。",
+      "assumptions": [
+        "取坐标向量 U=∂ᵤ、V=∂ᵥ，故 [U,V]=0，且 f 至少二次可微。",
+        "联络是该度量的 Levi–Civita 联络。曲率符号约定与定义一致。"
+      ],
+      "steps": [
+        "度量和逆矩阵的对角元分别是 (1,f²) 和 (1,1/f²)。唯一可能非零的度量导数为 ∂ᵤgᵥᵥ=2ff′。",
+        "用 Γᵏᵢⱼ=(1/2)Σₗgᵏˡ(∂ᵢgⱼₗ+∂ⱼgᵢₗ−∂ₗgᵢⱼ) 得 ∇ᵤU=0，∇ᵤV=∇ᵥU=(f′/f)V，∇ᵥV=−ff′U。这里 ∇ᵤ、∇ᵥ 的方向是 U、V。",
+        "∇ᵤ∇ᵥV=−(f′²+ff″)U。因为 f 只依赖 u，∇ᵥ∇ᵤV=(f′/f)∇ᵥV=−f′²U。",
+        "用坐标方向对易得 R(U,V)V=−ff″U，于是分子 g(R(U,V)V,U)=−ff″。",
+        "截面曲率的分母是切向 Gram 行列式 1·f²−0=f²，除得 K=−f″/f。"
+      ],
+      "conclusion": "度量给出 f 后便可直接计算，与曲面如何画入三维空间无关。取 f(u)=u 且 u>0 时，联络系数一般非零，曲率为零。",
+      "cite": {
+        "source": "DG-T",
+        "at": "§3.2.3 式 (3.110) 与 §3.2 的式 (3.106)，本节单变量计算自拟"
+      }
+    },
+    "example": {
+      "title": "在双曲余弦度量中核对方向长度和曲率",
+      "problem": "给局部度量 du²+cosh²(u)dv²，计算 u=log 2 处的 Γᵘᵥᵥ、Γᵛᵤᵥ、K，以及坐标切向量 2U+4V 的长度平方。",
+      "steps": [
+        "在 u=log 2，eᵘ=2、e⁻ᵘ=1/2，故 f=cosh u=5/4，f′=sinh u=3/4。",
+        "由局部公式得 Γᵘᵥᵥ=−ff′=−15/16，Γᵛᵤᵥ=f′/f=3/5。",
+        "f″=f，代入 K=−f″/f，得到 K=−1。",
+        "长度平方为 2²+f²·4²=4+25=29。若按坐标向量的欧氏长度计算，会漏掉 v 方向的 f²。"
+      ],
+      "answer": "Γᵘᵥᵥ=−15/16、Γᵛᵤᵥ=3/5、K=−1，向量长度平方 29。",
+      "check": "截面分母用 f²，求向量长度也用 f²。联络中的两种系数分别含 ff′ 与 f′/f。",
+      "cite": {
+        "source": "DG-T",
+        "at": "式 (3.110) 与 (3.106)。测试坐标和向量为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "度量矩阵的元素可以直接当成任意坐标下的几何长度。",
+        "right": "矩阵和向量分量必须一起变换。真正用于长度的是二次型。",
+        "cite": {
+          "source": "DG-T",
+          "at": "§3.1 的 metric 定义和坐标表达"
+        }
+      },
+      {
+        "wrong": "看到非零 Christoffel 符号就能断定曲率非零。",
+        "right": "极坐标里的 Euclidean 平面可有非零联络系数。应计算张量或直接用等距对应。",
+        "cite": {
+          "source": "DG-T",
+          "at": "§3.2.3 An Example: Flat Space"
+        }
+      },
+      {
+        "wrong": "任意测地线段都给两端的全局最短距离。",
+        "right": "测地线方程局部约束速度。大圆上超过半周的弧仍可按仿射参数满足方程，同时有更短的补弧。",
+        "cite": {
+          "source": "DG-E",
+          "at": "第 4 周的测地线及第 8 周的局部长度最小化条件"
+        }
+      },
+      {
+        "wrong": "弯曲成圆柱意味着原来的平面有了非零 Gauss 曲率。",
+        "right": "同一局部度量的 Gauss 曲率相同。圆柱法向可变化，但展开到平面保留了局部长度。",
+        "cite": {
+          "source": "DG-S",
+          "at": "第 2 章 Theorem 3.1、Corollary 3.2 及后面的 cylinder 例"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "用 Jacobian 变换度量分量，并在同一个切向量上核验长度。",
+    "从给定度量矩阵积分曲线长度，判断是否使用常速参数。",
+    "使用度量的一阶导数计算二维坐标里的 Christoffel 符号。",
+    "为指定曲线建立平行移动方程，并检查向量的内积是否保持。",
+    "代入局部系数，验证球面上的大圆或其它给定路径是否满足测地线方程。",
+    "在对角型局部度量下计算曲率，区分内在曲率与外在法向的改变。"
+  ],
+  "coreTopics": [
+    "切空间内积和坐标变换",
+    "局部弧长与面积元",
+    "Levi–Civita 联络",
+    "平行移动与协变导数",
+    "仿射测地线和速度",
+    "曲率张量与截面曲率",
+    "曲面局部等距"
+  ],
+  "syllabus": [
+    {
+      "title": "度量、长度和坐标",
+      "topics": [
+        "曲线速度在切空间中，用同一点的正定二次型求长度。一同变换矩阵与向量才保持长度。",
+        "读 [DG-T] §3.1、§3.1.1，做 DG-E01、E02、E04。"
+      ]
+    },
+    {
+      "title": "度量相容的联络",
+      "topics": [
+        "无挠约束与相容性给唯一联络。计算时用逆度量收缩指标，同一空间的不同坐标可以得到不同的 Christoffel 符号。",
+        "读 [DG-T] §3.2.3、[DG-G] Theorem 0.6，做 DG-E03、E06。"
+      ]
+    },
+    {
+      "title": "平行移动和仿射参数",
+      "topics": [
+        "沿路径求解向量的一阶方程，取向量为曲线速度给出测地线方程。仿射速度保持长度，任意重参数化需重新检查。",
+        "读 [DG-T] §3.3、§3.3.1，做 DG-E05、E07、E10、E11。"
+      ]
+    },
+    {
+      "title": "曲率及常用坐标模型",
+      "topics": [
+        "用协变导数的对易差构造张量，按切平面的 Gram 行列式归一化。约定符号后比较平面、球面及负曲率例。",
+        "读 [DG-T] 式 (3.106)，对照 [DG-L] Definition 8.4、Proposition 8.6，做 DG-E08、E09。"
+      ]
+    },
+    {
+      "title": "曲面等距与测地距离",
+      "topics": [
+        "平面和圆柱的局部度量可通过换坐标匹配。局部方程与一段路径是否全局最短应独立检验。",
+        "读 [DG-S] 第 2 章 Theorem 3.1、Corollary 3.2 及 [DG-E] 第 4、8 周，做 DG-E12。"
+      ]
+    },
+    {
+      "title": "完成项目和节点边界",
+      "topics": [
+        "汇总度量、联络和曲率的手算及独立复核。完备性、比较定理、Jacobi 场留给后续 Riemann 几何。",
+        "按 [DG-E] 的课程安排核对哪些主题需要后续章节，再完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[DG-T] Introducing Riemannian Geometry · §3",
+      "institution": "David Tong，University of Cambridge",
+      "url": "https://www.damtp.cam.ac.uk/user/tong/gr/grhtml/S3.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[DG-G] Differential Geometry I · Lecture Notes 15: Riemannian Geodesics",
+      "institution": "Mohammad Ghomi，Georgia Tech",
+      "url": "https://ghomi.math.gatech.edu/LectureNotes/LectureNotes15G.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[DG-L] An Introduction to Riemannian Geometry",
+      "institution": "Sigmundur Gudmundsson，Lund University",
+      "url": "https://www.cis.upenn.edu/~cis6100/Riemann.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[DG-S] Differential Geometry: A First Course in Curves and Surfaces",
+      "institution": "Theodore Shifrin，University of Georgia",
+      "url": "https://sites.math.duke.edu/~psa/cls/421/Shifrin-DG.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[DG-E] Differential Geometry II Spring 2026",
+      "institution": "ETH Zürich",
+      "url": "https://metaphor.ethz.ch/x/2026/fs/401-3532-08L/",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "DG-T",
+      "sourceType": "教师讲义",
+      "title": "[DG-T] Introducing Riemannian Geometry · §3",
+      "institution": "David Tong，University of Cambridge",
+      "url": "https://www.damtp.cam.ac.uk/user/tong/gr/grhtml/S3.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DG-G",
+      "sourceType": "教师讲义",
+      "title": "[DG-G] Differential Geometry I · Lecture Notes 15: Riemannian Geodesics",
+      "institution": "Mohammad Ghomi，Georgia Tech",
+      "url": "https://ghomi.math.gatech.edu/LectureNotes/LectureNotes15G.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DG-L",
+      "sourceType": "教材",
+      "title": "[DG-L] An Introduction to Riemannian Geometry",
+      "institution": "Sigmundur Gudmundsson，Lund University",
+      "url": "https://www.cis.upenn.edu/~cis6100/Riemann.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DG-S",
+      "sourceType": "教材",
+      "title": "[DG-S] Differential Geometry: A First Course in Curves and Surfaces",
+      "institution": "Theodore Shifrin，University of Georgia",
+      "url": "https://sites.math.duke.edu/~psa/cls/421/Shifrin-DG.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "DG-E",
+      "sourceType": "大学课程",
+      "title": "[DG-E] Differential Geometry II Spring 2026",
+      "institution": "ETH Zürich",
+      "url": "https://metaphor.ethz.ch/x/2026/fs/401-3532-08L/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "DG-E01｜题目：切空间旧坐标中的 g 矩阵为 [[4,1],[1,2]]，向量坐标为 (1,−2)。令旧坐标增量等于 J 乘新增量，J=diag(2,3)。求新度量、同一向量的新坐标、长度平方及正定性。\n解析：旧矩阵首主子式 4>0，行列式 7>0。G新=JᵀG旧J=[[16,6],[6,18]]，新坐标为 (1/2,−2/3)。旧坐标下二次型为 4−4+8=8，代入新坐标仍为 8。\n掌握检查：用 JᵀGJ 更新矩阵，用 J⁻¹ 更新分量。"
+    },
+    {
+      "type": "基础题",
+      "description": "DG-E02｜题目：半径 3 的圆柱取参数 (θ,z)，计算 γ(t)=(2t,t)、0≤t≤1 的长度，以及 0≤θ≤2、0≤z≤1 的参数区域面积。\n解析：嵌入 (3cosθ,3sinθ,z) 给 G=diag(9,1)。速度平方 9×2²+1=37，长度 √37。面积元 √det G dθdz=3 dθdz，区域面积为 6。\n掌握检查：长度使用速度在度量中的范数。面积使用 Gram 行列式的平方根。"
+    },
+    {
+      "type": "证明题",
+      "description": "DG-E03｜题目：Euclidean 平面用极坐标 g=dr²+r²dθ²。求 r=2 处的非零 Christoffel 符号，并从曲率定义写出 R(∂ᵣ,∂θ)∂θ 的抵消。\n解析：在 r>0 时 Γʳθθ=−r，Γθᵣθ=Γθθᵣ=1/r。r=2 时为 −2、1/2。于是 ∇ᵣ∇θ∂θ=−∂ᵣ，∇θ∇ᵣ∂θ=(1/r)(−r∂ᵣ)=−∂ᵣ，差为零，且坐标向量对易。\n掌握检查：导数项与二次联络项都要保留，并避开 r=0 的参数奇点。"
+    },
+    {
+      "type": "综合题",
+      "description": "DG-E04｜题目：半径 3 的球，余纬 θ=π/3，沿经度 φ=t 从 0 到 π/2。求弧长与 θ 方向的协变加速度分量，判断是否为测地线。\n解析：g=9(dθ²+sin²θ dφ²)。速度 3sinθ，弧长 3√3π/4。Γθφφ=−sinθ cosθ，乘 φ̇²=1 得 θ 分量 −√3/4，非零，故此纬线弧不是测地线。\n掌握检查：沿曲线 θ 恒定仍须保留 θ 方程中的联络项。"
+    },
+    {
+      "type": "证明题",
+      "description": "DG-E05｜题目：同一半径 3 的球上，经度 φ 固定，余纬 θ(t)=t/3，t∈[π/3,π]。验证速度为 1 并检验两条测地线方程。\n解析：θ∈[π/9,π/3] 落在所选球面图内。g(γ̇,γ̇)=9(1/3)²=1。两坐标二阶导数都是零。非零联络项只含至少一个 φ̇，故在两条方程中均消失。\n掌握检查：速度验证需要度量因子 9。测地线验证需要两条方程。"
+    },
+    {
+      "type": "综合题",
+      "description": "DG-E06｜题目：在 g=e²ˣ(dx²+dy²) 上求 Γˣₓₓ、Γˣᵧᵧ、Γʸₓᵧ，给一个局部变换说明 K=0。\n解析：对角度量只在 x 方向有导数 2e²ˣ。三项分别为 1、−1、1。取 r=eˣ、θ=y，则 dr=eˣdx，度量变为 dr²+r²dθ²。局部选择角坐标区间，可识别为平面极坐标度量，故 K=0。\n掌握检查：不要把 θ=y 的局部关系扩大为全局单射。"
+    },
+    {
+      "type": "证明题",
+      "description": "DG-E07｜题目：在平面极坐标沿 θ 固定、r 从 1 到 4 的射线平行移动 V。初始坐标分量 (Vʳ,Vθ)=(3,2)。求终点坐标分量及初末长度平方。\n解析：从 E03 的联络得 dVʳ/dr=0，dVθ/dr+Vθ/r=0，故 rVθ=2。终点为 (3,1/2)。初末长度平方为 9+1²·2²=13 和 9+4²·(1/2)²=13。\n掌握检查：向量的坐标分量可以改变，度量范数仍守恒。"
+    },
+    {
+      "type": "基础题",
+      "description": "DG-E08｜题目：给 g=du²+(1+u²)²dv²。算 u=1、2 两处截面曲率，并判断整张坐标图中曲率的符号。\n解析：f=1+u² 始终为正，f″=2，故 K=−2/(1+u²)。在 u=1 得 −1，在 u=2 得 −2/5，任一点都严格为负。\n掌握检查：曲率除以 f。若先算 R(U,V)V，则分子中还带一个 f。"
+    },
+    {
+      "type": "证明题",
+      "description": "DG-E09｜题目：将半径 3 球面的度量乘常数 4。说明联络如何改变、长度如何改变，计算新截面曲率。\n解析：度量乘 4 使逆矩阵乘 1/4，一阶导数乘 4，因此联络与作为算子的 R 保持。曲率分子乘 4，分母乘 16，K 乘 1/4。原 K=1/9，新 K=1/36，任意路径的长度乘 2。\n掌握检查：区分作为算子的 R 与把所有指标降下后的曲率分量。"
+    },
+    {
+      "type": "综合题",
+      "description": "DG-E10｜题目：在平面直角坐标中取 γ(t)=(t²,t²)、t>0。它的轨迹落在直线上。写坐标加速度，并给出使测地线方程成立的新参数。\n解析：坐标联络为零，协变加速度 (2,2)。令 s=t²，则同一轨迹写作 (s,s)，新加速度为 (0,0)，满足测地线方程。\n掌握检查：轨迹是否为直线与给定参数是否仿射分别判断。"
+    },
+    {
+      "type": "证明题",
+      "description": "DG-E11｜题目：设 ∇ 与 g 相容，并且 V、W 沿同一曲线平行。证明 g(V,W) 保持，并给出测地线常速的推论。\n解析：度量相容给 d[g(V,W)]/dt=g(∇_{γ̇}V,W)+g(V,∇_{γ̇}W)。两项均为零，所以内积常数。对仿射测地线取 V=W=γ̇，定义给 ∇_{γ̇}γ̇=0，速度平方常数。\n掌握检查：证明使用沿曲线的协变导数，写出度量的变化已经由相容性计入。"
+    },
+    {
+      "type": "综合题",
+      "description": "DG-E12｜题目：在半径 2 的球的赤道上，从经度 0 沿正向走到 3π/2。验证该段是按匀角速度走的测地线，给出更短的同端点路径及长度。\n解析：赤道 θ=π/2 使 Γθφφ=−sinθ cosθ=0。令 φ=t，φ̈=0，φ 方程的其余项也为零。长弧长度 2×3π/2=3π。沿反向走 π/2 到同一点，长度 π。\n掌握检查：端点按经度模 2π 比较。更短路径存在不妨碍长弧满足局部方程。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "做一份局部度量计算对照",
+      "description": "实现对 g=du²+f(u)²dv² 的联络和曲率计算，选 f=u、f=sin u、f=eᵘ 的正值区间。每例先手推，再用独立的 Christoffel 导数公式复核至少两点。给一条路径代入测地线方程，另选一个非仿射参数检查残差如何变化。",
+      "deliverable": "手推的联络和曲率公式、能重跑的计算脚本、使用的坐标域、曲率与测地线残差表。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 DG-E01–E08 中至少六题，DG-E01、E03、E07 必须正确，写出每次使用的度量。",
+    "proficient": "完成 DG-E01–E12 及项目，对一张新坐标图计算曲率与一条指定曲线的测地残差。",
+    "researchReady": "可以进入 Riemann 几何、几何处理、几何深度学习，也能为几何分析和几何测度论准备局部工具。用 DG-E09、E12 说明局部计算尚未建立完备性或全局最短性。"
+  }
+}

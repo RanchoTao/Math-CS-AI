@@ -1,0 +1,331 @@
+{
+  "schemaVersion": 2,
+  "slug": "geometric-group-theory",
+  "title": "几何群论",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "用 Cayley 图和度量空间上的群作用研究群的粗尺度。学完能比较生成集的距离和增长、检查轨道映射的条件，并用图上的测地三角形和射线判断典型的双曲群。",
+  "why": "群论提供生成集、自由群与群作用，点集拓扑提供度量、紧性和商空间。入门前应能用给定生成元表示有限循环群元素，并能写出一个实直线商的等价关系。本页聚焦字度量、拟等距、增长、等距作用和双曲边界；几何拓扑另研究流形和低维几何结构，代数拓扑处理覆盖与基本群的一般工具。先读 [GT-L] 画图并做字化简，再用 [GT-M]、[GT-A] 做度量证明，最后用 [GT-B] 对照边界。习题和完成门槛为本项目编写的 draft，课程来源另有考核。",
+  "lesson": {
+    "intuition": "把群元素当站点，用一个生成元走一步，两个元素之间的距离由最短操作次数给出。选择另一套操作会增加局部捷径。只要两套生成元都有限，每一种旧操作都能由有界次数的新操作替换，所以远距离拉伸有统一上界。将群作用到另一空间时，也能用这种粗尺度比较轨道。树和方格在远处可看出不同的三角形形状。",
+    "definitions": [
+      {
+        "term": "Cayley 图和字度量",
+        "english": "Cayley graph and word metric",
+        "statement": "以群元素为点，对每个对称生成元 s 连 g 至 gs。每条边长一，d_S(g,h)=|g⁻¹h|_S 为最少生成元数。",
+        "cite": {
+          "source": "GT-L",
+          "at": "Definition 2.2.1、Example 2.2.2 与自由群的 Cayley 图说明"
+        }
+      },
+      {
+        "term": "约化字",
+        "english": "reduced word",
+        "statement": "在自由群中，反复消去相邻的字母及其逆，得到唯一的约化代表；标准 Cayley 图中它给从单位元的测地路径。",
+        "cite": {
+          "source": "GT-M",
+          "at": "Lecture 1 的 Definition 1.4；Cayley 图见 Definition 1.12"
+        }
+      },
+      {
+        "term": "拟等距",
+        "english": "quasi-isometry",
+        "statement": "存在 λ≥1、ε≥0，使 (1/λ)d(x,y)−ε≤d(fx,fy)≤λd(x,y)+ε。再要求目标空间每点距像至多一个统一常数 K。",
+        "cite": {
+          "source": "GT-M",
+          "at": "Definition 1.18 的两边度量界与粗满射，以及 Lemma 1.23"
+        }
+      },
+      {
+        "term": "几何作用和轨道映射",
+        "english": "geometric action and orbit map",
+        "statement": "离散群的作用通常要求等距、恰当不连续且余紧。轨道映射 g↦gx₀ 在恰当测地空间满足 Švarc–Milnor 引理的相应条件时给拟等距。",
+        "cite": {
+          "source": "GT-A",
+          "at": "Proposition 1.8 (Milnor–Schwarz Lemma) 的条件和轨道映射"
+        }
+      },
+      {
+        "term": "增长函数",
+        "english": "growth function",
+        "statement": "β_S(r) 是字半径 r 的闭球中群元素数。不同生成集可以改变精确数值，有限生成群的增长类型由其拟等距类控制。",
+        "cite": {
+          "source": "GT-L",
+          "at": "§5.1 的 Example 5.1.2 与 Corollary 5.2.6"
+        }
+      },
+      {
+        "term": "Gromov 双曲性与边界",
+        "english": "Gromov hyperbolicity and boundary",
+        "statement": "若任意测地三角每条边距其余两边之并不超过同一个 δ，空间为 δ-双曲。恰当测地双曲空间的边界可由有限 Hausdorff 距离的测地射线等价类定义。",
+        "cite": {
+          "source": "GT-B",
+          "at": "§6.11.3 Boundaries，(B1)–(B4)；薄三角定义参看 [GT-L] Definitions 6.2.1–6.2.2"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "比较有限生成集的字度量",
+      "claim": "S、T 为同一非平凡群的有限对称生成集，则恒等映射在字度量间是双 Lipschitz，因而是拟等距。",
+      "assumptions": [
+        "S、T 各自生成 G，元素可在对方有限字母表中写出。",
+        "令 M=max_{s∈S}|s|_T，N=max_{t∈T}|t|_S，两值都有限且至少 1。"
+      ],
+      "steps": [
+        "取最短 S 字 s₁…s_k 表示 g⁻¹h，因而 k=d_S(g,h)。",
+        "每个 sᵢ 用长度至多 M 的 T 字替换，拼接得到 T 代表，故 d_T(g,h)≤M d_S(g,h)。",
+        "交换两套生成集，同理 d_S(g,h)≤N d_T(g,h)。",
+        "所以 d_S/N≤d_T≤M d_S，统一 λ=max(M,N)，加法误差 ε=0。",
+        "恒等映射在整个群上满射，因而粗满射常数为零。度量的精确最短值仍可能改变。"
+      ],
+      "conclusion": "有限生成集影响每一步的分辨率，双向有界替换保留相同的粗几何。",
+      "cite": {
+        "source": "GT-M",
+        "at": "Definition 1.18 的两边度量界与粗满射，以及 Lemma 1.23；直接双向替换为本页展开"
+      }
+    },
+    "example": {
+      "title": "整数群上的大步捷径",
+      "problem": "在 ℤ 上取 S={±1}、T={±1,±4}。求从 0 到 11 的两种字距离，及上述证明给出的两个方向尺度。",
+      "steps": [
+        "S 只能逐格走，距离 11。T 中 11=4+4+4−1，所以距离最多 4。",
+        "至多 2 步的绝对位移最多 8。3 步若有一个小步，最多 9；若全为 ±4，结果为 4 的倍数。故 11 需要 4 步。",
+        "S 中的生成元用 1 个 T 字母。T 的 ±4 在 S 中需 4 个字母，所以 M=1、N=4。全体距离满足 d_S/4≤d_T≤d_S。"
+      ],
+      "answer": "d_S(0,11)=11，d_T(0,11)=4。双边尺度 (M,N)=(1,4)。",
+      "check": "写出达到的字和排除更短字的理由。整除和最大位移各自必要。",
+      "cite": {
+        "source": "GT-M",
+        "at": "Definition 1.18 的两边度量界与粗满射，以及 Lemma 1.23；步长集合和目标 11 为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "Cayley 图边由右乘定义，右平移一定保持图度量。",
+        "right": "左平移将 g→gs 送到 hg→hgs，保留边。右平移后需检验相应共轭元是否仍为生成元。",
+        "cite": {
+          "source": "GT-L",
+          "at": "Definition 2.2.1、Example 2.2.2 与自由群的 Cayley 图说明"
+        }
+      },
+      {
+        "wrong": "拟等距的映射必须连续且满射。",
+        "right": "粗满射只要求统一有限距离覆盖。经典例是整数格嵌入实直线；也可构造不连续的反方向舍入图。",
+        "cite": {
+          "source": "GT-M",
+          "at": "Definition 1.18 的两边度量界与粗满射，以及 Lemma 1.23"
+        }
+      },
+      {
+        "wrong": "两个拟等距 Cayley 图在同一半径的球数应相同。",
+        "right": "增长类型允许改动尺度和常数。同一群换生成集即可改变特定大小的球。",
+        "cite": {
+          "source": "GT-L",
+          "at": "§5.1 的 Example 5.1.2 与 Corollary 5.2.6"
+        }
+      },
+      {
+        "wrong": "有限半径内所有已见三角都很薄，就证明整个图双曲。",
+        "right": "一个 δ 需控制所有测地三角和所有边的选法。可先检查是否有厚度无界的构造。",
+        "cite": {
+          "source": "GT-L",
+          "at": "Definitions 6.2.1–6.2.2、Example 6.2.3、Corollary 6.2.13"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给定生成元构造 Cayley 图并求两个点的字距离。",
+    "在自由群约化字和翻译后的 Cayley 路径间转换。",
+    "为两套有限生成集证明双边尺度，并区分粗满射和精确等距。",
+    "计算树与整数网格的球增长并比较增长类型。",
+    "依据作用的等距性、恰当性、余紧性判断轨道结论的条件。",
+    "用显式三角或射线验证薄性与粗边界的典型区别。"
+  ],
+  "coreTopics": [
+    "生成元和表示",
+    "Cayley 图与字距离",
+    "自由群和树",
+    "拟等距及粗满射",
+    "增长函数",
+    "恰当余紧的群作用",
+    "薄三角和双曲性",
+    "测地射线与边界"
+  ],
+  "syllabus": [
+    {
+      "title": "由生成元构造图",
+      "topics": [
+        "按右乘定义边，再证明左作用保边。最短路径等于最短字长。",
+        "读 [GT-L] Definition 2.2.1 和 [GT-M] Definition 1.12–1.13，完成 GT-E01、E03、E04。"
+      ]
+    },
+    {
+      "title": "度量比较、拟等距和生成集",
+      "topics": [
+        "双向最短字替换给距离界，粗满射须单独检查。恒等映射比较的是同一群上的两套距离。",
+        "读 [GT-M] Definition 1.18、Lemma 1.23，完成主例、GT-E02、E07。"
+      ]
+    },
+    {
+      "title": "自由群、网格与增长",
+      "topics": [
+        "在规则树用避免回头计算球大小。在格点用 Manhattan 半径和分层计数。",
+        "读 [GT-L] §5.1 与 Corollary 5.2.6，完成 GT-E05、E06。"
+      ]
+    },
+    {
+      "title": "等距作用与粗几何",
+      "topics": [
+        "列出闭球紧、测地性、离散作用恰当和商紧。用紧基本区域找轨道覆盖及有限生成元。",
+        "读 [GT-A] Proposition 1.8，做 GT-E08、E09。"
+      ]
+    },
+    {
+      "title": "薄三角、树和双曲群",
+      "topics": [
+        "树的三角可分解成三脚架。用不同方向拼成方格中的粗三角构造反例。",
+        "读 [GT-L] Definitions 6.2.1–6.2.2 与 Corollary 6.2.13，做 GT-E10、E11。"
+      ]
+    },
+    {
+      "title": "边界与粗几何",
+      "topics": [
+        "用射线之间有限 Hausdorff 距离判断边界方向。介绍典型双曲群的边界；刚性和大范围群分类留作延伸。",
+        "读 [GT-B] §6.11.3，做 GT-E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[GT-L] Geometric Group Theory, SS 2022",
+      "institution": "Clara Löh，Universität Regensburg",
+      "url": "https://loeh.app.uni-regensburg.de/teaching/ggt_ss22/lecture_notes.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[GT-M] Geometric Group Theory, Lecture 1",
+      "institution": "Lawk Mineh",
+      "url": "https://lawk-mineh.github.io//files/course/Lecture_1.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[GT-A] Geometric Group Theory, Lecture 2",
+      "institution": "Lawk Mineh",
+      "url": "https://lawk-mineh.github.io//files/course/Lecture_2.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[GT-B] A Course on Geometric Group Theory",
+      "institution": "Brian H. Bowditch",
+      "url": "https://bhbowditch.com/papers/bhb-ggtcourse.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "GT-L",
+      "sourceType": "教师讲义",
+      "title": "[GT-L] Geometric Group Theory, SS 2022",
+      "institution": "Clara Löh，Universität Regensburg",
+      "url": "https://loeh.app.uni-regensburg.de/teaching/ggt_ss22/lecture_notes.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "GT-M",
+      "sourceType": "教师讲义",
+      "title": "[GT-M] Geometric Group Theory, Lecture 1",
+      "institution": "Lawk Mineh",
+      "url": "https://lawk-mineh.github.io//files/course/Lecture_1.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "GT-A",
+      "sourceType": "教师讲义",
+      "title": "[GT-A] Geometric Group Theory, Lecture 2",
+      "institution": "Lawk Mineh",
+      "url": "https://lawk-mineh.github.io//files/course/Lecture_2.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "GT-B",
+      "sourceType": "教师讲义",
+      "title": "[GT-B] A Course on Geometric Group Theory",
+      "institution": "Brian H. Bowditch",
+      "url": "https://bhbowditch.com/papers/bhb-ggtcourse.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "GT-E01｜题目：循环群 ℤ/10ℤ 以 {±1,±3} 为生成元。从 0 列各层的点和距离，给出直径。\n解析：零层 {0}；第一层 {1,3,7,9}；第二层 {2,4,6,8}；第三层 {5}，用 3+1+1 到达。左平移保距，所以直径是 3。\n掌握检查：按模 10 去重。到 5 的两步表示不可能，因为两项均为奇数。"
+    },
+    {
+      "type": "基础题",
+      "description": "GT-E02｜题目：沿用主例，在两套距离下分别列出中心 0、半径 2 的闭球及大小。\n解析：S 球为 {−2,−1,0,1,2}，大小 5。T 球为 {0,±1,±2,±3,±4,±5,±8}，大小 13。枚举 0、1、2 个步长的和取得全部。\n掌握检查：数字相同只计一次。闭球含比半径更小的全部点。"
+    },
+    {
+      "type": "基础题",
+      "description": "GT-E03｜题目：自由群 F(a,b) 中令 A=a⁻¹、B=b⁻¹。化简 a b B a A b b A，求字长。\n解析：消去 bB，再消去中间相邻的 aA，得 a b b A。无相邻互逆，故最短字长 4。\n掌握检查：不能跨过另一字母消去首 a 与末 A。"
+    },
+    {
+      "type": "证明题",
+      "description": "GT-E04｜题目：在 S₃ 上用 {(12),(23)}。证明左平移保边，给出右乘 (12) 将一条边送出边集的例子。\n解析：左乘 h 把 g→gs 映成 hg→(hg)s。对 e→(23) 右乘 (12)，新两点差为 (12)⁻¹(23)(12)=(13)，后者不在生成集。\n掌握检查：边差用 (g′)⁻¹h′，并保持乘法次序。"
+    },
+    {
+      "type": "证明题",
+      "description": "GT-E05｜题目：F(a,b,c) 的标准生成集含三对互逆字母。算长度 1、2、3 的约化字数量及半径 3 闭球大小。\n解析：首位 6 选，后续每位可选 5 个，排除上一位的逆。各层数量 6、30、150，再计空字，闭球 187。\n掌握检查：自由群中每个约化字唯一。额外关系会破坏计数。"
+    },
+    {
+      "type": "证明题",
+      "description": "GT-E06｜题目：ℤ² 取横纵单位生成元，推导半径 r 的球数并算 r=3。\n解析：距离 |x|+|y|，每一步改一个坐标 ±1。第 k≥1 层中，四个轴点加 4(k−1) 个象限内点，共 4k。球数 1+2r(r+1)，r=3 时 25。\n掌握检查：保留原点的 1，避免重复算四个轴点。"
+    },
+    {
+      "type": "证明题",
+      "description": "GT-E07｜题目：在 ℤ 上比较 U={±1,±2} 与 V={±1,±5}，给恒等拟等距的两侧尺度，并找出不保距的一对。\n解析：±2 在 V 可由两个 ±1 写出，M=2。±5 在 U 需至少 3 步且 2+2+1 达到，N=3。因此 d_U/3≤d_V≤2 d_U。0 与 2 在 U 距 1，在 V 距 2。\n掌握检查：两个方向都要从相应生成元的最短表示取界。"
+    },
+    {
+      "type": "证明题",
+      "description": "GT-E08｜题目：ℤ 在 ℝ 上以 n·x=x+5n 平移，取 x₀=1。核对引理的三项作用条件，给轨道映射的 λ、ε、K。\n解析：平移等距。紧集直径有限，仅有限个 5n 位移使它与自己相交，故恰当不连续；区间 [1,6] 覆盖商，故余紧。轨道距离是 5|m−n|，可取 λ=5、ε=0。任意点距最近的格点不超过 5/2。\n掌握检查：作用等距和轨道映射等距是两件事。检查像之间的最大空隙。"
+    },
+    {
+      "type": "证明题",
+      "description": "GT-E09｜题目：令无限群 ℤ 作用在一个点上，每个元素都固定它。检查等距、余紧和恰当性，说明轨道映射是否为拟等距。\n解析：点空间的作用等距且商是紧的。取整个点作紧集，每个群元素的像都与它交，交叠群元素无限，故不恰当。轨道映射把无界字距离压为 0，任意固定 λ、ε 都不能满足下界。\n掌握检查：恰当作用对所有紧集量化。单点空间本身是恰当测地空间。"
+    },
+    {
+      "type": "证明题",
+      "description": "GT-E10｜题目：ℤ² 的标准 Cayley 图中取 (0,0)、(k,0)、(0,k)，令最后两点的测地边经 (k,k)。证明不存在统一薄度。\n解析：后两点的 Manhattan 距离为 2k，按两条外侧边走达到它。外角 (k,k) 距另两条坐标轴边之并恰 k，其他端点边选沿坐标轴。任意固定 δ 可取整数 k>δ。\n掌握检查：须验证绕外角的路仍是测地。证明用一族合法三角形。"
+    },
+    {
+      "type": "证明题",
+      "description": "GT-E11｜题目：在 F(a,b) 的树上取三个顶点 aab、aaB、b，其中 B=b⁻¹。给三脚架中心及三条腿长，再求两两距离。\n解析：aab 与 aaB 的路径经 aa，通往 b 的两条路径也经 aa。三腿分别 1、1、3，故三对距离为 2、4、4。各边由两条腿拼成并被其余两边覆盖。\n掌握检查：中心可能不是根。核对至 b 的路径经 a、e。"
+    },
+    {
+      "type": "证明题",
+      "description": "GT-E12｜题目：证明 ℤ 的标准 Cayley 图有两个边界方向；再证明 F(a,b) 至少有不可数多个边界方向。\n解析：在线上从原点发出的测地射线只有正、负两个，它们互距无界，同向任意起点相差有限距离。自由树任意无限 a/b 串给一根测地射线。两个不同串经过最后公共前缀后永久分开，距离无界。二元无限串不可数。\n掌握检查：区分有限个已枚举前缀与无限方向。任选两个不同串，比较分岔后的距离。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "有限字球的几何与远尺度检验",
+      "description": "用 Python 广度优先枚举 ℤ、ℤ² 和自由群的字球及球面，测试至少两套有限生成集。附独立计数与尺度证明，并给一族厚三角和一例恰当余紧轨道。区分有限实验结果与无界性质。",
+      "deliverable": "复算代码、生成元清单、球与球面数据、距离或作用证明、手工薄性检验。"
+    }
+  ],
+  "completion": {
+    "basic": "完成 GT-E01–E12 至少九题，且 GT-E03–E06、E08、E10–E12 正确。",
+    "proficient": "完成 GT-E01–E12 和项目，在新生成集上复算短距离、球面与双向尺度，并逐条核对一个群作用。",
+    "researchReady": "能据 GT-E07–E12 进入双曲群边界、几何拓扑或粗几何文献。有限半径结果无法证明全图双曲，也无法分类具有相同增长类型的群。"
+  }
+}
