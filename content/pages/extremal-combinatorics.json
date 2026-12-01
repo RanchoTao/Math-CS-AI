@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 2,
+  "slug": "extremal-combinatorics",
+  "title": "极值组合",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "在禁止某些局部结构时求集合或图的最大规模。学完能分别证明上界和构造下界，计算 Turán 型极值，并用编辑距离分析近极值图。",
+  "why": "图论提供子图、染色与度数，组合数学提供双计数和集合族。它们用于判断图的哪些边组合能避免指定子图，以及近似最优时有哪些结构。直接后续 Ramsey 理论关注任意染色必然出现的单色结构，概率方法专题进一步处理随机构造。本页以普通图和反链为例，留出超图、正则引理及更高阶稳定性。入门应能数完全二部图的边，能把同一批对象按两种方式计数。先读 [EC-Z]、[EC-C] 做上界和构造，再读 [EC-F]、[EC-L] 做稳定性和集合题。习题和完成门槛为本项目编写的 draft，各课程有独立考核。",
+  "lesson": {
+    "intuition": "要在若干站点之间连尽量多的线，又避免出现三角形，可以先将站点分成两组，只连接不同组。组越接近平衡，能连的线越多。为了证明这种图最优，还要检查其它连法。任选相连的两个点，它们若有共同邻居就构成三角形，所以能利用邻居集合给总边数设限。若边数只比最优少一点，进一步问删加多少条边会变成接近理想的分组。这样从数量界过渡到结构，称为研究稳定性。",
+    "definitions": [
+      {
+        "term": "禁图与极值数",
+        "english": "forbidden subgraph and extremal number",
+        "statement": "设 G 是无自环、无重边的有限图，H 是固定图。G 不含同构于 H 的子图称 H-free。ex(n,H) 是 n 点 H-free 图的最大边数。这里子图允许省略 G 中其它边。",
+        "cite": {
+          "source": "EC-Z",
+          "at": "§2.4 的 Definition 2.10对 ex(n,H) 的约定"
+        }
+      },
+      {
+        "term": "平衡完全多部图",
+        "english": "balanced complete multipartite graph",
+        "statement": "Tᵣ(n) 把 n 个点分成 r 组，组大小最多差 1，每对跨组点相连。任何团从同组至多取一个点，故 Tᵣ(n) 不含 Kᵣ₊₁。",
+        "cite": {
+          "source": "EC-Z",
+          "at": "§2.2 的 Turán graph 定义与 Theorem 2.6"
+        }
+      },
+      {
+        "term": "上界和可行构造",
+        "english": "upper bound and extremal construction",
+        "statement": "要得精确 extremal number，需对所有可行对象给统一上界，再给出达到该值的合法构造。若两者量级或常数不同，需要保留差距。",
+        "cite": {
+          "source": "EC-C",
+          "at": "Lecture 1 Theorem 1 的二部构造与证明"
+        }
+      },
+      {
+        "term": "边编辑距离与稳定性",
+        "english": "edge edit distance and stability",
+        "statement": "固定同一顶点集，两图的编辑距离是边集对称差的大小。稳定性给出边数距极值很近时，原图距离某类结构有多近。",
+        "cite": {
+          "source": "EC-F",
+          "at": "引言的 edit distance 定义与 Corollary 2"
+        }
+      },
+      {
+        "term": "染色数与渐近密度",
+        "english": "chromatic number and asymptotic extremal density",
+        "statement": "对固定含边 H，ex(n,H)/C(n,2) 的极限是 1−1/(χ(H)−1)。二部禁图 χ=2 时只得到密度趋零，具体边数量级仍需单独分析。",
+        "cite": {
+          "source": "EC-Z",
+          "at": "§2.4 Theorem 2.13 与 §2.5 开头"
+        }
+      },
+      {
+        "term": "反链与 LYM 不等式",
+        "english": "antichain and LYM inequality",
+        "statement": "集合族若无两个不同成员满足包含关系，就是反链。反链 F 满足 Σₐ∈F 1/C(n,|a|)≤1。每个集合的权重来自均匀最大链命中它的概率。",
+        "cite": {
+          "source": "EC-L",
+          "at": "Lecture 2 Theorem 1 与随机最大链证明"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用最大度顶点证明三角形禁图的有限稳定界",
+      "claim": "设三角形禁图 G 有 n 个顶点、m 条边，缺口 t=⌊n²/4⌋−m。存在二分 A,B，使删去至多 t 条同部边后成为二部图，再补至多 2t 条跨部边成为完全二部图。",
+      "assumptions": [
+        "G 为简单无向图，n≥2。令 v 为最大度顶点，Δ=d(v)。在 n≥2 时上界中的完全二部图允许部为空。",
+        "令 A=N(v) 为邻居集合，B=V\\A。只删补边，保留同一顶点集。"
+      ],
+      "steps": [
+        "A 内任意边都会和 v 形成三角形，所以 A 是独立集。记 B 内边数 b，跨部边数 c，则 m=b+c。",
+        "对 B 点的度数求和，B 内边计两次，跨部边计一次，得到 2b+c≤Δ|B|=Δ(n−Δ)。所以 m+b≤Δ(n−Δ)≤⌊n²/4⌋。",
+        "从不等式先得 Mantel 的边数上界，再得 b≤t。删掉这 b 条 B 内边即得到二部图。",
+        "全跨部容量为 Δ(n−Δ)。缺少的跨部边是 Δ(n−Δ)−c=Δ(n−Δ)−m+b≤t+b≤2t。",
+        "于是总编辑数至多 3t。两部大小满足 (Δ−n/2)²=n²/4−Δ(n−Δ)≤n²/4−m，可另用来衡量平衡程度。"
+      ],
+      "conclusion": "t=0 时只能是平衡完全二部图。t 很小时，二分提供一个明确的修改方案，并能量化部大小偏差。",
+      "cite": {
+        "source": "EC-F",
+        "at": "Theorem 1、Corollary 2 与 Theorem 1 证明的最大度选取，本文写出两部特例"
+      }
+    },
+    "example": {
+      "title": "在五环膨胀图中实算缺口与编辑",
+      "problem": "从 C₅ 出发，每个顶点换成 2 个互不相连的点，原相邻部之间加全部 4 条边。取第 0 部任意点为 v，求稳定性证明中各量。",
+      "steps": [
+        "新图 n=10，有 5 对相邻部，各 4 条边，所以 m=20。三角形需来自原图三个两两相邻的部，C₅ 中没有这样的三部。",
+        "每点度数是 4。A 是第 1 与第 4 部，共 4 点。B 是第 0、2、3 部，共 6 点。",
+        "B 内只有第 2、3 部相连，b=4。跨部边数 c=20−4=16，完全跨部需要 4×6=24，缺 8 条。",
+        "删 4 补 8，总计 12 次编辑。Mantel 缺口 t=25−20=5，确有 4≤5、8≤10、12≤15。"
+      ],
+      "answer": "A、B 大小为 4、6，b=4，c=16，缺跨部边 8。用这组二分编辑 12 次，满足 3t=15 的上界。",
+      "check": "把 B 内边和跨部缺边分开。目标二部图用选定的 4×6 分组。",
+      "cite": {
+        "source": "EC-F",
+        "at": "Corollary 2 的删补逻辑，五环膨胀参数为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "找到一张边很多的禁图，就已经证明极值。",
+        "right": "可行构造只给下界。还需一个适用于所有同规模禁图的上界。",
+        "cite": {
+          "source": "EC-C",
+          "at": "Lecture 1 Theorem 1 的构造后上界证明"
+        }
+      },
+      {
+        "wrong": "禁止三角形意味着原图必然是二部图。",
+        "right": "奇环可以没有三角形。稳定性只对近极值时给可编辑成二部的保证。",
+        "cite": {
+          "source": "EC-F",
+          "at": "Corollary 2 的近极值条件和编辑结论"
+        }
+      },
+      {
+        "wrong": "只要 H 的染色数相同，就能知道每个 n 的精确极值。",
+        "right": "染色数控制固定 H 的首项密度。低阶项、有限规模及二部图的边数量级都需更细方法。",
+        "cite": {
+          "source": "EC-Z",
+          "at": "§2.4 Theorem 2.13 与 §2.5 开头的限制"
+        }
+      },
+      {
+        "wrong": "反链中集合越大，它占用的 LYM 份额就越小。",
+        "right": "权重是组合数的倒数，在接近中间层时较小，越过中间层后会再增大。",
+        "cite": {
+          "source": "EC-L",
+          "at": "Lecture 2 Theorem 1 的权重公式"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "把禁止结构写成 ex(n,H) 问题，并核对普通子图与诱导子图的区别。",
+    "计算平衡完全多部图的顶点分组和边数，并证明单次均衡移动的增益。",
+    "从邻居与度数双计数推导 Mantel 界，用枚举核验小图的极值。",
+    "算出近极值三角形禁图的删补预算，并区分完成二分和平衡二分。",
+    "按染色数判断渐近密度能给什么信息，并用共同邻居计数做二部禁图估计。",
+    "用随机最大链或删边法推导上界或下界，明确可达到性。"
+  ],
+  "coreTopics": [
+    "极值数与禁子图",
+    "平衡完全多部构造",
+    "Mantel 和 Turán 定理",
+    "边编辑稳定性",
+    "染色数与渐近密度",
+    "二部禁图的计数",
+    "反链 LYM 与随机删改"
+  ],
+  "syllabus": [
+    {
+      "title": "构造与极值数",
+      "topics": [
+        "给定禁图和顶点数，分别计算构造的边数及普遍上界。先确定是否允许忽略额外边。",
+        "读 [EC-Z] §2.1–2.2 和 [EC-C] Lecture 1，做 EC-E01–E03。"
+      ]
+    },
+    {
+      "title": "双计数和 Mantel 界",
+      "topics": [
+        "三角形禁图中，相邻顶点邻居集合不交。按边计度数和，再按顶点计平方，给出上界证明。",
+        "读 [EC-Z] Theorem 2.2 的两种证明，做 EC-E04、E05。"
+      ]
+    },
+    {
+      "title": "近极值图的稳定性",
+      "topics": [
+        "从最大度点的邻居取一部，计算删边与补边。结构接近可以要求不同目标，应明确是否需要完全平衡。",
+        "读 [EC-F] Corollary 2 和 [EC-S] Lecture 12 开头，做 EC-E06、E07。"
+      ]
+    },
+    {
+      "title": "渐近密度和二部禁图",
+      "topics": [
+        "在染色数至少三时首项密度由染色数控制。二部禁图的计数常转向公共邻居和边数量级。",
+        "读 [EC-Z] Theorems 2.13、2.17，做 EC-E08、E09。"
+      ]
+    },
+    {
+      "title": "反链与随机化",
+      "topics": [
+        "最大链命中给 LYM，随机图删去禁结构给下界。两者都把可数对象转为可计算期望。",
+        "读 [EC-L] Theorem 1 和 [EC-Z] Theorem 2.25 证明，做 EC-E10–E12。"
+      ]
+    },
+    {
+      "title": "项目与节点边界",
+      "topics": [
+        "枚举小图核对边数及修改，再写通用证明。后续 Ramsey 理论研究全局染色里强制出现的子结构。",
+        "完成项目并写明每项数值和结构判断的假设。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[EC-Z] Graph Theory and Additive Combinatorics · Chapter 2",
+      "institution": "Yufei Zhao，MIT",
+      "url": "https://yufeizhao.com/gtac/fa19/gtac19.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[EC-C] Extremal Graph Theory · Lecture 1",
+      "institution": "David Conlon，Caltech",
+      "url": "https://www.its.caltech.edu/~dconlon/EGT1.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[EC-S] Extremal Graph Theory · Lecture 12",
+      "institution": "David Conlon，Caltech",
+      "url": "https://www.its.caltech.edu/~dconlon/EGT12.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[EC-F] A proof of the stability of extremal graphs, Simonovits’ stability from Szemerédi’s regularity",
+      "institution": "Zoltán Füredi",
+      "url": "https://arxiv.org/html/1501.03129",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[EC-L] NDMI113 Extremal Combinatorics · Lecture 2",
+      "institution": "Mykhaylo Tyomkyn，Charles University",
+      "url": "https://kam.mff.cuni.cz/~tyomkyn/teaching/EC_2025/EC_Lecture2.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "EC-Z",
+      "sourceType": "教材",
+      "title": "[EC-Z] Graph Theory and Additive Combinatorics · Chapter 2",
+      "institution": "Yufei Zhao，MIT",
+      "url": "https://yufeizhao.com/gtac/fa19/gtac19.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EC-C",
+      "sourceType": "教师讲义",
+      "title": "[EC-C] Extremal Graph Theory · Lecture 1",
+      "institution": "David Conlon，Caltech",
+      "url": "https://www.its.caltech.edu/~dconlon/EGT1.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EC-S",
+      "sourceType": "教师讲义",
+      "title": "[EC-S] Extremal Graph Theory · Lecture 12",
+      "institution": "David Conlon，Caltech",
+      "url": "https://www.its.caltech.edu/~dconlon/EGT12.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EC-F",
+      "sourceType": "其他",
+      "title": "[EC-F] A proof of the stability of extremal graphs, Simonovits’ stability from Szemerédi’s regularity",
+      "institution": "Zoltán Füredi",
+      "url": "https://arxiv.org/html/1501.03129",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "EC-L",
+      "sourceType": "教师讲义",
+      "title": "[EC-L] NDMI113 Extremal Combinatorics · Lecture 2",
+      "institution": "Mykhaylo Tyomkyn，Charles University",
+      "url": "https://kam.mff.cuni.cz/~tyomkyn/teaching/EC_2025/EC_Lecture2.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "EC-E01｜题目：给 13 个点构造边数最大的完全二部图。计算边数和三角形数，并说明它直接给出哪一侧极值界。\n解析：两部取 6、7，边数 42。三角形需要某部有两个点且相邻，两部内部没有边，所以三角形数 0。这给 ex(13,K₃)≥42，再用 Mantel 上界才能得到等号。\n掌握检查：分别说明构造合法和边数达到的下界。"
+    },
+    {
+      "type": "基础题",
+      "description": "EC-E02｜题目：求 T₃(11) 的三部大小、边数，并判断是否存在 K₄。\n解析：平衡分成 (4,4,3)，边数 4×4+4×3+4×3=40。任一团从每部至多取一顶点，故不能有 K₄。由 Turán 定理 ex(11,K₄)=40。\n掌握检查：同一个跨部点对只计一次。"
+    },
+    {
+      "type": "证明题",
+      "description": "EC-E03｜题目：完全三部图大小 (6,4,2)。移一个顶点从最大部到最小部，求边数变化并继续移动直至平衡。推导一般增益。\n解析：规模分别为 (6,4,2)、(5,4,3)、(4,4,4)，边数 44、47、48。部大小 a>b 时，总点数固定，从 a 移到 b 会增加 a−b−1 条边。可由边数等于 [n²−Σᵢnᵢ²]/2 展开得出。\n掌握检查：当 a−b≥2 时增益为正。在两部只差 1 时无增益。"
+    },
+    {
+      "type": "证明题",
+      "description": "EC-E04｜题目：设 G 无三角形，有 n 个点、m 条边。用对每条边计端点度数的方法证明 4m≤n²，并给 n=7 时的整数上界。\n解析：相邻 u,v 的邻居集合不交，所以 d(u)+d(v)≤n。沿边求和得 Σᵤd(u)²≤nm。Cauchy–Schwarz 给 (2m)²≤nΣᵤd(u)²≤n²m。m=0 自明，否则约去 m 得界。n=7 时 m≤12。\n掌握检查：每个顶点的度数会沿其每一条边出现一次，累计为度数的平方。"
+    },
+    {
+      "type": "综合题",
+      "description": "EC-E05｜题目：枚举 5 个带标签顶点的所有简单图。输出无三角形图的最大边数和达到它的图数。\n解析：十个候选边各可选或不选，共 1024 图。检查十个三点组合的三边同时存在即排除。最大边数为 6。由 Mantel 等号情况，图型为 K₂,₃，选两点的小部有 C(5,2)=10 种，对应枚举的 10 张。\n掌握检查：枚举可核对固定规模，普遍上界仍用结构性证明。"
+    },
+    {
+      "type": "综合题",
+      "description": "EC-E06｜题目：无三角形 G 有 n=20、m=97，最大度数 11。按主推导的二分，求 B 内边数上界、跨部缺边上界及编辑数上界。\n解析：Δ(n−Δ)=11×9=99。由 m+b≤99 得 b≤2。跨部缺边 99−(97−b)=2+b≤4，合计编辑至多 6。全局缺口 t=100−97=3，所以这次特定分组比通用 3t=9 界更紧。\n掌握检查：用实际跨部容量再算一次，不需要把每个局部界都放宽到 t。"
+    },
+    {
+      "type": "证明题",
+      "description": "EC-E07｜题目：K₆,₄ 已是完全二部图。把一个点从 6 点部移到 4 点部，算原图的 Mantel 缺口和这次调整为 K₅,₅ 的编辑数。\n解析：原边数 24，极值 25，缺口 1。移动点与原 4 点部的四条边变成同部边，需删。它与原 6 点部剩下五点的边需补，总编辑 9 次。\n掌握检查：区分到任意完全二部图的距离和到平衡目标的距离。"
+    },
+    {
+      "type": "基础题",
+      "description": "EC-E08｜题目：固定禁图为 C₅。用其染色数算渐近极值密度，并构造一个 9 点的 C₅-free 图证明 ex(9,C₅) 的下界。\n解析：奇环不能用两色，C₅ 可三染，故 χ=3，渐近密度 1−1/2=1/2。完全二部图 K₄,₅ 没有奇环，有 20 边，给 ex(9,C₅)≥20。渐近式单独无法确认这个 n 的精确值。\n掌握检查：渐近密度的分母为 C(n,2)。有限构造要实际验证禁图。"
+    },
+    {
+      "type": "证明题",
+      "description": "EC-E09｜题目：在 C₄-free 图上按共同邻居计数，证明 ΣᵥC(d(v),2)≤C(n,2)。能否存在 9 点 4 正则的 C₄-free 图？\n解析：若同一对点有两个共同邻居，四个不同点组成 C₄。故任意无序点对至多被一个共同邻居计到。按邻居取中心给左式，上界为点对总数。题设左式为 9×C(4,2)=54，右式为 C(9,2)=36，矛盾。\n掌握检查：禁止普通四环。四个点之间即使还有别的边，也不能忽略这个四环。"
+    },
+    {
+      "type": "证明题",
+      "description": "EC-E10｜题目：在 6 元集合的幂集中求最大反链大小，给达到它的集合族。\n解析：组合数在 k=3 取最大 C(6,3)=20。对任意反链，每一项 1/C(6,k)≥1/20，由 LYM 得 |F|≤20。取所有三元子集，同层集合互不包含，恰有 20 个。\n掌握检查：用 LYM 先得上界，再检查同层构造的合法性。"
+    },
+    {
+      "type": "综合题",
+      "description": "EC-E11｜题目：6 元底集上的一族反链已有 6 个二元集，另外只含三元集。LYM 单独给三元集合数的什么上界？\n解析：设三元集数为 a。二元层组合数 15，三元层 20，故 6/15+a/20≤1，解得 a≤12。要验证能否达到，还需看指定二元集封锁了哪些三元集。\n掌握检查：这是由 LYM 导出的必要条件，无需假定每种选法都达到它。"
+    },
+    {
+      "type": "证明题",
+      "description": "EC-E12｜题目：在 12 个点上独立以 1/4 概率加每条边。对每个尚存在的三角形删一条边，求能保证存在的无三角形图边数下界。\n解析：原边数期望 C(12,2)/4=33/2。三角形数期望 C(12,3)/64=55/16。删边不会创造三角形，删数至多原三角形数。差的期望 209/16，大于 13，所以存在实现删后至少保留 14 边。\n掌握检查：期望用于存在性。别把顶点重叠的三角形指示量误当成独立才可求和。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "枚举小图并检验三角形禁图的稳定性",
+      "description": "枚举 4 至 6 点的简单图，筛选无三角形者。按缺口记录最大度二分的删边、补边及是否平衡。独立求少量图到所有完全二部图的最小编辑数，比较证明提供的方案和最优值。",
+      "deliverable": "可复跑脚本、枚举计数、缺口与编辑表、两种结构目标的比较及完整证明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 EC-E01–E10 中至少八题，EC-E03、E04、E06、E09 必须正确。每个极值结果说明构造和上界。",
+    "proficient": "完成 EC-E01–E12 和项目，另换一个规模复核 Mantel 等号情况与稳定界。",
+    "researchReady": "可进入 Ramsey 理论并继续读同群概率方法。用 EC-E07、E08 解释近结构与精确极值的证据分别需要什么。"
+  }
+}

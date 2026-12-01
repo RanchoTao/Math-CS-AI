@@ -1,0 +1,346 @@
+{
+  "schemaVersion": 2,
+  "slug": "modular-forms",
+  "title": "模形式",
+  "aliases": [],
+  "kind": "frontier",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "研究上半平面上带权对称的全纯函数，以及其 q 展开、Hecke 本征值与 L 函数。学完能计算一级模形式的系数，用价数公式判定恒等式，并从本征关系导出素数局部因子。",
+  "why": "复分析的 Laurent 展开给出尖点条件，代数数论的局部与全局观点组织素数因子。入门前先把周期全纯函数改用圆盘坐标，再分解一个自然数并列出约数。本页集中处理一级全纯模形式及良素数处的 Hecke 关系，算术几何和 Langlands 纲领另研究与 Galois 表示或自守表示的联系。先读 [MO-N]、[MO-A] 做 MO-E01–E08，再按 [MO-H]、[MO-L] 做 E09–E12，最后对照截断界与本征假设。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "在上半平面写一个满足周期性的函数，便可尝试用 q 展开读出整数系数。模形式还须满足反演等变及尖点全纯，因此很多看起来不同的公式其实属于很小的线性空间。Hecke 算子把同一函数的稀疏和压缩系数联系起来，若它作用如标量，系数便带有乘法结构。",
+    "definitions": [
+      {
+        "term": "模群作用",
+        "english": "modular group action",
+        "statement": "SL₂(ℤ) 在上半平面以 z↦(az+b)/(cz+d) 作用。一级对应整个 SL₂(ℤ)。",
+        "cite": {
+          "source": "MO-N",
+          "at": "Lecture 13，Modular forms of level 1"
+        }
+      },
+      {
+        "term": "权 k 模形式",
+        "english": "modular form of weight k",
+        "statement": "f 在上半平面与尖点全纯，且 f(γz)=(cz+d)ᵏf(z)。",
+        "cite": {
+          "source": "MO-N",
+          "at": "Lecture 13，Modular forms of level 1 与 Fourier expansion"
+        }
+      },
+      {
+        "term": "q 展开与尖点形式",
+        "english": "q-expansion and cusp form",
+        "statement": "令 q=e^(2πiz)，尖点全纯要求 n<0 的系数为零。一级尖点形式另要求常数项为零。",
+        "cite": {
+          "source": "MO-N",
+          "at": "Lecture 13，Fourier expansion"
+        }
+      },
+      {
+        "term": "Eisenstein 级数",
+        "english": "Eisenstein series",
+        "statement": "偶权 k≥4 的一级归一化 Eisenstein 级数以 1 为常数项，正次系数为 −(2k/Bₖ)σₖ₋₁(n)。",
+        "cite": {
+          "source": "MO-Z",
+          "at": "Definition 1.4.11"
+        }
+      },
+      {
+        "term": "归一化 Hecke 本征形式",
+        "english": "normalized Hecke eigenform",
+        "statement": "同时是 Hecke 算子本征向量，且一次系数 a₁=1。一级处本征值 Tₚ 等于 aₚ。",
+        "cite": {
+          "source": "MO-H",
+          "at": "§4.2.3 与 Proposition 4.5"
+        }
+      },
+      {
+        "term": "L 函数",
+        "english": "L-function",
+        "statement": "由正次数系数构造 Σₙ≥₁aₙn⁻ˢ。从归一化本征关系在绝对收敛域中获得 Euler 积。",
+        "cite": {
+          "source": "MO-L",
+          "at": "Definition 6.1、Theorem 6.1"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "首项和 Hecke 递推决定素数局部因子",
+      "claim": "一级权 k 归一化本征形式的 p 幂系数生成函数为 1/(1−aₚt+p^(k−1)t²)。",
+      "assumptions": [
+        "采用 a₁=1 的本征归一化和 Tₚ 的 q 展开归一化。对非整数下标令系数为零。",
+        "变量 t 先作为形式变量。将它换成 p⁻ˢ 并乘遍素数时需处于绝对收敛域。"
+      ],
+      "steps": [
+        "从 Tₚ 的 qⁿ 系数读出 aₚₙ+p^(k−1)aₙ/ₚ。",
+        "令 n=1，比较本征等式两端，得本征值为 aₚ。",
+        "令 n=pʳ⁻¹，得到 aₚʳ=aₚaₚʳ⁻¹−p^(k−1)aₚʳ⁻²，其中 r≥2。",
+        "设 S(t)=Σᵣ≥₀aₚʳtʳ。乘 (1−aₚt+p^(k−1)t²) 后，常数系数为 1，一次和所有更高系数都为零。",
+        "不同素数的幂由互素乘法组合。绝对收敛下将各 S(p⁻ˢ) 相乘得到 L(f,s)。"
+      ],
+      "conclusion": "单个素数内部是一条二阶递推，互素情形才是直接相乘。",
+      "cite": {
+        "source": "MO-L",
+        "at": "Theorem 6.1 的推导与式 (6.1)"
+      }
+    },
+    "example": {
+      "title": "用两条路线复算 Δ 的四次系数",
+      "problem": "对 Δ=(E₄³−E₆²)/1728，已知 a₂=−24，求 a₄ 并用 q 积核对。",
+      "steps": [
+        "S₁₂ 是由 Δ 张成的一维空间，T₂ 保持 S₁₂，故归一化 Δ 是本征形式。",
+        "递推给 a₄=(−24)²−2¹¹=576−2048=−1472。",
+        "在 q∏ₙ≥₁(1−qⁿ)²⁴ 中，只保留 n=1、2、3 的因子。q³ 的积系数为 −2024+576−24=−1472。"
+      ],
+      "answer": "a₄=−1472，两种独立运算吻合。",
+      "check": "外乘 q，因此只取内积到 q³。T₂ 递推里的减项来自权重。",
+      "cite": {
+        "source": "MO-A",
+        "at": "Theorem 1.10、Theorem 1.14，四次系数算法为本站构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "满足周期性且全纯就自动是模形式。",
+        "right": "还须检查反演给出的变换律和尖点全纯。",
+        "cite": {
+          "source": "MO-N",
+          "at": "Lecture 13，Modular forms of level 1、Fourier expansion"
+        }
+      },
+      {
+        "wrong": "常数项归一化与本征归一化相同。",
+        "right": "Eₖ 的常数项是 1。归一化 Hecke 本征形式的约定是 a₁=1。",
+        "cite": {
+          "source": "MO-L",
+          "at": "Example 6.1"
+        }
+      },
+      {
+        "wrong": "一级价数公式按普通重数计算椭圆固定点。",
+        "right": "在 i 和 ρ 分别乘 1/2 和 1/3，这是稳定子所致。",
+        "cite": {
+          "source": "MO-Z",
+          "at": "Theorem 1.5.10"
+        }
+      },
+      {
+        "wrong": "本征系数对所有 n,m 直接满足 aₙₘ=aₙaₘ。",
+        "right": "只有互素时直接相乘。同一个素数的幂按 Hecke 递推处理。",
+        "cite": {
+          "source": "MO-H",
+          "at": "Proposition 4.5"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "从生成元给出一级模群的变换和奇权消失。",
+    "从 q 展开识别在无穷尖点的延拓和消失阶。",
+    "用约数和精确算出 E₄、E₆ 与 Δ 的系数。",
+    "用价数公式限定模形式零点和有限系数判等。",
+    "从 Hecke 的 q 展开导出互素关系和素数幂递推。",
+    "把归一化本征系数组织成 Euler 因子并说明其适用范围。"
+  ],
+  "coreTopics": [
+    "模群与权",
+    "尖点和 q 展开",
+    "Eisenstein 级数",
+    "判别式 Δ",
+    "价数公式与维数",
+    "Hecke 算子",
+    "L 函数与 Euler 积"
+  ],
+  "syllabus": [
+    {
+      "title": "上半平面、权和尖点",
+      "topics": [
+        "按分式线性作用追踪上半平面与生成元。q 坐标把无穷尖点化成圆盘原点。",
+        "阅读 [MO-N] Lecture 13 的一级定义与 Fourier expansion，完成 MO-E01–E03。"
+      ]
+    },
+    {
+      "title": "Eisenstein 级数和判别式",
+      "topics": [
+        "约数和控制 q 系数。观察 E₄³−E₆² 的常数项抵消，得到一级权 12 尖点形式。",
+        "阅读 [MO-Z] Definition 1.4.11 与 [MO-A] Example 1.1、Theorem 1.14，完成 MO-E04–E06。"
+      ]
+    },
+    {
+      "title": "价数公式和有限判等",
+      "topics": [
+        "阶数和的权重为 k/12。比较同群同权模形式时，足够长的初始系数一致可证明相等。",
+        "阅读 [MO-Z] Theorem 1.5.10 和 [MO-A] Theorem 1.11，完成 MO-E07、E08。"
+      ]
+    },
+    {
+      "title": "Hecke 算子和本征关系",
+      "topics": [
+        "把 Tₚ 写成两项系数算子。在高层级还要确认 p 与级的关系及特征。",
+        "阅读 [MO-H] §4.2.3、Proposition 4.5，复核主例并完成 MO-E09、E10。"
+      ]
+    },
+    {
+      "title": "Dirichlet 级数与 Euler 因子",
+      "topics": [
+        "使用乘法性将各素数局部因子合并。区分形式恒等、绝对收敛以及后续解析延拓。",
+        "阅读 [MO-L] Definition 6.1、Theorem 6.1，完成 MO-E11。"
+      ]
+    },
+    {
+      "title": "层级、特征和后续接口",
+      "topics": [
+        "进一步研究可变级、权、特征或对应表示。一级手算的恒等式不能直接用于坏素数。",
+        "阅读 [MO-N] Lecture 13 的 Modular forms of higher level 及 [MO-H] §4.2.1，完成 MO-E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[MO-A] Modular Forms：Modular forms of level one",
+      "institution": "Marc Masdeu",
+      "url": "https://mmasdeu.github.io/modularforms/1_modformslevelone.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[MO-H] Modular Forms：Hecke Theory",
+      "institution": "Marc Masdeu",
+      "url": "https://mmasdeu.github.io/modularforms/4_hecke.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[MO-L] Modular Forms：L-functions",
+      "institution": "Marc Masdeu",
+      "url": "https://mmasdeu.github.io/modularforms/6_lfunctions.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[MO-Z] Modular Forms，Spring 2021/22",
+      "institution": "Sarah Zerbes，ETH Zürich",
+      "url": "https://metaphor.ethz.ch/x/2022/fs/401-4118-22L/notes/modular%20forms_1-16.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MO-N] Math 679 Lecture 13：Modular forms",
+      "institution": "Andrew Snowden，University of Michigan",
+      "url": "https://websites.umich.edu/~asnowden/teaching/2013/679/L13.html",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "MO-A",
+      "sourceType": "教师讲义",
+      "title": "[MO-A] Modular Forms：Modular forms of level one",
+      "institution": "Marc Masdeu",
+      "url": "https://mmasdeu.github.io/modularforms/1_modformslevelone.html",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "MO-H",
+      "sourceType": "教师讲义",
+      "title": "[MO-H] Modular Forms：Hecke Theory",
+      "institution": "Marc Masdeu",
+      "url": "https://mmasdeu.github.io/modularforms/4_hecke.html",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "MO-L",
+      "sourceType": "教师讲义",
+      "title": "[MO-L] Modular Forms：L-functions",
+      "institution": "Marc Masdeu",
+      "url": "https://mmasdeu.github.io/modularforms/6_lfunctions.html",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "MO-Z",
+      "sourceType": "教师讲义",
+      "title": "[MO-Z] Modular Forms，Spring 2021/22",
+      "institution": "Sarah Zerbes，ETH Zürich",
+      "url": "https://metaphor.ethz.ch/x/2022/fs/401-4118-22L/notes/modular%20forms_1-16.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "MO-N",
+      "sourceType": "大学课程",
+      "title": "[MO-N] Math 679 Lecture 13：Modular forms",
+      "institution": "Andrew Snowden，University of Michigan",
+      "url": "https://websites.umich.edu/~asnowden/teaching/2013/679/L13.html",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "MO-E01｜题目：取 z=2i，计算 T:z↦z+1 与 S:z↦−1/z 的像及虚部。\n解析：T(z)=1+2i，虚部 2。S(z)=i/2，虚部 1/2。S 的分母因子是 z。\n掌握检查：对 i 的倒数带负号，结果仍在上半平面。"
+    },
+    {
+      "type": "证明题",
+      "description": "MO-E02｜题目：证明一级带平凡特征的奇整数权模形式恒为零。\n解析：−I 的作用固定 z，因子 cz+d=−1。奇权给 f(z)=−f(z)，故函数恒零。\n掌握检查：矩阵作用点虽固定，权因子仍须算。"
+    },
+    {
+      "type": "综合题",
+      "description": "MO-E03｜题目：三个候选在无穷的首项分别 q⁻²、4、7q³。仅据这些项分类在无穷的阶和尖点条件。\n解析：阶依次 −2、0、3。首个有极点，第二全纯但不消失，第三全纯且消失。整体是否属于模形式还要检查变换律和上半平面。\n掌握检查：仅看 q 展开不能确认所有模形式条件。"
+    },
+    {
+      "type": "编程题",
+      "description": "MO-E04｜题目：求 E₄ 的 q⁶ 系数和 E₆ 的 q³ 系数。\n解析：σ₃(6)=1+8+27+216=252，乘 240 得 60480。σ₅(3)=1+243=244，乘 −504 得 −122976。\n掌握检查：约数含 1 与 n，指数为 k−1。"
+    },
+    {
+      "type": "综合题",
+      "description": "MO-E05｜题目：以 E₄ 的 q 项 240、E₆ 的 q 项 −504，求 E₄³−E₆² 的前两项和权。\n解析：两者常数皆为 1，差为 0。q 系数 3·240−2·(−504)=1728，两者权均为 12。\n掌握检查：加减前先检查权相同。"
+    },
+    {
+      "type": "编程题",
+      "description": "MO-E06｜题目：用 Δ 的积式计算 q⁵ 系数。\n解析：只用前四个因子，提取积中 q⁴ 系数。它等于 10626−24·276+276+576−24=4830，分别来自 4、2+1+1、2+2、3+1、4 的因子选择。\n掌握检查：把 q⁴ 的两种来源分开，即首因子四次项和第四因子一次项。"
+    },
+    {
+      "type": "证明题",
+      "description": "MO-E07｜题目：若一级非零权 8 模形式在 ρ 的阶至少 2，证明 i 处无零点且恰好在 ρ 二阶。\n解析：价数右端 8/12=2/3，ρ 的贡献至少 2/3，其他项都非负。等号要求 vρ=2，所有其他项为零。\n掌握检查：说明全纯性为何允许排除负贡献。"
+    },
+    {
+      "type": "证明题",
+      "description": "MO-E08｜题目：两一级权 26 模形式从 q⁰ 到 q² 系数全相同，能否证明相等？\n解析：若差非零，则 v∞≥3。价数公式要求 v∞≤26/12=13/6，冲突。所以相等。\n掌握检查：明确包含常数项，且条件是同权同群。"
+    },
+    {
+      "type": "综合题",
+      "description": "MO-E09｜题目：取 f=Δ，求 q³ 在 T₂f 中的系数，用 a₂=−24 与 a₃=252 核对。\n解析：因 2∤3，q³ 的系数是 a₆。由 T₂ 本征关系等于 (−24)·252=−6048。积式可直接复核。\n掌握检查：不能把非整数下标解释为向下取整。"
+    },
+    {
+      "type": "综合题",
+      "description": "MO-E10｜题目：在权 12 取 a₃=252，求 a₉。\n解析：a₉=a₃²−3¹¹=63504−177147=−113643。\n掌握检查：同一个素数的平方必须使用递推。"
+    },
+    {
+      "type": "综合题",
+      "description": "MO-E11｜题目：Δ 在 p=2 的局部因子用 t 表示。求分母及展开到 t²。\n解析：分母 1+24t+2048t²。其形式逆为 1−24t−1472t²+更高阶项，逐项相乘验证。\n掌握检查：局部因子的二次项和倒数的二次系数符号不同。"
+    },
+    {
+      "type": "研究型问题",
+      "description": "MO-E12｜题目：某候选给出常数项 0 且 a₁=1。还要检查哪些条件才能把一级 Euler 因子应用于它？\n解析：须证明它属于一级权 k 的模形式空间，并证明它同时是相应 Hecke 算子的本征向量，或验证足够的系数关系后借合法定理确认。遇到较高级的 p∣N，分别检查相应算子公式。\n掌握检查：a₁=1 只是归一化条件。有限测试的证明力依赖空间与确定性界。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "一级 q 展开与局部因子复算",
+      "description": "实现约数和、整数截断卷积与 Δ 的两种构造。核对有限范围的互素乘法及少数素数幂递推，另给一个可用价数公式认证的同权恒等式。",
+      "deliverable": "脚本、截断系数表、每个数值检验的覆盖范围和一个独立的恒等式证明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 MO-E01–E12 至少九题，MO-E04、E07–E09、E11 正确。",
+    "proficient": "完成 MO-E01–E12 和项目，自选同权等式给出系数界与证明。",
+    "researchReady": "用 MO-E09–E12 对接模形式与算术几何、Langlands 局部因子的阅读。一级本征公式的规范化和级条件必须在一般化时另查。"
+  }
+}

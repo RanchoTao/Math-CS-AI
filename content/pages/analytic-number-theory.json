@@ -1,0 +1,379 @@
+{
+  "schemaVersion": 2,
+  "slug": "analytic-number-theory",
+  "title": "解析数论",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "从算术函数和素数计数出发，用狄利克雷级数、ζ 与 L 函数和有限筛法研究整数分布。学完可以独立推导 ζ 的对数导数公式、控制级数尾项并从有限筛或加权计数计算具体结果。",
+  "why": "解析数论把唯一素因数分解、同余和素数计数写成可用实分析和复分析处理的恒等式，这些方法也出现在与模形式和朗兰兹纲领相关的 L 函数问题中。本页处理普通整数上的算术函数、ζ 与初等狄利克雷 L 函数及有限筛，数域的理想、模形式的构造、高阶筛和一般 L 函数留给相应材料。入门前应能把 180 分解为素数幂，并能用积分判别法控制 Σn⁻² 的尾部，说明一致收敛为何允许对全纯函数级数取极限。先读 [AN4] 的算术函数段落和 [AN1] 的 ζ 讲义，再做 AN-E01 至 AN-E05，最后对照题解核对分部求和、收敛域和逐项求导的条件。习题和完成门槛由本项目编写，状态为 draft，学校作业和评分标准请以原课程为准。",
+  "lesson": {
+    "intuition": "整数的素因数分解表面上是在做乘法，解析数论却常先把关于整数的量排成级数。欧拉乘积（Euler product）把逐个整数求和改写成逐个素数选择幂次。对黎曼 ζ 函数（Riemann zeta function）求对数导数后，系数只记录素数幂，每个底素数贡献 log p。把这些系数累加，就得到与素数计数相关的加权函数。同一个对象在系数、乘积与复函数三种表示下各有适用条件，计算和证明都要先核对这些条件。",
+    "definitions": [
+      {
+        "term": "狄利克雷卷积",
+        "english": "Dirichlet convolution",
+        "statement": "对正整数上的函数 f、g，定义 (f∗g)(n)=Σ_{d|n}f(d)g(n/d)。常数函数 1 的卷积逆是默比乌斯函数 μ，其值在含平方因子时为 0，在 k 个不同素数的乘积处为 (−1)^k，并规定 μ(1)=1。",
+        "cite": {
+          "source": "AN4",
+          "at": "§1 卷积定义及 §3 The Möbius function 中 μ∗1=ε"
+        }
+      },
+      {
+        "term": "冯·曼戈尔特函数",
+        "english": "von Mangoldt function",
+        "statement": "当 n=p^k（p 为素数，k≥1）时 Λ(n)=log p，其余 n 处取 0。每个 p^k 得到相同的 log p 权重。",
+        "cite": {
+          "source": "AN4",
+          "at": "§2 The von Mangoldt function，式 (20)"
+        }
+      },
+      {
+        "term": "狄利克雷级数",
+        "english": "Dirichlet series",
+        "statement": "给定系数 a(n)，级数 Dₐ(s)=Σₙ₌₁∞ a(n)n^(−s)，其中 n^(−s)=exp(−s log n)。a(n)=1 时得到 ζ(s)，其定义级数在 Re s>1 绝对收敛。",
+        "cite": {
+          "source": "AN1",
+          "at": "Lecture 16 §16.1，Theorem 16.2 前的 ζ 级数定义"
+        }
+      },
+      {
+        "term": "狄利克雷特征标",
+        "english": "Dirichlet character",
+        "statement": "模 q 的特征标 χ 是周期为 q 的完全乘性函数。它在与 q 互素的剩余类上取单位根，其他类取 0。主特征标在全部互素类上取 1。对应的 L 函数在 Re s>1 由 L(s,χ)=Σₙ₌₁∞ χ(n)n^(−s) 定义。",
+        "cite": {
+          "source": "AN6",
+          "at": "§1 的 character、principal character 定义和式 (1)"
+        }
+      },
+      {
+        "term": "排除有限组素数的筛计数",
+        "english": "sieve count",
+        "statement": "令 P 是选定素数的乘积，S(x,P) 为 1≤n≤x 且 gcd(n,P)=1 的整数个数。容斥给出 S(x,P)=Σ_{d|P}μ(d)⌊x/d⌋，其中常数项 d=1 为 ⌊x⌋。",
+        "cite": {
+          "source": "AN5",
+          "at": "§1 The Legendre sieve，式 (3)"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从素因数分解得到 ζ 的对数导数",
+      "claim": "若 Re s>1，则 ζ(s)=∏ₚ(1−p^(−s))⁻¹，ζ(s)≠0，且 −ζ′(s)/ζ(s)=Σₙ₌₁∞ Λ(n)n^(−s)。",
+      "assumptions": [
+        "使用整数唯一分解及实对数 log n，设 σ=Re s>1。",
+        "复变量的逐项求导用紧子集上的一致收敛，级数相乘用绝对收敛。"
+      ],
+      "steps": [
+        "对有限素数集 {p≤y} 展开各几何级数。每项对应一个素数幂指数向量，由唯一分解得到一个正整数，且每个素因数都不超过 y 的正整数恰出现一次。",
+        "被遗漏的正整数含素因数 p>y，因此 n>y。有限乘积与原级数之差的模至多是 Σ_{n>y}n^(−σ)，趋于 0，故得到欧拉乘积。",
+        "设 ε(1)=1，ε(n)=0（n>1）。若 n>1 有 k 个不同素因数，Σ_{d|n}μ(d) 是选取这些素因数的交替和 (1−1)^k，所以 μ∗1=ε。",
+        "由于 |μ(n)|≤1，Σ μ(n)n^(−s) 绝对收敛。相乘后可按整数积重排，卷积给出 ζ(s)Σ μ(n)n^(−s)=Σ ε(n)n^(−s)=1，因此 ζ(s) 在所用半平面无零点。",
+        "若 n=∏ₚp^eₚ，则其 Λ 非零的约数按 p 分组，给出 Σ_{d|n}Λ(d)=Σₚeₚlog p=log n。n=1 时两边皆为 0。",
+        "在任意紧子集上选 σ₀>1 使 Re s≥σ₀。级数 Σ (log n)n^(−σ₀) 收敛，故 −ζ′(s)=Σ (log n)n^(−s)，同时 Σ Λ(n)n^(−s) 绝对收敛。",
+        "对上一式的系数代入 Λ∗1，再按绝对收敛重排，得到 −ζ′(s)=ζ(s)Σ Λ(n)n^(−s)。用已证的非零性相除即得公式。"
+      ],
+      "conclusion": "素数幂权重由 log n 在所有约数上的分解产生。整个论证在 Re s>1 完成，继续讨论延拓或边界零点需要其他论证。",
+      "cite": {
+        "source": "AN4",
+        "at": "§2 式 (20)，§3 μ∗1=ε 与式 (30)；Euler 乘积的收敛条件另见 [AN1] §16.1 定理 16.2"
+      }
+    },
+    "example": {
+      "title": "用 2、3、5 近似 ζ(2)，再核对乘积中的 180",
+      "problem": "求 s=2 时只保留 2、3、5 的欧拉乘积，给出绝对误差上界。再算把该截断级数乘以只保留 2、3、5 三个底素数的 Λ 级数时，180^(−s) 对应的系数。",
+      "steps": [
+        "三个因子依次为 (1−1/4)⁻¹=4/3、(1−1/9)⁻¹=9/8、(1−1/25)⁻¹=25/24，相乘得 25/16。",
+        "该积纳入了素因数只来自 2、3、5 的正整数。遗漏项皆为正，最小遗漏整数是 7。误差不超过 Σ_{n≥7}n⁻²≤∫₆∞ t⁻²dt=1/6。",
+        "因为 180=2²·3²·5，配到 180 的 Λ 非零约数是 2、4、3、9、5。其余相乘因子 180/d 都只含 2、3、5，系数各为 1。",
+        "把五项相加得到 2 log 2+2 log 3+log 5=log 180。单独在 Λ 级数中，180 对应的系数是 0，因为 180 不是素数幂。"
+      ],
+      "answer": "截断值为 25/16，25/16<ζ(2)≤83/48。两个截断级数的乘积在 180 处的系数为 log 180。",
+      "check": "用几何级数重排核对 25/16，积分上界从 6 开始。把 Λ 的五项各自用 180/d 的整数搭档复查。",
+      "cite": {
+        "source": "AN2",
+        "at": "Euler product theorem 与式 (2) 的几何展开，主例限于三个素数；系数计算另见 [AN4] 式 (20)"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "把 ζ 在 s=1 的级数发散看成 ζ 在整个复平面没有定义。",
+        "right": "定义级数的收敛域和解析延拓后的定义域要分开。ζ 在 Re s>0 可作亚纯延拓，其中 s=1 为留数 1 的单极点。",
+        "cite": {
+          "source": "AN1",
+          "at": "Lecture 16 §16.1，Theorem 16.3"
+        }
+      },
+      {
+        "wrong": "对数导数的系数在所有合数处都为 0。",
+        "right": "合数 p^k（k≥2）也贡献 log p。含至少两个不同素因数的整数才不贡献 Λ 权重。",
+        "cite": {
+          "source": "AN4",
+          "at": "§2 式 (20) 与式 (30) 后的 Remark 22"
+        }
+      },
+      {
+        "wrong": "筛掉若干素数的倍数后，留下来的整数都是素数。",
+        "right": "有限筛保留 1，也可能保留由未筛素数构成的合数。要从筛余集合读出 π(x)，还要说明对合数已排尽并处理被筛掉的小素数。",
+        "cite": {
+          "source": "AN5",
+          "at": "§1 The Legendre sieve，式 (3) 前对筛余集合的定义"
+        }
+      },
+      {
+        "wrong": "在 s=1 能写出非主 L 函数的收敛级数，就能推出该处绝对收敛。",
+        "right": "模 4 的非主特征标给出交错的奇数倒数级数，绝对值和发散。一般非主特征标在 Re s>0 的收敛理由是部分和有界与分部求和。",
+        "cite": {
+          "source": "AN6",
+          "at": "§2 Theorem 2 非主特征标的证明"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给定整数的素因数分解，计算 μ、φ、τ、Λ 并用狄利克雷卷积反演一个约数和。",
+    "在给定复数 s 和截断点下，用绝对收敛与积分比较给出 ζ 及其导数级数的可证尾界。",
+    "在 Re s>1 用有限乘积和卷积推出 ζ 的欧拉乘积、非零性和对数导数公式。",
+    "在 Re s>0 构造 ζ 的全纯余项并确定 s=1 的极点与留数。",
+    "对模 4 的非主特征标验证完全乘性并计算 L(1,χ₄) 的上下界。",
+    "对给定有限整数区间推导筛余数量与容斥上下界，并由 θ 的渐近式推出 π 的渐近式。"
+  ],
+  "coreTopics": [
+    "乘性算术函数",
+    "狄利克雷卷积与默比乌斯反演",
+    "分部求和与尾界",
+    "黎曼 ζ 函数和欧拉乘积",
+    "ζ 的对数导数及延拓",
+    "狄利克雷特征标与 L 函数",
+    "勒让德筛与容斥截断",
+    "π、θ 与 ψ 的加权计数"
+  ],
+  "syllabus": [
+    {
+      "title": "算术函数与系数恒等式",
+      "topics": [
+        "按素因数分解计算 τ(n)、欧拉 φ 函数（Euler totient function）、默比乌斯函数（Möbius function）μ(n) 和 Λ(n)。用容斥解释 φ(n) 中哪些整数被计入，并通过 μ∗1=ε 反演约数和。",
+        "阅读 [AN4] §1 卷积、§2 式 (20) 及 §3 The Möbius function，完成 AN-E01、AN-E02。"
+      ]
+    },
+    {
+      "title": "分部求和与级数尾界",
+      "topics": [
+        "由 a(j)=A(j)−A(j−1) 推出分部求和（partial summation），把带权和改写成端点与部分和的积分。对复级数的绝对尾界先取模，再按实值递减函数作积分比较。",
+        "阅读 [AN7] §2 Theorem 1 的 Abel 分部求和证明及 [AN2] 欧拉乘积定理的绝对收敛论证，完成 AN-E03、AN-E04。"
+      ]
+    },
+    {
+      "title": "ζ、欧拉乘积与对数导数",
+      "topics": [
+        "有限欧拉乘积枚举一组素数生成的整数，在 Re s>1 可由绝对收敛得到整个乘积。卷积恒等式 Λ∗1=log 使 −ζ′/ζ 的系数落在素数幂上，并说明合数 p^k 的权重。",
+        "阅读 [AN1] §16.1 Theorem 16.2 及 [AN4] 公式 (20)、(30)，先重做主例，再完成 AN-E10、AN-E11。"
+      ]
+    },
+    {
+      "title": "延拓与 ζ 在 1 的极点",
+      "topics": [
+        "把 Σn^(−s) 与逐区间积分相减，利用紧子集上的一致收敛构造 Re s>0 的全纯余项。余下的 1/(s−1) 给出单极点与留数，原级数的定义域仍由收敛条件限定。",
+        "阅读 [AN1] §16.1 Theorem 16.3 及 [AN7] §2 Theorem 1，完成 AN-E05 并写出控制余项时的指数。"
+      ]
+    },
+    {
+      "title": "特征标与 L 函数",
+      "topics": [
+        "模 q 的特征标把剩余类的乘法转化为复数乘法，L(s,χ) 保留按素数的乘积表示。对非主 χ，完整周期抵消后其部分和有界，再用分部求和得到 Re s>0 的全纯级数表示。",
+        "阅读 [AN3] 第 1 页模 4 的交错级数与欧拉乘积、[AN6] §§1–2 式 (2) 与 Theorem 2，完成 AN-E06、AN-E07。"
+      ]
+    },
+    {
+      "title": "有限筛与容斥截断",
+      "topics": [
+        "在 1≤n≤x 上，S(x,P)=Σ_{d|P}μ(d)⌊x/d⌋ 精确计数，同时排除多组整除条件。先计算整除指示函数的奇偶阶截断，再识别筛余中仍可能出现的合数。",
+        "阅读 [AN5] §1 The Legendre sieve 式 (3) 与 Exercise 9 前后的 Bonferroni 截断，完成 AN-E08、AN-E09。"
+      ]
+    },
+    {
+      "title": "素数计数的加权表示与节点边界",
+      "topics": [
+        "π(x) 直接计数，θ(x) 按 log p 加权，ψ(x) 另加高次素数幂。用分部求和解释 θ(x)∼x 如何推出 π(x)∼x/log x，并把素数定理（prime number theorem）的正式证明留给后续阅读中的边界非消失论证。",
+        "阅读 [AN1] §16.2 的加权计数及 Theorem 16.6，完成 AN-E12。模形式、算术几何与代数数论的对象可在相应节点学习。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[AN1] MIT 18.785 Number Theory I：Lecture 16, Riemann zeta function and prime number theorem",
+      "author": "Andrew Sutherland",
+      "institution": "MIT",
+      "url": "https://ocw.mit.edu/courses/18-785-number-theory-i-fall-2021/mit18_785f21_full_lec.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[AN3] Harvard Math 229：Dirichlet series, characters and primes in progressions",
+      "author": "Noam Elkies",
+      "institution": "Harvard University",
+      "url": "https://abel.math.harvard.edu/~elkies/M229.26/dirichlet.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[AN4] 254A, Notes 1: Elementary multiplicative number theory",
+      "author": "Terence Tao",
+      "institution": "UCLA",
+      "url": "https://terrytao.wordpress.com/2014/11/23/254a-notes-1-elementary-multiplicative-number-theory/comment-page-2/",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[AN5] 254A, Notes 4: Some sieve theory",
+      "author": "Terence Tao",
+      "institution": "UCLA",
+      "url": "https://terrytao.wordpress.com/2015/01/21/254a-notes-4-some-sieve-theory/",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[AN6] MIT 18.785：Dirichlet characters and Dirichlet L-functions",
+      "author": "Kiran Kedlaya",
+      "institution": "MIT",
+      "url": "https://kskedlaya.org/18.785/lfunc.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[AN7] MIT 18.785：The prime number theorem",
+      "author": "Kiran Kedlaya",
+      "institution": "MIT",
+      "url": "https://kskedlaya.org/18.785/pnt.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "AN-E01｜题目：令 μ、φ、τ、Λ 分别为默比乌斯函数、欧拉 φ 函数、正约数个数和冯·曼戈尔特函数。求 n=84、125 时的四元组 (μ,φ,τ,Λ)。\n解析：84=2²·3·7 含平方因子，所以 μ=0。互素计数由逐素数排除得到 φ=84(1−1/2)(1−1/3)(1−1/7)=24。约数指数各有 3、2、2 种，故 τ=12。84 含多个不同素因数，Λ=0。125=5³，μ=0，φ=125−25=100，τ=4，Λ=log 5。四元组分别是 (0,24,12,0)、(0,100,4,log 5)。\n掌握检查：逐项指出平方因子、不同素因数与幂指数由哪处进入计算。Λ(125) 只取底素数的对数。"
+    },
+    {
+      "type": "证明题",
+      "description": "AN-E02｜题目：把整数 1 至 n 按与 n 的最大公因数分组，证明 Σ_{d|n}φ(d)=n。再用默比乌斯反演算 φ(105)。\n解析：对于 d|n，gcd(a,n)=n/d 等价于 a=(n/d)b 且 1≤b≤d、gcd(b,d)=1，所以该组有 φ(d) 个整数。各组分割 1 至 n，得到 φ∗1=id，其中 id(n)=n。两边再与 μ 卷积，得到 φ(n)=Σ_{d|n}μ(d)n/d。105=3·5·7，故 φ(105)=105−35−21−15+7+5+3−1=48。\n掌握检查：反演前先写清求和约数 d 对应的是缩放后的上界。三素数交集的符号为负。"
+    },
+    {
+      "type": "基础题",
+      "description": "AN-E03｜题目：对 a=(2,−1,3,−2)，令 A(j)=Σ_{n≤j}a(n)。先从 a(j)=A(j)−A(j−1) 写出 N 项分部求和等式，再用 f(j)=1/j 算 Σ_{j=1}⁴a(j)/j。\n解析：把差式代入并分别移位，内部项合并成 Σ_{j=1}^{N−1}A(j)(f(j)−f(j+1))，最后还有 A(N)f(N)，因为 A(0)=0。此处 A=(2,1,4,2)，四项为 2(1−1/2)、1(1/2−1/3)、4(1/3−1/4)、2/4，即 1、1/6、1/3、1/2，合计 2。\n掌握检查：用 2−1/2+3/3−2/4 复算，保留末端项 A(4)/4。"
+    },
+    {
+      "type": "综合题",
+      "description": "AN-E04｜题目：对 s=2+3i，截到 n=16，分别给出 ζ 级数和 −ζ′ 级数的绝对尾界。\n解析：|n^(−s)|=n⁻²，所以 ζ 的尾项模至多为 ∫₁₆∞ t⁻²dt=1/16。−ζ′ 的第 n 项模为 log n/n²。函数 log t/t² 的导数是 (1−2 log t)/t³，在 t≥16 时为负，因此可用 ∫₁₆∞ (log t)/t²dt 作上界。原函数为 −(log t+1)/t，得到 (1+log 16)/16。\n掌握检查：最后两个值是上界。检查积分起点为 16，并说明带振荡的复数项如何被实函数控制。"
+    },
+    {
+      "type": "证明题",
+      "description": "AN-E05｜题目：设 F(s)=Σₙ₌₁∞ [n^(−s)−∫ₙⁿ⁺¹ t^(−s)dt]。说明 F 在 Re s>0 全纯，并由此给出 ζ 在该域的亚纯延拓和 s=1 的留数。再求 s=2 时 F 的头两项之和。\n解析：括号等于 ∫ₙⁿ⁺¹[n^(−s)−t^(−s)]dt。内层差可由导数 −s u^(−s−1) 积分控制。在紧子集 Re s≥σ₀>0、|s|≤M 上，每括号的模至多为 M n^(−σ₀−1)，故全纯项级数在紧子集一致收敛。原收敛域中，分段积分合成 ∫₁∞ t^(−s)dt=1/(s−1)，所以 ζ(s)=F(s)+1/(s−1)。右式给出延拓，单极点留数为 1。s=2 的头两项是 1−1/2 和 1/4−1/6，总和 7/12。\n掌握检查：核对紧子集上控制指数有额外的 −1，并区分 F 的全纯性与 ζ 的极点。"
+    },
+    {
+      "type": "综合题",
+      "description": "AN-E06｜题目：定义 χ₄(n) 在余数 0、1、2、3 时依次为 0、1、0、−1。验证它完全乘性，计算 N=17、18、19 时的部分和，以及 s=2 只取 p=3、5 的 L 函数欧拉乘积。\n解析：若任一因子为偶数，积也为偶数，两边 χ₄ 值均为 0。对奇数，1 是模 4 的乘法单位，3·3≡1，给出的符号相乘规则恰与模 4 乘法一致。每四项和为 0，故三个部分和依次为 1、1、0。p=3 的因子是 (1+1/9)⁻¹=9/10，p=5 的因子是 (1−1/25)⁻¹=25/24，积为 15/16。\n掌握检查：用 3·3≡1 检查完全乘性。p=3 的因子分母使用加号。"
+    },
+    {
+      "type": "证明题",
+      "description": "AN-E07｜题目：用 L(1,χ₄) 的前四个及前五个非零项给出区间，并说明该级数在 s=1 是条件收敛。\n解析：非零项为交错的 1、−1/3、1/5、−1/7、1/9……。因为项的绝对值单调趋于 0，偶数部分和递增，奇数部分和递减，两者差趋于 0。前四项为 76/105，前五项为 263/315，故 L(1,χ₄) 落在二者之间，区间宽 1/9。绝对值和含全部正奇数倒数，而 1/(2k+1)≥1/(2k+2)，与发散的半调和级数比较知其发散。\n掌握检查：保持四和五指的是非零项数。用奇偶部分和判断区间端点顺序。"
+    },
+    {
+      "type": "综合题",
+      "description": "AN-E08｜题目：对 1 至 65 用素数 2、3、5 做精确筛。求筛余大小，找出筛余中的 1 和所有合数，再计算 π(65)。\n解析：容斥给出 65−32−21−13+10+6+4−2=17。任何留下的合数的所有素因数都至少是 7，所以最小是 7²=49。若有素因数至少为 11，则积至少为 7·11=77，且 7³>65。因此筛余中的非素数只有 1、49，最后再加回 2、3、5，得 π(65)=17−2+3=18。\n掌握检查：逐项验证 30 的倍数要减去。算 π 时要处理 1、49 和三个已经被筛去的素数。"
+    },
+    {
+      "type": "证明题",
+      "description": "AN-E09｜题目：对 1 至 80 和筛素数 2、3、7，算只用单素数项的下界、再加入两两交集的上界及精确筛余。按每个整数被多少个筛素数整除说明定向。\n解析：令 r 为整除该整数的筛素数个数。对于 r=0、1、2、3，1−r 分别为 1、0、−1、−2，均不超过真实保留指示值。1−r+C(r,2) 则依次为 1、0、0、1，均不小于真实值。求和得下界 80−40−26−11=3，上界 3+13+5+3=24，再减去 42 的倍数个数 1，得精确值 23。\n掌握检查：对 r=3 单独检验两阶上界。逐一核对交集除数 6、14、21、42。"
+    },
+    {
+      "type": "基础题",
+      "description": "AN-E10｜题目：定义 π(x) 为不超过 x 的素数数目，θ(x)=Σ_{p≤x}log p，ψ(x)=Σ_{n≤x}Λ(n)。算 π(25)、θ(25) 和 ψ(25)−θ(25)，对数答案可写成一个整数的对数。\n解析：不超过 25 的素数为 2、3、5、7、11、13、17、19、23，故 π(25)=9，θ(25)=log 223092870。需额外计入的高次素数幂是 4、8、16、9、25，对应权重为三个 log 2、一个 log 3 和一个 log 5，于是 ψ(25)−θ(25)=log 120。\n掌握检查：确认 25 是闭区间端点。对 16 加 log 2，避免把权重写成 log 16。"
+    },
+    {
+      "type": "证明题",
+      "description": "AN-E11｜题目：证明 Σ_{m≤N}Λ(m)⌊N/m⌋=log(N!)，并在 N=10 时给出两边对数内的整数和各素数指数。\n解析：由 Σ_{m|n}Λ(m)=log n，对 n=1 至 N 求和。交换有限求和后，m≤N 对每个 m 的倍数恰贡献一次，次数为 ⌊N/m⌋，右侧为 Σ log n=log(N!)。N=10 时，2、4、8 贡献的次数为 5+2+1=8，3、9 为 3+1=4，5 为 2，7 为 1。因此对数内整数为 2⁸·3⁴·5²·7=3628800。\n掌握检查：复核 4、8 对应同一个底素数 2，并用 10! 交叉验证。"
+    },
+    {
+      "type": "证明题",
+      "description": "AN-E12｜题目：对 x≥2，由分部求和推出 π(x)=θ(x)/log x+∫₂ˣ θ(t)/(t log²t)dt。若 θ(x)∼x，证明 π(x)∼x/log x。用 x=16 的素数清单算边界项，给出积分的精确表达式。\n解析：取 a(n)=log n 当 n 为素数，其余取 0，取 f(t)=1/log t。按 θ 的跳跃点分割积分并使用 f′(t)=−1/(t log²t)，得到所给恒等式，素数 2 计入左侧。若 θ(t)∼t，则 θ(t)≤Ct（t≥2），其中 C 可吸收有限初段。x≥4 时在 √x 分割积分，前段用 log t≥log 2 得 O(√x)，后段用 log t≥(log x)/2 得 O(x/log²x)，两段都是 o(x/log x)。边界项 θ(x)/log x∼x/log x，即得结论。x=16 的素数为 2、3、5、7、11、13，所以边界项是 log 30030/log 16，积分是 6−log 30030/log 16。\n掌握检查：积分也可在相邻素数之间用常值 θ(t) 直接分段核算。渐近推导要先说明 θ(x)∼x 是给定假设。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "比较有限筛和精确素数计数",
+      "description": "用 Python 标准库为 x=80、160、320 分别实现整除枚举、容斥和到平方根的试除。固定筛素数 {2,3,7}，报告一阶下界、二阶上界、精确筛余和 π(x)。每个 x 都需断言下界≤两种方法所得的同一筛余≤上界，并从试除结果列出筛余中的至少三个非素数。",
+      "deliverable": "一份可运行脚本、三行结果表和一段解释，写清被小筛素数排掉的素数以及为什么固定筛余会保留某些合数。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 AN-E01 至 AN-E12 中至少 9 题，其中 AN-E03、AN-E08 和 AN-E10 必须正确。能从头写出 Re s>1 上 Euler 乘积的尾项控制和 Λ∗1=log。",
+    "proficient": "全部完成 AN-E01 至 AN-E12，闭卷复现 AN-E05 与 AN-E12，且项目中三行筛余均通过两种算法交叉检验。",
+    "researchReady": "能换一个非主特征标重新完成 AN-E06、AN-E07 的周期抵消和收敛分析，并能对照 AN-E12 检查素数定理证明里何时需要边界非消失。可继续阅读有关模形式及其 L 函数的方法。本页的完成记录只覆盖列出的 ζ、L 函数和筛法推导，完整素数定理或一般 L 函数的零点分析仍需单独验证。"
+  },
+  "sources": [
+    {
+      "id": "AN1",
+      "sourceType": "教师讲义",
+      "title": "MIT 18.785 Number Theory I：Lecture 16, Riemann zeta function and prime number theorem",
+      "institution": "MIT",
+      "url": "https://ocw.mit.edu/courses/18-785-number-theory-i-fall-2021/mit18_785f21_full_lec.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "AN2",
+      "sourceType": "教师讲义",
+      "title": "Harvard Math 229：Elementary approaches II: the Euler product",
+      "institution": "Harvard University",
+      "url": "https://abel.math.harvard.edu/~elkies/M229.26/euler.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "AN3",
+      "sourceType": "教师讲义",
+      "title": "Harvard Math 229：Dirichlet series, characters and primes in progressions",
+      "institution": "Harvard University",
+      "url": "https://abel.math.harvard.edu/~elkies/M229.26/dirichlet.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "AN4",
+      "sourceType": "教师讲义",
+      "title": "254A, Notes 1: Elementary multiplicative number theory",
+      "institution": "UCLA",
+      "url": "https://terrytao.wordpress.com/2014/11/23/254a-notes-1-elementary-multiplicative-number-theory/comment-page-2/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "AN5",
+      "sourceType": "教师讲义",
+      "title": "254A, Notes 4: Some sieve theory",
+      "institution": "UCLA",
+      "url": "https://terrytao.wordpress.com/2015/01/21/254a-notes-4-some-sieve-theory/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "AN6",
+      "sourceType": "教师讲义",
+      "title": "MIT 18.785：Dirichlet characters and Dirichlet L-functions",
+      "institution": "MIT",
+      "url": "https://kskedlaya.org/18.785/lfunc.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "AN7",
+      "sourceType": "教师讲义",
+      "title": "MIT 18.785：The prime number theorem",
+      "institution": "MIT",
+      "url": "https://kskedlaya.org/18.785/pnt.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}
