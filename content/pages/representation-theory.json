@@ -1,0 +1,357 @@
+{
+  "schemaVersion": 2,
+  "slug": "representation-theory",
+  "title": "表示论",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把有限群的作用写成线性变换，并将大表示分解成不可约成分。学完能用平均投影证明分解，读写小群特征标表，并用迹和正交关系求重数。",
+  "why": "群论提供生成元、共轭和作用，线性代数提供不变子空间、投影和迹。入门前应能从正方形的旋转和翻转核对一个群关系，并能算矩阵的迹、核及全空间上的投影。有限群表示为几何深度学习的等变性提供线性语言，也为接触 Langlands 纲领中的表示观点准备术语。本页从复有限群出发，模表示只用一个反例，连续群与算术对象留给延伸。先读 [RPT-E] §3.1 与 [RPT-T] §4 证明分解，再用 [RPT-R] 复习特征标，完成 D₄ 例题后对照重数题解。习题和完成门槛由本项目编写，处于 draft 状态，各来源另有考核。",
+  "lesson": {
+    "intuition": "正方形的同一个旋转既能交换四个顶点，也能把平面向量旋转九十度。每种做法都应使先后做两个对称变换等于按群乘积得到的变换。写成矩阵后，值得问哪些子空间一起变换，哪些可以分开处理。例如四个顶点上同时增加同一数值有一维作用，交替符号的模式也是一维，另外两个方向可以成对混合。直接求一个保持不变的补空间可能费事，有限群的平均给了统一方法。迹把大矩阵压成共轭类上的一个数字，再以正确的权重比较这些数字，就能读出分解中成分的重数。",
+    "definitions": [
+      {
+        "term": "群表示",
+        "english": "group representation",
+        "statement": "表示 ρ:G→GL(V) 是群同态，满足 ρ(gh)=ρ(g)ρ(h)。一组生成元上的可逆矩阵若满足某个完整群展示的关系，就确定一个表示。",
+        "cite": {
+          "source": "RPT-E",
+          "at": "第 3 章起首的群表示定义"
+        }
+      },
+      {
+        "term": "子表示与不可约",
+        "english": "subrepresentation and irreducibility",
+        "statement": "W⊆V 若在所有 ρ(g) 下不变，就继承子表示。非零表示只有 0 和自身两个不变子空间时称不可约。",
+        "cite": {
+          "source": "RPT-N",
+          "at": "§4 Invariant subspaces 及紧接的不可约表示定义"
+        }
+      },
+      {
+        "term": "交织算子与同构",
+        "english": "intertwiner and isomorphism",
+        "statement": "T:V→U 满足 Tρ_V(g)=ρ_U(g)T 时是交织算子，可逆时给表示同构。复数域上的有限维不可约表示的自交织算子是标量。",
+        "cite": {
+          "source": "RPT-T",
+          "at": "§4 Theorem 4.1、Corollary 4.2"
+        }
+      },
+      {
+        "term": "Maschke 定理",
+        "english": "Maschke’s theorem",
+        "statement": "对有限群，若域特征不整除群阶，则每个有限维表示的不变子空间有不变补空间，进而可分为不可约直和。",
+        "cite": {
+          "source": "RPT-E",
+          "at": "§3.1 Theorem 3.1 的平均投影证明"
+        }
+      },
+      {
+        "term": "特征标与类函数",
+        "english": "character and class function",
+        "statement": "特征标 χ_V(g)=trρ_V(g)。共轭使矩阵相似，所以特征标在每个共轭类上常值。置换表示的特征标数固定点。",
+        "cite": {
+          "source": "RPT-E",
+          "at": "§3.2 Characters 的迹与共轭不变性，置换迹由置换矩阵直接得到"
+        }
+      },
+      {
+        "term": "特征标内积与重数",
+        "english": "character inner product and multiplicity",
+        "statement": "有限群的复类函数内积为 ⟨χ,ψ⟩=(1/|G|)Σ_g χ(g)conj(ψ(g))。不可约特征标在该内积下正交归一，⟨χ_V,χ_U⟩ 给不可约 U 在 V 中的重数。",
+        "cite": {
+          "source": "RPT-E",
+          "at": "§3.5 Theorem 3.8 和 §3.8 Character tables, examples"
+        }
+      },
+      {
+        "term": "左正则表示",
+        "english": "left regular representation",
+        "statement": "以群元素作基 e_h，左乘 g 把 e_h 送到 e_gh。χ_reg(e)=|G|，其余为零，因此不可约成分 U 的重数为 dim U。",
+        "cite": {
+          "source": "RPT-E",
+          "at": "§3.1 Theorem 3.1 的正则分解与 §3.5 Theorem 3.8"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "平均任意投影得到不变补空间",
+      "claim": "设 G 有限，V 是有限维复表示，W 是其子表示。任选线性投影 Q:V→W，则 P=(1/|G|)Σ_g ρ(g)Qρ(g)⁻¹ 是交织投影，V=W⊕ker P 为表示的直和。",
+      "assumptions": [
+        "ρ 遵守群乘法，W 对 G 的全部元素不变。Q 的像是 W，且 Q|_W=Id。",
+        "证明使用 1/|G|，所以对其他域需检查群阶在该域是否可逆。"
+      ],
+      "steps": [
+        "每项先经 ρ(g)⁻¹，再用 Q 落入 W，最后用 ρ(g) 保持在 W。因此 P 的像包含在 W。",
+        "若 w∈W，则 ρ(g)⁻¹w 仍在 W，Q 保持它，每项给回 w。故 P|_W=Id、im P=W、P²=P。",
+        "任意 h∈G，共轭 ρ(h)Pρ(h)⁻¹ 只把求和中的 g 改由 hg 编号。左乘 h 是双射，因此结果仍为 P。",
+        "若 Pv=0，则 Pρ(h)v=ρ(h)Pv=0，核不变。每个 v 可分成 Pv 与 v−Pv，分别属于 W 与核。交集为零，因为在 W 上 P 保持原值。",
+        "对非零维的非不可约表示选择一个真非零 W，分解后递归应用，两个维数都变小，得到不可约直和。"
+      ],
+      "conclusion": "补空间由与群作用可交换的投影产生。单个任意补空间无需原本不变，平均过程同时保留像和投影性质。",
+      "cite": {
+        "source": "RPT-E",
+        "at": "§3.1 Theorem 3.1 的平均投影证明"
+      }
+    },
+    "example": {
+      "title": "分解正方形顶点的置换表示",
+      "problem": "令 D₄ 为八元正方形群，r 把编号 0→1→2→3→0，s 固定 0、2 并交换 1、3。用顶点基 e₀ 至 e₃ 分解四维置换表示，计算每部分在五个共轭类的特征标。",
+      "steps": [
+        "共轭类顺序固定为 e、r²、{r,r³}、{s,r²s}、{rs,r³s}，大小分别 1、1、2、2、2。迹是固定顶点数，整行 (4,0,0,2,0)。",
+        "常数向量 (1,1,1,1) 给平凡行 (1,1,1,1,1)。交替向量 (1,−1,1,−1) 在 r 下变号、s 下不变，行 (1,1,−1,1,−1)。",
+        "余下平面 W 取基 u=e₀−e₂、v=e₁−e₃。r 送 u→v、v→−u，s 送 u→u、v→−v。因此 χ_W=(2,−2,0,0,0)，且 ⟨χ_W,χ_W⟩=(4+4)/8=1。",
+        "两个一维空间和 W 的四条基向量独立。三行相加得到原置换迹，W 由范数平方 1 判为不可约。"
+      ],
+      "answer": "置换表示分为一个平凡成分、一个交替符号成分、一个二维不可约 W，三者重数均为 1。",
+      "check": "两种反射要分开：固定对顶点的反射迹为 2，穿过对边中点的反射没有固定顶点。类函数内积须乘类大小。",
+      "cite": {
+        "source": "RPT-E",
+        "at": "§3.5 Theorem 3.8 和 §3.8 Character tables, examples；此 D₄ 置换空间与基为本页自拟分解"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "一个不可约表示不能在某个群元素下有特征向量。",
+        "right": "不可约要求所有群元素共同作用下无非零真不变子空间。单个矩阵的特征线可能被另一个生成元交换。",
+        "cite": {
+          "source": "RPT-T",
+          "at": "§4 Schur’s Lemma 与 §4.10 阿贝尔群对照"
+        }
+      },
+      {
+        "wrong": "一组共轭类各拿一个代表，不加权平均就能算特征标重数。",
+        "right": "群元素等权平均。压缩成类函数后，类的大小就是对应代表的权重，并保留共轭复数。",
+        "cite": {
+          "source": "RPT-E",
+          "at": "§3.5 Theorem 3.8 和 §3.8 Character tables, examples"
+        }
+      },
+      {
+        "wrong": "特征标本身总是到复数乘法群的一维表示。",
+        "right": "特征标是矩阵迹。直和下迹相加，张量积下迹相乘。一般 χ(e) 是维数且 χ(g) 可为零。",
+        "cite": {
+          "source": "RPT-E",
+          "at": "§3.2 Characters 与 §3.3 Duals and tensor products"
+        }
+      },
+      {
+        "wrong": "有限群的任何域上都能用平均证明完全可约。",
+        "right": "必须能除以群阶。域特征整除群阶时可能缺少不变补，RPT-E04 给出二维例。",
+        "cite": {
+          "source": "RPT-E",
+          "at": "§3.1 Theorem 3.1 和 Proposition 3.2"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "从给定生成元矩阵检验群关系、核及迹。",
+    "对一个具体子空间求平均投影，验证像、核及不变补。",
+    "用 Schur 引理或直接矩阵计算判定等变映射的自由度。",
+    "按共轭类大小计算复特征标内积和直和重数。",
+    "用正则表示的维数公式检查不可约行是否齐备，并求张量积及陪集表示分解。",
+    "比较复数域和其他域对分解的影响，在小型循环信号上复核等变性。"
+  ],
+  "coreTopics": [
+    "生成元和线性群作用",
+    "子表示、商与不变补",
+    "Maschke 平均",
+    "Schur 引理和交织",
+    "特征标、共轭类和重数",
+    "置换与正则表示",
+    "限制、陪集作用和张量积",
+    "群作用下的等变线性变换"
+  ],
+  "syllabus": [
+    {
+      "title": "群作用与基变换",
+      "topics": [
+        "检查生成元的关系，再把同一作用在不同基下写出。区分每个矩阵的特征空间与全群不变子空间。",
+        "读 [RPT-E] 第 3 章起首、[RPT-R] 讲次 4–5，做 RPT-E01、E02。"
+      ]
+    },
+    {
+      "title": "平均投影与完全可约",
+      "topics": [
+        "对投影做群共轭平均，检验像、核与群作用。分解条件取决于域特征能否除以群阶。",
+        "读 [RPT-E] §3.1，做主推导和 RPT-E03、E04。"
+      ]
+    },
+    {
+      "title": "交织与等变性",
+      "topics": [
+        "交织要求与每个作用交换。Schur 引理说明复不可约成分的自交织，重复成分还需保留重数空间。",
+        "读 [RPT-T] §4、[RPT-R] 讲次 11，做 RPT-E05、E11。"
+      ]
+    },
+    {
+      "title": "特征标与正交",
+      "topics": [
+        "取迹获得共轭不变函数，再按类大小和复共轭配权。用内积计算重数，并验证行归一和完备条件。",
+        "读 [RPT-E] §3.5、§3.8 与 [RPT-G] Lecture 03–04，做主例和 RPT-E06、E10、E12。"
+      ]
+    },
+    {
+      "title": "正则、陪集与张量积",
+      "topics": [
+        "正则表示的固定点数给各不可约成分的维数重数。子群限制保持同一空间；平凡子群表示的诱导可从左陪集置换看出。",
+        "读 [RPT-E] §3.1、§3.9、§4.8，做 RPT-E07–E09。"
+      ]
+    },
+    {
+      "title": "应用与节点边界",
+      "topics": [
+        "把有限对称作用写成矩阵，区分交换性、特征标分解和几何不变量。实、复与正特征表示的结论分别查证，连续和局部紧群只作延伸。",
+        "读 [RPT-R] 的 Schur 与特征标讲次，完成项目，把与几何深度学习或 Langlands 的接口写在说明中。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[RPT-E] Introduction to Representation Theory",
+      "institution": "Pavel Etingof 等，MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-712-introduction-to-representation-theory-fall-2010/24d8b3fa2ce48e48ee6c2d8d5e3562f6_MIT18_712F10_replect.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[RPT-T] Representation Theory",
+      "institution": "Constantin Teleman",
+      "url": "https://math.berkeley.edu/~teleman/math/RepThry.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[RPT-R] A short course on finite group representations",
+      "institution": "Charles Rezk，University of Illinois Urbana-Champaign",
+      "url": "https://rezk.web.illinois.edu/Finite%20Group%20Reps/short-course-finite-group-representations.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[RPT-N] Notes on finite group representations",
+      "institution": "Charles Rezk，University of Illinois Urbana-Champaign",
+      "url": "https://rezk.web.illinois.edu/Finite%20Group%20Reps/notes-on-finite-group-reps.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[RPT-G] Representation Theory: Lecture Notes",
+      "institution": "Ohio State University",
+      "url": "https://people.math.osu.edu/gautam.42/Sp24/RT/notes.html",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "RPT-E",
+      "sourceType": "教材",
+      "title": "[RPT-E] Introduction to Representation Theory",
+      "institution": "Pavel Etingof 等，MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-712-introduction-to-representation-theory-fall-2010/24d8b3fa2ce48e48ee6c2d8d5e3562f6_MIT18_712F10_replect.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RPT-T",
+      "sourceType": "教师讲义",
+      "title": "[RPT-T] Representation Theory",
+      "institution": "Constantin Teleman",
+      "url": "https://math.berkeley.edu/~teleman/math/RepThry.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RPT-R",
+      "sourceType": "大学课程",
+      "title": "[RPT-R] A short course on finite group representations",
+      "institution": "Charles Rezk，University of Illinois Urbana-Champaign",
+      "url": "https://rezk.web.illinois.edu/Finite%20Group%20Reps/short-course-finite-group-representations.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RPT-N",
+      "sourceType": "教师讲义",
+      "title": "[RPT-N] Notes on finite group representations",
+      "institution": "Charles Rezk，University of Illinois Urbana-Champaign",
+      "url": "https://rezk.web.illinois.edu/Finite%20Group%20Reps/notes-on-finite-group-reps.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RPT-G",
+      "sourceType": "大学课程",
+      "title": "[RPT-G] Representation Theory: Lecture Notes",
+      "institution": "Ohio State University",
+      "url": "https://people.math.osu.edu/gautam.42/Sp24/RT/notes.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "证明题",
+      "description": "RPT-E01｜题目：循环群 C₆ 生成元 a 映为 diag(−1,ω)，其中 ω=exp(2πi/3)。检验是否构成忠实表示，并求 χ(a³)。\n解析：一项的阶为 2，另一项为 3，矩阵乘到单位的最小正次数为 6，故满足 a⁶=e 且核只有单位。a³ 的本征值 −1、1 相加得迹 0。\n掌握检查：验证关系只需阶数整除 6。证明忠实还需排除更小正次幂变成单位。"
+    },
+    {
+      "type": "证明题",
+      "description": "RPT-E02｜题目：令 C₃ 生成元作用 R=[[0,−1],[1,−1]]。证明这是实不可约表示，写复数域分解及 R、R² 的迹。\n解析：乘得 R²=[[-1,1],[−1,0]]、R³=I，所以有群作用。特征多项式 t²+t+1 无实根，实二维上没有不变线。复数域有两个互异三次单位根 ω、ω²，特征线构成直和。R、R² 的迹均为 −1。\n掌握检查：不可约性要注明域。该群可交换，复数域上不会出现二维不可约。"
+    },
+    {
+      "type": "综合题",
+      "description": "RPT-E03｜题目：C₂ 的非单位元矩阵 A=[[1,2],[0,−1]]，W=span(e₁)，Q=diag(1,0)。求平均投影、其核，并检查核是否不变。\n解析：A²=I，AQA⁻¹=[[1,2],[0,0]]。故 P=(Q+AQA⁻¹)/2=[[1,1],[0,0]]。核是 span((1,−1))，A(1,−1)=(−1,1)，仍在核。P 在 W 上为单位。\n掌握检查：先共轭投影再平均。原投影的核 span(e₂) 在 A 下会改变。"
+    },
+    {
+      "type": "证明题",
+      "description": "RPT-E04｜题目：在 F₃ 上令 C₃ 生成元作用为 T=[[1,1],[0,1]]。证明有一个不变线找不到不变补，并给 T² 与 T³。\n解析：令 N=T−I，N²=0，T²=I+2N，T³=I+3N=I。W=span(e₁) 不变。任何补线可用 (a,1) 作基。T(a,1)=(a+1,1)，若在同线，第二坐标迫使比例为 1，再要求 a+1=a，矛盾。\n掌握检查：原域上 3 为零，平均投影依赖的群阶逆元不存在。逐一检验全部候选补线。"
+    },
+    {
+      "type": "证明题",
+      "description": "RPT-E05｜题目：主例二维 W 中用基 u、v。求所有与 r、s 都可交换的 2×2 复矩阵。\n解析：s=diag(1,−1)，比较 MT_s 与 T_sM 的四项得非对角元为零。再与 T_r=[[0,−1],[1,0]] 交换，迫使两个对角元相等。因此恰为 cI，交织算子空间维数 1。\n掌握检查：必须同时检验两个生成元。只看反射会保留两个独立对角元。"
+    },
+    {
+      "type": "综合题",
+      "description": "RPT-E06｜题目：给 D₄ 的复表示特征标 χ=(3,−1,−1,1,−1)，类顺序同主例。求它与平凡行、交替行、二维行的内积，自内积与分解。\n解析：用类大小 (1,1,2,2,2)，分子依次为 3−1−2+2−2=0、3−1+2+2+2=8、6+2=8。除以 8 得 0、1、1。自内积分子为 9+1+2+2+2=16，内积 2。交替行和二维行已占 1+2=3 维，故恰为两者直和。\n掌握检查：χ(e) 给总维数。在本题中已确定成分维数之和等于它，其余行的重数必须为零。"
+    },
+    {
+      "type": "综合题",
+      "description": "RPT-E07｜题目：用 D₄ 左乘置换求 χ_reg，列出重数并验证已知的四个一维表示和一个二维表示是完整表。一维表示由 r 和 s 的符号独立选取。\n解析：左乘 g 若固定 h，就有 gh=h，故 g=e。于是 χ_reg=(8,0,0,0,0)。四个符号表示各重数 1，二维 W 重数 2，总维数 1+1+1+1+2·2=8。度数平方和也为 8，且正则表示含所有不可约，无其他行。\n掌握检查：次幂 r² 仍是非单位，即使某个低维表示送它到单位，也不固定正则表示基底。"
+    },
+    {
+      "type": "证明题",
+      "description": "RPT-E08｜题目：取 H=⟨r⟩，让 D₄ 左乘作用在两个左陪集上。给其特征标并分解成一维表示。\n解析：H 为旋转子群，指数 2，故正规。H 中元素稳定两陪集，外面的反射交换两陪集。特征标为 (2,2,2,0,0)。两陪集基向量的和给平凡表示，差给 λ，其 r=+1、s=−1，因此分解为 1⊕λ。\n掌握检查：这是 H 的平凡表示诱导上来的一种模型，空间基按陪集计数。"
+    },
+    {
+      "type": "综合题",
+      "description": "RPT-E09｜题目：求主例 W⊗W 的分解。列出特征标行，并用一维符号行明确哪几种成分出现。\n解析：张量积迹逐类相乘，得 (4,4,0,0,0)。一维 λ_{a,b} 由 (r,s) 的符号 (a,b) 给出，行 (1,1,a,b,ab)，与张量行的内积均 (4+4)/8=1。与 W 的内积 (8−8)/8=0。故四个一维符号各一次。\n掌握检查：张量迹是乘法，直和迹才是加法。四维结果还应做维数核对。"
+    },
+    {
+      "type": "证明题",
+      "description": "RPT-E10｜题目：C₄ 的两个一维特征标 χ₁(aᵏ)=iᵏ、χ₃(aᵏ)=i³ᵏ，k 从 0 到 3。算标准内积 ⟨χ₁,χ₁⟩、⟨χ₁,χ₃⟩，并算漏写共轭的两个结果。\n解析：标准自内积由四个模方 1 得 1。交叉平均 i^(−2k)=(−1)ᵏ，得 0。漏写共轭时，自乘的平均 i^(2k) 为 0；交叉乘变为 i^(4k)=1，得 1。\n掌握检查：复内积至少要对一个因子取共轭，否则正交结论可能反过来。"
+    },
+    {
+      "type": "编程题",
+      "description": "RPT-E11｜题目：四点周期信号的移位算子 S 满足 (Sx)ⱼ=xⱼ₋₁，索引模 4。实现 A=2I+S+S⁻¹，证明它与 S 交换，算常数、交替和两种复频率模式的特征值，并求 A(1,0,−1,0)。\n解析：A 是 S 和逆的线性组合，故可交换。对向量 xⱼ=ζʲ，ζ⁴=1，S 的特征值为 ζ⁻¹，A 的特征值为 2+ζ⁻¹+ζ。ζ=1、−1、i、−i 时分别为 4、0、2、2。给定输入的两个移位相消，输出 (2,0,−2,0)。\n掌握检查：周期边界必须取模，非循环填零移位会改变群作用。"
+    },
+    {
+      "type": "证明题",
+      "description": "RPT-E12｜题目：证明有限群的复表示满足 ρ(g)=I 当且仅当 χ(g)=χ(e)。对 D₄ 的表示特征标 (2,2,0,0,2) 求核并判断忠实。\n解析：ρ(g) 是有限阶复矩阵，满足一个无重根的 tᵐ−1，故可对角化且特征值模均为 1。若迹等于维数，实部和达到上界，所有特征值必为 1，因此 ρ(g)=I。反向由取迹。题中迹为 2 的类给核 {e,r²,rs,r³s}，大小 4，故不忠实。\n掌握检查：仅知道全部本征值为 1 时还要用可对角化。存在非单位的 Jordan 块，其全部特征值为 1。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "为一个小群生成并校验特征标表",
+      "description": "用 Python 把 D₄ 或自选小群表示为置换，列举乘法和共轭类。为每个自选表示从生成元构造矩阵，计算特征标，检查类权内积、维数平方和与正则分解，再对一个张量积或周期等变算子做独立对照。",
+      "deliverable": "可运行程序、群展示与共轭类、矩阵和特征标表、正交和重数测试，以及所用域的说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 RPT-E01–E12 中至少九题，RPT-E03、E04、E06、E07、E09、E10 必须正确。",
+    "proficient": "完成 RPT-E01–E12 和项目，能从新给的共轭类与矩阵动作核查至少一项分解，并定位错误权重。",
+    "researchReady": "能用 RPT-E05–E12 为几何深度学习检查有限群等变算子，为 Langlands 纲领辨认表示、迹与诱导等基本术语。进入局部紧群或算术理论仍需各自的前置。"
+  }
+}

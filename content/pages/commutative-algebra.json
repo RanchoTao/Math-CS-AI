@@ -1,0 +1,348 @@
+{
+  "schemaVersion": 2,
+  "slug": "commutative-algebra",
+  "title": "交换代数",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "研究交换环在素理想附近的结构及其有限性。学完能计算局部化，使用 Noether 条件控制理想，并用素理想链求维数和高度。",
+  "why": "从环与模出发，交换代数把一个环的局部结构与整环的理想联系起来。代数几何用素谱和局部环描述点附近的性质，代数数论用这些工具讨论素理想及整数环。本页聚焦交换含幺环的局部化、Noether 性、有限整扩张和 Krull 维数。同群模论负责一般模与映射，层、概形和整数环中的算术结论留给各自节点。开始前应能用商环判断一个理想是否素，能从几个元素写出生成的子模。先读 [CA-L]、[CA-S] 并做 CA-E01–E04，再跟 [CA-T]、[CA-C] 完成有限性和维数题。习题和完成门槛为本项目编写的 draft，各校采用自身考核。",
+  "lesson": {
+    "intuition": "想只研究某个素理想附近，可以把不在它里面的元素都准许作分母。这样做会放大这些元素的作用，也可能让原环中的一部分元素变成零。由于原先属于分母集合的元素现在都是单位，含有它们的素理想无法留下来。仍然可见的理想有明确的对应规则，所以可以在小一点的环里数原来穿过该点的素链。另一条线索是有限性。若所有理想都可以由有限个元素生成，就不能不断找新元素来延长同一条上升链。把这两种观察放一起，就能讨论局部化前后哪些数据保留，哪些数据被忘掉。",
+    "definitions": [
+      {
+        "term": "局部化",
+        "english": "localization",
+        "statement": "令 S 含 1、对乘法封闭且不含 0。S⁻¹R 的分式 r/s 与 a/b 相等，当且仅当存在 t∈S 使 t(br−sa)=0。通过 r↦r/1 把所有 s∈S 变成单位。",
+        "cite": {
+          "source": "CA-L",
+          "at": "§10.9 的分式等价关系与 Proposition 10.9.3"
+        }
+      },
+      {
+        "term": "局部环与剩余域",
+        "english": "local ring and residue field",
+        "statement": "具有唯一极大理想 m 的交换环称局部环，其剩余域为 R/m。给素理想 p，取 S=R∖p 得局部环 R_p，唯一极大理想为 pR_p。",
+        "cite": {
+          "source": "CA-T",
+          "at": "Definition 1.22 与 Example 1.33 的素理想处局部化"
+        }
+      },
+      {
+        "term": "根理想",
+        "english": "radical of an ideal",
+        "statement": "√I={r∈R：r 的某个正整数次幂在 I 中}。它等于所有包含 I 的素理想的交，也可由 R/I 的幂零元素取原像得到。",
+        "cite": {
+          "source": "CA-T",
+          "at": "§1.2 Definition 1.14、Lemmas 1.15–1.17"
+        }
+      },
+      {
+        "term": "Noether 环",
+        "english": "Noetherian ring",
+        "statement": "若每个理想都有限生成，称 R 为 Noether 环。等价条件为每条理想升链最终稳定。在 Noether 环上添有限个变量，再取商或局部化，仍保留 Noether 性。",
+        "cite": {
+          "source": "CA-T",
+          "at": "§3.1 Definition 3.1、升链条件与 Theorem 3.10，局部化见 [CA-L] Lemma 10.9.16"
+        }
+      },
+      {
+        "term": "Krull 维数与素理想高度",
+        "english": "Krull dimension and prime ideal height",
+        "statement": "素链 p₀⊊…⊊pᵣ 的长度为 r。环的维数是全部有限素链长度的上确界，素理想 p 的高度是以 p 作终点的此类长度上确界，也等于 dim R_p。",
+        "cite": {
+          "source": "CA-C",
+          "at": "第 9 节 Definition 9.2 与§17.1 的素理想高度定义；局部化由 [CA-S] 验证"
+        }
+      },
+      {
+        "term": "整元素与有限代数",
+        "english": "integral element and finite algebra",
+        "statement": "元素 z 对 R 整，指 z 满足某个系数在 R 的首一多项式。R[z] 因此可由有限个低次幂作为 R 模生成。有限 R 代数指作为 R 模有限生成。",
+        "cite": {
+          "source": "CA-T",
+          "at": "§5.1 Definition 5.1 及 Lemmas 5.5、5.7"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "局部化后哪些素理想还可见",
+      "claim": "若 S⊂R 对乘法封闭、含 1 且不含 0，S⁻¹R 的素理想与 R 中避开 S 的素理想经扩张和收缩形成保包含序的双射。",
+      "assumptions": [
+        "在交换含幺环使用分式定义，p 为真素理想。扩张指在新环中由原理想像生成，收缩指取原像。",
+        "若 R 中 p∩S=∅，则所有 S 元素及其积皆在 p 外。"
+      ],
+      "steps": [
+        "p 的扩张由分子可取在 p 中的分式 a/s 组成，对加法和任意分式乘法封闭。若 a/s=x/y，则有 t∈S 使 t(ya−sx)=0。",
+        "因为 tya∈p，得 tsx∈p。t、s 均在 p 外，素性推出 x∈p。于是每个等价表示的分子也属于 p，尤其 1/1 不在扩张中。",
+        "若两个分式的乘积有分子在 p 中，则原分子乘积 xy∈p，于是 x∈p 或 y∈p。所以扩张是素理想，且其收缩恰为 p。",
+        "反向取 S⁻¹R 的素理想 q。原像 p 是素理想。每个 s/1 都是单位，无法属于真理想 q，所以 p 避开 S。",
+        "q 中的 x/s 当且仅当 x/1∈q，因为二者只差一个单位。由此把 p 扩张就回到 q，两操作互逆，并都保留包含。",
+        "当 S=R∖p 时，避开 S 就是包含于 p。每条有限素链都能以 p 为终点或再接上 p，取长度上确界得 dim R_p=ht(p)。"
+      ],
+      "conclusion": "局部化看见的完整素理想链由避开分母集合的条件确定。这个描述也给出局部环的唯一极大理想。",
+      "cite": {
+        "source": "CA-S",
+        "at": "Lemma 10.17.5 的素理想双射及其逆，分式关系见 [CA-L] §10.9"
+      }
+    },
+    "example": {
+      "title": "在模 84 的环中只保留二次幂部分",
+      "problem": "取 R=ℤ/84ℤ 和 p=(2)。求 R_p，写出具体同构、唯一极大理想、剩余域及维数。",
+      "steps": [
+        "p 为偶数类组成的极大理想，其商为 𝔽₂。局部化的分母是所有奇数类。",
+        "每个奇数模 4 可逆，故模 4 取余的同态延拓为 R_p→ℤ/4ℤ，送 r/s 到 r·s⁻¹（模 4）。所有模 4 类来自分母 1，因此满射。",
+        "若 r·s⁻¹≡0（模 4），则 4 整除 r。分母集合里的 21 使 21r≡0（模 84），按零分式条件，r/s 本来就是零。于是映射也单射。",
+        "模 4 的单位是 1、3，唯一极大理想是 {0,2}。类 2 的平方为零但本身不为零，所以每个素理想须含它；商 𝔽₂ 是域。",
+        "因此只存在一个素理想，没有严格包含的两项素链，维数为 0。"
+      ],
+      "answer": "R_p≅ℤ/4ℤ，极大理想对应 (2)，剩余域 𝔽₂，Krull 维数 0。",
+      "check": "核对用于消去核的 21 确为奇数，并检查模 4 中 2 的非零与幂零性质。",
+      "cite": {
+        "source": "CA-L",
+        "at": "§10.9 的零分式判据、Proposition 10.9.3、Example 10.9.8"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "局部化一定是把原环嵌进新的分式环。",
+        "right": "若有分母可杀死非零 r，r/1 会变成零。主例里模 84 的 4 非零，但乘奇数 21 后成为零。",
+        "cite": {
+          "source": "CA-L",
+          "at": "§10.9 localization map 后的核判断"
+        }
+      },
+      {
+        "wrong": "R_p 等同于直接取商 R/p。",
+        "right": "局部化令 p 外元素可逆；取商把 p 中所有元素置零。主例 R_p 为 ℤ/4ℤ，余域才是 𝔽₂。",
+        "cite": {
+          "source": "CA-T",
+          "at": "Example 1.33 的局部环 A_p 及其 residue field"
+        }
+      },
+      {
+        "wrong": "Noether 性意味着只有有限个理想。",
+        "right": "它说明升链最终稳定。ℤ 中有无限多个不同的理想 (n)，但任意升链不能无限严格上升。",
+        "cite": {
+          "source": "CA-T",
+          "at": "§3.1 Definition 3.1 和升链条件"
+        }
+      },
+      {
+        "wrong": "维数等于一条最长素链中的理想数。",
+        "right": "长度数的是严格包含关系。(0)⊊(p) 有两个素理想、一个严格包含，所以这条链长 1。",
+        "cite": {
+          "source": "CA-C",
+          "at": "Definition 9.2 与 Example 9.3"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "用分式等价关系判定元素何时变成零，并计算具体局部化的剩余域。",
+    "用理想扩张和收缩证明保序素谱对应，描述保留下来的素链。",
+    "检查根理想的幂判据、Noether 升链条件及一个反例。",
+    "用 Hilbert 基定理的降次证明处理多项式环有限性，并验证 Nakayama 的生成检验。",
+    "对小商环、局部环和多项式环计算 Krull 维数与素理想高度。",
+    "从首一方程给出有限整代数的模生成元，并区分不同理想的局部收缩。"
+  ],
+  "coreTopics": [
+    "交换环中的素理想与根理想",
+    "分式等价、核与泛性质",
+    "局部环、剩余域与素谱对应",
+    "Noether 性和 Hilbert 基定理",
+    "局部生成与 Nakayama 引理",
+    "有限整扩张、Krull 维数与高度"
+  ],
+  "syllabus": [
+    {
+      "title": "理想、素性与根",
+      "topics": [
+        "按商环判别素理想，按幂判据计算根。根只保留包含关系下的素支撑。",
+        "读 [CA-T] §§1.1–1.2，做 CA-E04。"
+      ]
+    },
+    {
+      "title": "分式、分母集合与泛性质",
+      "topics": [
+        "对含零因子的环，应先验证带分母倍乘的等价式。把分母全送到单位的映射可唯一延拓。",
+        "读 [CA-L] §10.9，做 CA-E01–E03。"
+      ]
+    },
+    {
+      "title": "扩张、收缩与局部环",
+      "topics": [
+        "素理想在避开分母集合时留下，其包含次序仍可读出。一般理想的收缩可以变大。",
+        "读 [CA-S] Lemma 10.17.5 和 [CA-L] Lemma 10.9.16，做 CA-E08、E09、E12。"
+      ]
+    },
+    {
+      "title": "Noether 性与局部生成",
+      "topics": [
+        "有限生成和升链稳定是同一控制条件。模的生成情况可先在局部剩余域中检查。",
+        "读 [CA-T] §3.1 Theorem 3.10 及 [CA-N] Lemma 10.20.1，做 CA-E05–E07。"
+      ]
+    },
+    {
+      "title": "整扩张与维数的计数",
+      "topics": [
+        "用首一关系缩减高次幂，利用素链长度计算高度。维数和向量空间维数是在不同对象上计数。",
+        "读 [CA-T] §5.1、§8.1 和 [CA-C] Definition 9.2，做 CA-E10、E11。"
+      ]
+    },
+    {
+      "title": "局部计算与节点边界",
+      "topics": [
+        "把局部素链与原商环的结构一起写出，区分幂零、约化、域和局部环。",
+        "读 [CA-C] §9 的维数零及 Artinian 讨论，完成项目。概形和数域的专门论证由后续节点展开。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[CA-T] Commutative Algebra Lecture Notes",
+      "institution": "Sergey Mozgovoy，Trinity College Dublin",
+      "url": "https://www.maths.tcd.ie/~mozgovoy/data/notes_CA.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CA-C] Lecture Notes for Commutative Algebra",
+      "institution": "Andrea Bianchi，University of Copenhagen",
+      "url": "https://andreabianchi.sites.ku.dk/files/2023/03/ComAlg2023.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[CA-L] The Stacks Project · §10.9 Localization",
+      "institution": "The Stacks Project",
+      "url": "https://stacks.math.columbia.edu/tag/00CM",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[CA-S] The Stacks Project · Lemma 10.17.5",
+      "institution": "The Stacks Project",
+      "url": "https://stacks.math.columbia.edu/tag/00E3",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[CA-N] The Stacks Project · Nakayama’s lemma",
+      "institution": "The Stacks Project",
+      "url": "https://stacks.math.columbia.edu/tag/00DV",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "CA-T",
+      "sourceType": "教师讲义",
+      "title": "[CA-T] Commutative Algebra Lecture Notes",
+      "institution": "Sergey Mozgovoy，Trinity College Dublin",
+      "url": "https://www.maths.tcd.ie/~mozgovoy/data/notes_CA.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CA-C",
+      "sourceType": "教师讲义",
+      "title": "[CA-C] Lecture Notes for Commutative Algebra",
+      "institution": "Andrea Bianchi，University of Copenhagen",
+      "url": "https://andreabianchi.sites.ku.dk/files/2023/03/ComAlg2023.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CA-L",
+      "sourceType": "官方文档",
+      "title": "[CA-L] The Stacks Project · §10.9 Localization",
+      "institution": "The Stacks Project",
+      "url": "https://stacks.math.columbia.edu/tag/00CM",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CA-S",
+      "sourceType": "官方文档",
+      "title": "[CA-S] The Stacks Project · Lemma 10.17.5",
+      "institution": "The Stacks Project",
+      "url": "https://stacks.math.columbia.edu/tag/00E3",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CA-N",
+      "sourceType": "官方文档",
+      "title": "[CA-N] The Stacks Project · Nakayama’s lemma",
+      "institution": "The Stacks Project",
+      "url": "https://stacks.math.columbia.edu/tag/00DV",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "CA-E01｜题目：在 ℤ_(3) 中算 2/5+7/4、剩余域中的像，并判断该和是否为单位。\n解析：分母均避开 (3)。通分得 (8+35)/20=43/20。模 3 分母为 2，其逆为 2，分子为 1，故像为 2。由于 43 也避开 (3)，这个和可逆，逆为 20/43。\n掌握检查：先检查分母可用，再独立检查分子决定的单位性。"
+    },
+    {
+      "type": "综合题",
+      "description": "CA-E02｜题目：取 R=ℤ/12ℤ，S 由 2 的非负整数幂组成。用模 3 取余证明 S⁻¹R≅ℤ/3ℤ，求分式 1/2 的像。\n解析：2 模 3 可逆，所以取余延拓，显然满射。若 r/2ᵏ 落在核中，则 r 可被 3 整除，分母集合中 4 乘 r 后为模 12 的零，因此核为零。1/2 的像是 2，因为 2·2≡1（模 3）。\n掌握检查：找出 4 杀死相关分子的理由，避免在原环中先假定 2 有逆。"
+    },
+    {
+      "type": "证明题",
+      "description": "CA-E03｜题目：取 R=k[x,y]/(xy)。仅把 y 变成可逆元，确定 R_y 及 R→R_y 的核。\n解析：在 R_y 中 xy=0 且 y 可逆，故 x=0。商环 R/(x)≅k[y]，在其中加入 y⁻¹ 得 Laurent 多项式环 k[y,y⁻¹]。两边映射由相同的 y 与 y⁻¹ 生成，互为逆。若元素映成零，其模 x 的多项式在 k[y] 局部化后为零。k[y] 是整环，故原多项式为零，核恰为 (x)。\n掌握检查：能区分仅倒转一个 y 与倒转全部非零多项式所得的域。"
+    },
+    {
+      "type": "基础题",
+      "description": "CA-E04｜题目：在 ℤ 中计算 √(18)，列出所有包含 (18) 的素理想，并举例说明它与 (18) 的区别。\n解析：18=2·3²，素理想 (2)、(3) 包含 (18)，零理想和其余素数理想不包含。交为 (6)。直接看幂也可知，若 18 整除 a 的某次幂，2 与 3 都整除 a。反过来若 6 整除 a，则 18 整除 a²。例如 6 属于根，但不属于 (18)。\n掌握检查：能同时回代交和幂两种判据，区分元素 6 与其平方。"
+    },
+    {
+      "type": "证明题",
+      "description": "CA-E05｜题目：设 R 是 Noether 环。给定理想 I⊂R[x]，用首项系数和降次证明 I 有限生成。\n解析：取 I 中非零多项式的首项系数再添 0，所得集合是理想。要相加时可先乘 x 的幂使次数相同，首项相消时所得系数和为 0。若 I 非零，选有限首项系数生成元及其代表多项式 fᵢ，令 N 是这些代表的最高次数。I 中次数≥N 的多项式可减去适当倍数的 x 的幂乘 fᵢ 以消去首项，重复至次数<N。低次部分是有限自由 R 模 R^N 的子模，因 R Noether 而有限生成。合并两组生成元即可，I=0 时结论直接成立。\n掌握检查：能说明代表多项式须够低次才能配齐，并单独处理低次部分作为模的有限生成。"
+    },
+    {
+      "type": "证明题",
+      "description": "CA-E06｜题目：设 k 是域，证明 k[x₁,x₂,…] 不是 Noether 环。\n解析：令 Iₙ=(x₁,…,xₙ)。把前 n 个变量同时赋零、令 xₙ₊₁ 赋值为 1，其余变量赋零，得到到 k 的环映射。Iₙ 全部映零，而 xₙ₊₁ 映为 1，说明每个 Iₙ 都严格包含于 Iₙ₊₁。由升链条件失败得证。\n掌握检查：能给每个严格包含的见证，并说明有限个变量的 Hilbert 基定理适用范围。"
+    },
+    {
+      "type": "综合题",
+      "description": "CA-E07｜题目：在局部环 ℤ_(3) 中令 M=(ℤ/9ℤ)²。求最少生成元数，判断两组列向量 (1,1),(1,4) 与 (1,1),(1,2) 是否生成。\n解析：极大理想为 (3)，M/3M≅𝔽₃²，所以至少两个生成元。第一对模 3 相等，像只张成一维，不能生成。第二对模 3 的行列式为 1，像张成二维。M 有限生成，Nakayama 引理给出第二对在 M 中生成。也可直接在模 9 下反演其行列式为 1 的矩阵。\n掌握检查：能先在模 3 上降维，并指出从余数类提升需要局部有限生成条件。"
+    },
+    {
+      "type": "基础题",
+      "description": "CA-E08｜题目：比较 ℤ、ℤ_(3)、ℚ 的 Krull 维数，分别提供最长素链。\n解析：ℤ 的素理想为零理想和 (p)，其中 p 为素数，故 (0)⊊(3) 是长度 1 的例子，无更长链。ℤ_(3) 中只余来自 (0) 和 (3) 的素理想，维数仍为 1。ℚ 是域，唯一素理想 (0) 构成长 0 的链。\n掌握检查：列出局部化保留下来的素理想时，检查所对应的原素理想是否包含于 (3)。"
+    },
+    {
+      "type": "证明题",
+      "description": "CA-E09｜题目：在 CA-E03 的 R 中求全环维数，并求在 p=(x) 处局部化后的环和维数。\n解析：xy=0 使每个素理想含 x 或 y。任意有限素链的最小项已含其中一个，所以整条链落在某个商环 k[y] 或 k[x] 的素链里，长度至多 1。链 (x)⊊(x,y) 达到 1。对 p=(x)，含 y 的元素 y 本身成为单位，x 消失；p 外的元素在 k[y] 中给出全体非零分母，故 R_p≅k(y)，其维数 0。\n掌握检查：能用同一分支约束一整条链，并区分 R_y 与 R_p。"
+    },
+    {
+      "type": "综合题",
+      "description": "CA-E10｜题目：令 A=k[t]，B=A[s]/(s²−t)。给 A 模基、1+s 的一个首一方程，并计算 B 的维数。\n解析：除以首一关系可把每个元素唯一写为 a(t)+b(t)s，模基为 (1,s)，秩 2。z=1+s 满足 (z−1)²−t=0。把 t 换为 s² 得 B≅k[s]，故 dim B=1。作为 A 模的秩数 2 衡量的是有限扩张中的生成量。\n掌握检查：能独立验证首一方程并解释模秩 2 与 Krull 维数 1 的区别。"
+    },
+    {
+      "type": "证明题",
+      "description": "CA-E11｜题目：对 R=k[x,y]，求 p=(x)、m=(x,y) 的高度，以及两个商环 R/p、R/m 的维数。\n解析：R 的维数为 2，由多项式环维数公式给上界。链 (0)⊊(x)⊊(x,y) 达到它，故 m 高度 2。若有长 2 的链以 p 结束，在它后面接 m 就得长度 3，矛盾，所以 p 高度为 1。R/p≅k[y] 维数 1，R/m≅k 维数 0。\n掌握检查：能分别从终点向下数高度和从商环数维数，且不把 3 个理想当成长度 3。"
+    },
+    {
+      "type": "综合题",
+      "description": "CA-E12｜题目：在 ℤ[1/6] 中扩张理想 I=(70)，求它收缩回 ℤ 的理想。指出扩张后生成元改变的原因。\n解析：2 可逆，因为 2·(3/6)=1。扩张理想可改由 35 生成，且 35=70·3/6。若整数 r 的像在扩张理想中，存在 k≥0 使 6ᵏr 被 70 整除，所以 35 整除 r，因为 gcd(35,6)=1。反过来 35|r 时，6r 可被 70 整除，已足以证明 r 在收缩中。故收缩为 (35)，严格大于 I。\n掌握检查：能同时证明双向包含，并展示一个具体整数说明严格性。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "比较小有限环的局部成分",
+      "description": "对两个自选的整数模环和其中的素理想，按主例给出分式到较小商环的显式映射、核的消去元、极大理想及剩余域。独立枚举小环元素复查两个映射。",
+      "deliverable": "有限计算用的 Python 文件，以及写明分母集合、核、剩余域和维数的两页计算记录。"
+    }
+  ],
+  "completion": {
+    "basic": "完成 CA-E01–E08 至少 7 题，CA-E02、E05、E07 必须正确，且能核对分母、核和有限生成。",
+    "proficient": "完成 CA-E01–E12 及项目，另用不同多项式商环给一个素链与局部化例。",
+    "researchReady": "独立给出 CA-E05、E09、E11、E12 的证明，并进入代数几何和代数数论。更深的主分解、概形及数域分歧需另学。"
+  }
+}

@@ -1,0 +1,372 @@
+{
+  "schemaVersion": 2,
+  "slug": "lattice-theory",
+  "title": "格理论与格算法",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "研究欧氏空间中由基向量的整数线性组合形成的点格。学完能核对格基变换，证明二维约化给出最短向量，并比较高维 LLL 和最近平面法提供的近似。",
+  "why": "后量子密码会用到格上的问题及其模结构。本页从线性代数取得基、内积和投影，从环与域取得整数单位、商与模运算。入门应能解二元线性方程，并判断一个整数方阵在整数上是否可逆。这里的格指欧氏点格，重点是格基、格点距离与约化算法；偏序中的格另有含义，算法的密码学安全性留给后量子密码。先读 [LT-I]、[LT-F]，完成 LT-E01–E06；再对照 [LT-R]、[LT-L]、[LT-P] 与 [LT-N]，做其余练习并检查解析。习题和完成门槛为本项目编写的 draft，各课程另有考核。",
+  "lesson": {
+    "intuition": "把两支不平行的向量当成步子，只允许沿每支走整数次，就得到平面上一张离散的点网。同一张点网有许多组选步方式。有时两支很长的步子几乎平行，真正最短的一步反而是它们的整数差。约化尝试把一支步子沿另一支减去尽可能多的整步，再按长度调整顺序。二维可以证明这样找到最短步子。高维投影把问题变得容易操作，但近似算法仍需说明保证和边界。",
+    "definitions": [
+      {
+        "term": "欧氏点格与格基",
+        "english": "Euclidean lattice and lattice basis",
+        "statement": "对线性无关的列向量 b₁,…,bₙ，点格 Λ(B)={Bz:z∈ℤⁿ}。成员判断要在整数系数内完成，秩是独立生成向量的数目。",
+        "cite": {
+          "source": "LT-F",
+          "at": "§1.3 Lattices 的格与基定义；点格与偏序格见 [LT-I] §1"
+        }
+      },
+      {
+        "term": "幺模换基与基本体积",
+        "english": "unimodular basis change and covolume",
+        "statement": "同一格的两个基通过 U∈GLₙ(ℤ) 相连，det U=±1。基本体积为 covol(Λ)=√det(BᵀB)，满维方阵时等于 |det B|。",
+        "cite": {
+          "source": "LT-F",
+          "at": "§1.3 的同格整数换基和 Gram 矩阵行列式定义"
+        }
+      },
+      {
+        "term": "Gram–Schmidt 分解",
+        "english": "Gram–Schmidt orthogonalization",
+        "statement": "写 bᵢ=bᵢ*+Σ_{j<i}μᵢⱼbⱼ*，其中 bⱼ* 正交，μᵢⱼ=〈bᵢ,bⱼ*〉/‖bⱼ*‖²。投影向量一般不在原格里。",
+        "cite": {
+          "source": "LT-R",
+          "at": "Basis Reduction 开头的 Gram–Schmidt 构造及 Definition 1"
+        }
+      },
+      {
+        "term": "最短向量与最近向量",
+        "english": "shortest and closest vector problems",
+        "statement": "最短向量问题（SVP）找 Λ 中欧氏范数最小的非零点；最近向量问题（CVP）给外部目标 t，寻找使 ‖t−v‖ 最小的格点 v。",
+        "cite": {
+          "source": "LT-F",
+          "at": "§2.3 Algorithmic problems on lattices 的 SVP 与 CVP 列表"
+        }
+      },
+      {
+        "term": "二维 Gauss–Lagrange 约化",
+        "english": "Gauss–Lagrange reduction",
+        "statement": "对格基 (u,v) 使 ‖u‖≤‖v‖，同时把 μ=〈u,v〉/‖u‖² 约到 |μ|≤1/2。操作是用整数倍相减、必要时交换。",
+        "cite": {
+          "source": "LT-F",
+          "at": "§2.3 的 Gauss-Lagrange Algorithm 与最近整数取整"
+        }
+      },
+      {
+        "term": "LLL 约化",
+        "english": "LLL reduction",
+        "statement": "选 1/4<δ<1。要求 |μᵢⱼ|≤1/2，并且 ‖bᵢ*‖²≥(δ−μᵢ,ᵢ₋₁²)‖bᵢ₋₁*‖²（i≥2）。这分别是尺寸约化和 Lovász 条件。",
+        "cite": {
+          "source": "LT-R",
+          "at": "Definition 1 的 size-reduced 与 Lovász 不等式"
+        }
+      },
+      {
+        "term": "最近平面法",
+        "english": "Babai nearest-plane algorithm",
+        "statement": "沿最后一个正交化方向取最近整数层，减去该层的基向量贡献，再递归处理剩余方向。有近似保证，其输出可与精确 CVP 不同。",
+        "cite": {
+          "source": "LT-P",
+          "at": "§2 Approximating CVP: Babai’s Nearest Plane Algorithm 的递归步骤"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "证明二维约化基的首向量最短",
+      "claim": "若平面格的基 (u,v) 满足 ‖u‖≤‖v‖ 和 |〈u,v〉|≤‖u‖²/2，则任一非零格点的范数至少为 ‖u‖。",
+      "assumptions": [
+        "u、v 线性无关，内积为欧氏内积。每个格点唯一写为 a u+b v，a、b∈ℤ。",
+        "令 μ=〈u,v〉/‖u‖²、v⊥=v−μu。"
+      ],
+      "steps": [
+        "由正交性，‖a u+b v‖²=(a+bμ)²‖u‖²+b²‖v⊥‖²。",
+        "由于 ‖v‖²≥‖u‖² 且 |μ|≤1/2，‖v⊥‖²=‖v‖²−μ²‖u‖²≥(3/4)‖u‖²。",
+        "若 b=0，非零格点要求 |a|≥1，所以范数至少 ‖u‖。若 |b|≥2，垂直项至少为 3‖u‖²。",
+        "若 |b|=1，由于 −bμ 离整数 0 最近或并列最近，有 |a+bμ|≥|μ|。总平方至少 μ²‖u‖²+‖v⊥‖²=‖v‖²≥‖u‖²。",
+        "三种整数系数情形都给同一下界，且 u 自身在格中达到。"
+      ],
+      "conclusion": "二维约化后可直接读出一个最短向量。证书由保持整数格的变换、最终约化条件和上述证明构成。",
+      "cite": {
+        "source": "LT-F",
+        "at": "§2.3 的二维约化与 Gauss-Lagrange Algorithm；按第二个整数系数分类为本页推导"
+      }
+    },
+    "example": {
+      "title": "约化一组倾斜的二维整数格基",
+      "problem": "取 u₀=(7,1)、v₀=(13,5)。进行 Gauss–Lagrange 约化，求基本面积和最短非零向量的长度。",
+      "steps": [
+        "起始的格基面积为 |7·5−13·1|=22。‖u₀‖²=50，内积 7·13+1·5=96，所以 μ=48/25，最近整数为 2。",
+        "令 v′=v₀−2u₀=(−1,3)，平方范数 10 小于 50，交换得到 u=(−1,3)、v=(7,1)。",
+        "新系数 μ=〈u,v〉/‖u‖²=−4/10=−2/5，最近整数为 0。范数次序和尺寸条件都成立。",
+        "交换只改行列式符号，新格基面积仍为 22。由主推导，u 是最短非零向量之一，最短长度为 √10。"
+      ],
+      "answer": "约化基为 ((−1,3),(7,1))，面积 22，最短长度 √10。",
+      "check": "减去的是原格向量的整数倍。面积相同也要结合可逆整数操作才能证明同格。",
+      "cite": {
+        "source": "LT-F",
+        "at": "§2.3 Gauss-Lagrange Algorithm；格基与数值为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "两组向量张成同一个实线性空间，就生成同一个格。",
+        "right": "格是整数线性组合的集合。把一支基向量乘 2 保持实线性空间，却会丢掉该方向上的奇数系数点。",
+        "cite": {
+          "source": "LT-F",
+          "at": "§1.3 的整数生成与基变换"
+        }
+      },
+      {
+        "wrong": "Gram–Schmidt 的正交结果可以直接当原格的正交基。",
+        "right": "投影系数一般是分数，可能把向量带出原格。用整数倍相减才能保持原格的成员集合。",
+        "cite": {
+          "source": "LT-R",
+          "at": "Definition 1 前的 Gram–Schmidt 与 size reduction 区别"
+        }
+      },
+      {
+        "wrong": "LLL 的首向量必是高维精确最短向量。",
+        "right": "LLL 给长度比上界。δ=3/4 时，‖b₁‖≤2^((n−1)/2)λ₁，维数增加后上界松动。",
+        "cite": {
+          "source": "LT-R",
+          "at": "Definition 1 后从相邻正交长度推得首向量近似界的段落"
+        }
+      },
+      {
+        "wrong": "逐层选离目标最近的平面，总能给出最近格点。",
+        "right": "局部选择按正交方向近似，层内可用格点仍然受整数坐标约束。要保证精确，需排除有更近点的别层。",
+        "cite": {
+          "source": "LT-P",
+          "at": "§2 的算法及近似保证；具体反例见 LT-E06"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给定二维基与点，计算整数坐标、成员关系和格的基本体积。",
+    "判断整数列变换是否幺模，并用逆变换证明格集合保持。",
+    "从内积推导二维约化条件下的最短向量证明，并手算约化流程。",
+    "实现有限半径枚举，比较最近平面法和精确最近向量的输出。",
+    "计算 Gram–Schmidt 数据，检验 LLL 的两个条件及其长度界。",
+    "由模线性约束写出一个小型整数子格，并区分算法演示和密码学假设。"
+  ],
+  "coreTopics": [
+    "点格、基与整数成员关系",
+    "幺模换基、基本体积与指数",
+    "Gram–Schmidt 与投影",
+    "二维 Gauss–Lagrange 约化",
+    "SVP、CVP 与有界枚举",
+    "LLL 条件及近似保证",
+    "模约束与后量子密码的边界"
+  ],
+  "syllabus": [
+    {
+      "title": "点格、格点与体积",
+      "topics": [
+        "从实基出发限定坐标为整数，再用行列式或 Gram 矩阵计算基本体积。同一个实空间可包含不同点格。",
+        "读 [LT-I] Lecture 1、[LT-F] §1.3，做 LT-E01、E02。"
+      ]
+    },
+    {
+      "title": "投影与二维最短向量",
+      "topics": [
+        "用 Gram–Schmidt 分开沿首向量与垂直方向的分量。通过最近整数与交换改变格基，证明停机后的二维最短性。",
+        "读 [LT-F] §2.3 与 [LT-R] 的投影公式，做主例、LT-E03、E04。"
+      ]
+    },
+    {
+      "title": "最短与最近的精确核对",
+      "topics": [
+        "最短问题排除零，最近问题先给目标。用半径上界及逆基矩阵限制候选坐标，复核低维结果。",
+        "读 [LT-F] §2.3 和 [LT-P] §2，做 LT-E05、E06、E12。"
+      ]
+    },
+    {
+      "title": "高维 LLL 与近似保证",
+      "topics": [
+        "按尺寸约化和 Lovász 条件检查相邻投影。条件失败时交换，算法重算相应的 Gram–Schmidt 数据。",
+        "读 [LT-R] Definition 1 与长度界、[LT-L] §1 的 (1.15)，做 LT-E07–E09。"
+      ]
+    },
+    {
+      "title": "凸体中的格点与模子格",
+      "topics": [
+        "给对称凸体比较体积与基本格体积。用线性模条件描述子格并验证其基，逐项说明哪一步给存在性。",
+        "读 [LT-F] §1.3、Theorem 1.4.2 与 Problem 1.23 的任意格版本，做 LT-E10、E11。"
+      ]
+    },
+    {
+      "title": "密码应用与节点边界",
+      "topics": [
+        "后量子标准中的格结构带有额外代数约束与计算假设。二维最短向量算法帮助建立直觉，标准的参数和证明在后续节点展开。",
+        "读 [LT-N] FIPS 203 摘要关于 ML-KEM 与 Module Learning with Errors，再完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[LT-F] Geometric Number Theory",
+      "institution": "Lenny Fukshansky，Claremont McKenna College",
+      "url": "https://www1.cmc.edu/pages/faculty/lenny/papers/GNT_lecture_notes.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[LT-I] CSE 206A Lattice Algorithms and Applications：Lecture 1",
+      "institution": "Daniele Micciancio，UC San Diego",
+      "url": "https://cseweb.ucsd.edu/classes/sp07/cse206a/lec1.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[LT-R] CSE 206A Lattice Algorithms and Applications：Basis Reduction",
+      "institution": "UC San Diego",
+      "url": "https://cseweb.ucsd.edu/classes/fa21/cse206A-a/LecLLL.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[LT-L] Factoring Polynomials with Rational Coefficients",
+      "institution": "A. K. Lenstra、H. W. Lenstra Jr.、László Lovász",
+      "url": "https://pub.math.leidenuniv.nl/~lenstrahw/PUBLICATIONS/1982f/art.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[LT-P] CSC 2414 Lattices in Computer Science：Lecture 4",
+      "institution": "Vinod Vaikuntanathan，教师站",
+      "url": "https://people.csail.mit.edu/vinodv/COURSES/CSC2414-F11/L4.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[LT-N] FIPS 203：Module-Lattice-Based Key-Encapsulation Mechanism Standard",
+      "institution": "NIST",
+      "url": "https://csrc.nist.gov/pubs/fips/203/final",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "LT-F",
+      "sourceType": "教师讲义",
+      "title": "[LT-F] Geometric Number Theory",
+      "institution": "Lenny Fukshansky，Claremont McKenna College",
+      "url": "https://www1.cmc.edu/pages/faculty/lenny/papers/GNT_lecture_notes.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "LT-I",
+      "sourceType": "大学课程",
+      "title": "[LT-I] CSE 206A Lattice Algorithms and Applications：Lecture 1",
+      "institution": "Daniele Micciancio，UC San Diego",
+      "url": "https://cseweb.ucsd.edu/classes/sp07/cse206a/lec1.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "LT-R",
+      "sourceType": "大学课程",
+      "title": "[LT-R] CSE 206A Lattice Algorithms and Applications：Basis Reduction",
+      "institution": "UC San Diego",
+      "url": "https://cseweb.ucsd.edu/classes/fa21/cse206A-a/LecLLL.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "LT-L",
+      "sourceType": "其他",
+      "title": "[LT-L] Factoring Polynomials with Rational Coefficients",
+      "institution": "A. K. Lenstra、H. W. Lenstra Jr.、László Lovász",
+      "url": "https://pub.math.leidenuniv.nl/~lenstrahw/PUBLICATIONS/1982f/art.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "LT-P",
+      "sourceType": "教师讲义",
+      "title": "[LT-P] CSC 2414 Lattices in Computer Science：Lecture 4",
+      "institution": "Vinod Vaikuntanathan，教师站",
+      "url": "https://people.csail.mit.edu/vinodv/COURSES/CSC2414-F11/L4.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "LT-N",
+      "sourceType": "其他",
+      "title": "[LT-N] FIPS 203：Module-Lattice-Based Key-Encapsulation Mechanism Standard",
+      "institution": "NIST",
+      "url": "https://csrc.nist.gov/pubs/fips/203/final",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "LT-E01｜题目：格基列为 (2,0)、(1,3)。求基本面积，并判断 (7,3)、(1,2) 的成员关系。\n解析：行列式为 2·3=6，面积 6。对 (7,3) 解 3b=3、2a+b=7 得 (a,b)=(3,1)，在格中。对 (1,2)，b=2/3、a=1/6，坐标非整数，故不在格中。\n掌握检查：先用实线性方程唯一求坐标，再要求每个系数都是整数。"
+    },
+    {
+      "type": "证明题",
+      "description": "LT-E02｜题目：沿用 LT-E01 的 B。比较右乘 U 的两列 (1,0)、(2,1) 和右乘 V 的两列 (2,0)、(0,1) 后所得的格。\n解析：U 行列式 1，逆矩阵的列为 (1,0)、(−2,1)，故双向给整数变换。BU 基为 (2,0)、(5,3)，面积仍是 6。V 行列式 2，BV 为 (4,0)、(1,3)，面积 12。它只保留原坐标首项为偶数的点，两类陪集给指数 2。\n掌握检查：幺模是整数环上可逆。一般整数矩阵在实数上可逆仍可能只生成子格。"
+    },
+    {
+      "type": "综合题",
+      "description": "LT-E03｜题目：取 b₁=(2,1)、b₂=(2,3)，计算 μ₂₁、b₂*、‖b₂*‖²，并核对面积。\n解析：μ=(4+3)/5=7/5，b₂*=(−4/5,8/5)。点积为 2·(−4/5)+8/5=0，平方范数为 16/5。正交分量长度积为 √(5·16/5)=4，等于 |2·3−2·1|。\n掌握检查：投影本身不必在原格。面积比对时用长度积，平方范数要开方。"
+    },
+    {
+      "type": "编程题",
+      "description": "LT-E04｜题目：实现二维约化。输入基 (4,1)、(7,4)，输出每次整数相减、是否交换和最终最短长度。\n解析：初始 μ=(28+4)/17=32/17，取最近整数 2，第二向量改为 (−1,2)。它的平方范数为 5，小于 17，因此交换。新 μ=(−4+2)/5=−2/5，取 0。得到 ((−1,2),(4,1))，最短长度 √5，面积为 9。\n掌握检查：记录变换及最终两条件。恰半整数任取最近整数，最后检查 |μ|≤1/2。"
+    },
+    {
+      "type": "综合题",
+      "description": "LT-E05｜题目：正交基 (3,0)、(0,5) 的格中，找所有最短非零点，并求目标 (4,8) 的最近点和平方距离。\n解析：格点为 (3a,5b)。最小非零平方范数 9，只在 (a,b)=(±1,0) 取到。目标距离 (4−3a)²+(8−5b)² 分项独立最小，a=1、b=2，最近点 (3,10)，平方距离 1+4=5。\n掌握检查：CVP 可以选零点；SVP 排除零。这里能独立取整因为基正交。"
+    },
+    {
+      "type": "综合题",
+      "description": "LT-E06｜题目：基取 (2,0)、(1,2)，目标 t=(1/10,11/10)。先对第二个正交方向取最近整数层，再对第一方向取整。比较所得和精确 CVP。\n解析：第二正交方向是 (0,2)，系数 11/20 取 1。减 (1,2) 后第一系数是 −9/20，取 0，输出 (1,2)，平方误差 81/50。真实候选格点落在 y=2b 的层。除了 b=0、1，其余层仅竖直误差就更大。b=0 层最近 x=0，总误差 61/50；b=1 层最近 x=1。因此原点精确最近。\n掌握检查：这里的失败与输入基是否满足二维约化条件无关。该基已约化，但层选择仍可不是全局最优。"
+    },
+    {
+      "type": "综合题",
+      "description": "LT-E07｜题目：对三维基 (2,0,0)、(1,2,0)、(0,1,2)，列出非平凡 Gram–Schmidt 系数，并检查 δ=3/4 的 LLL 条件。\n解析：正交分量依次是 (2,0,0)、(0,2,0)、(0,0,2)，平方范数全为 4。μ₂₁=1/2、μ₃₁=0、μ₃₂=1/2。尺寸限制成立，两个相邻 Lovász 右端都是 (3/4−1/4)·4=2，左端为 4，故通过。\n掌握检查：尺寸约化要检查所有 j<i。Lovász 只检查相邻项。"
+    },
+    {
+      "type": "综合题",
+      "description": "LT-E08｜题目：基为 (4,0)、(1,1)，取 δ=3/4。先判断需不需要交换，再执行交换及尺寸约化，给出最终两条件。\n解析：初始 μ=1/4，第二正交分量 (0,1)，平方范数 1，而右端 (3/4−1/16)·16=11，故交换。新首向量 (1,1)，新第二向量 (4,0) 的系数为 2，减 2 倍得 (2,−2)。两者正交，μ=0，平方范数 2、8，Lovász 比较 8≥3/2。\n掌握检查：交换后重新用新首向量计算投影，不能继续使用旧系数。"
+    },
+    {
+      "type": "证明题",
+      "description": "LT-E09｜题目：设 B 是五维 δ=3/4 的 LLL 约化基且 ‖b₁‖=12。推导首向量近似因子，并给格最短长度 λ₁ 的范围。\n解析：尺寸限制与 Lovász 给相邻正交分量平方长度至少乘 1/2。任一非零格点的最后一个非零整数系数在相应正交方向上贡献至少 ‖bⱼ*‖，故 λ₁≥2^(-(5−1)/2)‖b₁‖=3。b₁ 本身是候选，故 3≤λ₁≤12，因子为 4。\n掌握检查：最后非零系数必须是非零整数。该范围没有宣称 λ₁ 等于任一端。"
+    },
+    {
+      "type": "证明题",
+      "description": "LT-E10｜题目：令 Λ={(x,y)∈ℤ²:2x+y≡0 mod 5}。写出一组基、基本面积和指数，再验证 (2,1)、(3,1)。\n解析：令 a=x、b=(2x+y)/5∈ℤ，则 (x,y)=a(1,−2)+b(0,5)。逆向也满足模条件，故是格基。面积为 5。线性模映射可取满每个余数，核有 5 个陪集，指数 5。(2,1) 余 0 在格内，(3,1) 余 2 在外。\n掌握检查：证明每个满足约束的点都有整数表示，并检查反向。"
+    },
+    {
+      "type": "综合题",
+      "description": "LT-E11｜题目：取二维满秩格基本面积 9。只用面积严格大于 4 倍基本面积的 Minkowski 凸体定理版本，分别检查 K=[−r,r]² 的 r=3、4。r=4 可推出什么欧氏长度界？\n解析：临界面积是 36。r=3 时等于 36，题给严格不等式版本不能直接推出结论。r=4 时面积 64>36，K 对称且凸，含一个非零格点 v。每坐标绝对值≤4，所以 ‖v‖≤4√2。\n掌握检查：注意题设用的是严格体积判据。正方形约束的是最大坐标，转换为欧氏范数需要 √2。"
+    },
+    {
+      "type": "编程题",
+      "description": "LT-E12｜题目：对 LT-E04 的原基 B，用半径 3 的完整枚举找所有最短点。若 ‖Bz‖≤3，先由 B⁻¹ 各行的长度算整数坐标上下界。\n解析：B⁻¹ 的两行为 (4,−7)/9、(−1,4)/9。Cauchy–Schwarz 给 |z₁|≤√65/3<3、|z₂|≤√17/3<2，因此只需枚举 |z₁|≤2、|z₂|≤1 的 15 对，排除零。半径内只有 z=(−2,1) 与其相反数，向量为 ±(−1,2)，平方范数 5。已找到半径内非零点，球外不可能更短。\n掌握检查：用逆矩阵推导枚举边界。只试若干小整数且没有范围证明，不能保证精确。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "给二维格约化和最近点做独立核对",
+      "description": "用整数基和精确有理数实现 Gauss–Lagrange 约化。对三组非正交或尺度差异明显的基保存列变换，验证幺模性，独立用逆矩阵半径枚举核对最短长度。同时对几个目标比较最近平面与有界精确枚举，至少包含一次两者输出不同的自拟情形。",
+      "deliverable": "可运行代码、基和整数变换矩阵、每组面积与最短长度表、枚举边界证明，以及最近平面失败例的两个候选点和距离。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 LT-E01–E10 中至少八题，E02、E04、E06、E07 应正确。写出相应坐标与范数证明。",
+    "proficient": "完成 LT-E01–E12 和项目，另选择一个第一步恰需半整数取整的基，验证两种并列选择都产生合法约化证书。",
+    "researchReady": "能结合 LT-E08–E12 区分近似格算法、模子格与计算安全假设，进入后量子密码的数学背景。实际协议参数和安全归约需要在后续单独验证。"
+  }
+}

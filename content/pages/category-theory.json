@@ -1,0 +1,332 @@
+{
+  "schemaVersion": 2,
+  "slug": "category-theory",
+  "title": "范畴论",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用对象、态射和复合描述数学结构之间的关系。学完能检验函子和自然性，应用 Yoneda 引理，写出伴随与积的泛性质。",
+  "why": "群论提供群与同态，点集拓扑提供空间与连续映射，两者都可作范畴的具体例子。同调代数用函子和自然变换组织代数不变量，导出范畴、类型论和高阶范畴各自继续扩展本页概念。本页围绕普通范畴、积、Yoneda 和伴随。同群模论、表示论与代数几何的具体对象由对应节点细讲。入门应能复合两个相容函数，并能举例验证映射保群运算或保连续性。先读 [CT-A] 和 [CT-R] 写出几张自然方块，之后做 CT-E01–E07、E11，再用 CT-E08–E10、E12 检验泛性质和伴随。习题与完成门槛为本项目编写的 draft，各校独立制订考核。",
+  "lesson": {
+    "intuition": "比较两个对象时，可以逐项查看它们的元素，也可以先规定哪些映射算作合法的探针。以集合为例，从一个固定集合出发的所有函数，能把目标集合的若干元素一起采样。换到群，探针就必须保群运算。把这些探针从一个目标送到另一个目标必须与复合相容，否则重命名或换表达方式就可能改变结果。Yoneda 引理把一整族相容转换压缩成在恒等映射上读出的一个元素。积与自由对象也可用合法映射的唯一分解来识别，这让同一方法适用于不同的具体对象。",
+    "definitions": [
+      {
+        "term": "范畴和同态集",
+        "english": "category and hom-set",
+        "statement": "范畴 C 给出对象、从 X 到 Y 的态射及其复合和恒等态射。复合满足结合律，恒等态射为双侧单位。若任意两对象间的全体态射组成集合 C(X,Y)，称 C 局部小。",
+        "cite": {
+          "source": "CT-A",
+          "at": "§1.1.2 Definition 3 的对象、箭头、复合与恒等；局部小见 [CT-L] §4.2 Theorem 4.2.1 的解释"
+        }
+      },
+      {
+        "term": "函子与反范畴",
+        "english": "functor and opposite category",
+        "statement": "函子 F 各自指派对象和态射并保持源靶、恒等和复合。反范畴 Cᵒᵖ 把所有态射和复合次序反向。反变函子可写成 Cᵒᵖ→D 的普通函子。",
+        "cite": {
+          "source": "CT-L",
+          "at": "§1.2 的函子定义和 opposite categories 例"
+        }
+      },
+      {
+        "term": "自然变换",
+        "english": "natural transformation",
+        "statement": "对 F,G:C→D，α:F⇒G 规定每个对象的 α_X:F(X)→G(X)。对 f:X→Y，须有 G(f)∘α_X=α_Y∘F(f)，即自然方块的两条合成路线相等。",
+        "cite": {
+          "source": "CT-R",
+          "at": "§1.4 定义与自然性方块"
+        }
+      },
+      {
+        "term": "可表函子",
+        "english": "representable functor",
+        "statement": "反变集合值函子 F 若与 h_A=C(−,A) 自然同构，则可由 A 表示。h_A 沿 f:X→Y 把 g:Y→A 送到 g∘f。自然性要求每个 f 都相容。",
+        "cite": {
+          "source": "CT-L",
+          "at": "§4.1 Representables 的 H_A 与可表性，§4.2 Theorem 4.2.1"
+        }
+      },
+      {
+        "term": "积的泛性质",
+        "english": "universal property of a product",
+        "statement": "积 P 带投影 p:P→A、q:P→B。对每个 X 和两箭头 f:X→A、g:X→B，恰有一箭头 h:X→P 使 p∘h=f、q∘h=g。该性质把 P 确定到唯一保持投影的同构。",
+        "cite": {
+          "source": "CT-R",
+          "at": "§3.1 Definition 3.1.9 的 projections 及其泛性质"
+        }
+      },
+      {
+        "term": "伴随",
+        "english": "adjunction",
+        "statement": "L:C→D 左伴随于 R:D→C，意味着 D(LX,Y) 与 C(X,RY) 有自然于 X,Y 的双射。对应的单位 η:Id⇒RL、余单位 ε:LR⇒Id 满足三角恒等式。",
+        "cite": {
+          "source": "CT-R",
+          "at": "§4.1 Definition 4.1.1 和 §4.2 Definition 4.2.5、Theorem 4.2.7"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从恒等态射恢复全部反变自然分量",
+      "claim": "若 C 局部小且 F:Cᵒᵖ→Set，则自然变换 h_A⇒F 由一个 F(A) 中的元素唯一确定，二者自然双射。",
+      "assumptions": [
+        "固定对象 A，h_A(X)=C(X,A)。对 u:Y→X 定义 h_A(u)(f)=f∘u。采用能容纳所用范畴的集合论约定。",
+        "F 反变，故 u:Y→X 导出 F(u):F(X)→F(Y)，且 F(f∘u)=F(u)∘F(f)。"
+      ],
+      "steps": [
+        "对自然变换 α:h_A⇒F，先在对象 A 取恒等态射 1_A，记 a=α_A(1_A)∈F(A)。",
+        "给任意 f:X→A，把 α 的自然方块沿 f 写出。h_A(f) 把 1_A 送到 f，故 α_X(f)=F(f)(a)。因此整族分量由 a 决定。",
+        "反过来给定 a∈F(A)，定义 α_X(f)=F(f)(a)，其输入在 C(X,A)，输出在 F(X)。",
+        "对 u:Y→X，两条路线的值分别为 F(u)(α_X(f)) 和 α_Y(f∘u)。前者等于 F(u)F(f)(a)，后者等于 F(f∘u)(a)，反变函子律使两者相等。",
+        "在 A 处对 1_A 评价得 F(1_A)(a)=a。反向先从 α 取 a 再构造，第二步给回 α。两种操作互逆。",
+        "自然于 F 的验证用任意 β:F⇒G 在 1_A 上评价，得到 β_A(a)。自然于 A 的验证取 v:A′→A，通过 v 的后复合作 h_A′⇒h_A，在 1_A′ 上评价得到 α_A′(v)=F(v)(a)。"
+      ],
+      "conclusion": "恒等态射提供恢复的起点，其他分量由自然方块传递。取 F=h_B 立即得到 Nat(h_A,h_B)≅C(A,B)，Yoneda 嵌入在态射层面全忠实。",
+      "cite": {
+        "source": "CT-L",
+        "at": "§4.2 Theorem 4.2.1、Proof of the Yoneda lemma 及自然性验证"
+      }
+    },
+    "example": {
+      "title": "用子集的原像验算一张 Yoneda 自然方块",
+      "problem": "取 Set，P(X) 为子集组成的集合，沿函数取原像。A={a,b,c}，S={b,c}。令 X={0,1,2,3} 且 f:X→A 的输出依次为 a,b,c,a。令 Y={p,q,r}，g:Y→X 依次输出 2,0,1。计算由 S 决定的自然变换在 f 或 f∘g 上的值。",
+      "steps": [
+        "P 沿 u:Y→X 作用为 u⁻¹，方向从 P(X) 到 P(Y)。复合原像按相反次序作用，所以这是反变函子。",
+        "由 Yoneda 公式 α_X(f)=P(f)(S)=f⁻¹(S)，即 X 中映到 b 或 c 的元素。这里得到 {1,2}。",
+        "先对 {1,2} 再取 g 原像，p 映到 2、r 映到 1，q 映到 0，结果 {p,r}。",
+        "另一条路先合成 f∘g，输出为 c,a,b，再取 S 的原像，结果仍为 {p,r}。",
+        "回到对象 A，用恒等函数取原像得 α_A(1_A)=S={b,c}。这一值决定前面每个方块。"
+      ],
+      "answer": "α_X(f)={1,2}，P(g)(α_X(f))=α_Y(f∘g)={p,r}，α_A(1_A)={b,c}。",
+      "check": "每一步先标明子集属于哪个集合，且从 Y 出发的合成顺序是先 g 后 f。",
+      "cite": {
+        "source": "CT-L",
+        "at": "§4.2 Theorem 4.2.1 的反变对应，具体函数为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "反变函子只需倒换对象的书写次序。",
+        "right": "反变性规定箭头方向和复合次序。原像沿 X→Y 把 Y 的子集送回 X，合成的原像依次反向作用。",
+        "cite": {
+          "source": "CT-L",
+          "at": "§1.2 的 opposite categories 与反变函子"
+        }
+      },
+      {
+        "wrong": "每个对象选一个分量就得到自然变换。",
+        "right": "分量还需要对每个态射满足自然性。尤其在 Set 上，一组任意选定的基点通常无法与置换相容。",
+        "cite": {
+          "source": "CT-R",
+          "at": "§1.4 定义的 naturality 方块"
+        }
+      },
+      {
+        "wrong": "h_A 到 h_B 的自然变换对应 B→A。",
+        "right": "对 h_A=C(−,A)，用 1_A 评价得到 h_B(A)=C(A,B)。改用 C(A,−) 才会在这组自然变换的写法下反转基础箭头。",
+        "cite": {
+          "source": "CT-R",
+          "at": "§2.2 Theorem 2.2.4 与 Corollary 2.2.8 的两个嵌入方向"
+        }
+      },
+      {
+        "wrong": "左右伴随必须给出互逆的对象函数。",
+        "right": "伴随要求的是自然的态射集双射。单位或余单位可以不是同构，例如自由幺半群的单位把字母送到长度一的单词。",
+        "cite": {
+          "source": "CT-L",
+          "at": "§2.1 的自由—遗忘伴随与 §2.2 Remark 2.2.8"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "对有限偏序或幺半群写出对象、可复合态射和恒等，检查范畴律。",
+    "对给定对象映射及态射映射验证函子律，区分协变与反变。",
+    "在集合或偏序中写出自然方块的两条复合并核对相等。",
+    "用对恒等态射的评价和函子作用证明反变 Yoneda 双射，计算具体代入。",
+    "用态射唯一分解验证一个积，再由态射集双射检验一个自由—遗忘或偏序伴随。",
+    "给自由—遗忘伴随写出单位、余单位与三角恒等式，并对单词求值。"
+  ],
+  "coreTopics": [
+    "范畴、局部小性与例子",
+    "函子、反范畴和对偶",
+    "自然变换及自然同构",
+    "可表函子与 Yoneda 嵌入",
+    "积、余积和泛性质",
+    "伴随、单位和余单位"
+  ],
+  "syllabus": [
+    {
+      "title": "对象、箭头与合成",
+      "topics": [
+        "把群、幺半群和偏序写成对象与态射。检查复合定义域以及恒等与结合约定。",
+        "读 [CT-A] §1.1.2、§1.1.4，做 CT-E01–E03。"
+      ]
+    },
+    {
+      "title": "函子、反变和自然方块",
+      "topics": [
+        "函数对积坐标的作用保复合。通过反范畴处理原像和预复合，每个自然分量都须有一致的源靶。",
+        "读 [CT-L] §§1.2–1.3、[CT-R] §1.4，做 CT-E04、E05、E11。"
+      ]
+    },
+    {
+      "title": "可表函子与 Yoneda",
+      "topics": [
+        "固定 h_A 的目标后，沿函数预复合。对恒等态射评价得到元素，再用该元素复原自然变换。",
+        "读 [CT-L] §§4.1–4.2、[CT-R] §2.2，做 CT-E06、E07 并重算主例。"
+      ]
+    },
+    {
+      "title": "积、余积与泛性质",
+      "topics": [
+        "积由同时接收两支箭头的唯一分解给出。反转箭头产生余积的对偶定义，在偏序中两者可变成下界与上界问题。",
+        "读 [CT-R] §3.1 Definition 3.1.9、Definition 3.1.23，做 CT-E08。"
+      ]
+    },
+    {
+      "title": "伴随、单位与余单位",
+      "topics": [
+        "用态射集的自然双射比较构造与遗忘，三角恒等式把转换拉回原箭头。偏序情形可直接算出残余界。",
+        "读 [CT-L] §§2.1–2.2 与 [CT-A] 的 free monoid 段，做 CT-E09、E10、E12。"
+      ]
+    },
+    {
+      "title": "课程边界与后续",
+      "topics": [
+        "把自然方块和泛分解当作核对对象类型的工具。同调、导出和高阶构造随后各有独立的定义与例子。",
+        "参照 [CT-O] Course synopsis 中 representables、adjoints 和 limits 的安排，完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[CT-L] Basic Category Theory",
+      "institution": "Tom Leinster",
+      "url": "https://arxiv.org/pdf/1612.09375",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[CT-R] Category Theory in Context",
+      "institution": "Emily Riehl",
+      "url": "https://emilyriehl.github.io/files/context.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CT-A] Introduction to Categories and Categorical Logic",
+      "institution": "Samson Abramsky、Nikolaos Tzevelekos",
+      "url": "https://arxiv.org/pdf/1102.1313",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[CT-O] C2.7 Category Theory (2026–27)",
+      "institution": "University of Oxford",
+      "url": "https://courses.maths.ox.ac.uk/course/view.php?id=6636",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "CT-L",
+      "sourceType": "教材",
+      "title": "[CT-L] Basic Category Theory",
+      "institution": "Tom Leinster",
+      "url": "https://arxiv.org/pdf/1612.09375",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CT-R",
+      "sourceType": "教材",
+      "title": "[CT-R] Category Theory in Context",
+      "institution": "Emily Riehl",
+      "url": "https://emilyriehl.github.io/files/context.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CT-A",
+      "sourceType": "教师讲义",
+      "title": "[CT-A] Introduction to Categories and Categorical Logic",
+      "institution": "Samson Abramsky、Nikolaos Tzevelekos",
+      "url": "https://arxiv.org/pdf/1102.1313",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CT-O",
+      "sourceType": "大学课程",
+      "title": "[CT-O] C2.7 Category Theory (2026–27)",
+      "institution": "University of Oxford",
+      "url": "https://courses.maths.ox.ac.uk/course/view.php?id=6636",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "CT-E01｜题目：把加法模 3 的循环群写成单对象范畴。指出身份箭头，算箭头 2 跟在 2 之后的复合，并验证范畴律。\n解析：对象只有 ★，从它到自身有 0、1、2 三支箭头。复合按模 3 相加，恒等为 0；2∘2=4 mod 3=1。结合律来自整数加法取余，故可对任意三箭头先合任意相邻一对。\n掌握检查：把唯一对象和 3 个态射分别列出，不能把 0 当成另一个对象。"
+    },
+    {
+      "type": "证明题",
+      "description": "CT-E02｜题目：把 {1,2,3,6} 按整除关系看作范畴。令 F 为恒等函子、G 为常值 6。求 F⇒G 和 G⇒F 各有多少自然变换。\n解析：在整除范畴每个 Hom 集最多只有一个箭头。对每个 x 都有 x→6，给唯一一组 F⇒G 分量。任一方块两条路线都是同始同终的箭头，故自动相等。反向在对象 1 需要 6→1，但不存在，所以自然变换数分别为 1、0。\n掌握检查：能先检查分量存在，再用 Hom 集大小证明方块交换。"
+    },
+    {
+      "type": "证明题",
+      "description": "CT-E03｜题目：把对称群 S₃ 当作单对象范畴。试把每个箭头送到它的逆而维持箭头方向。用 (12)、(23) 检验是否为协变函子，再给出正确的方向。\n解析：约定右边的置换先作用。令 g=(12)、h=(23)，则 g∘h=(123)，故把复合送到其逆得 (132)。把 g、h 分别取逆后以原次序复合仍为 (123)，两个结果不同。取逆满足 (g∘h)⁻¹=h⁻¹∘g⁻¹，所以可写成从原范畴的反范畴进入原范畴的函子。\n掌握检查：能分别写出两条路线的循环及其作用顺序。"
+    },
+    {
+      "type": "基础题",
+      "description": "CT-E04｜题目：令 X={0,1}，A={a,b}，B={p,q,r}。给 h:A→B，h(a)=p、h(b)=r。计算 C(B,X)、C(A,X) 的基数。若 k:B→X 的值为 (0,1,1)，求反变作用后的值。\n解析：每个定义域元素有两个选择，两个 Hom 集大小分别为 2³=8 与 2²=4。固定目标的 Hom 函子把 k 送到 k∘h，其在 a、b 处的值是 0、1。\n掌握检查：能标明预复合把八元素集合送往四元素集合，方向与 h 相反。"
+    },
+    {
+      "type": "综合题",
+      "description": "CT-E05｜题目：在 Set 上定义对角 δ_X(x)=(x,x)，第一投影 π_X(x,y)=x。验证它们自然并算两个复合。若 |X|=3，给出 δ_X∘π_X 的像大小。\n解析：设 f:X→Y。自然性由 (f×f)(x,x)=(f(x),f(x)) 及 π_Y(f(x),f(y))=f(x) 得到。π_X∘δ_X(x)=x。δ_X∘π_X(x,y)=(x,x)，九个输入对的输出只落在三个对角元素。故这两个自然变换只在一个方向的复合恒等。\n掌握检查：分别写出两种复合的源靶并核对九对输入到三个输出。"
+    },
+    {
+      "type": "综合题",
+      "description": "CT-E06｜题目：以协变版本的 Yoneda 考察 Hom(A,−)⇒F，令 F(X)=X×X、A={a,b}。有多少自然变换？对元素 (b,a) 与 f(a)=2、f(b)=5，算分量在 f 上的值。\n解析：F(A)=A×A 有四个元素，所以自然变换数是 4。协变版本在 1_A 处的值为 s 时，任意 f:A→X 上的值为 F(f)(s)。此处 s=(b,a)，所以分量值为 (5,2)。\n掌握检查：能指出 f 的源是 A，且两个位置按 (b,a) 的原顺序取值。"
+    },
+    {
+      "type": "证明题",
+      "description": "CT-E07｜题目：在 Set 中 |A|=2、|B|=3。分别计算 Nat(Hom(−,A),Hom(−,B)) 和 Nat(Hom(A,−),Hom(B,−)) 的大小，并说明箭头方向。\n解析：反变形式在 1_A 处读出 Hom(A,B)，大小 3²=9。协变形式在 1_A 处读出 Hom(B,A)，大小 2³=8。前者由 f:A→B 的后复合实现，后者由 g:B→A 的预复合实现。\n掌握检查：能对两个对应各自写出由原箭头生成的分量。"
+    },
+    {
+      "type": "证明题",
+      "description": "CT-E08｜题目：把正整数按整除排成一范畴。求 6 与 10 的积和余积，并用态射泛性质说明。\n解析：X→6 且 X→10 意味着 X 同时整除二者，恰在 X 整除 gcd(6,10)=2 时成立，故唯一箭头通过 2，积为 2。反向的余积 D 满足 6、10→D，且每个公倍数与 D 有唯一箭头，最小公倍数 30 正好满足。\n掌握检查：能从任意共同源 X 写出积的唯一中介箭头，再反转方向检验余积。"
+    },
+    {
+      "type": "综合题",
+      "description": "CT-E09｜题目：自由幺半群以 {a,b} 为字母，目标是加法模 5 的幺半群。给 a↦2、b↦3，求单词 abbaa 的像，并数自由幺半群到目标的全部同态。\n解析：按串接运算扩展，每个单词的像为字母像之和。abbaa 有三个 a、两个 b，因此像为 3×2+2×3=12≡2 (mod 5)。空词送到 0。任何赋值都恰有一个这样的扩展，故全部同态数为 5²=25。\n掌握检查：能说明任意字母赋值为何自动延伸，且空词必须送到单位元。"
+    },
+    {
+      "type": "证明题",
+      "description": "CT-E10｜题目：对自由幺半群函子 L 与遗忘函子 U，用单词 aba 和模 5 元素 4 举例检查两条三角恒等式。\n解析：单位 η_X:X→ULX 把字母包成单字母词。余单位 ε_M:LUM→M 乘出词中元素，从空词给单位。对 aba，先用 Lη 包成三段单字母表，再由 ε_LX 把三段串回 aba。对模 5 元素 4，先 η_UM 得词 [4]，再 Uε_M 得 4。两个操作对任意词或单个元素成立。\n掌握检查：能写出两次单位和余单位出现时各自的对象，并说明其复合为何是恒等。"
+    },
+    {
+      "type": "实验题",
+      "description": "CT-E11｜题目：对代表集合 {0,…,n−1}（0≤n≤3），枚举所有函数 f:X→Y，检查 CT-E05 的对角自然性。另用 X=Y={0,1} 上的交换置换检验 α_X(x)=(x,0) 是否自然。\n解析：枚举十六种尺寸配对的全部输出向量，函数总数 ΣₙΣₘ mⁿ=60，空域仅有一函数。逐定义域元素检查，共 142 次。对角的两条路线都给 (f(x),f(x))。反例中令 f 交换 0、1，在 x=0 时先 α 再 f×f 得 (1,1)，先 f 再 α 得 (1,0)。\n掌握检查：能纳入空域并让反例程序明确比较两个不同输出。"
+    },
+    {
+      "type": "证明题",
+      "description": "CT-E12｜题目：从链 C={0,1,2} 到 D={0,1,2,3}，给 L 的值 (0,2,3)。求满足 Lx≤y 当且仅当 x≤Ry 的右伴随，并检查单位、余单位方向。\n解析：对每个 y，Ry 是所有满足 Lx≤y 的 x 中最大者。逐列得 (0,0,1,2)，单调且可逐对检查全部 12 个双条件。代 y=Lx 得 x≤RLx，即单位；代 x=Ry 得 LRy≤y，即余单位。在偏序范畴中两者组成三角内的自箭头，必为恒等。\n掌握检查：能用等价条件推回两条不等式，而非把左右伴随当成互逆。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "给小范畴打印可核对的自然方块",
+      "description": "为有限偏序与小集合编写同态集枚举，复现 CT-E02、E08、E11、E12。另修改一个分量使方块失败，打印态射与两条复合的不同输出。",
+      "deliverable": "可运行 Python 脚本、两份小范畴输入和一份包含失败方块及修正的核对表。"
+    }
+  ],
+  "completion": {
+    "basic": "完成 CT-E01–E08 至少 7 题，CT-E04、E05、E07 必须正确。每次复合都能写出定义域和到达域。",
+    "proficient": "完成 CT-E01–E12 和项目，另用一个新偏序或代数结构验证积或伴随的泛性质。",
+    "researchReady": "对照 CT-E06、E07、E10、E12 独立证明 Yoneda 的取值方向和伴随三角恒等式，可进入同调代数、类型论、导出范畴与高阶范畴。一般导出构造及高阶相容律需要专章学习。"
+  }
+}

@@ -1,0 +1,346 @@
+{
+  "schemaVersion": 2,
+  "slug": "abstract-algebra-2",
+  "title": "抽象代数 II：环与域",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用环（ring）同时描述加法与乘法，构造理想（ideal）、商环和分式域（field of fractions）。在整数和多项式的例子中检验零因子、带余除法与不可约性，判断一个商何时是域。",
+  "why": "域论要用多项式商构造新的域，模论需要明确标量来自哪个环，交换代数要追踪理想和商。这里主要采用有幺交换环，讲环同态、整环、多项式分解、商域和小型有限商；一般域扩张、模和应用交给相邻专题。开始前，能在给定的加法群里列出一个子群的陪集，并说明一个群同态的核为何为子群。先对照讲义上的整数商与多项式商，再做对应的 RF-E 题，最后按推导检查每一步并运行复核脚本。习题和完成门槛是本项目编写的 draft，与所引课程的作业和评分标准各自独立。",
+  "lesson": {
+    "intuition": "假设一台钟只显示一个周期内的位置。只要两段时间相差整圈，它们在表盘上的作用就一样。若我们既要把数相加又要相乘，换用相同位置的代表之后，每次运算也要得到同一个位置，所以能忽略的差必须与乘法相容。多项式也可以用余式记录位置。先规定某个多项式在商里等于零，再把每次计算得到的高次项折回低次。这个规定有时让两个原本非零的表达式乘成零，有时却让所有非零表达式都能找到逆元。决定区别的地方是用来取余的多项式能否拆成更小的非平凡因子。知道原因后，即使表盘很大，也可以用除法和回代直接找到逆元。",
+    "definitions": [
+      {
+        "term": "交换环",
+        "english": "commutative ring",
+        "statement": "本页的环有乘法单位元。元素对加法构成阿贝尔群，乘法结合且交换，并对加法分配。零环允许 1=0。",
+        "cite": {
+          "source": "RF-S",
+          "at": "§3.1 Rings 的环公理与交换环约定"
+        }
+      },
+      {
+        "term": "整环与域",
+        "english": "integral domain and field",
+        "statement": "整环是非零交换环，两个非零元素的乘积总非零。域是非零交换环，每个非零元素都有乘法逆元，因此也是整环。",
+        "cite": {
+          "source": "RF-S",
+          "at": "§3.1 Rings 的域定义和 §3.4 Integral domains 的整环定义"
+        }
+      },
+      {
+        "term": "理想与商环",
+        "english": "ideal and quotient ring",
+        "statement": "理想 I 是加法子群，且对任意 r∈R、i∈I 有 ri∈I。商环 R/I 的元素是加法陪集 a+I，其加法和乘法由代表元的运算诱导。",
+        "cite": {
+          "source": "RF-S",
+          "at": "§3.7 Ideals and quotient rings，Theorem 3.7.13 与 Definition 3.7.14"
+        }
+      },
+      {
+        "term": "不可约多项式",
+        "english": "irreducible polynomial",
+        "statement": "给定域 F，在 F[x] 中正次数多项式 p 若不能写成两个正次数多项式的乘积，就称 p 在 F 上不可约。",
+        "cite": {
+          "source": "RF-S",
+          "at": "§3.9 Polynomial rings over fields，Definition 3.9.3"
+        }
+      },
+      {
+        "term": "主理想整环",
+        "english": "principal ideal domain",
+        "statement": "整环 R 的每个理想 I 都能由某个 a∈R 生成，亦即 I=(a)={ra｜r∈R} 时，称 R 为主理想整环。",
+        "cite": {
+          "source": "RF-O",
+          "at": "§5，Definition 5.14"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用带余除法判定多项式商何时是域",
+      "claim": "对域 F 与任一正次数 p∈F[x]，F[x]/(p) 是域当且仅当 p 在 F 上不可约。",
+      "assumptions": [
+        "理想 (p) 是 p 的多项式倍数。把两个多项式视为相同余类，当且仅当它们的差是 p 的倍数。",
+        "在系数域上能做多项式带余除法，余式为零或次数小于除式。停止时的最后非零余式可回代成原两式的线性组合。"
+      ],
+      "steps": [
+        "设 p 不可约。把任一非零余类取为非零余式 a，满足 deg a<deg p。",
+        "gcd(a,p) 的首一形式只能是 1。因为任一正次数公因子都必须与 p 相差一个非零常数倍，这样的因子不可能整除次数更低的 a。",
+        "不断带余相除。相邻两式的公因子也整除余式，反方向由除法等式成立，因此最后非零余式经首一化是 gcd。",
+        "由除法等式逐步回代表达余式，得到 ua+vp=1。取商后 [u][a]=[1]，所以任一非零余类可逆。",
+        "反过来，若 p=gh 且 g、h 都有正次数，则两者次数都低于 p，故 [g] 和 [h] 都非零。但 [g][h]=[p]=0，域里不存在这样的两项。"
+      ],
+      "conclusion": "可逆性由多项式最大公因式给出，不可约性恰好保证所有非零余类能通过这项检验。",
+      "cite": {
+        "source": "RF-S",
+        "at": "§3.10 Proposition 3.10.3、Theorem 3.10.4；本页用最大公因式另证"
+      }
+    },
+    "example": {
+      "title": "用 F₃ 上的二次多项式造九个元素的域",
+      "problem": "在 F₃[x] 令 p=x²+1，F₃ 的系数按 3 取余。判断 F₃[x]/(p) 是否为域，给出 [1+x] 的逆元及元素个数。",
+      "steps": [
+        "依次代 x=0、1、2。p 的值按 3 化为 1、2、2，所以没有根。二次式若能分解，必有一个一次因子和一个根，因此 p 不可约。",
+        "由主推导商是域。带余除法给出唯一代表 a+bx，其中 a、b 各有 3 个选择，合计 9 个。",
+        "在商里 [x²]=[−1]=[2]。乘 (1+x)(2+x) 得 2+3x+x²，其余类为 [2+0+2]=[1]。",
+        "因此 [2+x] 可作逆元。相乘的多项式减 1 等于 p+3x，在 F₃[x] 的确是 p 的倍数。"
+      ],
+      "answer": "商是 9 元域，[1+x] 的逆元为 [2+x]。",
+      "check": "把待验乘积减 1，再检查它在 F₃[x] 中是否被 p 整除。不要把 x² 当成 0。",
+      "cite": {
+        "source": "RF-S",
+        "at": "§3.9 Corollary 3.9.8 的二、三次根判据与 §3.10 Theorem 3.10.4"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "有加法陪集就可以定义乘法商。",
+        "right": "陪集乘法还要求被忽略的差乘任意环元素仍落在同一理想中，这样换代表元才不会改变乘积。",
+        "cite": {
+          "source": "RF-S",
+          "at": "§3.7 Theorem 3.7.13 的乘法良定义证明"
+        }
+      },
+      {
+        "wrong": "交换环里的非零元素都能加入乘法逆元。",
+        "right": "域要求每个非零元已经在本环有逆。若 a、b 都非零而 ab=0，a 还可逆就会推出 b=0。在 RF-E01 可见这样的冲突。",
+        "cite": {
+          "source": "RF-S",
+          "at": "§3.3 Units 与 §3.4 Integral domains"
+        }
+      },
+      {
+        "wrong": "只要多项式无根就一定不可约。",
+        "right": "二次和三次式分解必出现一次因子。四次可能拆成两个二次式而没有根，RF-E07 构造了这种情形。",
+        "cite": {
+          "source": "RF-S",
+          "at": "§3.9 Corollary 3.9.8 的次数条件"
+        }
+      },
+      {
+        "wrong": "能找到一对互素元素，就必能在任意整环用它们拼出 1。",
+        "right": "域上单变量多项式可以用带余除法回代。更一般的整环没有这个保证，需另外证明两元素生成单位理想。",
+        "cite": {
+          "source": "RF-P",
+          "at": "Remark 2.6 对一般整环与 Proposition 2.3(iii) 的比较"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "对给定有限交换环列出单位与一对可证的零因子。",
+    "计算整数理想的和、交以及剩余类的加法和乘法，解释换代表元为何有效。",
+    "计算求值同态的核，说明极大理想或素理想在商中的可检验性质。",
+    "在有限素域上执行多项式带余除法，区分无根和不可约的适用次数。",
+    "对两种二次模多项式构造小商并求逆或展示零因子。",
+    "用首项系数判断整环上的多项式乘积次数，并用分式等价关系核对运算。"
+  ],
+  "coreTopics": [
+    "有幺交换环",
+    "单位与零因子",
+    "环同态与核",
+    "理想与商环",
+    "整环与分式域",
+    "主理想整环",
+    "多项式除法与不可约",
+    "素理想与极大理想"
+  ],
+  "syllabus": [
+    {
+      "title": "从群结构到环",
+      "topics": [
+        "加法形成阿贝尔群，乘法还要满足结合与分配。单位元与单位是不同概念，单位是有乘法逆的元素。",
+        "阅读 [RF-S] §3.1–3.4，做 RF-E01。"
+      ]
+    },
+    {
+      "title": "理想与剩余类运算",
+      "topics": [
+        "理想对环元素的乘法吸收，使陪集加法和乘法均可用代表元完成。整数理想相加计算生成元的最大公因数，求交则计算最小公倍数。",
+        "阅读 [RF-S] §3.7–3.8 和 [RF-I] Ideals，做 RF-E02、E03。"
+      ]
+    },
+    {
+      "title": "同态、核与商",
+      "topics": [
+        "环同态保加法、乘法和 1。核是理想，带同一像的元素构成同一余类。对求值同态可以用多项式除法直接计算核。",
+        "阅读 [RF-S] §3.5、§3.7，做 RF-E04。"
+      ]
+    },
+    {
+      "title": "整环、分式与分解",
+      "topics": [
+        "整环消去非零因子，分式等价用交叉相乘。分解时把单位和不可约因子分开，唯一性允许因子重排及乘单位。",
+        "阅读 [RF-S] §3.4、§3.11 和 [RF-O] Appendix B，做 RF-E10、E11。"
+      ]
+    },
+    {
+      "title": "多项式除法与不可约性",
+      "topics": [
+        "F[x] 的带余除法给出余式次数下降的算法。二、三次式能以求根判定不可约，高次需查其他次数的因子。",
+        "阅读 [RF-O] §5 的 Lemma 5.6–5.7、[RF-S] §3.9 与 [RF-P] Proposition 2.3，做 RF-E06、E07。"
+      ]
+    },
+    {
+      "title": "素理想、极大理想与商域",
+      "topics": [
+        "真理想 I 的商若为整环，则 I 是素理想。商为域等价于极大性。在 F[x] 可用主推导逐项检验商类是否可逆。",
+        "阅读 [RF-S] §3.10 和 [RF-C] Ideals 与 Factorizations in polynomial rings 对应材料，做 RF-E05、E08、E09。"
+      ]
+    },
+    {
+      "title": "枚举小商与后续分工",
+      "topics": [
+        "低于模多项式次数的余式可逐一列出。编程实现商的加法、乘法和逆元查询，验证与次数、因子有关的推论。",
+        "阅读 [RF-O] §5 在 Lemma 5.7 后的唯一余式描述，做 RF-E12。域扩张、模和更一般的理想理论在后续节点展开。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[RF-S] Romyar Sharifi · Abstract Algebra · Chapter 3 Ring theory",
+      "institution": "UCLA",
+      "url": "https://www.math.ucla.edu/~sharifi/notes/algebra-ch03.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[RF-O] Algebra II: Rings and Modules · Hilary 2016 Lecture Notes",
+      "institution": "University of Oxford",
+      "url": "https://people.maths.ox.ac.uk/mcgerty/Algebra%20II.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[RF-C] Math GU4042 Introduction to Modern Algebra II",
+      "institution": "Columbia University",
+      "url": "https://www.math.columbia.edu/~khovanov/ma2_fall/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[RF-I] Robert Friedman · Ideals",
+      "institution": "Columbia University",
+      "url": "https://www.math.columbia.edu/~khovanov/ma2_fall/files/04_ideals.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[RF-P] Robert Friedman · Factorizations in polynomial rings",
+      "institution": "Columbia University",
+      "url": "https://www.math.columbia.edu/~khovanov/ma2_fall/files/05_polyfactor.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "RF-E01｜题目：列出 ℤ/14ℤ 的所有单位及逆元。另外举一对非零元相乘为零。\n解析：只有和 14 互素的 [1]、[3]、[5]、[9]、[11]、[13] 可逆。[1] 与 [13] 各自为逆，[3] 与 [5] 相逆，[9] 与 [11] 相逆。因为 2·7=14，[2][7]=0。\n掌握检查：用 3·5、9·11、13² 都余 1 核验，0 不是单位。"
+    },
+    {
+      "type": "证明题",
+      "description": "RF-E02｜题目：求 ℤ 中 (18)+(30) 与 (18)∩(30) 的生成元，并说明两个结果分别怎样判定。\n解析：所有和都被 6 整除，且 2·18−30=6，所以和理想为 (6)。同时被 18 和 30 整除的整数正好是 90 的倍数，因为 18=2·3²、30=2·3·5，合取每个素因子的最大指数。交为 (90)。\n掌握检查：先写整数的线性组合、公共倍数两类对象，再定正生成元。"
+    },
+    {
+      "type": "综合题",
+      "description": "RF-E03｜题目：在 ℤ/8ℤ 中用代表 5、7 求和与积，再用等价代表 −3、−1 重算，并解释为何相同。\n解析：5+7=12 余 4，5·7=35 余 3。−3−1=−4 余 4，(−3)(−1)=3。换代表后，加法差是 8 的倍数；乘法差可拆为含一个代表差的两项，各仍为 8 的倍数。\n掌握检查：以余类相等作结论，代表整数本身可以不同。"
+    },
+    {
+      "type": "证明题",
+      "description": "RF-E04｜题目：对求值映射 φ:ℤ[x]→ℤ，φ(f)=f(2)，求核并检验 f=x³−5x+2。\n解析：求值保加法、乘法和 1。除以首一的 x−2 得 f=(x−2)q+r，常数 r=f(2)。所以核是 (x−2)。给定 f 在 2 处得 8−10+2=0，商 q=x²+2x−1。\n掌握检查：展开 (x−2)(x²+2x−1) 并核对余项为零。"
+    },
+    {
+      "type": "综合题",
+      "description": "RF-E05｜题目：在 ℤ/12ℤ 列出 I=([2]) 和 J=([4]) 的元素，并判断各自是否为素理想、极大理想。\n解析：I 对应所有偶数代表的六个类；J={ [0],[4],[8] }。继续按 2 化简给 R/I≈ℤ/2ℤ，它是域，I 极大且素。R/J≈ℤ/4ℤ，其中非零 [2] 的平方为 0，故 J 不素，也不极大。\n掌握检查：从外层 R 的类用更小模数映射时，检查对应核正是给定理想。"
+    },
+    {
+      "type": "综合题",
+      "description": "RF-E06｜题目：在 F₅[x] 将 x³+2x²+4x+3 除以 x²+1，计算商和余式。\n解析：用 x 消去三次项，余 2x²+3x+3。再用 2 消去二次项，剩 3x+1，次数 1 小于 2。商为 x+2。\n掌握检查：核对 (x+2)(x²+1)+(3x+1) 等于被除式。"
+    },
+    {
+      "type": "证明题",
+      "description": "RF-E07｜题目：判断 F₂[x] 中的 x³+x+1 和 x⁴+x²+1 是否不可约。\n解析：两式在 0 与 1 处都等于 1，所以都无根。三次一旦分解就有一次因子，前者不可约。后者等于 (x²+x+1)²，在特征 2 的系数相加中交叉项消失，故可约。\n掌握检查：不要把三次式的无根判据直接用于四次式。"
+    },
+    {
+      "type": "综合题",
+      "description": "RF-E08｜题目：在 F₃[x]/(x²−1) 中，找两个非零余类相乘为 0，再找 [x] 的逆元。\n解析：[x−1]、[x+1] 都是一次非零余式，乘积是模多项式，故为零。[x]²=[1]，所以 [x] 的逆元就是 [x] 本身。\n掌握检查：同一个非域的环仍可含单位，同时检查两个见证。"
+    },
+    {
+      "type": "综合题",
+      "description": "RF-E09｜题目：在 F₅[x]/(x²+2) 中说明商是域，并求 [2+x] 的逆元。\n解析：模多项式的根要满足 x²=3，但 F₅ 中平方值只有 0、1、4，故无根。二次式不可约。候选 [2−x] 与 [2+x] 的积为 [4−x²]=[6]=[1]，所以为逆。\n掌握检查：将 −1 系数改写成 4 得同一个余式，且计算中保持模 5。"
+    },
+    {
+      "type": "综合题",
+      "description": "RF-E10｜题目：在 ℤ 的分式域中，用交叉相乘验证 2/9=6/27，再求 (2/9)÷(−4/15)。\n解析：交叉相乘 2·27=9·6=54，故等价。第二个分式非零，取它的逆 −15/4，乘得 −30/36=−5/6。\n掌握检查：积的分子和分母都化简，负号只保留一处。"
+    },
+    {
+      "type": "证明题",
+      "description": "RF-E11｜题目：证明整环中两个非零多项式的乘积次数相加。再在 ℤ/8ℤ 上计算 (2x+1)(4x+1) 找出这一结论需要的条件。\n解析：设两式最高项系数 a、b 都非零，最高可能次数是两次数之和，其系数唯一来自 ab。在整环 ab 非零，结论成立。模 8 下 8x² 项消失，积为 6x+1，次数从预期 2 降为 1。\n掌握检查：指出只有最高次数的系数决定这个论证。"
+    },
+    {
+      "type": "编程题",
+      "description": "RF-E12｜题目：给定 F₂、两个模二次式 x²+x+1 与 x²+1。用 (a,b) 表示 a+bx，枚举非零余类与乘法逆元，输出各商有多少个单位。\n解析：候选为 1、x、1+x，随乘积按模多项式取余。第一商里 1 自逆，x 与 1+x 相逆，3 个单位。第二商里 1、x 自逆，(1+x)²=0，1+x 没有逆，2 个单位。\n掌握检查：每个声称的逆都应乘出 1，第二商同样有 4 个余类。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "有限多项式商的乘法与逆元表",
+      "description": "实现以系数序列表示多项式的运算、首项相消和余类乘法。对主例和 RF-E12 的两个商列出所有余类，生成乘法表、单位列表和零因子见证，并独立核对每个逆元。",
+      "deliverable": "可运行脚本、三张乘法表、逆元或零因子清单，以及每个商是否为域的理由。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 RF-E01–E12 至少 9 题，RF-E03、E04、E05、E07、E09、E12 必须正确。",
+    "proficient": "完成 RF-E01–E12 与项目。另选一对同次数的模多项式，先由分解决定预期，再枚举比较。",
+    "researchReady": "能在新有限域系数上重做 RF-E06、E08、E09 和 E12。可按各自前置进入域论、模论或交换代数。本页的小商运算不检验一般环的结构分类。"
+  },
+  "sources": [
+    {
+      "id": "RF-S",
+      "sourceType": "教师讲义",
+      "title": "[RF-S] Romyar Sharifi · Abstract Algebra · Chapter 3 Ring theory",
+      "institution": "UCLA",
+      "url": "https://www.math.ucla.edu/~sharifi/notes/algebra-ch03.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RF-O",
+      "sourceType": "教师讲义",
+      "title": "[RF-O] Algebra II: Rings and Modules · Hilary 2016 Lecture Notes",
+      "institution": "University of Oxford",
+      "url": "https://people.maths.ox.ac.uk/mcgerty/Algebra%20II.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RF-C",
+      "sourceType": "大学课程",
+      "title": "[RF-C] Math GU4042 Introduction to Modern Algebra II",
+      "institution": "Columbia University",
+      "url": "https://www.math.columbia.edu/~khovanov/ma2_fall/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RF-I",
+      "sourceType": "教师讲义",
+      "title": "[RF-I] Robert Friedman · Ideals",
+      "institution": "Columbia University",
+      "url": "https://www.math.columbia.edu/~khovanov/ma2_fall/files/04_ideals.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RF-P",
+      "sourceType": "教师讲义",
+      "title": "[RF-P] Robert Friedman · Factorizations in polynomial rings",
+      "institution": "Columbia University",
+      "url": "https://www.math.columbia.edu/~khovanov/ma2_fall/files/05_polyfactor.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}

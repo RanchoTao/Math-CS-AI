@@ -746,7 +746,7 @@
       "cluster": "m-algebra",
       "stage": 3,
       "type": "course",
-      "summary": "抽象代数 I：群论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "从矩阵、置换和模加法出发，用同一套群公理组织对称性。学完能构造商群、计算同态与轨道，并用 Sylow 定理约束有限群的子群。",
       "prerequisites": [
         "linear-algebra",
         "proof-methods"
@@ -766,7 +766,7 @@
       "cluster": "m-algebra",
       "stage": 3,
       "type": "course",
-      "summary": "抽象代数 II：环与域的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用环（ring）同时描述加法与乘法，构造理想（ideal）、商环和分式域（field of fractions）。在整数和多项式的例子中检验零因子、带余除法与不可约性，判断一个商何时是域。",
       "prerequisites": [
         "abstract-algebra-1"
       ],
@@ -785,7 +785,7 @@
       "cluster": "m-algebra",
       "stage": 4,
       "type": "course",
-      "summary": "域论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "研究向一个域添加元素后得到的新域。学完能用最小多项式给扩张选基，证明扩张次数的关系，构造分裂域和小型有限域，并检查根的重数。",
       "prerequisites": [
         "abstract-algebra-2"
       ],
@@ -804,7 +804,7 @@
       "cluster": "m-algebra",
       "stage": 4,
       "type": "course",
-      "summary": "Galois 理论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用域自同构群描述多项式根之间可兼容的置换。学完能计算小型扩张的固定域与中间域，判断正规性、可分性与根式可解性，并用 Galois 对应（Galois correspondence）核对域次数和子群指数。",
       "prerequisites": [
         "field-theory",
         "abstract-algebra-1"
@@ -824,7 +824,7 @@
       "cluster": "m-algebra",
       "stage": 4,
       "type": "course",
-      "summary": "模论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把线性代数的生成、商和方程推广到交换环。学完能用整系数关系分类小模，证明短正合列何时分裂，并用双线性关系计算张量积。",
       "prerequisites": [
         "abstract-algebra-2",
         "linear-algebra"
@@ -844,7 +844,7 @@
       "cluster": "m-algebra",
       "stage": 5,
       "type": "course",
-      "summary": "交换代数的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "研究交换环在素理想附近的结构及其有限性。学完能计算局部化，使用 Noether 条件控制理想，并用素理想链求维数和高度。",
       "prerequisites": [
         "abstract-algebra-2",
         "module-theory"
@@ -864,7 +864,7 @@
       "cluster": "m-algebra",
       "stage": 5,
       "type": "course",
-      "summary": "表示论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把有限群的作用写成线性变换，并将大表示分解成不可约成分。学完能用平均投影证明分解，读写小群特征标表，并用迹和正交关系求重数。",
       "prerequisites": [
         "abstract-algebra-1",
         "linear-algebra"
@@ -884,7 +884,7 @@
       "cluster": "m-algebra",
       "stage": 5,
       "type": "course",
-      "summary": "同调代数的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用链复形（chain complex）记录核与像如何相接，用同调刻画正合性差在哪里。学完能构造长正合列的连接同态，并由自由分解计算基本的 Ext 与 Tor。",
       "prerequisites": [
         "module-theory",
         "category-theory"
@@ -904,7 +904,7 @@
       "cluster": "m-algebra",
       "stage": 5,
       "type": "course",
-      "summary": "范畴论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用对象、态射和复合描述数学结构之间的关系。学完能检验函子和自然性，应用 Yoneda 引理，写出伴随与积的泛性质。",
       "prerequisites": [
         "abstract-algebra-1",
         "point-set-topology"
@@ -924,7 +924,7 @@
       "cluster": "m-algebra",
       "stage": 7,
       "type": "frontier",
-      "summary": "导出范畴的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "先按链同伦识别复形中的态射，再把拟同构变成可逆箭头，以统一处理导出函子。学完能计算映射锥和截断，并用特征三角形与心组织上同调。",
       "prerequisites": [
         "homological-algebra",
         "category-theory"
@@ -944,7 +944,7 @@
       "cluster": "m-algebra",
       "stage": 6,
       "type": "course",
-      "summary": "代数几何的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用交换环、素谱与层描述代数方程的几何。学完能算基本开集和概形纤维、拼接射影坐标，并在射影直线上用 Čech 复形计算线丛的上同调。",
       "prerequisites": [
         "commutative-algebra",
         "point-set-topology"
@@ -3615,7 +3615,7 @@
       "cluster": "m-algebra",
       "stage": 5,
       "type": "course",
-      "summary": "格理论与格算法的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "研究欧氏空间中由基向量的整数线性组合形成的点格。学完能核对格基变换，证明二维约化给出最短向量，并比较高维 LLL 和最近平面法提供的近似。",
       "prerequisites": [
         "linear-algebra",
         "abstract-algebra-2"
