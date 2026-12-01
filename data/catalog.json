@@ -5402,7 +5402,7 @@
       "cluster": "a-agents",
       "stage": 6,
       "type": "course",
-      "summary": "世界模型的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "从观测与动作学习可用于决策的潜在动力学。学完能比较规划和想象训练，复算预测误差如何随步数变化，并用模拟环境检查替代动作的预测。",
       "prerequisites": [
         "model-based-rl",
         "representation-learning",
@@ -5423,7 +5423,7 @@
       "cluster": "a-agents",
       "stage": 6,
       "type": "course",
-      "summary": "智能体系统的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把观察、动作和校验组成可停止的语言智能体（language agent）执行环。学完能实现一个可审计的合成工具环境，检验状态转移、重试、任务结束和多次运行的可靠性。",
       "prerequisites": [
         "large-language-models",
         "planning-ai",
@@ -5444,7 +5444,7 @@
       "cluster": "a-agents",
       "stage": 6,
       "type": "course",
-      "summary": "智能体记忆系统的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把持续交互中的事件压缩、索引并在适当的时间重新载入。学完能实现有预算的检索、核对版本与遗忘，并区分检索遗漏、错误写入和读取错误。",
       "prerequisites": [
         "agent-systems",
         "information-retrieval",
@@ -5465,7 +5465,7 @@
       "cluster": "a-agents",
       "stage": 6,
       "type": "course",
-      "summary": "工具使用与程序执行的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把模型发出的结构化工具请求交给执行器，再用可追溯的返回值完成回答。学完能实现小型工具分发、核对调用是否有增益，并用有限重试处理可恢复错误。",
       "prerequisites": [
         "agent-systems",
         "api-design"
@@ -5485,7 +5485,7 @@
       "cluster": "a-agents",
       "stage": 7,
       "type": "frontier",
-      "summary": "长程规划智能体的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把目标拆成带前置条件的子任务，追踪动作之后实际发生的状态，并在条件变化时重规划。学完能在局部模拟环境实现有预算的计划执行器，再用可核验终点衡量成功。",
       "prerequisites": [
         "agent-systems",
         "planning-ai",
@@ -5506,7 +5506,7 @@
       "cluster": "a-agents",
       "stage": 6,
       "type": "course",
-      "summary": "多智能体系统的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "组织有局部观察、独立状态和不完全共享目标的多个智能体。学完能设计消息语义与任务分配，用小规模事件回放检查冲突、重试和邻居协商。",
       "prerequisites": [
         "agent-systems",
         "game-playing",
@@ -5527,7 +5527,7 @@
       "cluster": "a-agents",
       "stage": 6,
       "type": "course",
-      "summary": "持续学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "研究数据或任务依次到达时，怎样在记忆和算力受限的条件下学到新内容并保留旧技能。学完能构造任务结果矩阵、复现参数保持与样本回放，并检验测试时适应的评估边界。",
       "prerequisites": [
         "machine-learning",
         "representation-learning"
@@ -5547,7 +5547,7 @@
       "cluster": "a-agents",
       "stage": 6,
       "type": "course",
-      "summary": "元学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "从一组任务学习面对新任务时可以快速适应的初始化或度量。学完能推导内外层梯度、实现原型分类，并在任务留出和相同适应预算下检验泛化。",
       "prerequisites": [
         "machine-learning",
         "optimization-for-ml"
@@ -5567,7 +5567,7 @@
       "cluster": "a-agents",
       "stage": 6,
       "type": "course",
-      "summary": "神经符号 AI的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把神经网络的感知或候选分数与规则、可执行程序和形式检查连接起来。学完能复算可微查询，区分概率与软真值，并设计组合留出与分部误差评测。",
       "prerequisites": [
         "knowledge-representation",
         "deep-learning",
@@ -5588,7 +5588,7 @@
       "cluster": "a-agents",
       "stage": 6,
       "type": "course",
-      "summary": "人工生命的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "在有限的数字模型中研究局部规则如何产生群体结构，以及怎样度量新行为。学完可复算细胞自动机轨迹、实现局部互动和合成群体模型，并设计区分短暂变化与持续新颖性的对照实验。",
       "prerequisites": [
         "dynamical-systems",
         "multi-agent-systems",
@@ -5609,7 +5609,7 @@
       "cluster": "a-agents",
       "stage": 4,
       "type": "course",
-      "summary": "进化计算的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用候选群体、随机变异和选择搜索离散或连续目标。学完能手算遗传算法和进化策略的一轮更新，推导局部改进概率，并按相同评估预算比较搜索过程。",
       "prerequisites": [
         "optimization",
         "probability"
@@ -5629,7 +5629,7 @@
       "cluster": "a-agents",
       "stage": 7,
       "type": "frontier",
-      "summary": "开放式学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "研究如何在学习过程中产生新的任务和有区分度的行为，并让已获得的能力迁移。学完能实现小型课程生成循环，用留出任务和预算匹配对照检验它是否持续带来可观察的进展。",
       "prerequisites": [
         "artificial-life",
         "continual-learning",
@@ -5650,7 +5650,7 @@
       "cluster": "a-agents",
       "stage": 8,
       "type": "frontier",
-      "summary": "研究能够维持自身边界、形成内生价值、保持身份连续并与环境耦合演化的数字系统。",
+      "summary": "在有限模拟里研究个体边界怎样维持、内部状态怎样改变动作价值、扰动前后怎样追踪同一过程。学完能给出可反驳的存续与身份指标，并用有界实验区分稳定性、修复与跨时延续。",
       "prerequisites": [
         "artificial-life",
         "world-models",

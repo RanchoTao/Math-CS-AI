@@ -1,0 +1,330 @@
+{
+  "schemaVersion": 2,
+  "slug": "neuro-symbolic-ai",
+  "title": "神经符号 AI",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "把神经网络的感知或候选分数与规则、可执行程序和形式检查连接起来。学完能复算可微查询，区分概率与软真值，并设计组合留出与分部误差评测。",
+  "why": "知识表示与推理提供规则、谓词和查询，深度学习提供概率输出和链式法则，定理证明与证明助手提供候选与验证的接口思路。入门前应能判断一条简单规则的实例，并能对 sigmoid 变换求导。本页处理概率规则、软逻辑、受限程序归纳和评测。定理证明节点深讲形式校验，AI for Mathematics 可复用这里的候选搜索与证据检查。先读 [NS-P]、[NS-L] 做主例与 NS-E01–E06，再读 [NS-S]、[NS-D] 做其余题并对照解析。习题和门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "一张合成场景图里有哪些颜色，可以由带误差的视觉模块打分。是否存在两个同色物体，可以写成对候选对象运行的规则。答对可能源于正确识别和正确规则，也可能是两处错误恰好抵消。枚举可能世界能精确查小例的概率，执行轨迹能定位符号步骤，交叉替换人工标签能进一步分辨来源。",
+    "definitions": [
+      {
+        "term": "神经谓词",
+        "english": "neural predicate",
+        "statement": "将输入交给神经网络，输出为逻辑程序某个谓词或互斥选项的参数。需声明输出是否归一化以及实例间依赖。",
+        "cite": {
+          "source": "NS-P",
+          "at": "§4 DeepProbLog Inference 的两个推理段落与 Figure 1"
+        }
+      },
+      {
+        "term": "概率查询语义",
+        "english": "probabilistic query semantics",
+        "statement": "对生成随机事实的可能世界权重求和，计入所有满足规则查询的世界。一个世界里多个证明路径只计一次。",
+        "cite": {
+          "source": "NS-P",
+          "at": "§4 DeepProbLog Inference 的两个推理段落与 Figure 1"
+        }
+      },
+      {
+        "term": "软真值与可微约束",
+        "english": "soft truth value and differentiable constraint",
+        "statement": "谓词及联结词映射到 [0,1]，优化聚合真值。给定算子才能解释输出，它未必是可能世界上的概率。",
+        "cite": {
+          "source": "NS-L",
+          "at": "§2.2 Semantics of Real Logic、§2.4 Stable Product Real Logic 与 §3.2"
+        }
+      },
+      {
+        "term": "受类型约束的领域语言",
+        "english": "typed domain-specific language, DSL",
+        "statement": "运算提供输入与输出接口，例如将集合筛选为集合，再数集合元素。类型非法的程序应拒绝执行。",
+        "cite": {
+          "source": "NS-S",
+          "at": "§3.1 Model Details 的 Quasi-symbolic program execution 与 Figure 4(B)"
+        }
+      },
+      {
+        "term": "程序归纳",
+        "english": "program induction",
+        "statement": "从示例或目标搜索可执行程序，神经引导调整探索顺序，独立检查用来验证候选满足给定规范。",
+        "cite": {
+          "source": "NS-D",
+          "at": "Wake/Sleep Program Learning、式 (1) 与 Figure 2"
+        }
+      },
+      {
+        "term": "组合泛化",
+        "english": "compositional generalization",
+        "statement": "训练已覆盖部件，但故意在测试保留未见的部件组合、深度或场景规模。需按具体留出单位说明迁移。",
+        "cite": {
+          "source": "NS-S",
+          "at": "§4.3 Generalization to New Attributes and Compositions、§4.4"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "把有重叠证明的查询概率传回神经得分",
+      "claim": "设三个独立 Bernoulli 事实 A、B、C 的概率为 a、b、c。两个确定规则 A∧B→R、A∧C→R 是查询 R 的唯一推导，q=P(R)=a(b+c−bc)，∂q/∂a=b+c−bc。",
+      "assumptions": [
+        "A、B、C 是三个不同的独立随机选择。其他事实确定，R 在最小闭包下评估。",
+        "参数位于 (0,1)，正例的查询损失定义为 −ln q。"
+      ],
+      "steps": [
+        "由规则得到 R 当且仅当 A∧(B∨C)。两个规则可因同一个 A 同时成立。",
+        "B∨C 的补事件是 B、C 都假，取补得 1−(1−b)(1−c)=b+c−bc。",
+        "用 A 与它独立得 q=a(b+c−bc)。如果先分别算规则概率，ab+ac，要减去重复计的 abc。",
+        "对 a、b、c 分别求导，得到 b+c−bc、a(1−c)、a(1−b)。若概率来自网络，按链式法则把这些导数乘回网络。",
+        "例如 a=σ(z)，正例梯度 ∂(−ln q)/∂z=−(∂q/∂a)a(1−a)/q。用枚举小世界和数值差分分别检查概率与梯度。"
+      ],
+      "conclusion": "概率推理保留随机事实的共享身份。可微求值由正确的查询语义给出，先核对语义再求导。",
+      "cite": {
+        "source": "NS-P",
+        "at": "§4 DeepProbLog Inference 的两个推理段落与 Figure 1 与 §5 Learning in DeepProbLog 与 Figure 2 的求导流程；例中的闭式为本页推导"
+      }
+    },
+    "example": {
+      "title": "同一事实进入两条规则时的概率",
+      "problem": "在上面的规则中 a=3/5、b=1/2、c=1/4，算两个规则各自概率、重叠概率、查询值和对 a 的偏导。",
+      "steps": [
+        "分别得 ab=3/10、ac=3/20，两条都真须 A、B、C 都真，概率 3/40。",
+        "查询概率 3/10+3/20−3/40=3/8。后两事实的析取概率是 5/8。",
+        "对 a 的偏导 5/8，等于固定 A 真后两条备选证据至少一条真的概率。"
+      ],
+      "answer": "规则概率 3/10、3/20，交集 3/40，查询 3/8，偏导 5/8。",
+      "check": "把两个支持路径相加会重复计同一世界。只有互斥事件才可直接加。",
+      "cite": {
+        "source": "NS-P",
+        "at": "§4 DeepProbLog Inference 的两个推理段落与 Figure 1；数值为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "用同一个随机事实两次要乘上两次它的概率。",
+        "right": "共享事实在同一世界只采样一次。概率的乘法需要不同的独立选择。",
+        "cite": {
+          "source": "NS-P",
+          "at": "§4 DeepProbLog Inference 的两个推理段落与 Figure 1"
+        }
+      },
+      {
+        "wrong": "软真值 0.8 总能解释成某事件发生概率 0.8。",
+        "right": "对真值解释采用所声明的联结与聚合；概率还需给随机变量、联合分布和事件。",
+        "cite": {
+          "source": "NS-L",
+          "at": "§2.2 Semantics of Real Logic、§2.4 Stable Product Real Logic 与 §3.2"
+        }
+      },
+      {
+        "wrong": "候选程序通过所有手头输入输出例就被证明正确。",
+        "right": "多个程序可以在有限例上同值。加区分样本，若有形式规范再由独立验证器检查。",
+        "cite": {
+          "source": "NS-D",
+          "at": "Wake/Sleep Program Learning、式 (1) 与 Figure 2；可证明性为本页边界"
+        }
+      },
+      {
+        "wrong": "随机拆分单个样本能测量组合泛化。",
+        "right": "划分时明确哪些属性对或程序形状完全未见，另外检查组成部件各自在训练里出现。",
+        "cite": {
+          "source": "NS-S",
+          "at": "§4.3 Generalization to New Attributes and Compositions、§4.4"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "对小型 Horn 规则执行前向闭包并定位可重复使用的事实。",
+    "用可能世界枚举和容斥计算带重叠证明的查询。",
+    "从查询损失回传到概率及神经 logit，并用差分复核。",
+    "在指定软逻辑下计算规则满意度并识别空前件退化。",
+    "实现有类型的程序组合与有限搜索，显示失败或歧义候选。",
+    "构造组合留出、组件替代和候选校验指标。"
+  ],
+  "coreTopics": [
+    "神经谓词和可解释事实",
+    "概率逻辑查询与共享证明",
+    "软真值、约束和梯度",
+    "有类型的可执行程序",
+    "程序归纳和神经引导",
+    "组合泛化和分部评测",
+    "独立检查器与证据"
+  ],
+  "syllabus": [
+    {
+      "title": "规则、概率事实和神经接口",
+      "topics": [
+        "区分确定规则、随机事实与相互排斥的类别输出。小例先执行逻辑闭包，再验随机查询。",
+        "读 [NS-P] §4 与 Figure 1，做主例、NS-E01–E03。"
+      ]
+    },
+    {
+      "title": "可微概率查询",
+      "topics": [
+        "追踪每个事实属于哪个随机选择，用容斥或编译语义防止重复。对概率和 logit 各求梯度。",
+        "读 [NS-P] §5、Figure 2，做 NS-E04。"
+      ]
+    },
+    {
+      "title": "软逻辑和约束优化",
+      "topics": [
+        "计算一个联结词及蕴含的软真值，检查梯度方向和退化。说明规则分数与可能世界概率的解释。",
+        "读 [NS-L] §2.2、§2.4、§3.2，做 NS-E05、E06。"
+      ]
+    },
+    {
+      "title": "程序类型、搜索及执行",
+      "topics": [
+        "写出 DSL 的输入输出类型、可执行算子和候选排序。把执行检查与搜索评分分开。",
+        "读 [NS-S] §3.1、Figure 4(B) 与 [NS-D] Wake/Sleep Program Learning，做 NS-E07–E09。"
+      ]
+    },
+    {
+      "title": "组合留出和分部诊断",
+      "topics": [
+        "留出未见组合，分别替换感知和程序组件，报告改变量以及仍然失败的样本。",
+        "读 [NS-S] §4.3–§4.4，做 NS-E10、E11。"
+      ]
+    },
+    {
+      "title": "候选、形式检查与边界",
+      "topics": [
+        "显式分列可解析、有限例上的执行、通过指定验证。复用定理证明的规范与校验思路，再进入 AI for Mathematics。",
+        "读 [NS-D] 式 (1) 的候选条件，做 NS-E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[NS-P] DeepProbLog: Neural Probabilistic Logic Programming",
+      "institution": "Robin Manhaeve 等",
+      "url": "https://arxiv.org/pdf/1805.10872",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[NS-S] The Neuro-Symbolic Concept Learner: Interpreting Scenes, Words, and Sentences from Natural Supervision",
+      "institution": "Jiayuan Mao 等",
+      "url": "https://arxiv.org/pdf/1904.12584",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[NS-D] DreamCoder: Growing Generalizable, Interpretable Knowledge with Wake-Sleep Bayesian Program Learning",
+      "institution": "Kevin Ellis 等",
+      "url": "https://arxiv.org/pdf/2006.08381",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[NS-L] Logic Tensor Networks",
+      "institution": "Samy Badreddine 等",
+      "url": "https://arxiv.org/pdf/2012.13635",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "NS-P",
+      "sourceType": "其他",
+      "title": "[NS-P] DeepProbLog: Neural Probabilistic Logic Programming",
+      "institution": "Robin Manhaeve 等",
+      "url": "https://arxiv.org/pdf/1805.10872",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "NS-S",
+      "sourceType": "其他",
+      "title": "[NS-S] The Neuro-Symbolic Concept Learner: Interpreting Scenes, Words, and Sentences from Natural Supervision",
+      "institution": "Jiayuan Mao 等",
+      "url": "https://arxiv.org/pdf/1904.12584",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "NS-D",
+      "sourceType": "其他",
+      "title": "[NS-D] DreamCoder: Growing Generalizable, Interpretable Knowledge with Wake-Sleep Bayesian Program Learning",
+      "institution": "Kevin Ellis 等",
+      "url": "https://arxiv.org/pdf/2006.08381",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "NS-L",
+      "sourceType": "其他",
+      "title": "[NS-L] Logic Tensor Networks",
+      "institution": "Samy Badreddine 等",
+      "url": "https://arxiv.org/pdf/2012.13635",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "编程题",
+      "description": "NS-E01｜题目：有边 a→b、b→c、d→c。规则边必可达，可达后接一条边也可达。列闭包新加入的有序对，判断 c 到 a。\n解析：初始三个可达对中只有 a→b 可接以 b 开头的边，新增 (a,c)，再迭代无变化，总数 4。c 没有出边，c 到 a 未被蕴含。\n掌握检查：方向和变量共享要一致。题设没有长度为零的自达规则。"
+    },
+    {
+      "type": "基础题",
+      "description": "NS-E02｜题目：两独立物体各为红或蓝，概率向量依次 (3/4,1/4)、(1/3,2/3)。算同色查询概率。\n解析：同红概率 (3/4)(1/3)=1/4，同蓝概率 (1/4)(2/3)=1/6，两个事件互斥可直接相加，得 5/12。\n掌握检查：同一物体的两类互斥；独立性用在不同物体之间。"
+    },
+    {
+      "type": "编程题",
+      "description": "NS-E03｜题目：A、B 独立且概率 2/5、1/2。查询由 A 或 B 任一事实支持，用四个世界求 P(A∨B)，并解释重复。\n解析：假假概率 3/10。查询为真有三个世界，真真权重 1/5、真假 1/5、假真 3/10，加得 7/10。也等于 2/5+1/2−1/5。\n掌握检查：若统计两条规则要减交集 1/5。若改成相关事实，两个边际不足以计算此值。"
+    },
+    {
+      "type": "证明题",
+      "description": "NS-E04｜题目：在主例取 a=σ(z)=3/5，正标签查询损失 −ln q。算对 a 和 z 的偏导，用同一概率模型写中心差分。\n解析：∂L/∂a=−(5/8)/(3/8)=−5/3，乘 a(1−a)=6/25 得 ∂L/∂z=−2/5。取 z=ln(3/2)，将 sigmoid(z±ε) 代回 q，不变动 b、c，再除 2ε。\n掌握检查：不要把 ∂q/∂a=5/8 当作损失的梯度。需先乘 −1/q 再按参数化传回。"
+    },
+    {
+      "type": "证明题",
+      "description": "NS-E05｜题目：使用未稳定化的乘积合取 pq 与 Reichenbach 蕴含 1−p+pq。取 p=0.8、q=0.25，算两个真值、蕴含损失 1−I 及其偏导。\n解析：合取为 0.20，蕴含为 1−0.8+0.20=0.40，损失 0.60。从 L=p(1−q) 得对 p 的偏导 0.75，对 q 是 −0.8。\n掌握检查：先声明所用算子。此损失的降方向可以包括减小前件的分数。"
+    },
+    {
+      "type": "实验题",
+      "description": "NS-E06｜题目：两个蕴含的前件分数为 (0,1)、后件为 (0.2,0.6)，按 NS-E05 的蕴含求算术平均。两前件均改成 0 后如何？\n解析：原真值 (1,0.6)，平均 0.8。全零前件给 (1,1)，平均 1，规则目标单独优化可接受这种退化。增加前件监督及对已知适用个体的单独验收。\n掌握检查：满意度上升时还要核对前件的召回、支持样本数和预测正确性。"
+    },
+    {
+      "type": "编程题",
+      "description": "NS-E07｜题目：DSL 的颜色滤镜与形状滤镜输入、输出皆为对象集，count 从集合到自然数。四个对象依次红方、红圆、蓝圆、红圆，执行 filterRed→filterRound→count，判断先 count 再过滤是否合法。\n解析：第一步保留第 1、2、4 个，第二步保留第 2、4 个，输出 2。先 count 的输出是自然数，过滤输入要求集合，静态检查应拒绝。\n掌握检查：两个红圆是不同对象，以对象 id 区分，不能用属性对去重。"
+    },
+    {
+      "type": "编程题",
+      "description": "NS-E08｜题目：候选程序为 f(x)=x+1、2x、x²。按示例 (1,2) 过滤，再用附加示例 (3,4) 过滤。\n解析：第一轮的输出分别 2、2、1，前两个通过。第二轮前两个输出 4、6，仅 x+1 通过。保留第一次的候选集，说明为什么需要区分例。\n掌握检查：通过这两点的其他函数仍可能存在，结论限于给定候选集合。"
+    },
+    {
+      "type": "基础题",
+      "description": "NS-E09｜题目：无类型限制的串接语言有三个原语，允许重复，只枚举长度 1 至 4。算候选串数，说明排序为何不保证找到解。\n解析：各层 3、9、27、81，共 120。神经分数能改变顺序，若只保留高分的有限前缀，有效解可能未探索。用固定预算和同一验证器报告找到率。\n掌握检查：区分候选串数与语义不同的程序数。语义等价和类型过滤可减少实际工作。"
+    },
+    {
+      "type": "实验题",
+      "description": "NS-E10｜题目：颜色有红、蓝、绿，形状有圆、方。留出红方和绿圆用于测试，计算训练组合数并核对每个部件是否仍单独见过。\n解析：6 组合中训练 4，分别红圆、蓝圆、蓝方、绿方。三种色和两种形状都出现。再按图像来源拆分，保持留出组合从所有训练资料消失。\n掌握检查：部件覆盖和组合互斥同时检查。可另外做长度留出，避免把两种外推混在同一结果里。"
+    },
+    {
+      "type": "实验题",
+      "description": "NS-E11｜题目：同一批 50 个合成问题，端到端答对 30；替换为真值感知答对 42；替换为真程序答对 38；全替换答对 49。计算分组准确率和两种单独替换提升。\n解析：四者为 0.60、0.84、0.76、0.98，单替换提升 0.24 与 0.16。双替换仍错的一个样本应查规则、求值、标注或数据接口。\n掌握检查：提升不一定可加，组件相互依赖并可能双错抵消。审查同一行的逐题结果。"
+    },
+    {
+      "type": "实验题",
+      "description": "NS-E12｜题目：对同一个有限规范，每次提议一个候选，一共 10 份，其中 8 份可解析，5 份经独立检查器验证。算解析率、总体验证率和解析后验证率，写出结论限制。\n解析：解析率 8/10，验证率 5/10，条件验证率 5/8。记录被拒原因和所采用的规范；若检查器只测试有限示例，声称该测试通过。只有实际证明被可信校验器接受时才声称形式结论。\n掌握检查：能打印解释或执行过某例与校验通过分别计。未生成、解析失败和超时也保留记录。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "复现可微查询和组合留出",
+      "description": "构造含不同形状和颜色的小场景，实现带显式选择的概率查询与有类型的 DSL。用枚举复算共享事实，用中心差分验证梯度。按属性组合划分数据，分别用真值感知和真程序做组件替换。",
+      "deliverable": "合成数据生成器、查询与程序解释器、数值断言、划分清单和四组错误表。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 NS-E01–E12 至少九题，NS-E02–E05、E07、E10 正确。",
+    "proficient": "完成 NS-E01–E12 与项目，能交换感知模块并定位规则层与数值层不一致。",
+    "researchReady": "用 NS-E07–E12 的程序与校验记录进入 AI for Mathematics。当前实验支持所写 DSL 和留出定义下的结果，形式结论由单独的规范和验证器给出。"
+  }
+}

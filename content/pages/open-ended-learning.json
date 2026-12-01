@@ -1,0 +1,330 @@
+{
+  "schemaVersion": 2,
+  "slug": "open-ended-learning",
+  "title": "开放式学习",
+  "aliases": [],
+  "kind": "frontier",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "研究如何在学习过程中产生新的任务和有区分度的行为，并让已获得的能力迁移。学完能实现小型课程生成循环，用留出任务和预算匹配对照检验它是否持续带来可观察的进展。",
+  "why": "人工生命提供虚拟演化与多样性视角，持续学习提供旧任务保留的测量，强化学习提供策略和回报。先解释给定策略在新任务上怎样估计成功率，再列出一个区分策略行为的可计算描述量。本页用有限、虚构任务研究课程与评价，数字生命的更广问题留在对应节点。先读 [OE-N]、[OE-P] 做 OE-E01–E08，再读 [OE-E]、[OE-X] 做 E09–E12，最后对照结果与假设。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "一个方格世界可以有许多迷宫和目标。只沿单条难度轴训练，很容易跳过后来有用的不同技能。允许不同任务各自保留当前最好的策略，就能把某处学到的动作移到另一处尝试。为了判断这种迁移是否持续有效，需要把行为多样性、任务难度、持有策略和留出评测分别记录。",
+    "definitions": [
+      {
+        "term": "行为描述",
+        "english": "behavior descriptor",
+        "statement": "把轨迹或策略行为映成用于比较的向量。不同轨迹可有相同描述，因此表示决定可见的差异。",
+        "cite": {
+          "source": "OE-N",
+          "at": "§4 与 §6.4 Conflation in the Maze Domain"
+        }
+      },
+      {
+        "term": "新颖性分数",
+        "english": "novelty score",
+        "statement": "对指定参考集合取 k 个最近行为的距离平均。参考可以包含当前种群与档案。",
+        "cite": {
+          "source": "OE-N",
+          "at": "§4，式 (1) 的近邻平均文字"
+        }
+      },
+      {
+        "term": "档案",
+        "english": "archive",
+        "statement": "保存此前选出的行为或任务以参与后续比较。具体保留规则决定参考集合如何变化。",
+        "cite": {
+          "source": "OE-N",
+          "at": "§4 阈值与 permanent archive 段落"
+        }
+      },
+      {
+        "term": "难度筛选",
+        "english": "minimal criterion",
+        "statement": "入列任务应在已有策略下提供可学机会。POET 用得分范围筛掉过难或过易的候选。",
+        "cite": {
+          "source": "OE-P",
+          "at": "§3 Generating new environments"
+        }
+      },
+      {
+        "term": "跨环境迁移",
+        "english": "cross-environment transfer",
+        "statement": "在目标环境评估外部策略，然后按同一得分条件比较目标原配策略，决定是否替换。",
+        "cite": {
+          "source": "OE-P",
+          "at": "§3 Attempting transfer"
+        }
+      },
+      {
+        "term": "评测任务集",
+        "english": "evaluation task set",
+        "statement": "独立固定任务、对手与协议，在同一基准上比较不同代的能力。",
+        "cite": {
+          "source": "OE-X",
+          "at": "§4.2 及 §5 Learning Process 的固定测试说明"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "固定描述下扩充档案的近邻单调性",
+      "claim": "固定候选 x、距离和 k。若参考集合 S⊂T 且 |S|≥k，则 ρₖ(x;T)≤ρₖ(x;S)。",
+      "assumptions": [
+        "每个候选只同其他记录比较，距离和描述在两次计算时完全一致。",
+        "参考集合只增加不删除。将一条记录的身份与描述值分开，允许描述重合。"
+      ],
+      "steps": [
+        "令 dⱼ(S) 是从 x 到 S 的第 j 小距离。",
+        "S 中至少有 j 个距离不超过 dⱼ(S) 的记录，这些记录都仍在 T。",
+        "所以 dⱼ(T)≤dⱼ(S)，对 j=1 到 k 逐项成立。",
+        "相加并除以 k 得所述不等式。若新增记录均比当时第 k 近者更远，分数保持。",
+        "若有删除、描述改变或 k 改变，则需要重新分析。"
+      ],
+      "conclusion": "同一行为的新颖性依赖参考快照。比较进展应同时报告固定评测指标。",
+      "cite": {
+        "source": "OE-N",
+        "at": "§4 近邻平均定义，单调性为本站推导"
+      }
+    },
+    "example": {
+      "title": "一个任务的新颖性与迁移判定",
+      "problem": "在一维档案 {0,4,9} 中候选为 6，k=2。加入已验证描述 5 后，再用 3/10 与 7/10 分别作为目标原配和外来策略得分。若最小迁移增益是 1/4，计算两项。",
+      "steps": [
+        "旧最近距离是 2、3，平均 5/2。",
+        "新最近距离是 1、2，平均 3/2。候选本身和距离定义都未变。",
+        "目标上迁移增益为 7/10−3/10=2/5，高于 1/4，所以按这一比较规则接收外来策略。"
+      ],
+      "answer": "新颖性从 5/2 降到 3/2，按本题规则迁移通过。",
+      "check": "新颖性由描述和档案决定，迁移以目标任务得分决定。阈值和数据都为本站设置。",
+      "cite": {
+        "source": "OE-P",
+        "at": "§3 的迁移评估，近邻定义参见 [OE-N] §4"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "更多不同编码必定产生更多行为。",
+        "right": "两个参数向量或轨迹可以在同一描述符下重合。要测行为和编码两个层面的覆盖。",
+        "cite": {
+          "source": "OE-N",
+          "at": "§6.4 Conflation in the Maze Domain"
+        }
+      },
+      {
+        "wrong": "得分最低的任务最适合下一步训练。",
+        "right": "难度筛选需要可获得学习信号，同时排除已饱和的任务。",
+        "cite": {
+          "source": "OE-P",
+          "at": "§3 Generating new environments"
+        }
+      },
+      {
+        "wrong": "在源任务更好的策略总能迁移。",
+        "right": "迁移在目标上打分，并考虑与原配策略的分差。",
+        "cite": {
+          "source": "OE-P",
+          "at": "§3 Attempting transfer"
+        }
+      },
+      {
+        "wrong": "留出任务平均成绩高可以证明所有任务受益。",
+        "right": "需报告覆盖、低分尾部、失败类型和测试分布。",
+        "cite": {
+          "source": "OE-X",
+          "at": "§4.2 与 §6.4.5 Failed Hand-authored Tasks"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "为给定策略轨迹设计行为描述并计算近邻新颖性。",
+    "证明固定 k 且只增档案时的近邻单调性。",
+    "实现带可学区间的任务生成器与目标迁移门槛。",
+    "用策略在各任务上的排序区分环境挑战。",
+    "在固定留出任务上分别评估覆盖、表现和旧技能变化。",
+    "为新颖性、课程与迁移做匹配预算的消融。"
+  ],
+  "coreTopics": [
+    "行为表示和度量",
+    "新颖性与档案",
+    "生成式课程",
+    "难度门槛",
+    "跨任务迁移",
+    "留出覆盖",
+    "开放性证据"
+  ],
+  "syllabus": [
+    {
+      "title": "行为描述与距离",
+      "topics": [
+        "选取可复现的行为表示和距离，检查编码变化何时引发可见行为变化。",
+        "阅读 [OE-N] §4 和 §6.4，完成 OE-E01、E02。"
+      ]
+    },
+    {
+      "title": "新颖性档案",
+      "topics": [
+        "按参考邻域计分。新增记录和替换记录对距离排序的影响不同。",
+        "阅读 [OE-N] §4，复算主例及 OE-E03、E04。"
+      ]
+    },
+    {
+      "title": "课程生成和适中难度",
+      "topics": [
+        "分别定义环境编码与任务评价。以约定的可学区间接收新任务，并跟踪任务来源。",
+        "阅读 [OE-P] §3 的 Generating new environments，完成 OE-E05、E06。"
+      ]
+    },
+    {
+      "title": "配对优化和迁移",
+      "topics": [
+        "让任务内优化与跨任务比较都可以进行，迁移依据目标环境而判。",
+        "阅读 [OE-P] §3 三类迭代，完成 OE-E07、E08。"
+      ]
+    },
+    {
+      "title": "任务表征与留出测试",
+      "topics": [
+        "环境可按不同策略相对表现描述。用固定任务集度量覆盖和低端表现。",
+        "阅读 [OE-E] Figure 2、[OE-X] §4.2，完成 OE-E09、E10。"
+      ]
+    },
+    {
+      "title": "消融和开放性边界",
+      "topics": [
+        "在同样预算下分别关闭生成或迁移，记录未解任务与旧技能表现。有限运行只能支持所选范围的结论。",
+        "阅读 [OE-X] §6.2 Early generations 与 §6.4.5，完成 OE-E11、E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[OE-N] Abandoning Objectives: Evolution Through the Search for Novelty Alone",
+      "institution": "Joel Lehman、Kenneth O. Stanley",
+      "url": "https://gwern.net/doc/reinforcement-learning/exploration/2011-lehman.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[OE-P] Paired Open-Ended Trailblazer (POET)",
+      "institution": "Rui Wang 等",
+      "url": "https://arxiv.org/pdf/1901.01753",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[OE-E] Enhanced POET: Open-Ended Reinforcement Learning through Unbounded Invention of Learning Challenges and their Solutions",
+      "institution": "Rui Wang 等，PMLR",
+      "url": "https://proceedings.mlr.press/v119/wang20l/wang20l.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[OE-X] Open-Ended Learning Leads to Generally Capable Agents",
+      "institution": "DeepMind 研究团队",
+      "url": "https://arxiv.org/html/2107.12808",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "OE-N",
+      "sourceType": "其他",
+      "title": "[OE-N] Abandoning Objectives: Evolution Through the Search for Novelty Alone",
+      "institution": "Joel Lehman、Kenneth O. Stanley",
+      "url": "https://gwern.net/doc/reinforcement-learning/exploration/2011-lehman.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "OE-P",
+      "sourceType": "其他",
+      "title": "[OE-P] Paired Open-Ended Trailblazer (POET)",
+      "institution": "Rui Wang 等",
+      "url": "https://arxiv.org/pdf/1901.01753",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "OE-E",
+      "sourceType": "其他",
+      "title": "[OE-E] Enhanced POET: Open-Ended Reinforcement Learning through Unbounded Invention of Learning Challenges and their Solutions",
+      "institution": "Rui Wang 等，PMLR",
+      "url": "https://proceedings.mlr.press/v119/wang20l/wang20l.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "OE-X",
+      "sourceType": "其他",
+      "title": "[OE-X] Open-Ended Learning Leads to Generally Capable Agents",
+      "institution": "DeepMind 研究团队",
+      "url": "https://arxiv.org/html/2107.12808",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "OE-E01｜题目：两条方格轨迹都到 (2,1)，一路经过障碍旁格，一路完全绕开。如果描述只取终点，距离是多少？\n解析：两个描述相同，距离 0。可在描述中加入是否经过指定格或路径长度，并写清缩放。\n掌握检查：区分轨迹、编码和描述向量。"
+    },
+    {
+      "type": "编程题",
+      "description": "OE-E02｜题目：候选坐标 (1,2)，参考点 (0,0)、(2,2)、(1,4)。用曼哈顿距离和 k=2 评分。\n解析：三个距离为 3、1、2，取 1 与 2，平均 3/2。\n掌握检查：排除当前候选本身，包含其他同描述记录。"
+    },
+    {
+      "type": "证明题",
+      "description": "OE-E03｜题目：固定 k，移除档案点可让分数上升吗？给 k=1 的反例。\n解析：取 x=0，档案 {1,4} 时分数 1。删去 1 后为 4，所以上升。此例不满足只增的假设。\n掌握检查：两个快照都满足参考点数至少 k。"
+    },
+    {
+      "type": "编程题",
+      "description": "OE-E04｜题目：候选 3、7 对档案 {0,4,10}，取 k=2，是否严格超过阈值 2？\n解析：候选 3 的最近距离 1、3，分数 2，拒绝。候选 7 的最近距离 3、3，分数 3，接受。\n掌握检查：对所有候选先使用同一档案快照。严格大于与大于等于会得不同结果。"
+    },
+    {
+      "type": "编程题",
+      "description": "OE-E05｜题目：旧策略在新任务中的成功率为 0、1/5、3/5、1。以 [1/5,3/5] 为可学闭区间，选任务。\n解析：第二、第三项合格，第一过难，第四超过上界。\n掌握检查：把闭区间端点列为测试用例。"
+    },
+    {
+      "type": "实验题",
+      "description": "OE-E06｜题目：一个任务的四次评估为 0、1、0、1，阈值 [1/4,3/4]。给点估计和另需记录的证据。\n解析：经验成功率 1/2，在区间内。记录 2/4、种子分布和独立复评。样本太少时要报告不确定性。\n掌握检查：保留成功个数和总数，不用一次过关替代成功率。"
+    },
+    {
+      "type": "编程题",
+      "description": "OE-E07｜题目：本地策略 L 在目标得 4/10，A 得 7/10，B 得 6/10。阈值增益至少 1/4，判定。\n解析：A 的增益 3/10，通过。B 为 1/5，失败。比较必须使用同一目标和条件。\n掌握检查：源任务上的分数不进入本题的迁移判定。"
+    },
+    {
+      "type": "实验题",
+      "description": "OE-E08｜题目：基线与迁移版本在三个配对种子上的目标成功次数分别为 (2,3,2)、(4,3,1)，各 5 次。给平均成功率差。\n解析：配对差依次 2/5、0、−1/5，平均 1/15。第三种子有回退，应报告而不省去。\n掌握检查：平均配对差和每对分母都要保留。"
+    },
+    {
+      "type": "综合题",
+      "description": "OE-E09｜题目：三策略 A、B、C 在环境甲的分数为 3、2、1，乙为 2、3、1。按从优到劣排名，为每个策略取名次，用名次 L₁ 算距离。\n解析：甲名次 (1,2,3)，乙为 (2,1,3)，L₁ 距离为 2。该 L₁ 是教学版本，PATA-EC 的实际实现有其距离和截断规则。\n掌握检查：按同一策略顺序对齐两个排名向量。"
+    },
+    {
+      "type": "编程题",
+      "description": "OE-E10｜题目：留出四任务成功率 1、1/2、0、1/2。以大于零为覆盖，求覆盖和宏平均。\n解析：三项覆盖为 3/4，任务等权宏平均为 1/2。零分任务同时进入平均。\n掌握检查：两种指标用同一固定任务集和分母。"
+    },
+    {
+      "type": "实验题",
+      "description": "OE-E11｜题目：每个版本限 1000 次环境调用。怎样分离任务生成和迁移带来的影响？\n解析：做生成开关与迁移开关组成的四格对照，同一生成种子和评测协议。计入迁移尝试、筛选和训练使用的全部预算。报告覆盖、旧任务回退、平均与低端分位，再分析交互。\n掌握检查：不能只让开启迁移的版本多跑额外评估。"
+    },
+    {
+      "type": "研究型问题",
+      "description": "OE-E12｜题目：课程连续三轮发现的新描述数为 4、2、0。作者称达到无限增长。如何写报告？\n解析：逐轮累计数为 4、6、6。有限样本只说明给定表示下前两轮仍有新描述，第三轮没有。继续核查网格饱和、生成器范围和任务能力。\n掌握检查：增长、可解和持续不衰减是不同主张。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "虚构方格课程的有限对照",
+      "description": "以数值参数生成合成网格任务，每次只修改布局参数。训练或搜索小型表格策略，记录任务难度、描述、迁移和总预算。保留一个固定任务集，对比开关组合并输出失败。",
+      "deliverable": "本地模拟代码、四格对照数据、按轮档案、留出报告和预算账本。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 OE-E01–E12 至少九题，OE-E02、E03、E05、E07、E10 正确。",
+    "proficient": "完成 OE-E01–E12 与项目，换行为描述重跑一次并解释覆盖是否变化。",
+    "researchReady": "用 OE-E09–E12 的证据阅读开放演化和数字生命的有限基准。给定实验表的证据以它的生成器、评测和时间范围为限。"
+  }
+}
