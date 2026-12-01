@@ -1,0 +1,331 @@
+{
+  "schemaVersion": 2,
+  "slug": "martingales",
+  "title": "鞅论",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用随时间增加的信息刻画条件平均意义下无漂移的过程。学完能构造离散鞅，检查停时与可选采样的条件，计算随机游走的击中概率和时长，并区分几乎处处收敛与 L¹ 收敛。",
+  "why": "随机积分与 Itô 公式会把可预测过程与鞅的增量结合。测度概率论提供本页唯一必要前置，包括条件期望、几乎处处收敛与积分极限定理。入门应能对一个有限分划计算条件期望，也能对两层嵌套信息验证塔式法则。本页只处理离散时间，Brownian 运动的连续样本路径、连续停时的正则性和 Itô 积分留给相关节点。先读 [MT-L] §1–§3 与 [MT-D] §4.1–§4.2，完成 MT-E01–E08；再读极大不等式和收敛的来源，完成 MT-E09–E12 并对照解析。习题和完成门槛为本项目编写的 draft，各课程另有考核。",
+  "lesson": {
+    "intuition": "依次揭开几张遮住的卡片。每打开一张，就用已经知道的内容更新同一个最终事件的概率。单条路径上的估计可以上升也可以下降，但在当前信息下再平均，下一次更新的期望还等于现在。这种性质可以把复杂的路径问题化成停下时分数的等式。难点在于停止时间可能很晚，低概率的大值也可能在取极限时保留平均贡献；因此先截断，再检查能否交换期望和极限。",
+    "definitions": [
+      {
+        "term": "滤过与适应性",
+        "english": "filtration and adaptedness",
+        "statement": "滤过 (ℱₙ) 是随 n 递增的 σ-代数序列。过程 X 适应于它，指每个 Xₙ 都由 ℱₙ 内的信息决定。",
+        "cite": {
+          "source": "MT-L",
+          "at": "§1.1 Definition of a Martingale 的信息序列与可测性"
+        }
+      },
+      {
+        "term": "鞅、次鞅与上鞅",
+        "english": "martingale, submartingale and supermartingale",
+        "statement": "对适应且每期可积的 M，E[Mₙ₊₁|ℱₙ]=Mₙ 定义鞅。把等号改为 ≥ 得次鞅，改为 ≤ 得上鞅。",
+        "cite": {
+          "source": "MT-D",
+          "at": "§4.2 开头三种过程的定义"
+        }
+      },
+      {
+        "term": "鞅差与可预测变换",
+        "english": "martingale difference and predictable transform",
+        "statement": "差分 ΔMₖ=Mₖ−Mₖ₋₁ 在 ℱₖ₋₁ 下条件均值为零。若 Hₖ 有界且为 ℱₖ₋₁ 可测，则 Σₖ₌₁ⁿ HₖΔMₖ 还是鞅。",
+        "cite": {
+          "source": "MT-L",
+          "at": "§2.1 Martingale Transforms 与 Proposition 4"
+        }
+      },
+      {
+        "term": "停时与停止过程",
+        "english": "stopping time and stopped process",
+        "statement": "若对每个 n，事件 {τ≤n}∈ℱₙ，则 τ 是停时。停止过程取 Mₙ∧τ。对有界停时 τ，鞅满足 E[Mτ]=E[M₀]；一般 τ 要另检查极限条件。",
+        "cite": {
+          "source": "MT-D",
+          "at": "§4.2 的停时、Theorem 4.2.9 以及 §4.4 Theorem 4.4.1"
+        }
+      },
+      {
+        "term": "Doob 极大不等式",
+        "english": "Doob maximal inequality",
+        "statement": "若 Y 是非负次鞅，λ>0，则 λ·P(max_{k≤n}Yₖ≥λ)≤E[Yₙ]。若 M 是平方可积鞅，则 E[(max_{k≤n}|Mₖ|)²]≤4E|Mₙ|²。",
+        "cite": {
+          "source": "MT-D",
+          "at": "§4.4 Theorems 4.4.2、4.4.4，L² 情形 p=2"
+        }
+      },
+      {
+        "term": "一致可积性",
+        "english": "uniform integrability",
+        "statement": "一族可积变量 (Xₙ) 一致可积时，supₙ E[|Xₙ|·𝟙_{|Xₙ|>K}] 随 K→∞ 趋于零。离散鞅的一致可积性等价于存在 L¹ 极限；该极限的条件期望重构各期。",
+        "cite": {
+          "source": "MT-D",
+          "at": "§4.6 的尾部定义与 Theorem 4.6.7；可对照 [MT-S] Martingale convergence theorem"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用线性与二次鞅求有限区间随机游走的出界时间",
+      "claim": "简单公平随机游走从 0<x<a 的整数 x 出发。τ 为首次击中 0 或 a 的时刻，则 P(Sτ=a)=x/a，Eτ=x(a−x)。",
+      "assumptions": [
+        "每步是独立于已知历史的 +1 或 −1，各概率 1/2。ℱₙ 记录前 n 步，区间端点为整数。",
+        "初期使用的停时 τ∧n 有确定上界。τ 的有限性和可积性在推导中证明。"
+      ],
+      "steps": [
+        "写 Sₙ₊₁=Sₙ+ξₙ₊₁，由 E[ξₙ₊₁|ℱₙ]=0 知 S 是鞅。平方展开后 E[Sₙ₊₁²|ℱₙ]=Sₙ²+1，故 Qₙ=Sₙ²−n 也是鞅。",
+        "对有界停时 τ∧n 用可选采样，得 E[S_{τ∧n}]=x、E[(S_{τ∧n})²]−E[τ∧n]=x²。",
+        "一步宽度为 1，停止前后的位置都在 [0,a]。所以 E[τ∧n]≤a²−x²。单调收敛得 Eτ≤a²−x²，因而 τ 几乎处处有限。",
+        "停止位置及其平方统一有界，由支配收敛取极限。Sτ∈{0,a}，于是 x=E[Sτ]=aP(Sτ=a)。",
+        "再由平方等式和单调收敛，Eτ=E[Sτ²]−x²=a²·x/a−x²=x(a−x)。"
+      ],
+      "conclusion": "线性鞅决定从哪侧退出，二次鞅把停时均值和位置二次矩接起来。截断与极限定理分别承担有界采样和极限放行。",
+      "cite": {
+        "source": "MT-D",
+        "at": "Example 4.2.2、Theorem 4.4.1、Theorem 4.8.7 的有限区间游走"
+      }
+    },
+    "example": {
+      "title": "在十个整数位置间核对两个停时结论",
+      "problem": "从 4 出发做公平 ±1 游走，首次到 0 或 9 停止。计算击中两端的概率、停止位置的二次矩和期望步数。",
+      "steps": [
+        "区间宽 a=9，初始 x=4。线性鞅给 9·p=4，因而到 9 的概率为 4/9。",
+        "两端互斥且必有一个被击中，到 0 的概率为 5/9。",
+        "停止位置平方只在击中 9 时非零，E[Sτ²]=81·4/9=36。",
+        "代入二次鞅的关系，Eτ=36−4²=20。可用区间内的相邻平均方程独立核对。"
+      ],
+      "answer": "到 9 和到 0 的概率分别为 4/9、5/9，E[Sτ²]=36，Eτ=20 步。",
+      "check": "二次矩是先平方再求期望。它不同于 (E[Sτ])²。",
+      "cite": {
+        "source": "MT-D",
+        "at": "Theorem 4.8.7；区间和起点为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "判断鞅只要检查每期无条件期望相等。",
+        "right": "还要相对于给定滤过适应且可积，逐步比较 E[Mₙ₊₁|ℱₙ] 与 Mₙ。滤过加入未来信息会改变结论。",
+        "cite": {
+          "source": "MT-L",
+          "at": "§1.1 的适应性、可积性与条件等式"
+        }
+      },
+      {
+        "wrong": "只要 τ 几乎处处有限，停止后鞅的期望就一定不变。",
+        "right": "有界可选采样可先用于 τ∧n。对终点取极限需要控制尾部，例如停止族一致可积。本页 MT-E08 给有限停时却失去等式的构造。",
+        "cite": {
+          "source": "MT-P",
+          "at": "Theorem 19.1 后说明无界停时的反例；亦见 [MT-D] §4.8"
+        }
+      },
+      {
+        "wrong": "控制终点超过阈值的概率，就控制了过程中曾超过阈值的概率。",
+        "right": "终点事件是路径极大事件的子集。Doob 的不等式直接约束后者，需要次鞅等假设。",
+        "cite": {
+          "source": "MT-P",
+          "at": "Theorem 19.2 和用首次超阈值停时的证明"
+        }
+      },
+      {
+        "wrong": "每期的 E|Mₙ| 有统一界，加上几乎处处收敛就能传递期望。",
+        "right": "有界的 L¹ 范数没有给出统一的尾部消失。要得到 L¹ 收敛可用一致可积性；MT-E12 的质量集中演示尾部失控。",
+        "cite": {
+          "source": "MT-D",
+          "at": "Example 4.2.13 与 Theorem 4.6.3、4.6.7"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "在有限信息分划下计算条件期望，并检查鞅的三个定义条件。",
+    "给定独立增量的均值和方差，构造线性、二次鞅或次鞅。",
+    "判断给定随机时刻是否可由当前信息识别，并验证可预测变换。",
+    "用有界截断、单调收敛和支配收敛推导两端击中概率与时间。",
+    "给一个有限时域的过程计算 Doob 上界，并与枚举的真实极大事件比较。",
+    "用尾部期望判断一致可积性，区分路径收敛和 L¹ 收敛。"
+  ],
+  "coreTopics": [
+    "条件期望、滤过与适应性",
+    "鞅、次鞅、上鞅及鞅差",
+    "可预测变换与停止过程",
+    "可选采样和极限条件",
+    "随机游走的击中概率与时长",
+    "Doob 极大不等式",
+    "鞅的路径与 L¹ 收敛"
+  ],
+  "syllabus": [
+    {
+      "title": "信息流和条件期望",
+      "topics": [
+        "给出递增的信息分划，检查可测性和塔式法则。将终点变量的逐步条件期望组织成鞅。",
+        "读 [MT-D] §4.1、§4.2 开头及 [MT-L] §1.1，做 MT-E01、E02。"
+      ]
+    },
+    {
+      "title": "构造鞅和可预测变换",
+      "topics": [
+        "对独立增量减去漂移。用平方的条件平均识别二次鞅，并检验可预测系数属于上一期信息。",
+        "读 [MT-D] Examples 4.2.1–4.2.2 和 [MT-L] §2.1 Proposition 4，做 MT-E03–E05。"
+      ]
+    },
+    {
+      "title": "停时、截断与可选采样",
+      "topics": [
+        "用事件 {τ≤n} 检查停止规则。对 τ∧n 先用有界停时等式，再按尾部性质判定能否过极限。",
+        "读 [MT-D] Theorem 4.4.1 与 §4.8、[MT-P] Theorem 19.1，做 MT-E06、E08。"
+      ]
+    },
+    {
+      "title": "有限区间的击中问题",
+      "topics": [
+        "用线性鞅求端点概率，用二次鞅求步数。也可从相邻状态的平均方程复算这两个量。",
+        "读 [MT-D] Theorem 4.8.7，做主例及 MT-E07。"
+      ]
+    },
+    {
+      "title": "路径极大和矩控制",
+      "topics": [
+        "以首次达到阈值构造有界停时，从终点的期望或矩给路径事件的界。用显式小路径对照界的紧松。",
+        "读 [MT-P] Theorem 19.2 和 [MT-D] Theorems 4.4.2、4.4.4，做 MT-E09、E10。"
+      ]
+    },
+    {
+      "title": "收敛、一致可积与连续时间边界",
+      "topics": [
+        "区分几乎处处和 L¹ 收敛。用统一尾部或支配控制传递期望，再为后续随机积分保留可预测性的定义。",
+        "读 [MT-D] §4.6 与 [MT-S] Martingale convergence theorem，做 MT-E11、E12 及项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[MT-D] Probability: Theory and Examples：Chapter 4 Martingales",
+      "institution": "Rick Durrett，Duke University",
+      "url": "https://sites.math.duke.edu/~rtd/PTE/PTE5_011119.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[MT-L] Discrete-Time Martingales",
+      "institution": "Steven P. Lalley，University of Chicago",
+      "url": "https://galton.uchicago.edu/~lalley/Courses/383/Martingales.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[MT-P] STAT 205 Lecture 19：Martingale Inequalities and Convergence Theorems",
+      "institution": "Jim Pitman，UC Berkeley",
+      "url": "https://www.stat.berkeley.edu/~pitman/s205f02/lecture19.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[MT-S] 18.175 Theory of Probability：Lecture 29 Still More Martingales",
+      "institution": "Scott Sheffield，MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-175-theory-of-probability-spring-2014/e5f4561a755f41590d1d064faaff90ca_MIT18_175S14_Lecture29.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "MT-D",
+      "sourceType": "教材",
+      "title": "[MT-D] Probability: Theory and Examples：Chapter 4 Martingales",
+      "institution": "Rick Durrett，Duke University",
+      "url": "https://sites.math.duke.edu/~rtd/PTE/PTE5_011119.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MT-L",
+      "sourceType": "教师讲义",
+      "title": "[MT-L] Discrete-Time Martingales",
+      "institution": "Steven P. Lalley，University of Chicago",
+      "url": "https://galton.uchicago.edu/~lalley/Courses/383/Martingales.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MT-P",
+      "sourceType": "大学课程",
+      "title": "[MT-P] STAT 205 Lecture 19：Martingale Inequalities and Convergence Theorems",
+      "institution": "Jim Pitman，UC Berkeley",
+      "url": "https://www.stat.berkeley.edu/~pitman/s205f02/lecture19.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MT-S",
+      "sourceType": "大学课程",
+      "title": "[MT-S] 18.175 Theory of Probability：Lecture 29 Still More Martingales",
+      "institution": "Scott Sheffield，MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-175-theory-of-probability-spring-2014/e5f4561a755f41590d1d064faaff90ca_MIT18_175S14_Lecture29.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "MT-E01｜题目：四个结果概率依次为 (1/8,3/8,1/4,1/4)，X 取值 (0,4,−2,6)。ℱ 只分辨前两与后两结果，求 E[X|ℱ] 及其平均。\n解析：前组总质量 1/2，分子 0+4·3/8=3/2，条件均值为 3。后组分子 −2·1/4+6·1/4=1，除以 1/2 得 2。条件变量为 (3,3,2,2)，期望 5/2，与 E X 相同。\n掌握检查：条件期望在每个信息块上为常数。组内按实际概率归一化。"
+    },
+    {
+      "type": "综合题",
+      "description": "MT-E02｜题目：公平硬币抛三次，V 指示至少两次正面，设 Mₙ=E[V|前 n 次结果]。计算起始、第一步两种结果和第二步四种结果的值，再给正、反、正路径。\n解析：初始概率为 4/8=1/2。首正后只需剩两次至少一次正，M₁=3/4；首反后需两次都正，M₁=1/4。第二步按正正、正反、反正、反反为 (1,1/2,1/2,0)。所给路径为 (1/2,3/4,1/2,1)。\n掌握检查：验证例如首正后两个后继值的平均为 3/4。单路径并不恒定。"
+    },
+    {
+      "type": "证明题",
+      "description": "MT-E03｜题目：随机游走每步 +1 概率 2/3、−1 概率 1/3。找线性补偿使过程成为鞅，并列出从 0 开始的 (+,+,−,+) 路径上五项。\n解析：每步条件均值 1/3，故 Mₙ=Sₙ−n/3 有零条件漂移。原路径 (0,1,2,1,2)，补偿后为 (0,2/3,4/3,0,2/3)。未来步独立且每个有限 n 可积。\n掌握检查：补偿累计漂移 n/3，不能只减当期 1/3。"
+    },
+    {
+      "type": "综合题",
+      "description": "MT-E04｜题目：公平 ±1 游走从 2 出发。判断 Sₙ² 是否为鞅，给出一个二次鞅，并计算 E[S₃²] 与该二次鞅在 n=3 的均值。\n解析：E[Sₙ₊₁²|ℱₙ]=Sₙ²+1，因此平方是次鞅。Qₙ=Sₙ²−n 是鞅且 E Q₀=4，故 E Q₃=4、E[S₃²]=7。\n掌握检查：展开平方后交叉项的条件均值为零，增量平方为 1。"
+    },
+    {
+      "type": "综合题",
+      "description": "MT-E05｜题目：公平游走初始 0，令 Hₖ=1+Sₖ₋₁²。检查三步内是否可预测并计算路径 (+,+,−) 的变换和。对照若取 Hₖ=ξₖ 会发生什么。\n解析：Hₖ 只用前 k−1 步，三步内有界，故变换的每步条件均值为零。路径上系数 (1,2,5)，和为 1+2−5=−2。如果 Hₖ=ξₖ，则提前用了本期结果；每项为 ξₖ²=1，三步和 3，均值不保持。\n掌握检查：从第 k 步看，系数必须已知于 ℱₖ₋₁，而非 ℱₖ。"
+    },
+    {
+      "type": "综合题",
+      "description": "MT-E06｜题目：公平游走从 0 出发，令 τ=min(首次到 2 的时刻,3)。说明它为何是停时，并用三步枚举求 Eτ 和 E[Sτ]。\n解析：到第 n 步能判断是否已击中 2，或是否达到固定时间 3，因此是停时。前两步均 + 时 τ=2，概率 1/4；其余 τ=3，故 Eτ=11/4。八条等概率路径的停止位置频数为 2 出现两次，1 两次，−1 三次，−3 一次，加权均值 0。\n掌握检查：τ=2 后的第三步不能再累进停止位置。可用有界可选采样核对均值。"
+    },
+    {
+      "type": "证明题",
+      "description": "MT-E07｜题目：公平游走在 0 或 7 吸收，从 2 出发。用内部点与两邻点的递推求上侧概率和平均时长，再与停时公式比较。\n解析：设 pᵢ=(pᵢ₋₁+pᵢ₊₁)/2，边界 (p₀,p₇)=(0,1)，相邻差恒定，故 pᵢ=i/7。设 tᵢ=1+(tᵢ₋₁+tᵢ₊₁)/2，边界为零，二阶差分为 −2，得到 tᵢ=i(7−i)。从 2 出发给 2/7、10，与截断法一致。\n掌握检查：时长期望递推含当前一步的 1，概率递推没有。有限性可由主推导保证。"
+    },
+    {
+      "type": "证明题",
+      "description": "MT-E08｜题目：公平游走从 0 出发，τ 为首次到 +1。用边界 −k、+1 的有限区间证明 τ 几乎处处有限，并判断 Eτ 和 E[Sτ]。\n解析：到 +1 先于 −k 的概率为 k/(k+1)，给 P(τ<∞) 的下界趋于 1，故几乎处处到达。截断到两端的期望时长是 k；它不大于 τ，所以 Eτ=∞。但 Sτ=1，E[Sτ]=1，不等于初值 0。\n掌握检查：不要用 τ 有限代替关于 Eτ 或随机变量尾部的界。"
+    },
+    {
+      "type": "综合题",
+      "description": "MT-E09｜题目：公平游走从 0 起，求前 4 步内曾达到 |Sₖ|≥3 的概率，并用次鞅 Sₖ² 给 Doob 上界。\n解析：平方次鞅的阈值是 9，E[S₄²]=4，故上界 4/9。精确事件要求前三步都 + 或都 −，因为 ±3 在第 3 步才可能首次击中，若第 4 步到 ±4 则前一步已击中。真实概率 2/8=1/4。\n掌握检查：阈值随平方变为 9。要枚举整个路径中是否越界。"
+    },
+    {
+      "type": "基础题",
+      "description": "MT-E10｜题目：M₀=3，下一步 M₁ 以各半概率取 1 或 5。计算极大绝对值平方期望，比较对终点二次矩的 Doob 上界。\n解析：这是一期鞅，E M₁=3。两条路径的最大绝对值为 3、5，故极大值平方期望 17。终点二次矩 (1+25)/2=13，因此上界 4·13=52。\n掌握检查：最大值包含初值。请分别计算实际矩与上界。"
+    },
+    {
+      "type": "综合题",
+      "description": "MT-E11｜题目：独立公平 ±1 的 ξₖ 生成 Mₙ=Σ_{k=1}^n2⁻ᵏξₖ。证明它几乎处处及 L² 收敛，给 n=3 的方差和未来修正项的绝对值上界。\n解析：确定的绝对级数 Σ2⁻ᵏ=1 保证逐路径收敛，尾范数至多 2⁻ⁿ，故也在 L² 收敛。独立中心化使方差求和，Var M₃=1/4+1/16+1/64=21/64，|M∞−M₃|≤1/8。\n掌握检查：用绝对尾和控制差值，方差用平方权重且交叉项为零。"
+    },
+    {
+      "type": "证明题",
+      "description": "MT-E12｜题目：独立试验每次成功概率 1/3，Mₙ=3ⁿ·𝟙_{前 n 次全成功}。证明它是非负鞅，给 n=3 的分布，判断是否在 L¹ 收敛。\n解析：成功历史下下一步以概率 1/3 将 M 乘 3，否则变 0；已经失败的路径一直为 0，因此是鞅。n=3 取 27 的概率 1/27，否则 0。连续成功到无穷概率为零，故 Mₙ→0 几乎处处；但每期 E Mₙ=1，故不在 L¹ 收敛。任意 K 可取 3ⁿ>K，此时尾期望仍为 1。\n掌握检查：概率质量趋零时，非零值也可能同步变大。用尾期望直接判断一致可积性。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "用两种方法核对一个停止游走",
+      "description": "选择两个不同的有限整数区间和各自起点，先从线性与二次鞅推导概率和时间，再实现递推或解吸收链方程复算。附一份有限步数枚举或带种子的模拟，分别报告截断终点、尚未停止比例和观察到的时间。至少用两个截断上限比较误差。",
+      "deliverable": "可运行脚本、边界与初值、两个独立解法的结果表、截断诊断、以及明确写出的期望取极限条件。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 MT-E01–E10 中至少八题，E02、E05、E07、E08 必须正确。写出条件信息、停时上界与极限条件。",
+    "proficient": "完成 MT-E01–E12 与项目。用另一种出界规则复算概率和期望时间，区分每一种收敛。",
+    "researchReady": "能用 MT-E05、E08、E09、E12 解释可预测积分、停时和尾部控制的动机，具备进入随机积分与 Itô 公式的离散时间起点。连续时间正则性与积分定义将另外证明。"
+  }
+}

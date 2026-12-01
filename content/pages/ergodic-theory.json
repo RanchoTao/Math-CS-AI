@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 2,
+  "slug": "ergodic-theory",
+  "title": "遍历理论",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "研究保测动力系统的长时间统计。学完能判别简单系统的遍历性，用 Birkhoff 定理识别时间平均的极限，并计算典型分割的熵率。",
+  "why": "测度与积分给几乎处处、可积性和条件期望，动力系统给轨道，概率论给期望和独立性。本页用保测变换连接轨道统计、混合性质和分割熵。同群随机过程研究模型的分布及转移，信息论研究编码与不确定性。本页不展开多重遍历、熵分类和精细收敛速率。入门应能算给定区间的原像，并能对有限分割计算条件平均。先读 [ET-B] §12–13 及 [ET-P] 做保测与平均练习，再读 [ET-B] 熵章节计算分割。习题和完成门槛为本项目编写的 draft，各课程有独立考核。",
+  "lesson": {
+    "intuition": "一个转盘按固定规则移动指针。把每次停在红区的指示值相加，再除以转动次数，就得到一次轨道的长期频率。若从不同颜色的轨道出发只能在各自的区域循环，整个盘面的红区面积不一定等于每条轨道的频率。保测性把面积作为每一步共同遵守的分布，遍历性则排除有正概率的独立区块。进一步记下每一步落在哪个格子，可以研究随着记录变长，额外得到的新信息有多快。",
+    "definitions": [
+      {
+        "term": "保测变换",
+        "english": "measure-preserving transformation",
+        "statement": "概率空间上的可测 T 满足对任一可测 A 有 μ(T⁻¹A)=μ(A)。这里 T⁻¹A 指原像，定义允许 T 不可逆。",
+        "cite": {
+          "source": "ET-E",
+          "at": "第 6 周的引入和 Poincaré recurrence、measure preserving systems 日程"
+        }
+      },
+      {
+        "term": "Poincaré 回归",
+        "english": "Poincaré recurrence",
+        "statement": "若 A 有正测度，则对 A 中几乎每一点，轨道会在正时间无穷多次返回 A。回归只比较某个集合内的返回。",
+        "cite": {
+          "source": "ET-R",
+          "at": "Theorem 2.2.2 Poincare recurrence theorem"
+        }
+      },
+      {
+        "term": "不变 σ-代数与遍历性",
+        "english": "invariant sigma-algebra and ergodicity",
+        "statement": "𝓘 由满足 μ(T⁻¹A △ A)=0 的可测集合组成。若 𝓘 的每个集合测度为 0 或 1，则 T 对 μ 遍历。",
+        "cite": {
+          "source": "ET-B",
+          "at": "§12 Theorem 12.1 与 Definition 5"
+        }
+      },
+      {
+        "term": "Birkhoff 逐点遍历定理",
+        "english": "Birkhoff pointwise ergodic theorem",
+        "statement": "保测概率空间上，对 f∈L¹，Aₙf(x)=(1/n)Σⱼ₌₀ⁿ⁻¹f(Tʲx) 几乎处处收敛到 E[f|𝓘](x)。遍历时极限为 ∫f dμ。",
+        "cite": {
+          "source": "ET-P",
+          "at": "Theorem 2 Pointwise ergodic theorem 与 Theorem 3"
+        }
+      },
+      {
+        "term": "强混合",
+        "english": "strong mixing",
+        "statement": "任意可测 A、B 满足 μ(A∩T⁻ⁿB)→μ(A)μ(B)。对相隔足够久的轨道事件，这给出乘积分解的极限。",
+        "cite": {
+          "source": "ET-B",
+          "at": "§12 Definition 6"
+        }
+      },
+      {
+        "term": "分割熵率和系统熵",
+        "english": "partition entropy rate and system entropy",
+        "statement": "有限分割 P 的熵 Hμ(P)=−Σₐμ(a) log μ(a)，0 log 0 取 0。hμ(T,P) 是 n 个时刻的联合分割熵除以 n 的极限，hμ(T) 对所有有限分割取上确界。",
+        "cite": {
+          "source": "ET-B",
+          "at": "§23 前的 entropy rate of P 和 Kolmogorov–Sinai entropy 定义"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "有限轨道上计算时间平均与不变条件期望",
+      "claim": "有限空间上的保测置换中，从每个正质量循环出发，时间平均收敛于该循环上 f 的算术均值。它也是相对于不变 σ-代数的条件期望。",
+      "assumptions": [
+        "X 为有限集合，T 是置换，μ 为 T 的不变概率。每一点的质量为正。",
+        "f 为实函数。写其绝对值上界为 M，固定一条长度 ℓ 的循环 C。"
+      ],
+      "steps": [
+        "保测意味着每个单点的质量等于前驱的质量。在同一循环上，各点质量相同。",
+        "不变集合必须包含所含点的整个循环。因此不变 σ-代数由各个循环生成。",
+        "把 n 写成 qℓ+r，0≤r<ℓ。Aₙf 的分子是 q 轮循环和，再加 r 个余项。",
+        "记 m_C 为循环均值。把 m_C 与 Aₙf 相减，误差的绝对值不超过 2rM/n，故当 n→∞ 收敛到 m_C。",
+        "条件在 C 上的概率因同质量而均匀，因此 m_C=E[f|𝓘] 在该循环上的值。一整条循环时，m_C 就是全空间积分。"
+      ],
+      "conclusion": "轨道统计由初值所在的不变分量决定。这个有限证明给出一般逐点定理的可计算特例。",
+      "cite": {
+        "source": "ET-P",
+        "at": "Theorem 2 和 Theorem 3。有限循环的误差界为本页推导"
+      }
+    },
+    "example": {
+      "title": "两个不变循环给出两种极限",
+      "problem": "X={0,1,2,3,4,5}，每点质量 1/6，T(i)=i+2 mod 6，f(i)=i。计算从 0、1 开始的前 8 项平均和极限，再与全空间积分比较。",
+      "steps": [
+        "T 是置换，两个循环为 (0,2,4) 和 (1,3,5)。它们各占一半，均为不变集合。",
+        "从 0 的长为 8 的记录是 (0,2,4,0,2,4,0,2)，和为 14，平均 7/4。从 1 的对应记录各大 1，平均 11/4。",
+        "完整偶循环的均值 (0+2+4)/3=2。完整奇循环的均值 (1+3+5)/3=3。",
+        "全空间 ∫f dμ=(0+1+2+3+4+5)/6=5/2。对半混合了两个循环均值。"
+      ],
+      "answer": "前 8 项平均为 7/4、11/4，长期极限为 2、3，全空间积分为 5/2。系统保测且有两个正质量不变分量。",
+      "check": "计算时间平均要包含 j=0 的初值。空间均值按概率基准单独算。",
+      "cite": {
+        "source": "ET-C",
+        "at": "Theorem 24.1 与第 24 节讨论的非遍历情形。有限循环与数值为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "一旦保测，每个时间平均都收敛到全空间积分。",
+        "right": "Birkhoff 的一般极限是给定不变 σ-代数的平均。遍历性把它化为全空间常数。",
+        "cite": {
+          "source": "ET-P",
+          "at": "Theorem 2 与 Theorem 3"
+        }
+      },
+      {
+        "wrong": "遍历就保证两次相隔足够远的事件接近独立。",
+        "right": "这是强混合的额外条件。一个全循环的有限置换可以遍历，周期事件的交集仍会振荡。",
+        "cite": {
+          "source": "ET-B",
+          "at": "§12 Definitions 5–6"
+        }
+      },
+      {
+        "wrong": "一次观测的 Shannon 熵就是该过程的熵率。",
+        "right": "一次观测的熵只用边际分布。熵率要看多时点的联合分割增长。",
+        "cite": {
+          "source": "ET-B",
+          "at": "§23 前的 Shannon entropy 与 entropy rate of P"
+        }
+      },
+      {
+        "wrong": "几乎处处收敛允许给任何指定轨道直接下结论。",
+        "right": "定理允许有零测度例外。对具体初值要另查是否属于可证明的范围。",
+        "cite": {
+          "source": "ET-C",
+          "at": "Theorem 24.1 的 almost surely 条件"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "计算简单变换下的集合原像，在生成集合上核对保测性。",
+    "找出有限置换的循环和不变集合，判定遍历性。",
+    "计算有限轨道均值与误差，用不变分量条件化解释其长时极限。",
+    "正确叙述 Birkhoff 定理的假设和两种极限表达。",
+    "用事件交集验证或反驳强混合，并和遍历性比较。",
+    "枚举联合分割的概率，计算 Shannon 熵、熵率及固定分割的限制。"
+  ],
+  "coreTopics": [
+    "保测变换与轨道",
+    "Poincaré 回归",
+    "不变集合和遍历性",
+    "Birkhoff 逐点平均",
+    "强混合和柱事件",
+    "联合分割与熵率",
+    "Kolmogorov–Sinai 熵"
+  ],
+  "syllabus": [
+    {
+      "title": "轨道、原像和保测",
+      "topics": [
+        "构造概率测度与可测变换，按原像核验，再判断点的周期。遇到非可逆映射要计所有原像分支。",
+        "读 [ET-E] 第 6 周，做 ET-E01–E03。"
+      ]
+    },
+    {
+      "title": "回归和不变分量",
+      "topics": [
+        "回归描述集合中的长期返回。遍历性要求不变集只有零或全质量，不能只检查几个起点。",
+        "读 [ET-R] Theorem 2.2.2 与 [ET-B] §12，做 ET-E04、E06、E07。"
+      ]
+    },
+    {
+      "title": "点态遍历平均",
+      "topics": [
+        "可积观测量的时间均值逐点趋向不变条件期望。通过有限循环手算时间与空间平均。",
+        "读 [ET-P] Theorem 2、3 和 [ET-C] Theorem 24.1，做 ET-E05。"
+      ]
+    },
+    {
+      "title": "混合和符号系统",
+      "topics": [
+        "用两事件的远时间交集定义强混合。独立坐标的柱事件在索引分离后可以直接相乘。",
+        "读 [ET-B] §12 Definition 6 及 [ET-E] 第 8 周 4 月 9 日的 Bernoulli 主题，做 ET-E08、E09。"
+      ]
+    },
+    {
+      "title": "分割、熵率与系统不变量",
+      "topics": [
+        "取多时点共同细化后计算联合熵，再除以时点数。对系统还要在所有有限分割上取上确界。",
+        "读 [ET-B] 熵率的定义与 Theorem 24.1，对照 [ET-E] 第 12–13 周，做 ET-E10–E12。"
+      ]
+    },
+    {
+      "title": "实验和节点边界",
+      "topics": [
+        "有限枚举可精确区分多分量与周期性。有限轨迹曲线用于诊断，普遍遍历和混合结论还需证明。",
+        "完成项目，留意 [ET-E] 课程对生成分割和后续熵专题的安排。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[ET-B] M393C · Ergodic Theory Lecture Notes",
+      "institution": "Lewis Bowen，University of Texas at Austin",
+      "url": "https://web.ma.utexas.edu/users/lpbowen/m393c/lecture-notes.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[ET-P] 254A, Lecture 9: Ergodicity",
+      "institution": "Terence Tao，UCLA",
+      "url": "https://terrytao.wordpress.com/2008/02/04/254a-lecture-9-ergodicity/",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[ET-R] Notes on ergodic theory · Measure Preserving Systems",
+      "institution": "Michael Hochman，Hebrew University of Jerusalem",
+      "url": "https://math.huji.ac.il/~mhochman/courses/ergodic-theory-2017/notes.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[ET-C] Ma 144a · The Ergodic Theorem",
+      "institution": "Omer Tamuz，Caltech",
+      "url": "https://tamuz.caltech.edu/teaching/ma144a/lectures.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[ET-E] Dynamical Systems and Ergodic Theory Spring 2025",
+      "institution": "ETH Zürich",
+      "url": "https://metaphor.ethz.ch/x/2025/fs/401-2374-24L/",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "ET-B",
+      "sourceType": "教师讲义",
+      "title": "[ET-B] M393C · Ergodic Theory Lecture Notes",
+      "institution": "Lewis Bowen，University of Texas at Austin",
+      "url": "https://web.ma.utexas.edu/users/lpbowen/m393c/lecture-notes.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "ET-P",
+      "sourceType": "教师讲义",
+      "title": "[ET-P] 254A, Lecture 9: Ergodicity",
+      "institution": "Terence Tao，UCLA",
+      "url": "https://terrytao.wordpress.com/2008/02/04/254a-lecture-9-ergodicity/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "ET-R",
+      "sourceType": "教师讲义",
+      "title": "[ET-R] Notes on ergodic theory · Measure Preserving Systems",
+      "institution": "Michael Hochman，Hebrew University of Jerusalem",
+      "url": "https://math.huji.ac.il/~mhochman/courses/ergodic-theory-2017/notes.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "ET-C",
+      "sourceType": "教师讲义",
+      "title": "[ET-C] Ma 144a · The Ergodic Theorem",
+      "institution": "Omer Tamuz，Caltech",
+      "url": "https://tamuz.caltech.edu/teaching/ma144a/lectures.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "ET-E",
+      "sourceType": "大学课程",
+      "title": "[ET-E] Dynamical Systems and Ergodic Theory Spring 2025",
+      "institution": "ETH Zürich",
+      "url": "https://metaphor.ethz.ch/x/2025/fs/401-2374-24L/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "ET-E01｜题目：T 在 {0,1,2} 上加 1 模 3，单点质量为 (1/2,1/4,1/4)。用一个集合检验保测性，并求使该 T 保测的概率向量。\n解析：集合 {0} 的原像是 {2}，质量 1/4，与 1/2 不同。若保测，每一点的质量等于前驱质量，因此三点均为 1/3，这时任意集合的质量也保持。\n掌握检查：保测定义比较集合和它的原像，单点已足够构造反例。"
+    },
+    {
+      "type": "证明题",
+      "description": "ET-E02｜题目：在 [0,1) 的 Lebesgue 概率下，T(x)=2x mod 1。求 [3/8,5/8) 的原像与长度，并说明如何把区间结论用于 Borel 集。\n解析：两段原像分别为 [3/16,5/16)、[11/16,13/16)，各长 1/8，共 1/4。任意半开区间都由两份缩半平移构成。μ 与 μ∘T⁻¹ 在生成 Borel σ-代数的半开区间上相同，作为概率测度在 Borel 集上相同。\n掌握检查：不可逆映射的原像会有多支。每支只占一半并不意味着不保测。"
+    },
+    {
+      "type": "基础题",
+      "description": "ET-E03｜题目：X 是模 12 的均匀空间，T(i)=i+5 mod 12。求 4 的第 7 次迭代和轨道周期，并判定遍历。\n解析：T⁷(4)=4+7×5=39 模 12 得 3。周期最小正 n 满足 12 整除 5n，由互素性得 n=12。全体为一个循环，故均匀测度下遍历。\n掌握检查：周期用整除条件计算，不能只从出现几次不同值推断。"
+    },
+    {
+      "type": "证明题",
+      "description": "ET-E04｜题目：在模 10 的均匀空间上令 T(i)=i+4 mod 10。列出所有不变集合，说明是否遍历。\n解析：加 4 保持奇偶，且在各奇偶类中除以 2 后等价于模 5 加 2，是完整循环。不变集恰为 ∅、偶类、奇类、全集，共 4 个。两类的测度各 1/2，所以不遍历。\n掌握检查：证明各奇偶集内部没有更细的不变分块。"
+    },
+    {
+      "type": "综合题",
+      "description": "ET-E05｜题目：沿主例同一变换从 4 出发，算前 7 项均值，与长期极限和空间积分对照。\n解析：记录 (4,0,2,4,0,2,4)，和 16，均值 16/7。所在偶循环的均值为 2，长期趋于 2。全空间积分 5/2 同时含奇循环。\n掌握检查：前 7 项从第 0 步计。不要用有限残项替代长期极限。"
+    },
+    {
+      "type": "证明题",
+      "description": "ET-E06｜题目：圆周旋转 3/8，从 1/16 出发。算一个周期内在 [0,1/4) 的频率，再构造一个测度严格介于 0 和 1 的不变集合。\n解析：周期 8，轨道是所有奇数倍的 1/16，区间含 1/16、3/16，频率 1/4。取 A=∪ₖ₌₀⁷[k/8,k/8+1/16)，旋转使 k 变为 k+3 模 8，故 A 不变，测度 1/2。\n掌握检查：一个事件的时间频率可能刚好等于面积，遍历必须处理所有不变集合。"
+    },
+    {
+      "type": "基础题",
+      "description": "ET-E07｜题目：在模 8 的均匀空间上 T(i)=i+3 mod 8，A={1,5}。分别从 1、5 求第一次正时间返回 A 的步数及返回点。\n解析：从 1 的前四步是 4、7、2、5，从 5 是 0、3、6、1。两者都在第 4 步首次回到 A，但回到另一个点。下一轮再过 4 步回到原始点。\n掌握检查：区分返回集合与返回起点。"
+    },
+    {
+      "type": "证明题",
+      "description": "ET-E08｜题目：证明强混合蕴含遍历，并用模 2 的加一映射说明反向不成立。\n解析：若 A 不变，μ(A∩T⁻ⁿA)=μ(A)，取混合极限得 μ(A)=μ(A)²，故质量为 0 或 1。模 2 加一只有一个循环，所以遍历。A={0} 的交集质量在偶数步 1/2、奇数步 0，未趋于 1/4。\n掌握检查：混合要每个 n 的极限。把振荡数列取时间平均并不验证强混合。"
+    },
+    {
+      "type": "综合题",
+      "description": "ET-E09｜题目：在 Bernoulli 左移位中，P(bit=1)=1/4。令 A={x₀=1,x₁=0}。算 μ(A)、μ(A∩T⁻³A) 与 μ(A∩T⁻¹A)。\n解析：单事件为 (1/4)(3/4)=3/16。距离 3 的两组坐标不交，联合概率 (3/16)²=9/256。距离 1 时 A 要求 x₁=0，而 T⁻¹A 要求 x₁=1，故联合概率为 0。\n掌握检查：先列出事件依赖的坐标，再判断可否使用独立性。"
+    },
+    {
+      "type": "基础题",
+      "description": "ET-E10｜题目：一个观察分割的三块概率为 1/2、1/4、1/4。以 2 为底求单时点熵，以及三次独立重复观测的联合熵和每步平均熵。\n解析：H=1/2×1+1/4×2+1/4×2=3/2 bit。独立时联合概率乘积，每次的负对数信息相加，三次联合熵 9/2 bit，每步 3/2 bit。\n掌握检查：log 底数决定单位。独立条件用于从边际熵求联合熵。"
+    },
+    {
+      "type": "证明题",
+      "description": "ET-E11｜题目：对主例的有限六点系统，分别考虑奇偶分割和单点分割。求 n≥1 时的联合熵并由此推广系统熵。\n解析：奇偶在 T 下保持，联合分割仍有两块，熵为 1 bit。单点分割的每个原像仍为单点分割，熵 log₂6。任何有限分割的共同细化最多六个非空块，联合熵至多 log₂6，所以各熵率为 0，系统熵也是 0。\n掌握检查：要给出对所有 n 的界，再除以 n 取极限。"
+    },
+    {
+      "type": "实验题",
+      "description": "ET-E12｜题目：比较两个平稳二元过程。甲为独立 Bernoulli(1/4)，乙先抽一次 Bernoulli(1/4) 再永远重复。枚举长度 3 的块概率并比较单步熵、三步熵和熵率。\n解析：两者边际熵都是 H₂(1/4)≈0.811278 bit。甲的八个块概率按 1 的个数 k 取 (1/4)ᵏ(3/4)³⁻ᵏ，三步熵为 3H₂≈2.433834 bit，熵率为 H₂。乙只有全零、全一的块有正概率，分别 3/4、1/4，三步熵仍是 H₂，熵率为 0。\n掌握检查：对照相同边际分布和不同时间依赖。零概率项不计入对数和。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "用有限轨道与符号块核对遍历统计",
+      "description": "枚举三种模加法系统的循环、不变分割、回归时和轨道平均。选一个周期性反例和一个 Bernoulli 模型，在同样的时间距离画出联合概率。最后对两种依赖程度不同的二元过程计算多阶块熵，说明有限 n 与极限的差异。",
+      "deliverable": "可复跑程序、三个循环表、返回时和时间平均表、联合概率与块熵图、证明和假设。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 ET-E01–E10 中至少八题，ET-E02、E06、E08、E09 必须正确。能写出原像及不变集。",
+    "proficient": "完成 ET-E01–E12 和项目，另给一个非遍历保测系统，用两条不同循环算条件均值。",
+    "researchReady": "能读同群动力系统的更深入材料，使用 ET-E08、E12 区分遍历、混合和熵率。一般速度界、熵等价分类及多重回归需要独立论证。"
+  }
+}

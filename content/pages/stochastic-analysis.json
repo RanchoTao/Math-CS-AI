@@ -1,0 +1,314 @@
+{
+  "schemaVersion": 2,
+  "slug": "stochastic-analysis",
+  "title": "随机分析",
+  "aliases": [],
+  "kind": "frontier",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "把有限维扩散、噪声方向的微分及无穷维随机卷积放在共同的算子框架中。学完能区分初值灵敏度与噪声灵敏度，计算 Malliavin 协方差，并用谱求和检验线性随机 PDE 的解空间。",
+  "why": "随机微分方程提供适应解和流，泛函分析提供 Hilbert 空间、伴随和半群。开始前先解一个线性加性噪声方程，再用正交基写平方范数。随机积分与随机微分方程页提供基础，本页用这些工具组织灵敏度、密度与算子演化。先读 [SA-H] 与 [SA-M] 做 SA-E01–E07，再读 [SA-P] 做 E08–E12，最后对照导数和余项检查。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "扩散的终值会随两种输入改变：初始位置和整段驱动噪声。前者给出随机流如何移动邻近点，后者给出哪些方向可由噪声抵达。在线性热方程里，空间模态越高就衰减得越快。把每个模态的能量相加，就能判断连续噪声经过半群之后是否落在预期的函数空间。",
+    "definitions": [
+      {
+        "term": "随机流",
+        "english": "stochastic flow",
+        "statement": "对同一驱动噪声，用 Φₛ,ₜ(x) 表示从时刻 s 的 x 到 t 的解映射。合适的流版本满足沿中间时刻的复合。",
+        "cite": {
+          "source": "SA-H",
+          "at": "§4.6 Stochastic variation of constants、§6.2 的线性化式 (6.13)"
+        }
+      },
+      {
+        "term": "Malliavin 导数",
+        "english": "Malliavin derivative",
+        "statement": "对随机变量沿 Gaussian 噪声空间 H 中的方向求导，得到 H 值梯度 DF。圆柱变量上由普通链式规则定义。",
+        "cite": {
+          "source": "SA-H",
+          "at": "§5.2 The Malliavin derivative operator"
+        }
+      },
+      {
+        "term": "Malliavin 协方差",
+        "english": "Malliavin covariance matrix",
+        "statement": "随机向量 F 的矩阵分量为 Mᵢⱼ=⟨DFᵢ,DFⱼ⟩_H。其秩描述噪声方向在当前样本能张成何空间。",
+        "cite": {
+          "source": "SA-H",
+          "at": "§6.1 式 (6.3)"
+        }
+      },
+      {
+        "term": "散度算子",
+        "english": "divergence operator",
+        "statement": "在合适定义域中，δ 是 Malliavin 导数的对偶，E[Fδ(h)]=E⟨DF,h⟩。",
+        "cite": {
+          "source": "SA-H",
+          "at": "§5.3 The Skorokhod integral / divergence operator"
+        }
+      },
+      {
+        "term": "随机卷积",
+        "english": "stochastic convolution",
+        "statement": "用线性演化半群传播噪声增量，Zₜ=∫₀ᵗS(t−s)QdWₛ。",
+        "cite": {
+          "source": "SA-P",
+          "at": "Definition 6.5，式 (6.3)"
+        }
+      },
+      {
+        "term": "温和解",
+        "english": "mild solution",
+        "statement": "线性方程满足 Xₜ=S(t)X₀+Zₜ。无穷维存在需要检查噪声与半群合成后的可积性。",
+        "cite": {
+          "source": "SA-P",
+          "at": "Definition 6.5、Remark 6.6"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "线性扩散的两种导数和协方差",
+      "claim": "对 dX=−aXdt+σdW，a>0、常数 σ、确定性初值 x，终值的初值导数为 e^(−at)，噪声导数 DᵣXₜ=σe^(−a(t−r))1{r≤t}，协方差为 σ²(1−e^(−2at))/(2a)。",
+      "assumptions": [
+        "Brownian 噪声空间取 H=L²([0,t])，以确定性漂移扰动 W 表示噪声方向。",
+        "使用统一的 Itô 约定，初值与积分核都是确定性的。"
+      ],
+      "steps": [
+        "将 e^(at)Xₜ 微分，漂移抵消，随后积分得 Xₜ=e^(−at)x+σ∫₀ᵗe^(−a(t−s))dWₛ。",
+        "固定同一噪声求 x 导数得 e^(−at)。",
+        "以 Wₛ+ε∫₀ˢh(r)dr 替换 W，ε 的一次系数是 σ∫₀ᵗe^(−a(t−r))h(r)dr。",
+        "由 H 的内积识别梯度 DᵣXₜ，平方积分得到所述 M。",
+        "确定性积分核处，Itô 等距也给 Var(Xₜ)=M。这一相等依赖该线性模型。"
+      ],
+      "conclusion": "初值导数只看初始方向的传播，Malliavin 导数逐时记录驱动方向的影响。",
+      "cite": {
+        "source": "SA-H",
+        "at": "§4.6、§5.2、§6.2 的噪声导数，线性计算为本站推导"
+      }
+    },
+    "example": {
+      "title": "半衰时刻的线性扩散",
+      "problem": "取 a=1、σ=2、x=3、t=log 2，求均值、方差、初值导数。",
+      "steps": [
+        "e^(−t)=1/2，均值为 3/2。",
+        "初值导数等于指数因子 1/2。",
+        "M=4(1−1/4)/2=3/2。本例为 Gaussian，方差等于 M。"
+      ],
+      "answer": "均值 3/2，初值导数 1/2，方差 3/2。",
+      "check": "均值随 x 改变，本例的方差和 Malliavin 协方差不受确定性初值改变。",
+      "cite": {
+        "source": "SA-H",
+        "at": "§4.6 与 §6.1 式 (6.3)，参数为本站构造，方差也由 [SA-M] Theorem 2.5 核对"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "Malliavin 导数是对时间求导。",
+        "right": "它在噪声空间中沿扰动求导。r 是噪声坐标，而非对 t 取时间导数。",
+        "cite": {
+          "source": "SA-H",
+          "at": "§5.2"
+        }
+      },
+      {
+        "wrong": "每个随机变量的 M 等于普通方差。",
+        "right": "M 一般可随机。方差是对概率取期望定义的统计量，线性 Gaussian 例才有这里的相等。",
+        "cite": {
+          "source": "SA-H",
+          "at": "§6.1 式 (6.3)"
+        }
+      },
+      {
+        "wrong": "M 非零即可调用光滑密度定理。",
+        "right": "向量要检查满秩，按所用充分条件还须 Malliavin 光滑与逆矩阵矩条件。",
+        "cite": {
+          "source": "SA-H",
+          "at": "Theorem 6.7"
+        }
+      },
+      {
+        "wrong": "每一模态方差有限便得到 Hilbert 值卷积。",
+        "right": "还须总方差可求和，对应 Hilbert–Schmidt 可积性。",
+        "cite": {
+          "source": "SA-P",
+          "at": "Remark 6.6"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给定线性 SDE，求流的复合及初值导数。",
+    "用确定性噪声扰动推导一维 Malliavin 导数。",
+    "计算有限 Gaussian 向量的协方差和秩。",
+    "用 Gaussian 分部积分验证导数与散度的对偶。",
+    "从对角半群和噪声求卷积模态的方差与迹。",
+    "根据迹的收敛和密度判据解释实验的适用范围。"
+  ],
+  "coreTopics": [
+    "随机流与灵敏度",
+    "Gaussian 方向微分",
+    "导数与散度对偶",
+    "Malliavin 协方差",
+    "密度非退化",
+    "半群与随机卷积",
+    "模态与迹"
+  ],
+  "syllabus": [
+    {
+      "title": "随机流和初值",
+      "topics": [
+        "固定同一噪声，区分时刻复合和独立试验。常数系数公式便于逐项检验流。",
+        "阅读 [SA-H] §4.6 和 §6.2，完成 SA-E01、E02。"
+      ]
+    },
+    {
+      "title": "Gaussian 方向导数",
+      "topics": [
+        "先对圆柱变量用链式规则，转向噪声先验可扰动方向。",
+        "阅读 [SA-H] §5.2，复核主例并完成 SA-E03、E04。"
+      ]
+    },
+    {
+      "title": "分部积分与散度",
+      "topics": [
+        "在合适试验空间用 δ 表示导数的对偶。先在一维标准 Gaussian 上验证。",
+        "阅读 [SA-H] §5.3，完成 SA-E05。"
+      ]
+    },
+    {
+      "title": "协方差与光滑密度",
+      "topics": [
+        "把 M 写成梯度的 Gram 矩阵。联合满秩与边缘的非零方差应分别查。",
+        "阅读 [SA-H] §6.1 式 (6.3) 与 Theorem 6.7，完成 SA-E06、E07。"
+      ]
+    },
+    {
+      "title": "半群与温和解",
+      "topics": [
+        "先用谱分解求每个标量卷积，再用 Itô 等距相加。迹条件决定 Hilbert 范数中的平均能量。",
+        "阅读 [SA-P] §2.3、Definition 6.5、Remark 6.6 及 [SA-M] Theorem 2.5，完成 SA-E08–E10。"
+      ]
+    },
+    {
+      "title": "截断、收敛和节点边界",
+      "topics": [
+        "数值模拟只处理有限模态，证明需要估计整个尾部。非线性漂移要回到温和方程检查假设。",
+        "阅读 [SA-P] Remark 6.6、Theorem 7.1，完成 SA-E11、E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[SA-H] Advanced Stochastic Analysis",
+      "institution": "Martin Hairer",
+      "url": "https://www.hairer.org/notes/StochasticAnalysisCourse.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[SA-P] An Introduction to Stochastic PDEs",
+      "institution": "Martin Hairer",
+      "url": "https://arxiv.org/pdf/0907.4178",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SA-M] Lecture 18：Itō Calculus",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/ef2c66c8079ba656210ad1fd4a5e2fa8_MIT18_S096F13_lecnote18.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "SA-H",
+      "sourceType": "教师讲义",
+      "title": "[SA-H] Advanced Stochastic Analysis",
+      "institution": "Martin Hairer",
+      "url": "https://www.hairer.org/notes/StochasticAnalysisCourse.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "SA-P",
+      "sourceType": "教师讲义",
+      "title": "[SA-P] An Introduction to Stochastic PDEs",
+      "institution": "Martin Hairer",
+      "url": "https://arxiv.org/pdf/0907.4178",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "SA-M",
+      "sourceType": "大学课程",
+      "title": "[SA-M] Lecture 18：Itō Calculus",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/ef2c66c8079ba656210ad1fd4a5e2fa8_MIT18_S096F13_lecnote18.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "SA-E01｜题目：相同 Brownian 驱动下，a=2 的线性扩散从 2 与 7 出发，求时间 (log 2)/2 的解差。\n解析：噪声项相消。初值差 5 乘 e^(−2t)=1/2 得 5/2。\n掌握检查：共同噪声是相消条件，两个独立过程不能这样逐样本计算。"
+    },
+    {
+      "type": "证明题",
+      "description": "SA-E02｜题目：无漂移加性流 Φₛ,ₜ(x)=x+3(Wₜ−Wₛ)。证明复合，并取 W₀=0、W₁=2、W₂=1、x=4 算两条路线。\n解析：相邻增量相加为 W₂−W₀。分步 4→10→7，直接 4+3=7，复合恒等。\n掌握检查：使用同一噪声轨道，第二段增量为 −1。"
+    },
+    {
+      "type": "综合题",
+      "description": "SA-E03｜题目：令 F=W₂²，求 DᵣF 和 M，并在 W₂=3 的代入值上计算。\n解析：DᵣF=2W₂·1{r≤2}，M=∫₀²4W₂²dr=8W₂²，代入得 72。\n掌握检查：代入是对公式取值，连续分布下事件 W₂=3 的概率为零。"
+    },
+    {
+      "type": "证明题",
+      "description": "SA-E04｜题目：令 F=W₁(W₃−W₁)，写出噪声导数，并说明可否用确定性向量代替。\n解析：对前一段 r∈[0,1] 的导数为 W₃−W₁，后一段 r∈(1,3] 为 W₁，其余为零。导数是随机分段函数。\n掌握检查：两个不相交增量对应不同噪声方向。"
+    },
+    {
+      "type": "证明题",
+      "description": "SA-E05｜题目：一维标准 Gaussian Z 上，给 f(z)=z³，验证 E[f′(Z)]=E[Zf(Z)]。\n解析：由密度导数 ϕ′=−zϕ 积分分部，边界为零。左为 3E[Z²]=3，右为 E[Z⁴]=3。\n掌握检查：多项式乘 Gaussian 密度在无穷消失。"
+    },
+    {
+      "type": "综合题",
+      "description": "SA-E06｜题目：独立标准 Gaussian Z₁、Z₂，令 F=(Z₁+Z₂,Z₁−Z₂)。求 M 及行列式。\n解析：梯度分别 (1,1)、(1,−1)，Gram 矩阵为 diag(2,2)，行列式 4。两向量张成 ℝ²。\n掌握检查：用正交标准方向求内积。"
+    },
+    {
+      "type": "证明题",
+      "description": "SA-E07｜题目：令 F=(Z,2Z)，求 M 的秩，判断是否有二维 Lebesgue 密度。\n解析：M=((1,2),(2,4))，行列式 0、秩 1。样本落在直线 y=2x，该线二维测度为零，故无二维密度。\n掌握检查：两个边缘各有密度仍不足以推出联合密度。"
+    },
+    {
+      "type": "综合题",
+      "description": "SA-E08｜题目：对 uᵢ 的 SDE duᵢ=−λᵢuᵢdt+qᵢdWᵢ，取零初值与独立噪声。给 λ=(1,4)、q=(1,2)，求平稳方差与总能量。\n解析：每个稳态方差是 qᵢ²/(2λᵢ)，为 1/2、1/2，总能量 1。独立性使交叉协方差为零。\n掌握检查：取时间趋于无穷，与有限时因子 1−e^(−2λᵢt) 区分。"
+    },
+    {
+      "type": "证明题",
+      "description": "SA-E09｜题目：无限维对角例 λₙ=n²、qₙ=1、t>0。证明卷积有有限 Hilbert 平方均值，并给 N 阶尾界。\n解析：方差为 (1−e^(−2n²t))/(2n²)≤1/(2n²)。用积分比较 ∑ₙ>N1/(2n²)≤1/(2N)，因此正交部分和在 L²(Ω;H) 收敛。\n掌握检查：不能只证明每一模态存在。"
+    },
+    {
+      "type": "证明题",
+      "description": "SA-E10｜题目：改为 λₙ=n、qₙ=1，固定 t>0，比较迹。\n解析：因 1−e^(−2nt)≥1−e^(−2t)>0，方差总和至少为正系数乘 ∑1/n，发散。当前 Hilbert 空间中的 L² 卷积条件失败。\n掌握检查：说明 t>0 的正下界，不能据此排除更弱空间。"
+    },
+    {
+      "type": "实验题",
+      "description": "SA-E11｜题目：以 SA-E09 的尾界比较 N=10 与 N=20 的均方尾部上界。若报告均方根，分别用什么值？\n解析：平方均值上界依次为 1/20、1/40。开根后是 1/√20 和 1/√40，改进因子为 √2。\n掌握检查：区分平方误差与平方根误差。"
+    },
+    {
+      "type": "研究型问题",
+      "description": "SA-E12｜题目：某截断模拟的终值样本矩阵满秩。能否直接推出无限模态解具有光滑密度？\n解析：满秩只支持所测有限投影的样本判断。有限维真分布需核对随机导数、逆矩和维数。无限维还需定义目标参照测度及极限中的一致性质。\n掌握检查：写出在哪个空间、相对于什么测度声明密度。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "线性随机热模态的谱复核",
+      "description": "用精确 Gaussian 模态步进比较若干截断级。报告方差误差、Hilbert 尾界和固定有限投影的协方差。对比 λₙ=n 与 n² 的谱和并解释有限图能支持什么。",
+      "deliverable": "可运行模拟、种子及截断参数、可复算谱表和适用空间说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 SA-E01–E12 至少九题，SA-E03、E05–E07、E09、E10 正确。",
+    "proficient": "完成 SA-E01–E12 与项目，为另一组衰减噪声推导迹判据并核对。",
+    "researchReady": "用 SA-E06–E12 的非退化与迹检查进入随机流、Hörmander 理论和非线性 SPDE 的阅读。有限模态验证只覆盖已检查的投影和解空间估计。"
+  }
+}

@@ -1268,7 +1268,7 @@
       "cluster": "m-probability",
       "stage": 4,
       "type": "course",
-      "summary": "测度概率论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用概率测度描述随机变量的分布、独立性和收敛。学完能按事件上的积分计算并验证条件期望，推导塔律，并用反例区分几乎必然、依概率、依分布和均值意义下的收敛。",
       "prerequisites": [
         "measure-theory",
         "probability"
@@ -1288,7 +1288,7 @@
       "cluster": "m-probability",
       "stage": 4,
       "type": "course",
-      "summary": "随机过程的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把随时间变化的随机量写成联合分布与样本路径。学完能计算有限状态链的转移、首次到达和平稳分布，辨别平稳性，并分析泊松计数和更新间隔。",
       "prerequisites": [
         "probability",
         "real-analysis-1"
@@ -1308,7 +1308,7 @@
       "cluster": "m-probability",
       "stage": 5,
       "type": "course",
-      "summary": "鞅论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用随时间增加的信息刻画条件平均意义下无漂移的过程。学完能构造离散鞅，检查停时与可选采样的条件，计算随机游走的击中概率和时长，并区分几乎处处收敛与 L¹ 收敛。",
       "prerequisites": [
         "rigorous-probability"
       ],
@@ -1327,7 +1327,7 @@
       "cluster": "m-probability",
       "stage": 5,
       "type": "course",
-      "summary": "Brownian 运动的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "研究具有独立高斯增量的连续时间过程及其路径性质。学完能计算联合分布与首次命中概率，验证二次变差，并推导转移半群的生成元。",
       "prerequisites": [
         "rigorous-probability",
         "stochastic-processes"
@@ -1347,7 +1347,7 @@
       "cluster": "m-probability",
       "stage": 6,
       "type": "course",
-      "summary": "随机积分与 Itô 公式的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "在给定信息流上构造对 Brownian 运动的积分，计算二次变差导致的链式法则修正。学完能推导 Itô 等距、核对乘积积分，并用密度换测度得到漂移变换。",
       "prerequisites": [
         "martingales",
         "brownian-motion"
@@ -1367,7 +1367,7 @@
       "cluster": "m-probability",
       "stage": 6,
       "type": "course",
-      "summary": "随机微分方程的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "从漂移和 Brownian 噪声规定随机过程的演化。学完能区分强解和弱解，解线性扩散，推导概率密度方程，并用共享噪声检验离散模拟。",
       "prerequisites": [
         "stochastic-calculus",
         "ode"
@@ -1387,7 +1387,7 @@
       "cluster": "m-probability",
       "stage": 7,
       "type": "frontier",
-      "summary": "随机分析的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把有限维扩散、噪声方向的微分及无穷维随机卷积放在共同的算子框架中。学完能区分初值灵敏度与噪声灵敏度，计算 Malliavin 协方差，并用谱求和检验线性随机 PDE 的解空间。",
       "prerequisites": [
         "sde",
         "functional-analysis"
@@ -1407,7 +1407,7 @@
       "cluster": "m-probability",
       "stage": 2,
       "type": "course",
-      "summary": "常微分方程的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "从给定状态和变化率建立常微分方程（ordinary differential equation），求一阶和二阶典型初值问题的解。用线性系统、相平面（phase plane）与数值步进比较长期方向和局部近似。",
       "prerequisites": [
         "calculus",
         "linear-algebra"
@@ -1427,7 +1427,7 @@
       "cluster": "m-probability",
       "stage": 4,
       "type": "course",
-      "summary": "动力系统的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用演化规则研究轨道的长期行为。学完能区分吸引、排斥与周期运动，证明固定点判据，定位简单分岔，并用圆周映射核对混沌的三个拓扑条件。",
       "prerequisites": [
         "ode",
         "real-analysis-2"
@@ -1447,7 +1447,7 @@
       "cluster": "m-probability",
       "stage": 5,
       "type": "course",
-      "summary": "遍历理论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "研究保测动力系统的长时间统计。学完能判别简单系统的遍历性，用 Birkhoff 定理识别时间平均的极限，并计算典型分割的熵率。",
       "prerequisites": [
         "measure-theory",
         "dynamical-systems",
@@ -1468,7 +1468,7 @@
       "cluster": "m-probability",
       "stage": 4,
       "type": "course",
-      "summary": "控制理论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "以状态和输入描述动态系统，分析传感器能辨别的状态与执行器能改变的方向。学完能检验可控性和可观性、配置线性系统极点，算出反馈误差并复核采样轨迹。",
       "prerequisites": [
         "ode",
         "linear-algebra",
@@ -3939,7 +3939,7 @@
       "cluster": "m-probability",
       "stage": 3,
       "type": "course",
-      "summary": "信息论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用有限概率表计算熵、互信息与 KL 散度，证明二进制前缀码的平均长度下界，再比较无损压缩、带噪信道与允许失真的表示分别受什么限制。",
       "prerequisites": [
         "probability",
         "calculus"
