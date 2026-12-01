@@ -1,0 +1,348 @@
+{
+  "schemaVersion": 2,
+  "slug": "computational-physics",
+  "title": "计算物理",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用离散时间或网格模拟粒子运动、扩散和不同尺度的物理过程。学完能检验稳定性、守恒量与收敛，并比较细步和粗粒化结果。",
+  "why": "科学计算提供误差分析和近似算法，偏微分方程提供扩散等连续模型。本页在人工弹簧、热扩散和游走中把方程、离散算法和物理检验接起来。同群计算科学关注可复现工作流及耦合，本页先核对单项物理算法和尺度影响。真实材料建模、多场耦合和大型并行求解留给专门内容。入门应能手算一阶显式步和三点中心差分，并能区分截断误差与稳定条件。先按 [CP-C] 跟算粒子题，再读扩散和游走资料做 CP-E05–E07，最后用代码完成后续误差与尺度实验。习题和完成门槛为本项目编写的 draft，各类资料有独立考核。",
+  "lesson": {
+    "intuition": "推一辆被弹簧牵着的小车，模型会给当前位置的加速度。模拟只能每隔一段时间读一次状态，再更新速度和位置。看起来每一步都差得很小，长时间后仍可能因为一点偏差总朝同一方向累积而严重走样。另一类模拟把温度分给网格点，每步只和邻居交换。网格缩小时，时间步也要跟着变，否则相邻点的交替偏差会变大。若快摆动和慢变化同时存在，可以先问两者是否独立，哪些细节必须保留，再决定哪个尺度用小步，以及用什么物理量检查近似。",
+    "definitions": [
+      {
+        "term": "粒子状态与可分离动力学",
+        "english": "particle state and separable dynamics",
+        "statement": "在归一质量的一维保守系统中，粒子状态为位置 q 和动量 p，满足 q′=p、p′=−U′(q)。能量为 H=(p²/2)+U(q)。多粒子时每个坐标有对应的力。",
+        "cite": {
+          "source": "CP-C",
+          "at": "式 (26)–(29) 的可分离 Hamiltonian 与单振子"
+        }
+      },
+      {
+        "term": "速度 Verlet 积分",
+        "english": "velocity Verlet integration",
+        "statement": "把动量推进半步，按中间动量推进位置一步，再由新位置推进动量半步。对于可分离 Hamiltonian，这是对称的显式分步法。",
+        "cite": {
+          "source": "CP-C",
+          "at": "式 (26)–(28) 及后面的 separable Hamiltonian 段"
+        }
+      },
+      {
+        "term": "显式热扩散步",
+        "english": "explicit diffusion step",
+        "statement": "等距网格上用前向时间、中心空间近似 uₜ=D uₓₓ。令 r=DΔt/(Δx)²，内部更新 uᵢ′=(1−2r)uᵢ+r(uᵢ₋₁+uᵢ₊₁)，边界另按模型处理。",
+        "cite": {
+          "source": "CP-B",
+          "at": "FTCS: Forward Euler in Time, Centered in Space 小节的更新式与 r 定义"
+        }
+      },
+      {
+        "term": "放大因子",
+        "english": "amplification factor",
+        "statement": "对周期常系数网格取空间 Fourier 模态，单步后振幅乘以 g(θ)。在每个模态 |g(θ)|≤1 的条件下，单步不会放大任一 Fourier 分量。",
+        "cite": {
+          "source": "CP-B",
+          "at": "FTCS 小节内按 Fourier 模态推导的 g(k) 与 r≤1/2"
+        }
+      },
+      {
+        "term": "时间尺度分离与粗粒化",
+        "english": "separation of time scales and coarse-graining",
+        "statement": "快过程与慢过程的典型变化时间差别较大时，可分别表示它们。粗粒化选保留的统计量或状态，再检验从微尺度向宏尺度传递的近似是否合适。",
+        "cite": {
+          "source": "CP-E",
+          "at": "第一页摘要的尺度分离及正文定义 Q、R 的段落"
+        }
+      },
+      {
+        "term": "扩散系数的随机游走匹配",
+        "english": "diffusivity from a random walk",
+        "statement": "对独立对称的 ±ℓ 位移，每步时长 δt。n 步的方差为 nℓ²。与一维无界扩散的方差 2Dt 匹配时，D=ℓ²/(2δt)。",
+        "cite": {
+          "source": "CP-H",
+          "at": "第 10 章式 (10.14)、(10.15)、(10.21) 以及随后的方差对比"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从三段更新导出振子的稳定区间与离散能量",
+      "claim": "质量为 1 的简谐振子使用速度 Verlet。若 0<hω<2，则更新保持正定二次量 (p²+κq²)/2，其中 κ=ω²(1−(hω)²/4)。",
+      "assumptions": [
+        "连续模型 q′=p、p′=−ω²q，ω>0，步长 h 为正且固定。",
+        "只讨论这个线性振子和精确算术，离散不变量取此处定义的二次形式。"
+      ],
+      "steps": [
+        "先令 p_half=p−hω²q/2，再更新 q′=q+h p_half，最后令 p′=p_half−hω²q′/2。这里带撇号的是下一步状态。",
+        "把半步量消去，设 a=1−(hω)²/2，则 q′=aq+hp，p′=−hκq+ap。",
+        "直接展开 (p′)²+κ(q′)²。交叉项 −2ahκqp 和 2ahκqp 相消，得到 (a²+h²κ)(p²+κq²)。",
+        "把 a、κ 代入，a²+h²κ=1，所以这份二次量逐步保持。0<hω<2 时 κ>0，因而它给 q、p 各自的统一界。",
+        "物理能量与二次量相差 (ω²−κ)q²/2。它一般每步可变，但差值由 q 的上界控制。把步长取反并逆序执行半步，也可恢复先前状态。"
+      ],
+      "conclusion": "简单振子中，检查二次量与步长能区分有界误差和能量漂移。实际模拟还需验证力模型、时间尺度、初值和离散误差。",
+      "cite": {
+        "source": "CP-C",
+        "at": "式 (26)–(30) 的 velocity Verlet、振子与 shadow Hamiltonian"
+      }
+    },
+    "example": {
+      "title": "同一步里比较物理能量和离散不变量",
+      "problem": "令 ω=1、h=1/2，从 q=1、p=0 开始做一次速度 Verlet。给新状态、物理能量和离散不变量。",
+      "steps": [
+        "半步动量 p_half=0−(1/4)·1=−1/4。位置 q′=1+(1/2)(−1/4)=7/8。",
+        "新位置给最后半步 p′=−1/4−(1/4)(7/8)=−15/32。",
+        "物理能量 H=(q²+p²)/2，从 1/2 变为 ((7/8)²+(15/32)²)/2=1009/2048，减少 15/2048。",
+        "κ=1−(1/2)²/4=15/16。离散二次量初值 15/32，代入新状态仍是 15/32。",
+        "因为 0<hω<2，正定的离散量能限制后续振幅。单步物理能量的差值不应解释为必定持续耗散。"
+      ],
+      "answer": "(q′,p′)=(7/8,−15/32)，H=1009/2048，离散量仍为 15/32。",
+      "check": "用新位置完成最后半步力更新，并用两个不同的 q² 系数分别计算两种能量。",
+      "cite": {
+        "source": "CP-C",
+        "at": "式 (26)–(30)，步长与数值为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "辛积分算法每一步都会完全保持真实 Hamiltonian。",
+        "right": "离散结构可以约束修正后的二次量，并允许真实能量在范围内波动。主例两种能量在第一步已经不同。",
+        "cite": {
+          "source": "CP-C",
+          "at": "式 (29)、(30) 和其后振子图"
+        }
+      },
+      {
+        "wrong": "热方程的显式步与空间二阶差分组合后就自动稳定。",
+        "right": "在常系数一维网格上，最高频的振幅乘 1−4r。步长或网格不匹配时，|1−4r| 可能大于 1。",
+        "cite": {
+          "source": "CP-B",
+          "at": "FTCS 小节内的 g(k)=1−4r sin²(kΔx/2)"
+        }
+      },
+      {
+        "wrong": "固定零温边界下，每步都必须保持网格内部的温度和。",
+        "right": "固定温度边界可带走热量。应根据边界通量决定查整体守恒还是查耗散或范围约束。",
+        "cite": {
+          "source": "CP-M",
+          "at": "Lecture 14 的 1D Heat Conduction 网格和边界条件"
+        }
+      },
+      {
+        "wrong": "只要粗模型匹配位移方差，每条微观路径或位置分布都会保留。",
+        "right": "方差是一个统计量。粗粒化还应明确均值、尾部或路径统计中哪些需要另测。短步离散位置分布可与连续模型明显不同。",
+        "cite": {
+          "source": "CP-H",
+          "at": "第 10 章的二项式随机游走与连续扩散对照"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "对单位质量振子的时间步推导更新矩阵，检查稳定区间与离散二次不变量。",
+    "用离散力和时间步计算两粒子的动量变化并核对守恒。",
+    "实现一维显式扩散并由最高频给出放大或衰减的数值证据。",
+    "将独立游走的低阶矩与扩散模型匹配，判断哪些统计量被保留。",
+    "设计快慢模式的分别步进，对比计算量和稳定约束。",
+    "以精确解、步长收敛率和长期能量复核计算实验。"
+  ],
+  "coreTopics": [
+    "物理参数、粒子状态与无量纲化",
+    "速度 Verlet、显式 Euler、离散能量",
+    "扩散网格与边界",
+    "Fourier 模态稳定性",
+    "随机游走与连续扩散",
+    "时间尺度分离和粗粒化",
+    "模拟复算与误差证据"
+  ],
+  "syllabus": [
+    {
+      "title": "从物理方程到粒子状态",
+      "topics": [
+        "先选时间和速度尺度，把恢复力写成位置的函数。独立在各粒子上累积净力可检验总动量。",
+        "读 [CP-C] 的可分离动力学与式 (29)，做 CP-E01、E02。"
+      ]
+    },
+    {
+      "title": "粒子推进和长期能量",
+      "topics": [
+        "对照显式 Euler 与速度 Verlet 的单步映射，分别检查位置误差和结构量。",
+        "读 [CP-C] 式 (26)–(31)，做 CP-E03、E04、E08、E12。"
+      ]
+    },
+    {
+      "title": "一维扩散、边界与稳定",
+      "topics": [
+        "根据 r 装配更新。周期模态用于推导常系数稳定界，具体区间还要处理边界条件。",
+        "读 [CP-B] FTCS、Von Neumann stability analysis 与 [CP-M] 的一维热传导，做 CP-E05、E06、E11。"
+      ]
+    },
+    {
+      "title": "从游走样本到扩散量",
+      "topics": [
+        "细尺度用独立步进，宏观先对照方差和时间。短轨迹的分布形状与连续近似分别核对。",
+        "读 [CP-H] 第 10 章式 (10.14)–(10.21)，做 CP-E07、E10。"
+      ]
+    },
+    {
+      "title": "不同时间步与尺度交接",
+      "topics": [
+        "在解耦模型中可分别选步，输出比较快慢更新次数。若重新耦合，则还有交接误差和稳定性条件。",
+        "读 [CP-E] 前两页的尺度分离与粗模型思路，做 CP-E09。"
+      ]
+    },
+    {
+      "title": "验证与节点边界",
+      "topics": [
+        "用已知解核对短时收敛，用界值解释长时形状，再查配置和随机种子。真实粒子体系和多物理求解需额外模型与验证。",
+        "完成项目，参照 [CP-C] 的振子对照图与 [CP-B] 的显式数值实验。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[CP-C] Symplectic Methods for Integrating Hamiltonian Systems",
+      "institution": "Maria Cameron，University of Maryland",
+      "url": "https://math.umd.edu/~mariakc/AMSC661/LectureNotes/SymplecticMethods.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CP-B] Explicit and Implicit Time-Stepping: FTCS and BTCS",
+      "institution": "Universität Bielefeld",
+      "url": "https://roesner.pages.ub.uni-bielefeld.de/lectures/computational-physics/semester/sose2026/lecture/08_pde/01_diffusion_ftcs_btcs.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CP-H] Computational Physics · Random Walks and the Metropolis Algorithm",
+      "institution": "Morten Hjorth-Jensen，University of Oslo",
+      "url": "https://www.physics.udel.edu/~bnikolic/teaching/phys660/PDF/computational_physics.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[CP-E] Heterogeneous multiscale method: A general methodology for multiscale modeling",
+      "institution": "Weinan E、Björn Engquist、Zhongyi Huang，Physical Review B",
+      "url": "https://web.math.princeton.edu/~weinan/pdf_files/hmm%20general.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CP-M] MIT 2.29 Numerical Fluid Mechanics · Lecture 14",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/2-29-numerical-fluid-mechanics-spring-2015/b9ada91abb3ab7910c87f8193c6c6611_MIT2_29S15_Lecture14.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "CP-C",
+      "sourceType": "教师讲义",
+      "title": "[CP-C] Symplectic Methods for Integrating Hamiltonian Systems",
+      "institution": "Maria Cameron，University of Maryland",
+      "url": "https://math.umd.edu/~mariakc/AMSC661/LectureNotes/SymplecticMethods.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CP-B",
+      "sourceType": "教师讲义",
+      "title": "[CP-B] Explicit and Implicit Time-Stepping: FTCS and BTCS",
+      "institution": "Universität Bielefeld",
+      "url": "https://roesner.pages.ub.uni-bielefeld.de/lectures/computational-physics/semester/sose2026/lecture/08_pde/01_diffusion_ftcs_btcs.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CP-H",
+      "sourceType": "教材",
+      "title": "[CP-H] Computational Physics · Random Walks and the Metropolis Algorithm",
+      "institution": "Morten Hjorth-Jensen，University of Oslo",
+      "url": "https://www.physics.udel.edu/~bnikolic/teaching/phys660/PDF/computational_physics.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CP-E",
+      "sourceType": "其他",
+      "title": "[CP-E] Heterogeneous multiscale method: A general methodology for multiscale modeling",
+      "institution": "Weinan E、Björn Engquist、Zhongyi Huang，Physical Review B",
+      "url": "https://web.math.princeton.edu/~weinan/pdf_files/hmm%20general.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CP-M",
+      "sourceType": "教师讲义",
+      "title": "[CP-M] MIT 2.29 Numerical Fluid Mechanics · Lecture 14",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/2-29-numerical-fluid-mechanics-spring-2015/b9ada91abb3ab7910c87f8193c6c6611_MIT2_29S15_Lecture14.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "CP-E01｜题目：弹簧振子 m=2、k=18，取位置尺度 L=2。以 Q=q/L 改写方程。选出使 Q 的方程不带系数的时间变量 τ，并求速度尺度。\n解析：m q″=−kq 给出 ω=√(k/m)=3。设 τ=ωt=3t，则 q″=Lω² d²Q/dτ²。相除得 d²Q/dτ²=−Q，速度单位 Lω=6，时间单位 1/ω=1/3。\n掌握检查：能解释 1/3 是所选的时间单位。完整周期还要乘 2π。"
+    },
+    {
+      "type": "基础题",
+      "description": "CP-E02｜题目：一维两粒子初始位置 (0,3)，质量 (2,1)，初速均为零。弹簧原长 1，刚度 2。求初始力和加速度，用旧力把两个速度推进 h=1/4，再检查总动量。\n解析：伸长 3−0−1=2。左侧受力 4，右侧受力 −4，加速度分别为 2、−4。速度为 (1/2,−1)，总动量 2×1/2−1=0。\n掌握检查：按坐标写清每个力的方向。速度之和无需为零。"
+    },
+    {
+      "type": "证明题",
+      "description": "CP-E03｜题目：质量 1 的振子用显式 Euler，ω=2、h=1/4、初值 (q,p)=(1,0)。求更新状态和能量，再推导一般状态的能量倍数。\n解析：两项均用旧值。q′=q+hp=1，p′=p−hω²q=−1。E 从 2 变成 5/2。一般地展开 (p−hω²q)²+ω²(q+hp)²，交叉项相消，剩下 (1+h²ω²)(p²+ω²q²)，故此例倍数为 5/4。\n掌握检查：若先更新 q 再用它更新 p，就改变了方法，推导也会改变。"
+    },
+    {
+      "type": "基础题",
+      "description": "CP-E04｜题目：把主例从 (7/8,−15/32) 再用 h=1/2 推进一步，给出第二步状态及 I。随后用步长 −1/2 推两次，核对可逆性。\n解析：中间动量 −15/32−7/32=−11/16，位置为 17/32，最后动量 −11/16−17/128=−105/128。代入 κ=15/16 得 I=15/32。负步长依次回到 (7/8,−15/32) 与 (1,0)。\n掌握检查：可逆性要调转积分步长，并执行相同的三段更新。"
+    },
+    {
+      "type": "基础题",
+      "description": "CP-E05｜题目：热扩散 D=1、Δx=1/2、Δt=1/10。温度行 [0,2,1,0]，两端始终保持零。求下一行及内部网格值之和的变化。\n解析：r=2/5。左内部点更新为 2+(2/5)(1−4)=4/5，右内部点保持 1。新行 [0,4/5,1,0]。内部和由 3 变为 9/5，恒温端允许热量流出。\n掌握检查：全部新值用上一行同时计算。零 Dirichlet 边界允许非零热通量。"
+    },
+    {
+      "type": "证明题",
+      "description": "CP-E06｜题目：偶数点周期网格上的温度扰动交替为 ±1。分别取 r=3/5 与 2/5，写出模态增益和四步后的振幅绝对值。\n解析：中心差分的分子为 −4uᵢ，故 g=1−4r 分别为 −7/5 和 −3/5。四次相乘后绝对值为 2401/625 和 81/625。每一步都翻转符号，前一种振幅增长，后一种振幅衰减。\n掌握检查：负增益的绝对值超过 1 才会放大。"
+    },
+    {
+      "type": "基础题",
+      "description": "CP-E07｜题目：随机游走连做 20 次独立对称跳跃，步长为 3/10，每步用时 1/20。计算末位置的期望、方差及匹配的一维扩散系数。\n解析：每步期望为零，方差为 9/100。独立性使位置方差相加，为 9/5。总时长为 1，由 2Dt=9/5 得 D=9/10。\n掌握检查：确定取的是位移方差。用平方根得到的是标准差。"
+    },
+    {
+      "type": "实验题",
+      "description": "CP-E08｜题目：实现单位振子的速度 Verlet。以 (1,0) 为初值，用 16、32、64 个等长步都走到 t=1，对照 q(1)=cos(1)。输出位置误差及相邻误差的比。\n解析：每次重置初值，令 h=1/n。三组误差约为 1.3703×10⁻⁴、3.4244×10⁻⁵、8.5601×10⁻⁶。误差比分别约为 4.0015 和 4.0004，符合固定终止时间的二阶收敛。有限步实验提供证据，一般性阶数仍需推导。\n掌握检查：三次都比较同一终止时间和同一状态分量。"
+    },
+    {
+      "type": "实验题",
+      "description": "CP-E09｜题目：两个独立振子频率为 1 和 8。拟用 h=2/5 走慢振子，h=1/20 走快振子，共模拟 4 个时间单位。比较实际步数、统一用最小步的步数，并判断三个 hω 组合。\n解析：两种单独的步长均使 hω=2/5。若快振子采用宏步，hω=16/5，超出正定稳定区间。分开走需慢 10 步、快 80 步，共 90 步。统一细步需 160 步。在共有的宏步时刻做比较。\n掌握检查：本例约去同步问题是因为两个方程独立。存在耦合时须验证交换频率及误差。"
+    },
+    {
+      "type": "综合题",
+      "description": "CP-E10｜题目：将 4 个独立的 ±1/2 跳跃合为一步，每个小步用时 1/8。列出粗步时间、所有末位移概率，并指出均值与方差相同的连续正态近似漏掉了什么。\n解析：一步时长 1/2。末位置 (−2,−1,0,1,2) 的分子为 (1,4,6,4,1)，分母 16。均值 0、方差 1。连续 N(0,1) 能够匹配两阶矩，取到恰好零的概率为 0，离散概率则是 3/8。\n掌握检查：明确比较点概率。若改成比较小区间概率，问题会变化。"
+    },
+    {
+      "type": "综合题",
+      "description": "CP-E11｜题目：某次测量的三点噪声从左到右是 (−ε,+ε,−ε)，ε=1/1000。分别用 Δx=1/10 和 1/20 求中心二阶差分误差。说明加密时为何应留意噪声。\n解析：差分分子中的噪声为 −ε−2ε−ε=−4ε。除以各自的 (Δx)² 得 −2/5 与 −8/5。网格加密一倍后该噪声分量放大四倍，因而应独立验证噪声影响与光滑数据下的截断误差。\n掌握检查：保留二阶差分的平方步长。"
+    },
+    {
+      "type": "实验题",
+      "description": "CP-E12｜题目：从 (1,0) 以 h=1/8 模拟单位振子 160 步。比较显式 Euler 和速度 Verlet 的物理能量倍数，并用 I 给后者推导整个区间内的上下界。\n解析：Euler 的终点倍数为 (65/64)¹⁶⁰≈11.9493。Verlet 有 κ=255/256，I=255/512，推出 q²≤1。E=I+(1−κ)q²/2，故 E/E₀∈[255/256,1]。逐步输出最小值、最大值和 I 的漂移。\n掌握检查：应分别计算 I 和物理能量。只有前者在精确算术中每步相等。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "实现振子和扩散的验证实验",
+      "description": "实现 Euler、速度 Verlet 和 FTCS，展示不同 hω、r 的轨迹。给振子输出固定终点的误差表与离散能量漂移。给扩散分别用稳定的正弦初值和偶数周期网格的交替扰动，核对解析衰减与放大率，写明边界和步长。",
+      "deliverable": "可复跑的 Python 程序、参数清单、一张误差表、一张模态对照表，以及对稳定界和能量结论的简要说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 CP-E01–E07 中至少六题，CP-E03、E05、E06 必须正确。每项写出更新所用的旧状态。",
+    "proficient": "完成 CP-E01–E12 和项目。能在另一组初值重跑 CP-E08，并验证 CP-E12 中的离散能量守恒。",
+    "researchReady": "可据此开展同群计算科学中的仿真工作流及耦合实验，能为 CP-E09、E10 提出额外的误差指标。实际物理模型的适用范围仍须用数据和独立实验判断。"
+  }
+}
