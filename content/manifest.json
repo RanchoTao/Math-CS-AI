@@ -1494,6 +1494,71 @@
       "title": "虚拟现实与增强现实",
       "aliases": [],
       "path": "./content/pages/vr-ar.json"
+    },
+    {
+      "slug": "cybersecurity-foundations",
+      "title": "网络空间安全基础",
+      "aliases": [],
+      "path": "./content/pages/cybersecurity-foundations.json"
+    },
+    {
+      "slug": "cryptography",
+      "title": "现代密码学",
+      "aliases": [
+        "Cryptography",
+        "Modern Cryptography"
+      ],
+      "path": "./content/pages/cryptography.json"
+    },
+    {
+      "slug": "network-security",
+      "title": "网络安全",
+      "aliases": [],
+      "path": "./content/pages/network-security.json"
+    },
+    {
+      "slug": "software-security",
+      "title": "软件安全",
+      "aliases": [],
+      "path": "./content/pages/software-security.json"
+    },
+    {
+      "slug": "system-security",
+      "title": "系统安全",
+      "aliases": [
+        "System Security"
+      ],
+      "path": "./content/pages/system-security.json"
+    },
+    {
+      "slug": "privacy-computing",
+      "title": "隐私计算",
+      "aliases": [],
+      "path": "./content/pages/privacy-computing.json"
+    },
+    {
+      "slug": "trusted-computing",
+      "title": "可信执行与硬件安全",
+      "aliases": [],
+      "path": "./content/pages/trusted-computing.json"
+    },
+    {
+      "slug": "homomorphic-encryption",
+      "title": "同态加密",
+      "aliases": [],
+      "path": "./content/pages/homomorphic-encryption.json"
+    },
+    {
+      "slug": "post-quantum-cryptography",
+      "title": "后量子密码",
+      "aliases": [],
+      "path": "./content/pages/post-quantum-cryptography.json"
+    },
+    {
+      "slug": "zero-knowledge",
+      "title": "零知识证明",
+      "aliases": [],
+      "path": "./content/pages/zero-knowledge.json"
     }
   ]
 }

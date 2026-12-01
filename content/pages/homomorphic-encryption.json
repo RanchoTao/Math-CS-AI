@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 2,
+  "slug": "homomorphic-encryption",
+  "title": "同态加密",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "让评估方在密文上计算，而解密结果对应允许的明文运算。学完能验证部分同态的模运算、比较精确与近似方案，并为小型聚合核对层级、精度和输出权限。",
+  "why": "现代密码学给公钥加密与安全游戏，环与域给商环、模运算和单位。入门前应能算一个模逆元，并能说明加密方、评估方和解密方分别持什么信息。本页聚焦部分同态、分层和全同态、密文运算安排；隐私计算协调多种协议，零知识证明处理可验证性，后量子密码研究更广的安全基础。先读 [HE-P] 手算加法，再读 [HE-G] 的定义，用 [HE-B]、[HE-C]、[HE-O] 对照层级和接口。习题和门槛由本项目编写，处于 draft 状态，来源另有设定。",
+  "lesson": {
+    "intuition": "几个设备各送一份加密计数，处理方用公开运算生成加密总数，授权方才解密。这里的关键是结果语义。比如模 15 下 9 加 11 的答案是 5，若任务要普通整数总数就得先检查表示范围。再要求两个秘密量相乘，可能需要另一套方案以及更多层级。数据保密、结果正确和结果可公开分别依赖不同的协议条件。",
+    "definitions": [
+      {
+        "term": "同态正确性",
+        "english": "homomorphic correctness",
+        "statement": "对允许电路 C，Dec(Eval(C,Enc(m))) 等于明文执行 C 的结果；近似方案在指定编码和误差条件下解释输出。",
+        "cite": {
+          "source": "HE-G",
+          "at": "Definitions 2.1.1–2.1.5 的正确性、紧致性、全同态和分层形式"
+        }
+      },
+      {
+        "term": "部分同态",
+        "english": "partially homomorphic encryption",
+        "statement": "仅支持一类明文运算。Paillier 对模 n 加法同态；乘密文对应加明文，密文公开幂对应公开整数倍。",
+        "cite": {
+          "source": "HE-P",
+          "at": "Scheme 1 与 §8 Properties 的 Additive Homomorphic Properties"
+        }
+      },
+      {
+        "term": "分层全同态与全同态",
+        "english": "leveled and fully homomorphic encryption",
+        "statement": "分层系统在配置所需深度后支持其范围内的电路，全同态目标是紧致地支持一般电路。紧致性关心解密成本随安全参数而非所评估电路大小变化。",
+        "cite": {
+          "source": "HE-G",
+          "at": "Definitions 2.1.1–2.1.5 的正确性、紧致性、全同态和分层形式"
+        }
+      },
+      {
+        "term": "噪声、乘法深度与重线性化",
+        "english": "noise, multiplicative depth, and relinearization",
+        "statement": "乘法的最长依赖链影响预算，乘后密文分量数可能增加。重线性化用评估密钥缩短密文表示，其本身也有成本。",
+        "cite": {
+          "source": "HE-B",
+          "at": "BFV 示例的 multiplicative depth、乘后 M+N−1 和 Relinearization 说明"
+        }
+      },
+      {
+        "term": "近似编码、尺度和重缩放",
+        "english": "approximate encoding, scale, and rescaling",
+        "statement": "CKKS 支持近似实数或复数运算，乘法会相乘尺度。重缩放除以移去的模数因子并降低层级。相加前检查尺度和参数层级。",
+        "cite": {
+          "source": "HE-C",
+          "at": "CKKS 示例开头的 S²/P、rescale_to_next_inplace 及末尾参数层级对齐"
+        }
+      },
+      {
+        "term": "自举",
+        "english": "bootstrapping",
+        "statement": "在允许的加密表示下同态评估解密电路，生成表达同一消息的新密文，恢复可继续计算的容量。实际代价和可用精度由方案决定。",
+        "cite": {
+          "source": "HE-G",
+          "at": "§4.1 的 Recrypt 说明与 Definitions 4.1.2–4.1.3"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "核对 Paillier 的两种线性求值",
+      "claim": "取 E(m;r)=gᵐrⁿ mod n²；对合法随机因子，Dec(E(m₁;r₁)E(m₂;r₂) mod n²)=(m₁+m₂) mod n，公开幂 k 返回 k m mod n。",
+      "assumptions": [
+        "使用 Scheme 1 的合法 n=pq 与 g，使 L(g^λ mod n²) 在 ℤₙ 可逆。随机因子取 ℤₙ 的单位，k 为非负公开整数。",
+        "明文语义在 ℤₙ，以下写 g=1+n 便于化简。"
+      ],
+      "steps": [
+        "密文相乘得到 g^{m₁+m₂}(r₁r₂)ⁿ mod n²，因为乘法和模约化相容。",
+        "乘积随机因子仍是单位。把 r₁r₂ 约到模 n，不改其 n 次幂模 n²，因为二项展开的第一偏差项含 n²。",
+        "对 g=1+n，二项式给 gⁿ≡1 mod n²。于是指数之和约到模 n，得到同一求值密文。",
+        "对 E(m;r) 取 k 次幂，得到 g^{km}(rᵏ)ⁿ；同样只需解释明文余数。",
+        "合法解密将这两个等式分别读为和与公开整数倍。密文乘法只实现所声明的明文运算。"
+      ],
+      "conclusion": "单个密文可用于加和和公开权重的线性聚合。两个私密输入之积需要支持明文乘法的方案。",
+      "cite": {
+        "source": "HE-P",
+        "at": "Scheme 1 与 §8 Properties 的 Additive Homomorphic Properties；g=1+n 的代数展开为本页推导"
+      }
+    },
+    "example": {
+      "title": "用极小示意参数手算模加和",
+      "problem": "用不可作为实用密钥的教学参数 p=3、q=5、n=15、g=16，分别加密 m₁=4、m₂=6，随机因子 2、7。计算密文乘积并解密。",
+      "steps": [
+        "用模 225 的幂得到 c₁=173、c₂=163。相乘约化得到 c=74。",
+        "λ=lcm(2,4)=4，L(u)=(u−1)/15。g⁴ mod 225=61，L=4，模 15 逆元也是 4。",
+        "74⁴ mod 225=151，L=10。乘模逆得 10×4 mod 15=10。"
+      ],
+      "answer": "密文乘积为 74，解密是 10，与 4+6 mod 15 一致。",
+      "check": "每个密文在模 n² 下运算，最终解码在模 n 下。示意参数只用于复算性质。",
+      "cite": {
+        "source": "HE-P",
+        "at": "Scheme 1 与 §8 Properties 的 Additive Homomorphic Properties；参数和数值为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "密文相乘总表示明文相乘。",
+        "right": "用方案定义判断运算含义。Paillier 的密文乘积对应明文和。",
+        "cite": {
+          "source": "HE-P",
+          "at": "Scheme 1 与 §8 Properties 的 Additive Homomorphic Properties"
+        }
+      },
+      {
+        "wrong": "能在密文上得到正确和，就已经满足任意电路同态。",
+        "right": "分层与全同态还要求支持所指定深度或志在一般电路，并满足紧致性。",
+        "cite": {
+          "source": "HE-G",
+          "at": "Definitions 2.1.1–2.1.5 的正确性、紧致性、全同态和分层形式"
+        }
+      },
+      {
+        "wrong": "重线性化、自举、重缩放可以互换。",
+        "right": "重线性化控制分量数。重缩放管理尺度与模层级，自举用于恢复计算容量。",
+        "cite": {
+          "source": "HE-C",
+          "at": "CKKS 示例开头的 S²/P、rescale_to_next_inplace 及末尾参数层级对齐；另见 [HE-G] §4.1 与 [HE-B] Relinearization"
+        }
+      },
+      {
+        "wrong": "用同态加密就可以不审核返回的明文统计。",
+        "right": "加密正确性描述所求值函数。谁可解密、发布粒度与可信执行条件需要在应用中显式规定。",
+        "cite": {
+          "source": "HE-G",
+          "at": "Definitions 2.1.1–2.1.5 的正确性、紧致性、全同态和分层形式；发布条件为本页协议范围"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "用模幂和单位群证明 Paillier 加法、公开倍数性质。",
+    "复算模环乘积，区分明文回绕和密文噪声。",
+    "为幂式和简单多项式画依赖图并算乘法深度。",
+    "对精确方案复算乘后密文分量与重线性化位置。",
+    "在近似尺度模型中核对编码、舍入、层级及误差。",
+    "实现合成槽位聚合并写出独立解码、验收与发布权限。"
+  ],
+  "coreTopics": [
+    "公钥求值和正确性",
+    "Paillier 的加法同态",
+    "商环与模边界",
+    "乘法深度与噪声",
+    "重线性化、重缩放和层级",
+    "明文槽位、旋转与聚合",
+    "自举与紧致性",
+    "误差及输出权限"
+  ],
+  "syllabus": [
+    {
+      "title": "同态语义与部分同态",
+      "topics": [
+        "写出 Enc、Eval、Dec 的不同持有者，明确允许运算、域和值。用双模数手算精确线性求值。",
+        "读 [HE-P] Scheme 1 与 §8、[HE-G] Definitions 2.1.1–2.1.5，完成主例、HE-E01–E03。"
+      ]
+    },
+    {
+      "title": "商环和精确方案",
+      "topics": [
+        "核对多项式取模、整数回绕及明文范围。理解 BFV 计算给定模环的确定结果。",
+        "读 [HE-B] 的明文模数和求值示例，做 HE-E05、E10。"
+      ]
+    },
+    {
+      "title": "乘法深度、噪声和形状",
+      "topics": [
+        "总操作数和最长乘法链分别计。重线性化针对密文分量，预算由方案与参数决定。",
+        "读 [HE-B] multiplicative depth 与 Relinearization，完成 HE-E04、E06。"
+      ]
+    },
+    {
+      "title": "CKKS 近似尺度和层级",
+      "topics": [
+        "跟踪乘法后的尺度与下移的模数，分别报告编码和算术误差。加法前检查层级与尺度一致性。",
+        "读 [HE-C] scale 与 normalize encryption parameters，做 HE-E07、E08、E11。"
+      ]
+    },
+    {
+      "title": "批量槽位、旋转与恢复容量",
+      "topics": [
+        "以同槽运算和旋转实现合成聚合。理解自举需要相应方案和密钥，另计成本。",
+        "读 [HE-O] 的 Advanced CKKS Usage 与 rotation、[HE-G] §4.1，完成 HE-E09。"
+      ]
+    },
+    {
+      "title": "私密求值的验收与边界",
+      "topics": [
+        "客户端管理秘密和输出对象，评估服务只执行公开配置。正确性、保密和发布控制分别验证。",
+        "回看 [HE-G] Definition 2.1.1 与 [HE-O] PKE 示例，做 HE-E12 及项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[HE-P] Public-Key Cryptosystems Based on Composite Degree Residuosity Classes",
+      "institution": "Pascal Paillier",
+      "url": "https://www.lamsade.dauphine.fr/~litwin/cours98/Doc-cours-clouds/Pai99pai.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[HE-G] A Fully Homomorphic Encryption Scheme",
+      "institution": "Craig Gentry，Stanford University",
+      "url": "https://crypto.stanford.edu/craig/craig-thesis.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[HE-B] Microsoft SEAL 4.1.2 · BFV Basics",
+      "institution": "Microsoft",
+      "url": "https://raw.githubusercontent.com/microsoft/SEAL/4.1.2/native/examples/1_bfv_basics.cpp",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[HE-C] Microsoft SEAL 4.1.2 · CKKS Basics",
+      "institution": "Microsoft",
+      "url": "https://raw.githubusercontent.com/microsoft/SEAL/4.1.2/native/examples/5_ckks_basics.cpp",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[HE-O] OpenFHE · Examples",
+      "institution": "OpenFHE",
+      "url": "https://openfhe-development.readthedocs.io/en/latest/sphinx_rsts/intro/quickstart.html",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "HE-P",
+      "sourceType": "其他",
+      "title": "[HE-P] Public-Key Cryptosystems Based on Composite Degree Residuosity Classes",
+      "institution": "Pascal Paillier",
+      "url": "https://www.lamsade.dauphine.fr/~litwin/cours98/Doc-cours-clouds/Pai99pai.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "HE-G",
+      "sourceType": "其他",
+      "title": "[HE-G] A Fully Homomorphic Encryption Scheme",
+      "institution": "Craig Gentry，Stanford University",
+      "url": "https://crypto.stanford.edu/craig/craig-thesis.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "HE-B",
+      "sourceType": "官方文档",
+      "title": "[HE-B] Microsoft SEAL 4.1.2 · BFV Basics",
+      "institution": "Microsoft",
+      "url": "https://raw.githubusercontent.com/microsoft/SEAL/4.1.2/native/examples/1_bfv_basics.cpp",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "HE-C",
+      "sourceType": "官方文档",
+      "title": "[HE-C] Microsoft SEAL 4.1.2 · CKKS Basics",
+      "institution": "Microsoft",
+      "url": "https://raw.githubusercontent.com/microsoft/SEAL/4.1.2/native/examples/5_ckks_basics.cpp",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "HE-O",
+      "sourceType": "官方文档",
+      "title": "[HE-O] OpenFHE · Examples",
+      "institution": "OpenFHE",
+      "url": "https://openfhe-development.readthedocs.io/en/latest/sphinx_rsts/intro/quickstart.html",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "编程题",
+      "description": "HE-E01｜题目：沿用示意 n=15、g=16，固定 m=4，用合法因子 2 和 7 各加密一次并解密。\n解析：模 225 下密文分别为 173、223。用主例的解密得到 4、4。不同随机因子给出不同密文且相同明文。\n掌握检查：相同明文的密文未必相等。只验证正确性，不根据极小样例声称安全强度。"
+    },
+    {
+      "type": "编程题",
+      "description": "HE-E02｜题目：m₁=9 用因子 2，m₂=11 用因子 7，按主例求积并给原整数总和及最终余数。\n解析：两密文为 98、13，积模 225 为 149。解密得 5，与 20 mod 15 相同。普通整数计数要求选择能表示整个和的口径。\n掌握检查：区分密文模数 225 与明文模数 15。回绕可以在正确解密后发生。"
+    },
+    {
+      "type": "基础题",
+      "description": "HE-E03｜题目：加密 m=3、r=7 得 c=28，随后求四次公开权重。复算密文及明文。\n解析：用模幂得 28⁴ mod 225=181，解密为 12，正好是 4×3 mod 15。公开指数是权重；普通密文乘积的语义不同。\n掌握检查：计算只公开 k。若 k 也是加密输入，不能将它用作此幂的指数。"
+    },
+    {
+      "type": "证明题",
+      "description": "HE-E04｜题目：对 x⁸，比较逐次乘一个 x 与反复平方的乘法次数及深度。\n解析：逐次从 x 乘七次，有 7 个乘法，链长 7。反复得到 x²、x⁴、x⁸，用 3 次乘法、深度 3。每次平方把指数至多翻倍，在只允二元乘的单输入单项式电路下也不能少于三层。\n掌握检查：只算相依的乘法级。不同分支可在同一层。"
+    },
+    {
+      "type": "编程题",
+      "description": "HE-E05｜题目：在 (ℤ/17ℤ)[X]/(X⁴+1) 中求 (2+X³)(3+X)。\n解析：先展开成 6+2X+3X³+X⁴。由于 X⁴≡−1，化为 5+2X+3X³，逐系数按模 17 解释。\n掌握检查：系数取模与多项式约化都要做。X⁴ 对应负的常数而非零。"
+    },
+    {
+      "type": "基础题",
+      "description": "HE-E06｜题目：两个大小 2 的密文相乘，结果再与另一个大小 2 的密文相乘。计算不重线性化的两个大小，并比较每次缩回 2 的情形。\n解析：按分量卷积 M+N−1，先得 3，再得 4。若有对应评估密钥并在每次后重线性化，两个乘法各临时得到 3，分别缩回 2。\n掌握检查：大小指分量数，不是字节数或剩余模层级。无固定的噪声减量可从大小推出。"
+    },
+    {
+      "type": "证明题",
+      "description": "HE-E07｜题目：两个 CKKS 操作数的尺度都是 Δ=2²⁰，当前可丢弃的素数 P≈2²⁰。求乘后尺度和一次重缩放后的理论值，说明相加前要查哪些元数据。\n解析：乘后是 2⁴⁰。重缩放后是 2⁴⁰/P，约 2²⁰ 且未必恰等。相加前检查实际尺度和参数层级，将对齐代价与误差单独计。\n掌握检查：近似记账的 2²⁰ 不是实际素数。不能把重新标记尺度当作通用精度修复。"
+    },
+    {
+      "type": "编程题",
+      "description": "HE-E08｜题目：把 0.3、0.7 用标量示意规则 round(16x) 编码。求相乘后在尺度 256 的解码值和误差，接着把系数除以 16 就近取整再解码。\n解析：编码 5、11，乘积系数 55，解码 55/256，对真实 21/100 的绝对误差 31/6400。再约为 round(55/16)=3，解码 3/16，误差升为 9/400。\n掌握检查：这是算术示意。记录两处舍入，不能把它当作完整 CKKS 的误差模拟。"
+    },
+    {
+      "type": "编程题",
+      "description": "HE-E09｜题目：四个已装槽的明文示意为 (2,4,1,7)，定义左循环旋转。加上旋转一位的自身，再把新结果加上旋转两位的结果。\n解析：一步给 (6,5,8,9)，后者的两位旋转为 (8,9,6,5)。相加得每槽 14。密文版本需该方案的旋转评估密钥并计操作。\n掌握检查：第二次旋转的是第一轮的结果。检查方向约定及输出槽是否重复计数。"
+    },
+    {
+      "type": "实验题",
+      "description": "HE-E10｜题目：精确模运算取 t=257，十个非负输入都为 30，求真和及 BFV 明文的模结果。给一般范围 [0,30] 的避免回绕条件。\n解析：真和 300，模 t 为 43。非负范围只要 t>300 可避免这批计数的表示回绕。合格的方案参数还需满足库的格式和安全要求。\n掌握检查：这是明文范围条件。即便噪声预算充足也会返回正确的模结果 43。"
+    },
+    {
+      "type": "实验题",
+      "description": "HE-E11｜题目：近似求值的参考向量 (0.2,−0.3,1.1)，解码为 (0.19,−0.28,1.11)。报告最大绝对误差与是否通过 0.015 门槛。\n解析：逐项误差是 0.01、0.02、0.01，最大 0.02，验收失败。可用固定输入、相同精度目标重测，记录编码、运算后层级与实际解码。\n掌握检查：对每个槽比较独立的高精度参考。平均绝对误差不能代替最大误差门槛。"
+    },
+    {
+      "type": "实验题",
+      "description": "HE-E12｜题目：做合成计数服务审查。方案把四个站点密文加总，评估方报告「已加密」。如何确认功能和发布授权，且在两个角色中保持不同密钥权限？\n解析：用合成输入 (1,2,3,4) 与授权解密者的独立明文和 10 核对。评估方只持公开求值材料，密钥仍由授权解密者管理。明确总数发送给谁、保留什么日志、是否允许重复按小组发布；另独立验证数据来源与计算的完整性。\n掌握检查：回查每个角色可见的输入、元数据和输出。加密标签不能替代正确性和发布条件。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "复验两类加密统计的表示和误差",
+      "description": "先用自拟小整数复算 Paillier 的合成总和及回绕，再以独立明文基线写两个近似向量的运算计划。若使用库，固定版本和参数来源，记录层级、规模、误差与解密位置；否则仅提交明确的尺度模拟。",
+      "deliverable": "模型脚本、输入种子与边界样例、参考总和、误差或取模表、角色与发布说明。"
+    }
+  ],
+  "completion": {
+    "basic": "完成 HE-E01–E12 至少九题，且 HE-E02、E04–E09、E11 正确。",
+    "proficient": "完成 HE-E01–E12 和项目，重新从公开电路得到正确的模或近似结果，并核对表示和权限。",
+    "researchReady": "能依据 HE-E06–E12 阅读分层、近似同态或隐私计算方案中的正确性、复杂度及精度声明。有限演示无法证明密码安全或授权实际发布结果。"
+  }
+}

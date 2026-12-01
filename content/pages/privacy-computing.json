@@ -1,0 +1,356 @@
+{
+  "schemaVersion": 2,
+  "slug": "privacy-computing",
+  "title": "隐私计算",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "研究多方持有数据时，如何计算共同结果并限定各方可知信息。学完能从参与者和输出权限选择安全多方计算、差分隐私与联邦组件，手算共享、预算和安全聚合基线。",
+  "why": "现代密码学提供随机掩码和协议安全的概念，分布式系统提供通信、节点角色和部分中止的模型。入门前应能算简单模运算，并区分服务器、接收方与中途离开的节点。本页讨论计算过程和发布结果的保证，后续隐私机器学习将细化训练中的裁剪、随机扰动及隐私预算。先读 [PC-M]、[PC-N] 做 PC-E01–E04、E08，再按 [PC-D] 复算发布误差，最后用 [PC-F]、[PC-A] 检查联邦和参与集合变化，并核对全部题解。习题和完成门槛为本项目编写的 draft，各来源另有考核。",
+  "lesson": {
+    "intuition": "几个参与方想知道合计数，可以先让每人把数拆成两份随机外观的部分。两个互不串通的计算方只收到各自那一份，各自相加后才合成总数。这样能限制计算期间看到的原值，合计本身仍是有含义的披露。若还要限制某条记录对公开结果的影响，就需要定义两个相邻的数据集，并核对发布机制的输出分布。联邦训练可以把原始记录留在设备上，但还要分别说明单个更新是否可见，以及模型发布前后有什么保护。",
+    "definitions": [
+      {
+        "term": "安全多方计算",
+        "english": "secure multiparty computation",
+        "statement": "多个参与方先约定输入、函数与输出的接收者。安全定义通常将真实执行中可知信息与只得到允许输入、输出的理想执行比较。",
+        "cite": {
+          "source": "PC-M",
+          "at": "§2.3 Security of Multi-Party Computation，§2.3.1 Real-Ideal Paradigm"
+        }
+      },
+      {
+        "term": "半诚实与恶意模型",
+        "english": "semi-honest and malicious models",
+        "statement": "半诚实参与者按协议执行并会保留可见记录。恶意模型还允许偏离流程。应明确能共同控制几方、可见消息及是否允许中止。",
+        "cite": {
+          "source": "PC-M",
+          "at": "§2.3.2 Semi-Honest Security、§2.3.3 Malicious Security"
+        }
+      },
+      {
+        "term": "加法共享与阈值共享",
+        "english": "additive secret sharing and threshold sharing",
+        "statement": "模 p 的两份加法共享取均匀 r，份额为 r 与 x−r，二者相加恢复 x。一般阈值共享指定多少份可恢复、多少份的信息仍独立于秘密。",
+        "cite": {
+          "source": "PC-M",
+          "at": "§2.2 Basic Primitives 的 Definition 2.1、§3.4 的线性共享运算"
+        }
+      },
+      {
+        "term": "同态加密",
+        "english": "homomorphic encryption",
+        "statement": "经授权的计算方可在密文上执行支持的运算，密钥持有者解密得到相应结果。需要另定谁有解密权限，哪些明文输出可以交付。",
+        "cite": {
+          "source": "PC-N",
+          "at": "Fully Homomorphic Encryption (FHE) 部分"
+        }
+      },
+      {
+        "term": "差分隐私与相邻关系",
+        "english": "differential privacy and adjacency",
+        "statement": "先约定只改变一个保护单位构成的 D∼D′。对所有这类数据和输出事件 S，随机机制满足 P[M(D)∈S]≤exp(ε)P[M(D′)∈S]+δ。",
+        "cite": {
+          "source": "PC-D",
+          "at": "§2.3 Definition 2.4 Differential Privacy"
+        }
+      },
+      {
+        "term": "灵敏度和发布预算",
+        "english": "sensitivity and privacy budget",
+        "statement": "给定邻接，Δ₁f=max‖f(D)−f(D′)‖₁ 或其上界决定拉普拉斯噪声尺度 Δ₁f/ε。相同数据上的多次发布用组合定理核对累计预算。",
+        "cite": {
+          "source": "PC-D",
+          "at": "§3.3 Definitions 3.1–3.3、Theorem 3.6、§3.5 Theorem 3.16"
+        }
+      },
+      {
+        "term": "联邦学习与安全聚合",
+        "english": "federated learning and secure aggregation",
+        "statement": "客户端在本地更新模型，服务器用约定的权重聚合。安全聚合可让服务器只得到满足条件的参与集合的合计；模型发布保护需要另外指定。",
+        "cite": {
+          "source": "PC-F",
+          "at": "§2 Algorithm 1 FederatedAveraging；安全聚合见 [PC-A] §4 的条件"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用两份独立的聚合值算出授权总和",
+      "claim": "在模 p 计算中，每个数据方的输入为 xᵢ。令 A 收 rᵢ、B 收 xᵢ−rᵢ，各自仅公布一个份额和，授权接收者相加得到 Σxᵢ mod p。单一计算方的份额向量对任何固定输入向量都均匀。",
+      "assumptions": [
+        "rᵢ 在模 p 的各元素上独立均匀抽取，每次计算用新的随机值。两计算方按协议操作，互不串通，收数渠道只向指定一方可见。",
+        "本例只分析份额和的正确性与单方输入隐私。输出按约定交付，公开参与数和总和属于所允许信息。若要还原普通非负整数合计，先保证它小于 p。"
+      ],
+      "steps": [
+        "A 求 s_A=(Σrᵢ) mod p，B 求 s_B=(Σ(xᵢ−rᵢ)) mod p。加法结合律给 s_A+s_B 与 Σxᵢ 同余。",
+        "对 A，任意给定的 rᵢ 值概率为 1/p。对 B，给定固定 xᵢ 后，rᵢ↦xᵢ−rᵢ 是元素集合上的双射，故单份也各以 1/p 出现。",
+        "各行随机值独立，角色见到的一列份额服从均匀乘积分布。它从该列算出的任意确定性内容也不会额外依赖 xᵢ。",
+        "若计算方还得到授权总和，输入向量只要有同一总和，其本地份额及总和的联合分布完全相同。若一方同时得到两列，则组合假设改变。",
+        "工程验证应单列发布权限、计算方独立性与中止处理。正确恢复模总和也要与整数编码范围分开测试。"
+      ],
+      "conclusion": "计算隐私与结果发布是两个约束。可以让计算方只接触随机份额，再为接收者得到的聚合结果选择合适的发布机制。",
+      "cite": {
+        "source": "PC-M",
+        "at": "§2.2 Secret Sharing、§2.3.1 Real-Ideal Paradigm 和 §3.4 的本地加法；两计算方推导为本页教学模型"
+      }
+    },
+    "example": {
+      "title": "手算三个虚拟参与方的模总和",
+      "problem": "在模 31 下，三笔教学记录为 4、9、12。A 列随机份额为 (11,17,22)。算 B 列、两列的份额和与结果。",
+      "steps": [
+        "B 列用真实值减 A 份额再取模，得到 (24,23,21)。例如第一行 4−11=−7，在模 31 中为 24。",
+        "A 列和 50，模 31 为 19。B 列和 68，模 31 为 6。",
+        "接收者求 (19+6) mod 31=25。真实整数合计 4+9+12=25 落在 [0,31) 内，可解释为普通整数。"
+      ],
+      "answer": "B 列为 (24,23,21)，两列和的余数为 19、6，授权总和为 25。",
+      "check": "每个计算方只保留自己的列。看到余数 25 时，要用事先给定的输入范围说明它对应唯一整数。",
+      "cite": {
+        "source": "PC-M",
+        "at": "§3.4 的线性共享操作；记录和份额为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "安全计算协议隐藏输入，因此协议公开的输出也总能保护每条记录。",
+        "right": "协议的理想功能包含允许输出。要限制输出对单条记录的依赖，需要控制输出范围或引入有定义的随机机制。",
+        "cite": {
+          "source": "PC-M",
+          "at": "§2.3.1 Real-Ideal Paradigm"
+        }
+      },
+      {
+        "wrong": "加入噪声就可以称为差分隐私。",
+        "right": "先明确保护单位与邻接，再用可证明机制和预算处理发布。相同数值噪声在不同灵敏度下保证不同。",
+        "cite": {
+          "source": "PC-D",
+          "at": "§2.3 Definition 2.4、§3.3 Theorem 3.6"
+        }
+      },
+      {
+        "wrong": "采用联邦平均后，服务器天然只会收到更新的和。",
+        "right": "原始联邦平均协议描述本地训练与加权汇总。要限制服务器可见的更新，需另配安全聚合或其他协议。",
+        "cite": {
+          "source": "PC-F",
+          "at": "§2 Algorithm 1 的客户端返回和服务端加权步骤"
+        }
+      },
+      {
+        "wrong": "简单的配对掩码在少一方后也会自动抵消。",
+        "right": "只有两端均被纳入时，同一对掩码才在合计中成对出现。生产协议须定义退出恢复、成员确认和最低人数。",
+        "cite": {
+          "source": "PC-A",
+          "at": "§4 的掩码、退出与双重掩码说明"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "按一项协作任务写参与角色、允许输出、串通阈值和中止条件。",
+    "证明并实现模加法共享的正确重构，枚举单份的分布。",
+    "用预处理乘法三元组复算一次有限域乘积。",
+    "在指定邻接下求查询灵敏度、噪声尺度和多次发布预算。",
+    "计算联邦样本加权更新，并解释掉线对掩码与分母的影响。",
+    "设计合成输入实验，分别检查计算保密性、发布范围和误差。"
+  ],
+  "coreTopics": [
+    "理想功能与可见信息",
+    "秘密共享和模运算",
+    "乘法三元组",
+    "密文计算与授权",
+    "差分隐私、灵敏度和组合",
+    "联邦平均和参与集合",
+    "安全聚合与退出",
+    "输出发布和实验边界"
+  ],
+  "syllabus": [
+    {
+      "title": "先定义参与者与输出",
+      "topics": [
+        "指定谁输入什么、哪些输出可以被哪些接收者知道，以及协议面对的串通和中止。比较 MPC 与同态加密的信任分配。",
+        "读 [PC-M] §2.3、[PC-N] 的 MPC 和 FHE，做 PC-E04。"
+      ]
+    },
+    {
+      "title": "分享、加法和预处理",
+      "topics": [
+        "用模域计算演示随机份额、加法线性和一次性乘法三元组。保密性要使用真实的随机分布和单方可见假设。",
+        "读 [PC-M] §2.2、§3.4，做主例与 PC-E01–E03。"
+      ]
+    },
+    {
+      "title": "输出层的差分隐私",
+      "topics": [
+        "指定保护单位，求敏感度和噪声尺度。区分发布同一私人输出的后处理和再次访问原始记录。",
+        "读 [PC-D] §2.3、§3.3、§3.5，做 PC-E05–E07、E12。"
+      ]
+    },
+    {
+      "title": "联邦加权和保护粒度",
+      "topics": [
+        "客户端从同一模型出发更新，汇总要用实际参与的权重。记录模型级指标及单个参与者的贡献上限。",
+        "读 [PC-F] §2 Algorithm 1 与 [PC-D] 灵敏度定义，做 PC-E09、E11。"
+      ]
+    },
+    {
+      "title": "参与确认、掉线和阈值",
+      "topics": [
+        "用阈值共享说明部分份额缺失时怎样恢复所需的协议值。简单掩码抵消只在指定成员全到时成立。",
+        "读 [PC-A] §3.1 Secret Sharing 和 §4，做 PC-E08、E10。"
+      ]
+    },
+    {
+      "title": "协议验证与节点边界",
+      "topics": [
+        "对合成输入分别验证重构、非法输出是否被发布和预算。私有优化、逐轮会计及用户级模型评估由隐私机器学习展开。",
+        "复查 [PC-M] §2.3 和 [PC-D] §3.5，完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[PC-M] A Pragmatic Introduction to Secure Multi-Party Computation",
+      "institution": "David Evans、Vladimir Kolesnikov、Mike Rosulek",
+      "url": "https://www.cs.virginia.edu/~evans/pragmaticmpc/pragmaticmpc.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[PC-N] NIST Privacy-Enhancing Cryptography：PEC Tools",
+      "institution": "NIST Computer Security Resource Center",
+      "url": "https://csrc.nist.gov/Projects/pec/pec-tools",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[PC-D] The Algorithmic Foundations of Differential Privacy",
+      "institution": "Cynthia Dwork、Aaron Roth",
+      "url": "https://www.cis.upenn.edu/~aaroth/Papers/privacybook.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[PC-F] Communication-Efficient Learning of Deep Networks from Decentralized Data",
+      "institution": "H. Brendan McMahan 等，AISTATS 2017",
+      "url": "https://proceedings.mlr.press/v54/mcmahan17a/mcmahan17a.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[PC-A] Practical Secure Aggregation for Privacy-Preserving Machine Learning",
+      "institution": "Keith Bonawitz 等，ACM CCS 2017",
+      "url": "https://acmccs.github.io/papers/p1175-bonawitzA.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "PC-M",
+      "sourceType": "教材",
+      "title": "[PC-M] A Pragmatic Introduction to Secure Multi-Party Computation",
+      "institution": "David Evans、Vladimir Kolesnikov、Mike Rosulek",
+      "url": "https://www.cs.virginia.edu/~evans/pragmaticmpc/pragmaticmpc.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PC-N",
+      "sourceType": "其他",
+      "title": "[PC-N] NIST Privacy-Enhancing Cryptography：PEC Tools",
+      "institution": "NIST Computer Security Resource Center",
+      "url": "https://csrc.nist.gov/Projects/pec/pec-tools",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PC-D",
+      "sourceType": "教材",
+      "title": "[PC-D] The Algorithmic Foundations of Differential Privacy",
+      "institution": "Cynthia Dwork、Aaron Roth",
+      "url": "https://www.cis.upenn.edu/~aaroth/Papers/privacybook.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PC-F",
+      "sourceType": "其他",
+      "title": "[PC-F] Communication-Efficient Learning of Deep Networks from Decentralized Data",
+      "institution": "H. Brendan McMahan 等，AISTATS 2017",
+      "url": "https://proceedings.mlr.press/v54/mcmahan17a/mcmahan17a.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PC-A",
+      "sourceType": "其他",
+      "title": "[PC-A] Practical Secure Aggregation for Privacy-Preserving Machine Learning",
+      "institution": "Keith Bonawitz 等，ACM CCS 2017",
+      "url": "https://acmccs.github.io/papers/p1175-bonawitzA.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "编程题",
+      "description": "PC-E01｜题目：只在本地合成模 7 的加法共享。对每个可能的秘密 x∈{0,…,6}，遍历第一份 r∈{0,…,6}，计算第二份 s=x−r mod 7。输出第二份的直方图，并同时核对重构。\n解析：每个固定 x 对应 r 到 s 的置换。记录 7 种 s，每种各出现一次；重构 (r+s) mod 7 总是 x。若指定 s=2，则任意 x 都有唯一 r=(x−2) mod 7，与单份等概率相容。\n掌握检查：遍历固定秘密时须枚举全部独立随机份额。单次样本无法验证分布；代码只演示模运算。"
+    },
+    {
+      "type": "综合题",
+      "description": "PC-E02｜题目：四个虚拟记录是 [0,20] 内整数。若采用素数模，模数至少要大过什么界？找一个最小可用素数，并说明模 17 汇总真实总数 60 时出现的歧义。\n解析：总数允许达到 4·20=80，故选 p>80。81、82 都合成，首个可用素数是 83。模 17 时 60≡9，且 9 等整数也可能满足实际范围，不能只从余数得知总数为 60。\n掌握检查：先确定总和最大值，再定模数。单笔输入能编码并不足以保证聚合无回绕。"
+    },
+    {
+      "type": "综合题",
+      "description": "PC-E03｜题目：模 13 中演示一次乘法三元组。x=5、y=7，仅在教学核对中给出完整三元组 a=2、b=4、c=8。算公开差 d=x−a、e=y−b 与重构乘积。\n解析：d=e=3。展开 xy=(a+d)(b+e)=c+db+ea+de，得 8+12+6+9=35≡9，等于 5·7 mod 13。真实协议中的 a、b、c 通过共享持有，开启的是随机掩盖后的差，且三元组只用一次。\n掌握检查：de 是一个公开量，加入共享结果时应按协议编码为一个公开常数。不要在每份上都加全量而重复。"
+    },
+    {
+      "type": "实验题",
+      "description": "PC-E04｜题目：三个实验角色 A、B、接收者。A 和 B 各只有一列份额；接收者可在运行时合并两个聚合余数，日志只准保留合计和人数。列出三者允许的可见信息，并设计合成输入用例来验证日志配置。\n解析：为 A、B 各定义一份本地收数审计，允许记录自己的份额和聚合余数；接收者只记录合计和公开人数。用两组合计相同、分量不同的数据重复运行，断言没有额外的逐行原值、两列同时出现或接收者日志里的未授权中间值。联合两列的调试日志不符合本题角色约定。\n掌握检查：记录级可见性与计算正确性应分别测试。选择的合成输入不得来自真实业务。"
+    },
+    {
+      "type": "综合题",
+      "description": "PC-E05｜题目：对 0/1 次数用增加或删除一条记录的邻接。另一查询是固定 20 人、每人值在 [0,10]，用替换一人的邻接求均值。两种查询都取 ε=1/4。求灵敏度、拉普拉斯尺度和噪声绝对值期望。\n解析：次数灵敏度 1，噪声尺度 4。均值最多改变 10/20=1/2，尺度 2。拉普拉斯尺度为 b 时，绝对值服从均值 b 的指数分布，因此绝对噪声期望分别 4、2。\n掌握检查：计数与均值的邻接不同。先固定人数和保护对象，再从公式推出噪声。"
+    },
+    {
+      "type": "证明题",
+      "description": "PC-E06｜题目：邻接数据 D、D′ 的计数分别 4、5。输出为计数加尺度 b=2 的拉普拉斯噪声。分别求 y=3、6 时 p_D(y)/p_{D′}(y)，并证明任意点的比不超过 exp(1/2)。\n解析：常数系数抵消，密度比 exp((|y−5|−|y−4|)/2)。y=3 得 exp(1/2)，y=6 得 exp(−1/2)。反三角不等式使两个绝对值之差至多 1，所以比至多 exp(1/2)。对任意可测事件积分得相同上界，交换 D、D′ 也成立。\n掌握检查：连续输出的比较用密度比或事件概率，不能把单点密度直接解释为该值出现的概率。"
+    },
+    {
+      "type": "综合题",
+      "description": "PC-E07｜题目：同一数据上先后两次发布，保证分别为 (0.3,10⁻⁶)、(0.5,2×10⁻⁶)。求基本组合。若把第一次输出四舍五入并同时发布原输出和舍入版，增加多少预算？\n解析：用同一邻接的基本组合，ε 总和 0.8，δ 总和 3×10⁻⁶。舍入值由同一次输出确定，连同原输出一起也是原输出的确定映射，增加预算为 0。若对原始数据重新查询，必须再入账。\n掌握检查：后处理不再访问原始数据或私有中间状态，只接收已经发布的结果。"
+    },
+    {
+      "type": "编程题",
+      "description": "PC-E08｜题目：模 17 用一次多项式做 2 取 3 共享。教学秘密 s=6，斜率 a=4，取 x=1,2,3。求三份，用首尾两份反解，并枚举说明仅给定一份时的分布。\n解析：各 y=6+4x mod 17 得 10、14、1。首尾斜率是 (1−10)/(3−1) mod 17，2 的逆元为 9，得到 4。再用 10−4=6 恢复秘密。任一非零 x 下，对每个固定 s，均匀斜率 a 让 ax+s 遍历全部 17 个值，因此单份分布一样。\n掌握检查：斜率用有限域逆元计算。确认插值点互异且都不是 0；x=0 的份额会直接是秘密。"
+    },
+    {
+      "type": "综合题",
+      "description": "PC-E09｜题目：三客户端分别有 20、30、50 个样本，对同一全局标量的变化为 1、−2、3。求按样本数加权的更新和等权更新。如果第三客户端未参与最终聚合，重新计算加权结果。\n解析：加权和 20−60+150=110，除以 100 得 11/10；等权为 (1−2+3)/3=2/3。第三个退出后，用前两项 −40 除以活跃样本数 50 得 −4/5。\n掌握检查：分母与参与集合一致。此题只计算一次均值，没有从结果验证隐私或统计泛化。"
+    },
+    {
+      "type": "编程题",
+      "description": "PC-E10｜题目：模 19 的本地合成演算。客户端输入 (4,6,5)，对 (1,2)、(1,3)、(2,3) 的掩码分别为 3、2、7，小编号加、大编号减。求掩码后的三值、全参加的合计；若只取前两值，算未消项。\n解析：掩码后是 (4+3+2,6−3+7,5−2−7) mod 19，即 (9,10,15)。全加得到余数 15。前两值相加余数为 0，而仅两笔真实值的和为 10；来自涉及第 3 方的掩码 2+7=9 未抵消。真实协议必须按一致的成员集合处理退出，本题只检查代数残差。\n掌握检查：每对掩码在全参与时一正一负。遇缺失时不能把未经确认的份额和直接当成业务结果。"
+    },
+    {
+      "type": "证明题",
+      "description": "PC-E11｜题目：把每个参与者的二维向量按 L² 范数裁剪到 C=2。裁剪 (3,4)，并证明固定 5 个参与者、替换一个向量时平均值的 L² 灵敏度有上界 4/5。\n解析：向量范数为 5，乘 2/5 后为 (6/5,8/5)，范数 2。替换一个贡献 u 为 v 时，平均差为 (u−v)/5。两向量范数均≤2，三角不等式给 ∥u−v∥₂/5≤4/5；取相反方向且都达裁剪界时可达到。\n掌握检查：先按保护单位做裁剪，再求平均的灵敏度。这里是 L² 范数，不能自动代入向量 L¹ 的拉普拉斯公式。"
+    },
+    {
+      "type": "实验题",
+      "description": "PC-E12｜题目：一个教学发布器的总 ε 上限为 1，每次从原始记录重新发布都用纯 DP ε=0.12。用基本组合求可接受的最多发布次数，给出停止规则并写两个边界测试。\n解析：8 次累计 0.96，允许；第 9 次会到 1.08，应在访问原数据前拒绝或改变方案。测试已用 0.84 时再用 0.12 通过，已用 0.96 时再申请 0.12 被拒。只读已批准结果的确定性展示走后处理。\n掌握检查：先固定邻接和会计规则。并发请求要将通过判定与扣除预算纳入同一个一致状态。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "为合成协作统计写角色与发布测试",
+      "description": "创建可枚举的合成整数记录，在一个本地程序中模拟两路计算而不加载真实数据。为份额、合计和日志分别配置可见性，测试模回绕和成员缺失。另给同一计数准备有敏感度证明的发布模型，复算噪声尺度、预算边界并统计重复模拟的误差。",
+      "deliverable": "可运行的教学代码、数据生成器、角色与输出表、模运算及边界测试、隐私预算表、误差和未覆盖行为说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 PC-E01–E12 中至少九题，PC-E01、E05、E07、E10、E11 必须正确。说明每个保证约束的是哪一方或哪一输出。",
+    "proficient": "完成 PC-E01–E12 与项目，添加一次合成掉线和一次预算不足，验证系统在两种条件下的行为。",
+    "researchReady": "能用 PC-E06、E07、E09–E12 为隐私机器学习准备保护单位、客户端视图和会计基线。局部模运算测试无法代替完整协议安全证明、实际部署审计或模型隐私会计。"
+  }
+}
