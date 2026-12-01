@@ -1,0 +1,400 @@
+{
+  "schemaVersion": 2,
+  "slug": "complexity-theory",
+  "title": "计算复杂性",
+  "aliases": [
+    "计算复杂性理论",
+    "Computational Complexity"
+  ],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "对已经能判定的问题按输入长度衡量时间和空间，学习 P、NP、coNP 和 PSPACE。学完能写出证书验证器，完整证明一个多项式归约，并解释多项式空间怎样反复复用以完成搜索。",
+  "why": "判定一个问题能否解决之后，还要问解决它需要多少资源。计算复杂性为流式算法的空间预算与现代密码学的计算假设提供术语。本页关注时间和工作空间、多项式归约、NP 完全及小型量词求值。通信轮数、流式访问限制和密码安全归约由相关节点展开。开始前应能解释判定器与识别器的区别，估计算法在二进制输入上的增长，并手推真假赋值。先读 [CTM14] 和 [CTB14]，做 CT-E01–CT-E07，再读空间讲义，做 CT-E08–CT-E12 并对照解析。习题和完成门槛是本项目编写的 draft，与学校作业和评分标准无关。",
+  "lesson": {
+    "intuition": "如果要从许多备选项中挑出一组互不冲突的选择，自己找到一组可能很慢。别人交来一组之后，可以逐对检查冲突，这个工作简单得多。归约把一个判定问题的输入改写成另一个问题的输入，要求改写前后的肯否答案一致，也要求改写过程本身节省时间。另一项值得单独数的资源是空间。只保留眼下的一条候选并不断重写同一块草稿纸，可能要试许多次，却不需要同时保存所有候选。分别计量这两种资源，才能理解为什么存在不同的复杂度类。",
+    "definitions": [
+      {
+        "term": "判定问题与 P",
+        "english": "decision problem and P",
+        "statement": "判定问题写成语言 L⊆{0,1}*，输入 x 的正确答案是 x 是否属于 L。P 包含可由确定性判定器以输入位数 |x| 的多项式时间决定的语言。判定器对所有输入停机，运行时间取同长输入中最坏的情形。",
+        "cite": {
+          "source": "CTM14",
+          "at": "第 14 讲 PDF 第 2 页，TIME 和 P 的确定性定义"
+        }
+      },
+      {
+        "term": "NP 与证书",
+        "english": "NP and certificate",
+        "statement": "L∈NP 当且仅当存在确定性多项式时间验证器 V 和多项式界 p，使得 x∈L 当且仅当存在长度 ≤p(|x|) 的二进制证书 w 让 V(x,w) 接受。对 NO 输入，所有满足长度界的证书都应被拒绝。",
+        "cite": {
+          "source": "CTB15",
+          "at": "第 15 章定义 15.1 与其后的证书长度上界变体"
+        }
+      },
+      {
+        "term": "多项式时间多对一归约",
+        "english": "polynomial-time many-one reduction",
+        "statement": "A≤ₚB 表示存在全定义且可在多项式时间计算的函数 r，对每个输入 x 满足 x∈A 当且仅当 r(x)∈B。若 B∈P，就能用改写再判定得到 A∈P。",
+        "cite": {
+          "source": "CTM14",
+          "at": "第 14 讲 PDF 第 12 页 Polynomial Time Reducibility"
+        }
+      },
+      {
+        "term": "NP 困难和 NP 完全",
+        "english": "NP-hard and NP-complete",
+        "statement": "若每个 A∈NP 都满足 A≤ₚB，则 B 为 NP 困难。若此外 B∈NP，则 B 为 NP 完全。证明新问题完全时，要分别给出验证器和从已知完全问题出发的归约。",
+        "cite": {
+          "source": "CTB15",
+          "at": "第 15 章 NP completeness 的定义与 Cook–Levin 定理 15.6"
+        }
+      },
+      {
+        "term": "工作空间、L 和 PSPACE",
+        "english": "workspace, logspace, and PSPACE",
+        "statement": "在只读输入与可读写工作带分开的模型上，空间计量最坏情形中使用的工作带单元数，不计输入带。L 是能用 O(log n) 工作空间判定的语言，PSPACE 是能用某个多项式工作空间判定的语言，n 为输入长度。",
+        "cite": {
+          "source": "CTM20",
+          "at": "第 20 讲 PDF 第 2 页 Review: log space 的只读输入模型与 L 定义；PSPACE 对照 [CTM17] 第 2 页"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "把三文字合取式变成独立集",
+      "claim": "给有 m 个子句的 3CNF 公式 F，在多项式时间内构造无向简单图 G，使 F 可满足当且仅当 G 中有至少 m 个顶点的独立集。",
+      "assumptions": [
+        "三文字合取范式（3-conjunctive normal form, 3CNF）是各子句的合取，每个子句是三个文字的析取。文字指变量或其否定，每个文字位置单独编号，允许重复。3SAT 问这类公式能否取真。",
+        "独立集（independent set）指任意两个选中顶点之间无边。对格式无效的输入，可先判格式并输出固定的 NO 实例。"
+      ],
+      "steps": [
+        "对每个子句中的三个文字位置各放一个顶点，记录文字的变量名和正负号。同一子句三个顶点两两连边，所以独立集从这一组最多选一个。",
+        "对不同子句的任意两个文字位置，若它们是同一变量且符号相反，就连冲突边。输出图和阈值 k=m。",
+        "若存在满足赋值，从每个子句选一个值为真的文字位置。这 m 个点来自不同子句，因此不触碰组内边。",
+        "同一赋值下互为否定的文字不能同真，选出的点也没有跨组冲突边。因此它们构成大小 m 的独立集。",
+        "反过来，若独立集至少有 m 个点，由每组最多一个和共有 m 组，它正好在每个子句选一个。将选到的每个文字赋为真，冲突边的缺失保证同一变量不会被要求取两个值。",
+        "任意补齐没有选到的变量。每个子句的已选文字都为真，故原公式满足。",
+        "顶点数为 3m。只需检查所有顶点对并比较它们的子句编号和文字，建图用多项式时间，邻接矩阵和阈值的编码长度也是多项式。"
+      ],
+      "conclusion": "这是 3SAT≤ₚ独立集。已知 3SAT 是 NP 完全，加上独立集能通过逐对查边验证证书，可得到独立集判定是 NP 完全问题。这个结论给出条件性的困难关系，是否存在多项式算法仍取决于 P 与 NP 的关系。",
+      "cite": {
+        "source": "CTB14",
+        "at": "第 14 章 The independent set problem，定理 14.8 与算法 14.9"
+      }
+    },
+    "example": {
+      "title": "把一个三子句实例化为九顶点图",
+      "problem": "设 C₁=(x∨¬y∨z)、C₂=(¬x∨y∨w)、C₃=(¬z∨¬w∨y)，F=C₁∧C₂∧C₃。对每个顶点用 (子句号,位置号) 编号，从 1 起算。求图的顶点数、边数，并写出一个三点独立集与对应赋值。",
+      "steps": [
+        "每个子句产生一个三角形，因此有 9 个顶点和 9 条组内边。",
+        "逐一查符号相反的跨组文字。x 与 ¬x 贡献 1 条；C₁ 中的 ¬y 与 C₂、C₃ 中的 y 贡献 2 条；z 与 ¬z、w 与 ¬w 再各贡献 1 条。总计 5 条跨组边。",
+        "选 (1,1) 的 x、(2,2) 的 y、(3,1) 的 ¬z。每组一个且符号不冲突，三个点之间没有边。",
+        "由这些点设 x=1、y=1、z=0。w 没被选到，设 w=0，则每个子句至少有这个已选文字为真。"
+      ],
+      "answer": "图有 9 个顶点、14 条边。独立集 {(1,1),(2,2),(3,1)} 对应满足赋值 (x,y,z,w)=(1,1,0,0)。",
+      "check": "在全部 36 个无序顶点对中按规则重新统计边数，独立检查三个选点之间的三对都没有边。代回公式逐子句验真。",
+      "cite": {
+        "source": "CTU",
+        "at": "Berkeley CS 170 第 19 讲 §10.1 Independent Set 的三角形与双向对应"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "为了证明 B 难，只需把 B 归约到一个已知困难的问题 A。",
+        "right": "B≤ₚA 只表示 B 可用 A 的算法来求。要借已知困难的 A 证明 B 困难，需要构造 A≤ₚB 并保存 YES 和 NO 两种答案。",
+        "cite": {
+          "source": "CTB14",
+          "at": "第 14 章 Polynomial-time reductions 的方向说明"
+        }
+      },
+      {
+        "wrong": "NP 是不能在多项式时间求解的问题集合。",
+        "right": "NP 通过短证书可验证来定义。任何 P 中的判定器都能忽略证书来做验证，所以 P⊆NP。P 与 NP 是否相等仍是公开问题。",
+        "cite": {
+          "source": "CTB15",
+          "at": "第 15 章定义 15.1 及其后的 P 与 NP 包含讨论"
+        }
+      },
+      {
+        "wrong": "自己的枚举算法用指数时间，就证明该问题必须用指数时间。",
+        "right": "一个算法的运行时间是该算法的分析。证明问题下界需要排除计算模型中所有合规算法，NP 完全性本身也没有给出指数时间下界。",
+        "cite": {
+          "source": "CTU",
+          "at": "Berkeley CS 170 第 19 讲 PDF 第 1–2 页对已知算法、下界和 P vs NP 的区分"
+        }
+      },
+      {
+        "wrong": "遍历指数个证书必须同时存下指数多个证书。",
+        "right": "可以逐一生成并覆盖同一个缓冲区，验证器也可复用工作带。峰值空间由并存的数据决定，与累计枚举次数不同。",
+        "cite": {
+          "source": "CTM17",
+          "at": "第 17 讲 PDF 第 3–4 页 TIME 与 SPACE 的包含及 NP⊆PSPACE"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "把图、公式和整数参数写成判定问题，按二进制输入长度比较算法的增长。",
+    "构造满足长度界的确定性验证器，分别证明 YES 有证书和 NO 无可接受证书。",
+    "给出 3SAT 到独立集的多项式映射和两向证明，辨别困难性所需的归约方向。",
+    "用逐变量约束把 SAT 的判定子程序转换成寻找赋值的过程，说明调用次数和条件。",
+    "利用证书缓冲区复用解释 NP⊆PSPACE，用有限配置计数核对对数空间与多项式时间的关系。",
+    "对小型带量词公式编写深度优先求值，并区分确定性时间、工作空间与补类的概念。"
+  ],
+  "coreTopics": [
+    "判定问题、编码长度与 P",
+    "NP 证书与验证",
+    "多项式时间归约",
+    "NP 困难与 NP 完全",
+    "3SAT 和独立集图构造",
+    "判定转搜索与 coNP",
+    "工作空间、L 和 PSPACE",
+    "量词、配置计数与资源分离"
+  ],
+  "syllabus": [
+    {
+      "title": "编码、判定与多项式时间",
+      "topics": [
+        "先确定允许的输入编码和必须回答的 YES/NO，再用位数定义运行时间。例如二进制整数的数值可以随编码长度指数增长。",
+        "可计算性问是否存在判定器，复杂性问资源上界。一个枚举算法的代价不等于问题的下界。",
+        "阅读 [CTM14] 的 P 部分与 [CTU] 开头的多项式时间和判定讨论，完成 CT-E01。"
+      ]
+    },
+    {
+      "title": "NP、证书与搜索",
+      "topics": [
+        "把证书长度和验证时间分别写成多项式界。对 NP 语言的 NO 输入，任何合规证书都不能通过。",
+        "验证一个给定候选与找出候选是不同任务。对 SAT，可以依次固定变量，每步调用判定子程序保持公式可满足，从而获得赋值。",
+        "阅读 [CTB15] 定义 15.1 及验证器后的说明，完成 CT-E02、CT-E03。"
+      ]
+    },
+    {
+      "title": "多对一归约与完全性",
+      "topics": [
+        "写出由源到目标的可计算映射，逐一证明 YES→YES 与目标 YES→源 YES，再按编码计构造代价。多个多项式归约可以复合。",
+        "Cook–Levin 定理给出完全性的起点，本页使用 3SAT 的版本。它不意味着 P≠NP，也不为某个问题单独给出指数时间下界。",
+        "阅读 [CTM14] PDF 第 12 页与 [CTB15] 定理 15.6，再对照 [CTP] 当前 P vs NP 说明，完成 CT-E04–CT-E06。"
+      ]
+    },
+    {
+      "title": "用图构造核对归约",
+      "topics": [
+        "把子句拆成文字位置，区分同一组互斥的边与跨组符号冲突边。独立集的目标值规定选多少点，逆向证明要说明每个子句为何一定被选到。",
+        "在无向简单图上，取补图把独立集的点对不相邻改成所有点对相邻。这一变换保持阈值并允许与 3SAT 的归约复合。",
+        "阅读 [CTB14] 定理 14.8、算法 14.9 和 [CTU] §10.1–10.2，完成主例及 CT-E04–CT-E06、CT-E12。"
+      ]
+    },
+    {
+      "title": "补语言与 coNP",
+      "topics": [
+        "补语言包含恰好原语言的 NO 输入，coNP={L:补语言属于 NP}。例如 UNSAT 是 SAT 的补问题，若只讨论格式合法公式则在该域内取补。",
+        "P 在取补后保持，因为可把停机判定器的 YES、NO 互换。NP 的证书定义并不自动给出原问题 NO 输入的短证书。",
+        "阅读 [CTM17] PDF 第 4 页的 coNP 定义与 [CTM18] PDF 第 2 页的类包含图，完成 CT-E07。"
+      ]
+    },
+    {
+      "title": "工作空间计量与复用",
+      "topics": [
+        "在只读输入和独立工作带的模型下记录峰值。通过生成一个证书、验证、覆盖缓冲区，确定性算法可用多项式空间枚举 NP 的所有证书。",
+        "L 用对数工作空间计量。对固定输入，配置由状态、带头位置与工作带内容决定；确定性停机运行不能重访同一配置，因此 L⊆P。",
+        "阅读 [CTM17] PDF 第 2–4 页、[CTM20] PDF 第 2–3 页，完成 CT-E08、CT-E09、CT-E11。"
+      ]
+    },
+    {
+      "title": "多项式空间与量词公式",
+      "topics": [
+        "给每个变量绑定量词的布尔公式（quantified Boolean formula, QBF），其真值由 ∃ 取分支的或、∀ 取分支的且。逐分支求值可复用赋值缓冲区，时间可能指数而额外空间是多项式。",
+        "闭合量词布尔公式真值判定（true quantified Boolean formula, TQBF） 是 PSPACE 完全的标准问题。资源包含关系 L⊆P⊆NP⊆PSPACE 不自动给出任何相邻包含的严格性。",
+        "阅读 [CTM17] PDF 第 5–6 页的 QBF 定义与递归，再读 [CTM18] PDF 第 5–6 页的 PSPACE 完全性，完成 CT-E10、CT-E11。"
+      ]
+    },
+    {
+      "title": "论证边界与后续",
+      "topics": [
+        "报告先写明模型、编码、算法或证书，再标明定理的量词。小实例的穷举可以查构造错误，完整归约仍需证明所有合法输入上的双向关系及构造时间。",
+        "本页只用多对一归约、基础类和空间复用。通信、随机资源、专用访问模型和密码工具由相关节点展开。",
+        "重看 [CTB14] 的归约与 [CTM17] 的空间包含关系，完成 CT-E12 和测试项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[CTM14] MIT 18.404J 第 14 讲：P and NP, SAT, Poly-time Reducibility",
+      "institution": "麻省理工学院",
+      "url": "https://ocw.mit.edu/courses/18-404j-theory-of-computation-fall-2020/45e2fd621349cfd7c9faf93a6ba134a3_MIT18_404f20_lec14.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CTM17] MIT 18.404J 第 17 讲：Space Complexity, PSPACE, Savitch’s Theorem",
+      "institution": "麻省理工学院",
+      "url": "https://ocw.mit.edu/courses/18-404j-theory-of-computation-fall-2020/9b025394d997750b3cd765c7a074881f_MIT18_404f20_lec17.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CTM18] MIT 18.404J 第 18 讲：PSPACE-Completeness",
+      "institution": "麻省理工学院",
+      "url": "https://ocw.mit.edu/courses/18-404j-theory-of-computation-fall-2020/88f789664d3236a64481714fc911d119_MIT18_404f20_lec18.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[CTB14] Boaz Barak《Introduction to Theoretical Computer Science》第 14 章：Polynomial-time reductions",
+      "institution": "Introduction to Theoretical Computer Science",
+      "url": "https://introtcs.org/public/lec_12_NP.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[CTB15] Boaz Barak《Introduction to Theoretical Computer Science》第 15 章：NP、NP completeness 与 Cook–Levin",
+      "institution": "Introduction to Theoretical Computer Science",
+      "url": "https://introtcs.org/public/lec_13_Cook_Levin.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CTU] Berkeley CS 170 Notes 19：Complexity",
+      "institution": "加州大学伯克利分校",
+      "url": "https://people.eecs.berkeley.edu/~jordan/courses/170-fall05/notes/lecture19.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "CT-E01｜题目：一个算法对正整数 M 执行 M 次固定成本的工作。M 用无前导零的二进制表示。求 M=13 的输入位数，并比较位数为 4、8 的最大 M 对应的执行次数。解释这种代价与位数的关系。\n解析：13=1101₂，共 4 位。4 位全 1 的数是 2⁴−1=15，8 位全 1 的数是 2⁸−1=255，最大分别执行 15、255 次。一般位数为 n 时，最大 M=2ⁿ−1，所以最坏代价对位数是指数级。\n掌握检查：不要用 M 这个数值直接当成输入长度 n；若编码改为一元，才会改变这一比较。"
+    },
+    {
+      "type": "编程题",
+      "description": "CT-E02｜题目：给无向图 V={1,2,3,4,5}，边为 {1,2}、{2,3}、{3,5}、{4,5}。实现独立集判定的证书验证器，阈值 k=3，检查候选 {1,3,4} 与 {1,3,5}。\n解析：先检查候选是图内顶点且有至少三项，再枚举其中的无序点对查原边。{1,3,4} 有三对，均不在边表，故接受。{1,3,5} 中 {3,5} 在边表，故拒绝。若输入含显式的 n 顶点邻接矩阵，就可用 n 位图当证书。遍历矩阵并检查相邻顶点是否都被选中，验证时间对输入位数是多项式。\n掌握检查：证书检查不应枚举其他集合。一个被拒证书本身不能说明实例是 NO。"
+    },
+    {
+      "type": "综合题",
+      "description": "CT-E03｜题目：可调用一个任意 CNF 判定器。对 F=(x∨y)∧(¬x∨z)∧(¬y∨z)，先判 F 是否满足，再按 x、y、z 顺序优先尝试固定为 0。列出每次回答与最终赋值。\n解析：第一次查询 F 得 YES。加约束 x=0 后仍可满足，这是因为 y=z=1 可行。固定 x=0 后试 y=0 得 NO，故选 y=1。再试 z=0 得 NO，故选 z=1。最终 (0,1,1)，总共 4 次查询。每步已知当前公式可满足，若试 0 失败，全部可行赋值只剩该变量为 1。\n掌握检查：这里用多次判定调用完成搜索。它和只产生一个等价判定实例的多对一归约是两种操作。"
+    },
+    {
+      "type": "综合题",
+      "description": "CT-E04｜题目：令 F=(x∨x∨¬y)∧(¬x∨y∨y)。按正文归约保留所有文字位置，求顶点数、边数及大小 2 的独立集数，并给出一个满足赋值与选点。\n解析：两组各三点，组内总 6 边。跨组有两个 x 分别与一个 ¬x 冲突，另有一个 ¬y 分别与两个 y 冲突，共 4 边，所以 6 顶点、10 边。大小 2 只能各组选点，9 个跨组点对去掉 4 条边，剩 5 对。赋值 x=y=0 时选第一组位置 3 的 ¬y 和第二组位置 1 的 ¬x。\n掌握检查：同一子句的重复文字仍有不同顶点；省略它们会改变构造规定的计数。"
+    },
+    {
+      "type": "证明题",
+      "description": "CT-E05｜题目：取 H=(x∨x∨x)∧(¬x∨¬x∨¬x)。按正文构图，求边数和最大独立集大小，并说明它检验了归约的哪个方向。\n解析：两组各有 3 条组内边，跨组的 3×3=9 个点对全部冲突，总数 15。六个顶点两两相邻，所以最大独立集仅 1，阈值为 2，图实例是 NO。源公式要求 x 和 ¬x 同时为真，不可满足。这个例子检验若没有满足赋值，就不能生成 YES 的独立集实例，即逆向蕴含的逆否。\n掌握检查：若漏加跨组冲突边，就会错误接受一组各选一个的证书。有限反例能帮助定位失效的证明步骤。"
+    },
+    {
+      "type": "编程题",
+      "description": "CT-E06｜题目：沿用 CT-E02 的图 V={1,2,3,4,5}、E={{1,2},{2,3},{3,5},{4,5}} 构造补图，以独立集判定到团判定为归约。列出补图所有边，验证 k=3 时集合 {1,3,4} 如何成为团。\n解析：补图只在不同顶点间补原图缺的边，得到 {1,3}、{1,4}、{1,5}、{2,4}、{2,5}、{3,4} 六条。{1,3,4} 的三对全部是补图边，故是团。一般地，原图没有被选的内部边等价于补图所有被选点对连边，阈值保持不变。\n掌握检查：补图保留全部顶点且不添加自环。两个方向都来自边与非边的逐对互换。"
+    },
+    {
+      "type": "证明题",
+      "description": "CT-E07｜题目：在合法布尔公式的输入域内，说明 UNSAT 为什么属于 coNP。再比较 F=(x∨y)∧(¬x∨z) 与 G=(x∧y)∨¬x∨¬y。求 F 的满足赋值数与一个使它为假的赋值，并判断 G 是否永真。\n解析：UNSAT 的补是 SAT，足够检查一个满足赋值，所以 SAT∈NP，由定义 UNSAT∈coNP。F 中若 x=0，必须 y=1 而 z 任意；若 x=1，必须 z=1 而 y 任意，故共有 4 个满足赋值。全零赋值使第一子句为假。对 G，若 x、y 都为真则第一项真，否则至少一个否定项真，四种赋值下都真。\n掌握检查：使某公式为假的赋值是否证取决于问的是永真性还是可满足性。不要把遇到一个假赋值误作不可满足证书。"
+    },
+    {
+      "type": "综合题",
+      "description": "CT-E08｜题目：假设验证器黑盒只读当前的 6 位证书，且要按 000000 到 111111 的次序全部检查。计算调用次数、把全部证书预先存下所需证书数据位数，以及流式枚举时同时保存的证书位数。说明额外空间。\n解析：6 位有 2⁶=64 种证书，验证 64 次。若预存全部证书，单是证书数据就占 64×6=384 位。逐一生成可直接在 6 位缓冲区上加一，满 1 时停，峰值只存 6 位证书数据，另加常数控制位与验证器工作空间。\n掌握检查：题目比较的是证书数据位数，不是 Python 对象字节数。把 n 位证书一般化，缓冲区可线性增长而枚举次数指数增长。"
+    },
+    {
+      "type": "编程题",
+      "description": "CT-E09｜题目：顶点记 1–6，表 [3,0,4,1,6,0] 给各顶点唯一后继，0 表示无后继。用当前顶点和最多 6 步的计数器判定能否到达顶点 6，分别从 1、5 起跑并列出轨迹。\n解析：每次先检查是否到目标或 0，再查后继；最多走 6 条边。由 1 依次访问 1、3、4、1、3、4、1，没有到达 6。由 5 只能走 5→6，成功。若走满 6 步仍无目标，已访问 7 个非零位置且必有重复，确定性后继将重复同一段路径。0–6 可用 3 位表示，当前点和计数器各用 3 位，另加小量控制和查表索引。\n掌握检查：输出轨迹仅用于审计，可边运行边输出；若把它全部存于工作带，就失去该空间界。"
+    },
+    {
+      "type": "综合题",
+      "description": "CT-E10｜题目：令 B(x,y,z)=(¬z∧(x↔y))∨(z∧(¬x∨y))，其中 x↔y 表示二者取值相同。用真值表比较 ∀x∃y∀z B 与 ∃y∀x∀z B，再写出复用赋值空间的递归规则。\n解析：按 (x,y,z) 从 000 到 111 排列，B 的输出是 1、1、0、1、0、0、1、1。第一式可在看到 x 后选 y=x，此时 z=0 检查相等，z=1 检查 ¬x∨y，两项都通过，故为真。第二式若预先选定 y，取 x=1−y、z=0 即使 B 为假，故为假。递归在 ∀ 节点对结果取且、∃ 节点取或，返回时释放当前变量的位置。\n掌握检查：分别写出对每个 x 可采用的 y，和每个固定 y 对应的反例，保持量词从左到右的先后。"
+    },
+    {
+      "type": "证明题",
+      "description": "CT-E11｜题目：固定一条长度 6 的输入，机器有 3 个状态，输入头有含两端标记的 8 个位置，工作头有 2 个位置，工作带限制为 2 个二元单元。计算配置数上界，并说明为啥确定性停机机器不会反复同一配置。\n解析：配置由状态、两头位置和工作内容构成。内容有 2²=4 种，所以最多 3×8×2×4=192 种；部分可能不可达。若尚未停机时两次遇到同一完整配置，确定性使此后的转移逐项重复，因而会无限循环。若工作空间是 O(log n) 且字母表和状态数固定，配置数对 n 是多项式，这给出 L⊆P 的证据。\n掌握检查：输入固定且只读，因此配置无需复制整条输入。工作带内容和带头位置都要计入，不能只数状态。"
+    },
+    {
+      "type": "实验题",
+      "description": "CT-E12｜题目：使用变量 x,y 和四种文字，枚举全部无序、可重复的三文字子句，再取有序的两子句公式。分别用赋值枚举与构图后的点对子集检查判定，并观察省略跨组冲突边时会怎样。\n解析：若按文字种类计数，三项可重复组合数为 C(6,3)=20，两个有序子句共有 20²=400 组。每组检查四种赋值和图中所有大小为 2 的候选。穷举得到 396 组 YES、4 组 NO，正确构图的两个判定逐组一致。省去冲突边后，任何图都可各组选一点，H=(x∨x∨x)∧(¬x∨¬x∨¬x) 在内的 4 组 NO 公式都会被错误接受。\n掌握检查：重复文字要保留位置。实验覆盖了这个有限集合，普遍正确性仍要依赖正文中的双向证明。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "实现并审计 3SAT 到独立集的归约",
+      "description": "写两个相互独立的小判定器，一个枚举布尔赋值，另一个枚举图的顶点子集。用它们核对归约在一批非空小公式上的答案。至少含一个 YES、一个 NO 和一个重复文字实例，并测试故意省略冲突边的版本。保存首个反例，解释它对应双向证明中的哪步。",
+      "deliverable": "Python 脚本、公式与图的测试输出、规模与边条件说明、一个保留确切输入的反例记录。"
+    }
+  ],
+  "completion": {
+    "basic": "独立正确完成 CT-E01–CT-E12 至少 9 题，且 CT-E02、CT-E04、CT-E08、CT-E10 必须正确。能写出完整证书和目标实例。",
+    "proficient": "完成 CT-E01–CT-E12 全部题目及归约项目。为 CT-E06 同一图另外写出独立集到顶点覆盖的阈值映射，证明两个方向并用穷举核对。",
+    "researchReady": "用 CT-E05、CT-E07、CT-E09、CT-E11 区分反例、补语言、工作空间与有限配置证明。完成可复验的归约后可进入流式算法、通信复杂性或现代密码学的模型章节，再核查各自先修；本页没有证明这些模型下的特定下界。"
+  },
+  "sources": [
+    {
+      "id": "CTM14",
+      "sourceType": "教师讲义",
+      "title": "MIT 18.404J 第 14 讲：P and NP, SAT, Poly-time Reducibility",
+      "institution": "麻省理工学院",
+      "url": "https://ocw.mit.edu/courses/18-404j-theory-of-computation-fall-2020/45e2fd621349cfd7c9faf93a6ba134a3_MIT18_404f20_lec14.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CTM17",
+      "sourceType": "教师讲义",
+      "title": "MIT 18.404J 第 17 讲：Space Complexity, PSPACE, Savitch’s Theorem",
+      "institution": "麻省理工学院",
+      "url": "https://ocw.mit.edu/courses/18-404j-theory-of-computation-fall-2020/9b025394d997750b3cd765c7a074881f_MIT18_404f20_lec17.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CTM18",
+      "sourceType": "教师讲义",
+      "title": "MIT 18.404J 第 18 讲：PSPACE-Completeness",
+      "institution": "麻省理工学院",
+      "url": "https://ocw.mit.edu/courses/18-404j-theory-of-computation-fall-2020/88f789664d3236a64481714fc911d119_MIT18_404f20_lec18.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CTM20",
+      "sourceType": "教师讲义",
+      "title": "MIT 18.404J 第 20 讲：L and NL, NL = coNL",
+      "institution": "麻省理工学院",
+      "url": "https://ocw.mit.edu/courses/18-404j-theory-of-computation-fall-2020/c9b742bd624556b45ac75ea2fb133b32_MIT18_404f20_lec20.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CTB14",
+      "sourceType": "教材",
+      "title": "Boaz Barak《Introduction to Theoretical Computer Science》第 14 章：Polynomial-time reductions",
+      "institution": "Introduction to Theoretical Computer Science",
+      "url": "https://introtcs.org/public/lec_12_NP.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CTB15",
+      "sourceType": "教材",
+      "title": "Boaz Barak《Introduction to Theoretical Computer Science》第 15 章：NP、NP completeness 与 Cook–Levin",
+      "institution": "Introduction to Theoretical Computer Science",
+      "url": "https://introtcs.org/public/lec_13_Cook_Levin.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CTU",
+      "sourceType": "教师讲义",
+      "title": "Berkeley CS 170 Notes 19：Complexity",
+      "institution": "加州大学伯克利分校",
+      "url": "https://people.eecs.berkeley.edu/~jordan/courses/170-fall05/notes/lecture19.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CTP",
+      "sourceType": "其他",
+      "title": "Clay Mathematics Institute：P vs NP",
+      "institution": "克雷数学研究所",
+      "url": "https://www.claymath.org/millennium/p-vs-np/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}

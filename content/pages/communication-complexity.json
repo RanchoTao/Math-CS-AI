@@ -1,0 +1,330 @@
+{
+  "schemaVersion": 2,
+  "slug": "communication-complexity",
+  "title": "通信复杂性",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "研究两方分别知道输入一部分时，计算函数需要交换多少位。学完能构造单向、交互和公共随机协议，以矩形、欺骗集和秩证明下界，并将单向下界用于流式空间。",
+  "why": "计算复杂性提供模型、上界和归约的语言，信息论提供比特及不确定性的表述。入门前应能数出固定长度比特串的种数，并从函数表判断两输入的不同输出。这里研究二方经典模型、最坏通信量和分布误差；流式算法使用机状态归约，分布式系统的实际吞吐、时延与容错另有模型，量子通信留作选学。先用 [CC-C] 练上界记账，再读 [CC-T] 和 [CC-P] 的矩形与秩，最后用 [CC-R] 复算公共随机协议。习题和完成门槛为本项目编写的 draft，来源另有考核。",
+  "lesson": {
+    "intuition": "两人各有一串位，只需判断两串是否相等。发送整个输入能给出准确答案。若可容忍很小的单边错误，双方可以共用随机向量，用少量内积核验。固定一段收到的消息后，消息给出对双方各自输入的限制，所有还可能的输入组合形成一个矩形。用矩形能看出什么时候任意短的确定协议都会混淆答案。",
+    "definitions": [
+      {
+        "term": "确定性二方协议",
+        "english": "deterministic two-party protocol",
+        "statement": "发送者由此前的转录决定，本次比特只依赖发送者自己的输入和已有转录。本页默认确定性交互协议的叶标记给出两方可读结果，若仅接收方输出则单独声明。",
+        "cite": {
+          "source": "CC-T",
+          "at": "§2.1 Protocols"
+        }
+      },
+      {
+        "term": "单向通信与成本",
+        "english": "one-way communication and cost",
+        "statement": "Alice 发送一条消息，Bob 计算。固定协议的最坏成本在合法输入上取最大传输位数；若采用双方可知结果的约定，还须显式计最终宣告。",
+        "cite": {
+          "source": "CC-T",
+          "at": "§1 Preamble 的单向模型与 §2.1 的最坏通信量"
+        }
+      },
+      {
+        "term": "转录矩形",
+        "english": "transcript rectangle",
+        "statement": "对固定转录 z，所有能产生 z 的输入是 A_z×B_z。准确的有叶标记协议给出由单色矩形组成的划分。",
+        "cite": {
+          "source": "CC-T",
+          "at": "Lemma 2.1 Rectangles、Theorem 2.3 与 Corollary 2.4"
+        }
+      },
+      {
+        "term": "欺骗集",
+        "english": "fooling set",
+        "statement": "一组同一输出的输入对，其中任意两对交换一侧输入后至少有一对改变输出。任何单色矩形最多覆盖其中一个。",
+        "cite": {
+          "source": "CC-T",
+          "at": "§2.5 Lower Bounds for Equality and Disjointness，Corollaries 2.5–2.8"
+        }
+      },
+      {
+        "term": "矩阵秩下界",
+        "english": "matrix rank lower bound",
+        "statement": "把布尔函数填成 0–1 矩阵 M，定义实数域秩。若有深度 c 的确定叶输出协议，则 rank(M)≤2ᶜ。",
+        "cite": {
+          "source": "CC-P",
+          "at": "Lecture 1 §7.2 Rank lower bound method，Definition 8 与 Lemma 5"
+        }
+      },
+      {
+        "term": "公共随机与单边错误",
+        "english": "public coins and one-sided error",
+        "statement": "双方看到同一随机源。等值指纹总接受相等输入，对每个固定不等输入独立选择 k 个随机掩码时误收概率为 2⁻ᵏ。",
+        "cite": {
+          "source": "CC-R",
+          "at": "Lecture 3 中 Theorem 1.1 的证明与紧随的放大、公共随机说明"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从协议的局部发送规则推导秩下界",
+      "claim": "对非零布尔矩阵 M_f，若确定叶输出协议最坏交换 c 位，则 c≥⌈log₂ rankℝ(M_f)⌉。",
+      "assumptions": [
+        "X、Y 为有限集合，f 是定义在整个笛卡儿积上的布尔函数。",
+        "每个内部节点发一个位，叶的答案为常量。本证明使用实数域的秩和 0–1 矩阵。"
+      ],
+      "steps": [
+        "根部输入域是 X×Y。若 Alice 发送下一位，就只按该位切分 X 的可行行集；Bob 则只切分 Y 的列集。",
+        "归纳得到每一前缀的输入域都是矩形。非空叶相互不交且覆盖全部输入，叶标记使它单色。",
+        "对每个标 1 的非空叶 A×B，写其指示矩阵 1_A1_Bᵀ。它具有秩 1。",
+        "这些指示矩阵相加精确等于 M_f。由秩的次可加性，rankℝ(M_f) 不超过 1 叶的数量。",
+        "至多 c 层的二叉协议树最多有 2ᶜ 个叶。取对数并用 c 为整数即可。"
+      ],
+      "conclusion": "秩只依赖函数矩阵，可以在没有指定协议的情形下约束所有确定协议。若另有 0 输入，至少还需一个 0 叶。",
+      "cite": {
+        "source": "CC-P",
+        "at": "Lecture 1 §7.2 Rank lower bound method，Definition 8 与 Lemma 5；矩形前缀在证明中显式展开"
+      }
+    },
+    "example": {
+      "title": "用矩形覆盖核对余数比较的最坏通信量",
+      "problem": "Alice、Bob 各持 0 到 5 的整数，求两个整数模 3 余数相等。确定协议的叶给双方答案。证明最坏至少三位，并给达到它的协议。",
+      "steps": [
+        "取代表值 0、1、2，限制得到 3×3 单位矩阵。任何单色 1 矩形至多覆盖一个对角位置，所以至少有三个 1 叶。",
+        "非空 0 矩形的行标签和列标签不相交。在三种标签下，面积至多 2，六个非对角位置至少需三个 0 叶。至少六叶意味着深度至少 ⌈log₂6⌉=3。",
+        "Alice 发两位编码她的余数，Bob 检验并发送一位结果；最坏三位。"
+      ],
+      "answer": "最坏通信恰为 3 位。三余数缩减矩阵的最小单色矩形覆盖为 6。",
+      "check": "只按三个 1 位置计算得下界 2 位。达到 3 位需要计入 0 矩形。",
+      "cite": {
+        "source": "CC-T",
+        "at": "§2.5 Lower Bounds for Equality and Disjointness，Corollaries 2.5–2.8；0 到 5 的余数模型为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "矩形必须是连续行与连续列的子块。",
+        "right": "矩形是行集合和列集合的笛卡儿积，行列顺序任意。用交换后两角是否存在来检验。",
+        "cite": {
+          "source": "CC-T",
+          "at": "Lemma 2.1 后的 mix and match 与 Figure 3"
+        }
+      },
+      {
+        "wrong": "覆盖和划分可以在上界中等同使用。",
+        "right": "覆盖允许重叠，划分不允许。协议还要求每次切分来自当前发送方可计算的一位。",
+        "cite": {
+          "source": "CC-P",
+          "at": "Lecture 1 §7.3 Covers，Definition 9 与 Proposition 6"
+        }
+      },
+      {
+        "wrong": "确定协议的对角欺骗集证明照搬给有双边错误的随机协议。",
+        "right": "固定同一随机种子后矩形性质仍成立，但该协议可以在部分输入上出错。误差必须按其量词聚合。",
+        "cite": {
+          "source": "CC-T",
+          "at": "§2.6 Take-Aways 与 §3.1 Default Parameter Settings"
+        }
+      },
+      {
+        "wrong": "同一个公共掩码用两次可把碰撞概率从 1/2 降到 1/4。",
+        "right": "独立重复的联合碰撞概率可以相乘，完全复用的两次结果完全相关。",
+        "cite": {
+          "source": "CC-R",
+          "at": "Lecture 3 中 Theorem 1.1 的证明与紧随的放大、公共随机说明"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给定函数与输出约定，写出单向及交互上界并逐位记账。",
+    "从协议树为每个叶恢复矩形并验明单色。",
+    "构造或反驳同值样本的欺骗集，并据此推出整数下界。",
+    "用精确消元计算 0–1 矩阵的秩，解释秩与覆盖下界的关系。",
+    "实现公共随机指纹，在固定输入下穷举检查单边误差与放大。",
+    "将严格单向的位下界用于一遍状态模型，并写明归约的输出方。"
+  ],
+  "coreTopics": [
+    "单向与交互协议",
+    "最坏通信量与输出约定",
+    "函数矩阵与转录",
+    "单色矩形、覆盖、划分",
+    "欺骗集与秩下界",
+    "公共随机指纹与误差",
+    "状态传输归约"
+  ],
+  "syllabus": [
+    {
+      "title": "协议模型与逐位记账",
+      "topics": [
+        "区分输入划分、发送者、终止与输出方。最坏位数对每个输入计数。",
+        "读 [CC-C] 的 EQUALITY、MAJORITY 与 PARITY，做 CC-E01、E02。"
+      ]
+    },
+    {
+      "title": "转录、矩形和覆盖",
+      "topics": [
+        "给出一阶前缀切分，单色叶构成划分。覆盖可重叠，通常用来松弛下界。",
+        "读 [CC-T] Lemma 2.1 与 [CC-P] §7.3，做 CC-E03、E07。"
+      ]
+    },
+    {
+      "title": "欺骗集、交叉输入与确定下界",
+      "topics": [
+        "用同值对和交叉见证限制单色矩形。记入两种输出的非空叶可改进整数界。",
+        "读 [CC-T] §2.5，做主例和 CC-E04、E05。"
+      ]
+    },
+    {
+      "title": "实数域秩与代数下界",
+      "topics": [
+        "以矩形的外积表述协议，证明秩的下界。看清 0–1 编码、底域和真值函数的关系。",
+        "读 [CC-P] §7.2 Lemma 5，完成 CC-E06。"
+      ]
+    },
+    {
+      "title": "随机协议、单边错误与分布",
+      "topics": [
+        "公共随机位无需传输。私有随机模型中双方只看到自身随机位，若协议需要同一掩码，须交代如何共享。独立投影减少最坏输入的误收。",
+        "读 [CC-R] Theorem 1.1 与 [CC-T] §3.1，完成 CC-E08、E09、E12。"
+      ]
+    },
+    {
+      "title": "单向归约与节点边界",
+      "topics": [
+        "通过传输一次状态模拟一遍处理。区分单向协议的输出约定与一般交互协议的输出约定。",
+        "回看 [CC-T] 对单向协议的开场说明，做 CC-E10、E11 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[CC-P] Introduction to Communication Complexity",
+      "institution": "Toniann Pitassi，University of Toronto",
+      "url": "https://www.cs.toronto.edu/~toni/Courses/CommComplexity/Lectures/lecture1.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CC-T] CS369E Lecture 4: Boot Camp on Communication Complexity",
+      "institution": "Tim Roughgarden，Stanford University",
+      "url": "https://theory.stanford.edu/~tim/w15/l/l4.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CC-R] CS369E Lecture 3: Lower Bounds for Compressive Sensing",
+      "institution": "Tim Roughgarden，Stanford University",
+      "url": "https://theory.stanford.edu/~tim/w15/l/l3.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CC-C] Communication Complexity",
+      "institution": "Josh Alman 授课、William Pires 整理，Columbia University",
+      "url": "https://www.cs.columbia.edu/~josh/cs-theory/2024/notes/Communication_Complexity.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "CC-P",
+      "sourceType": "教师讲义",
+      "title": "[CC-P] Introduction to Communication Complexity",
+      "institution": "Toniann Pitassi，University of Toronto",
+      "url": "https://www.cs.toronto.edu/~toni/Courses/CommComplexity/Lectures/lecture1.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "CC-T",
+      "sourceType": "教师讲义",
+      "title": "[CC-T] CS369E Lecture 4: Boot Camp on Communication Complexity",
+      "institution": "Tim Roughgarden，Stanford University",
+      "url": "https://theory.stanford.edu/~tim/w15/l/l4.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "CC-R",
+      "sourceType": "教师讲义",
+      "title": "[CC-R] CS369E Lecture 3: Lower Bounds for Compressive Sensing",
+      "institution": "Tim Roughgarden，Stanford University",
+      "url": "https://theory.stanford.edu/~tim/w15/l/l3.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "CC-C",
+      "sourceType": "教师讲义",
+      "title": "[CC-C] Communication Complexity",
+      "institution": "Josh Alman 授课、William Pires 整理，Columbia University",
+      "url": "https://www.cs.columbia.edu/~josh/cs-theory/2024/notes/Communication_Complexity.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "CC-E01｜题目：双方各有 7 位。要判断一共有至少 10 个 1，叶需让双方知道结果。用传送 Alice 的计数给一个上界。\n解析：Alice 计数在 0 到 7，恰用三位编码。Bob 加上自身计数，比较阈值，发一位布尔结果。这个协议最坏用 4 位。若约定 Bob 独自知道，只需 3 位。\n掌握检查：阈值与所有输入约定相符。上界只需给出实际可运行协议。"
+    },
+    {
+      "type": "编程题",
+      "description": "CC-E02｜题目：Alice 的首位记 a，Bob 的首位记 b。先发 a，再发 b，输出 a⊕b。枚举双方的二位串，给出转录 10 的输入域。\n解析：转录固定 a=1、b=0，与双方第二位无关。输入域为 {10,11}×{00,01}，共四对，叶输出 1。\n掌握检查：叶输出来自转录。不能用每方的奇偶代替首位。"
+    },
+    {
+      "type": "证明题",
+      "description": "CC-E03｜题目：一个声称为完整转录域的集合为 {(0,0),(0,2),(1,2)}。找出必须补充的一对并解释为何。\n解析：若是矩形，行投影是 {0,1}，列投影是 {0,2}。取两角 (0,0),(1,2) 交叉必须包含 (1,0)。它缺失，所以给定集合不是矩形。\n掌握检查：检查所有行列组合。坐标里的数字只有标签意义。"
+    },
+    {
+      "type": "证明题",
+      "description": "CC-E04｜题目：固定双方为 3 位串，求准确等值的确定叶输出复杂度。\n解析：8 个对角 1 各需不同 1 叶，且非对角还有 0 叶。因此至少 9 叶，深度至少 4。Alice 发自己三位，Bob 发比较结果，共 4 位。\n掌握检查：三位只够由 Bob 独自输出的简单上界。题目要求答案是叶标记。"
+    },
+    {
+      "type": "编程题",
+      "description": "CC-E05｜题目：设 DISJ(S,T)=1 当且仅当 S∩T=∅，全集有三元。实现验证 F={(S,Sᶜ)} 是欺骗集并给由此得到的下界。\n解析：8 对各自交集为空。若 S≠T，S∖T 或 T∖S 至少一项非空，交叉 BOOL 至少一个为 0。F 大小 8，故由 F 得至少 3 位。\n掌握检查：验证不同集合的两条交叉。这个下界未声称是最佳整数界。"
+    },
+    {
+      "type": "编程题",
+      "description": "CC-E06｜题目：矩阵三行依次为 (1,1,0)、(1,1,0)、(0,1,1)。算秩，并用至少一个 0 叶改进由秩得到的整数下界。\n解析：第一二行相同，第一三行独立，秩 2。故至少两个 1 叶，加上至少一个 0 叶一共至少 3 个，深度至少 2。只写 log₂2 会得到 1。\n掌握检查：采用实数域的秩。0 叶只论非空叶，不能计空矩形。"
+    },
+    {
+      "type": "证明题",
+      "description": "CC-E07｜题目：双方各持一位 u、v，函数是 u∨v。给两个重叠的 1 矩形，再改写成互不重叠的 1 矩形。\n解析：取 {1}×{0,1} 和 {0,1}×{1}，重叠于 (1,1)。保留前者，把后者缩为 {0}×{1}。再加 0 矩形 {(0,0)} 即得全矩阵划分。\n掌握检查：验证覆盖了三个 1，而且确实仍可写成两个行列积。"
+    },
+    {
+      "type": "编程题",
+      "description": "CC-E08｜题目：对 x=1010、y=1100，穷举四位公共掩码，求单次和两次独立掩码误收的精确比率。\n解析：异或差为 0110。它与掩码的模 2 内积为零时碰撞，即两个中间掩码位相等。16 个向量中 8 个碰撞；独立有序掩码对中 64/256 碰撞，等于 1/4。\n掌握检查：保留掩码碰撞的实际计数。输出不应把哈希二次计算当成不同随机样本。"
+    },
+    {
+      "type": "实验题",
+      "description": "CC-E09｜题目：仍使用 E08 的不等串，但两次复用同一个公共掩码。再给相等串 x=y=01 在双方各用独立掩码时的一个误拒例。\n解析：复用时两次都碰撞与单次碰撞是同一事件，依然 8/16。若 Alice 用 01、Bob 用 10，相应内积为 1 和 0，对相等输入也会误拒。\n掌握检查：公共与独立分别说明。公共掩码须双方共享，独立抽样指各次共同向量之间独立。"
+    },
+    {
+      "type": "证明题",
+      "description": "CC-E10｜题目：Alice 持 5 位 x，Bob 持索引 i∈{0,1,2,3,4} 且最终由 Bob 读 xᵢ。比较准确固定长度单向最优位数与一个交互上界。\n解析：如果两个不同 x 共用同条单向消息，选两者相异位置 i，Bob 无法给两种答案。32 个 x 要 32 条消息，即至少 5 位；发 x 达到。交互中 Bob 先用 3 位发 i，Alice 回 1 位，因此有 4 位上界。\n掌握检查：证明针对单向固定长度。交互协议给的是上界，未声称最优。"
+    },
+    {
+      "type": "证明题",
+      "description": "CC-E11｜题目：一遍读长度 10 的位流，前 5 位由 Alice 给出，后 5 位由 Bob 给出且恰有一个 1。程序须输出前半在这个 1 的位置的值。证明确定内存至少 5 位。\n解析：Alice 模拟前半，把 m 位状态发给 Bob。后者用一位为 1 的位置编码所询索引，继续模拟即得所需位。如果 m<5，这将违反 E10 的固定长度单向下界。保存前半五位并用后半位置选择给出可行策略；流位置能否外部提供需另计。\n掌握检查：不能把交互的 4 位协议冒充状态归约；状态由 Alice 一次单向发出。"
+    },
+    {
+      "type": "实验题",
+      "description": "CC-E12｜题目：在四种等可能输入标签的独立对上，用始终输出 0 的协议估算等值错误。再比较最坏输入的错误率。\n解析：16 个输入对中 4 个相等，均匀平均错误率 1/4。固定任一相等对必错，最坏错误率为 1。换成全放在不等对的分布，平均误差可到 0。\n掌握检查：区分先固定输入再对随机性求概率与先按给定分布平均输入。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "枚举小函数的矩形和随机协议",
+      "description": "实现二位与三位函数矩阵，并逐叶核验两个确定协议的单色性；穷举大小至多 4×4 的非空矩形，用覆盖与秩分别算下界。另对等值指纹展示独立和复用两种误收率，注明输入及输出约定。",
+      "deliverable": "可运行 Python、两棵协议树、用例表、矩形证书、指纹计数及输出模型说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 CC-E01–E12 至少九题，且 CC-E03–E06、E08、E10、E11 正确。",
+    "proficient": "完成 CC-E01–E12 和项目，能为未见的 4×4 布尔矩阵给出确定协议和至少一种下界，并逐输入验证输出。",
+    "researchReady": "能用 CC-E08–E12 的条件开始阅读流式下界、随机通信或信息复杂性论文。确定矩形界无法自动转成双边随机下界，位数模型也不能直接预测系统时延。"
+  }
+}

@@ -903,6 +903,98 @@
       "title": "大模型并行",
       "aliases": [],
       "path": "./content/pages/model-parallelism.json"
+    },
+    {
+      "slug": "algorithm-design",
+      "title": "算法设计与分析",
+      "aliases": [],
+      "path": "./content/pages/algorithm-design.json"
+    },
+    {
+      "slug": "automata-formal-languages",
+      "title": "自动机与形式语言",
+      "aliases": [
+        "形式语言与自动机"
+      ],
+      "path": "./content/pages/automata-formal-languages.json"
+    },
+    {
+      "slug": "advanced-algorithms",
+      "title": "高级算法",
+      "aliases": [
+        "Advanced Algorithms",
+        "算法进阶"
+      ],
+      "path": "./content/pages/advanced-algorithms.json"
+    },
+    {
+      "slug": "coding-theory",
+      "title": "编码理论",
+      "aliases": [],
+      "path": "./content/pages/coding-theory.json"
+    },
+    {
+      "slug": "complexity-theory",
+      "title": "计算复杂性",
+      "aliases": [
+        "计算复杂性理论",
+        "Computational Complexity"
+      ],
+      "path": "./content/pages/complexity-theory.json"
+    },
+    {
+      "slug": "computability-cs",
+      "title": "可计算性理论",
+      "aliases": [],
+      "path": "./content/pages/computability-cs.json"
+    },
+    {
+      "slug": "computational-geometry",
+      "title": "计算几何",
+      "aliases": [],
+      "path": "./content/pages/computational-geometry.json"
+    },
+    {
+      "slug": "randomized-algorithms",
+      "title": "随机算法",
+      "aliases": [],
+      "path": "./content/pages/randomized-algorithms.json"
+    },
+    {
+      "slug": "approximation-algorithms",
+      "title": "近似算法",
+      "aliases": [],
+      "path": "./content/pages/approximation-algorithms.json"
+    },
+    {
+      "slug": "combinatorial-optimization",
+      "title": "组合优化",
+      "aliases": [],
+      "path": "./content/pages/combinatorial-optimization.json"
+    },
+    {
+      "slug": "online-algorithms",
+      "title": "在线算法",
+      "aliases": [],
+      "path": "./content/pages/online-algorithms.json"
+    },
+    {
+      "slug": "quantum-computing",
+      "title": "量子计算",
+      "aliases": [],
+      "path": "./content/pages/quantum-computing.json"
+    },
+    {
+      "slug": "streaming-algorithms",
+      "title": "流式算法",
+      "aliases": [],
+      "path": "./content/pages/streaming-algorithms.json"
+    },
+    {
+      "slug": "communication-complexity",
+      "title": "通信复杂性",
+      "aliases": [],
+      "path": "./content/pages/communication-complexity.json"
     }
   ]
 }

@@ -1,0 +1,372 @@
+{
+  "schemaVersion": 2,
+  "slug": "streaming-algorithms",
+  "title": "流式算法",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "在只能顺序读取长输入、工作内存远小于频率向量时，构造可更新的近似统计量。学完能实现重频候选与线性草图，证明误差和失败概率，并检查去重计数、频率矩和可合并性。",
+  "why": "随机算法提供哈希、期望和概率放大，计算复杂性提供空间、扫描轮数及下界模型。开始前应能用 Markov 或 Chebyshev 不等式控制一次估计，能区别比特与可容纳整数的机器字。这里关注流输入与摘要状态，在线算法的决策代价和分布式传输成本在各自节点处理。先读 [STR-S]、[STR-U] 定义流，再复查 [STR-M] 的确定性候选与 [STR-C] 的随机点查询，最后用 [STR-A] 核对频率矩。习题和完成门槛由本项目编写，处于 draft 状态，各来源另有考核。",
+  "lesson": {
+    "intuition": "一条日志也许只允许扫描一次，但问题可能只问每个键出现了多少次、多少种键曾出现，以及高频键是否占绝大多数。存下全部键和精确频率最直接，内存不足时就需要摘要。重频候选可通过成组抵消省掉低频键。哈希计数让许多键共享计数器，因此要算碰撞给查询增加了多少。带符号的随机投影还能让不同键的交叉项在期望中消掉，用于估计频率平方和。先写明流更新和目标误差，再看摘要能否合并、在何种数据条件下给保证。",
+    "definitions": [
+      {
+        "term": "流模型与频率向量",
+        "english": "stream model and frequency vector",
+        "statement": "每次更新 (i,Δ) 把 fᵢ 改为 fᵢ+Δ。插入流只加，严格转门模型允许删除但前缀净频数保持非负，一般转门模型允许负分量。",
+        "cite": {
+          "source": "STR-U",
+          "at": "§2 Streaming Model、§3 Turnstile Models"
+        }
+      },
+      {
+        "term": "频率矩",
+        "english": "frequency moments",
+        "statement": "对非负频率，F₀ 数非零分量，F₁=Σᵢfᵢ，F₂=Σᵢfᵢ²。带符号模型常取绝对值的幂，F₂ 定义不变。",
+        "cite": {
+          "source": "STR-A",
+          "at": "§1 频率矩、支持大小及 F₁、F₂"
+        }
+      },
+      {
+        "term": "重频项与候选计数",
+        "english": "heavy hitters and candidate counters",
+        "statement": "重频项指频率超过给定阈值的键。k 槽 Misra–Gries 在候选满且新键未存时抵消 k 个已有键和当前键，保证出现次数严格超过 n/(k+1) 的键保留。",
+        "cite": {
+          "source": "STR-M",
+          "at": "§3 The second algorithm 的 k-reduced bag、算法 (3) 与候选确认；原文阈值参数 k 对应本页 k+1"
+        }
+      },
+      {
+        "term": "线性草图",
+        "english": "linear sketch",
+        "statement": "用固定线性映射 S=A f 保存频率向量的压缩量。相同 A 对不交分片所得的 S 可直接相加，再做查询后处理。",
+        "cite": {
+          "source": "STR-U",
+          "at": "§5 Linear Sketching 的矩阵定义与线性更新"
+        }
+      },
+      {
+        "term": "Count-Min 点查询",
+        "english": "Count-Min point query",
+        "statement": "每行用一个固定哈希把键映入桶。插入时所有行独立更新，查询键时取对应桶的最小值。非负频率下每桶由真值和非负碰撞构成。",
+        "cite": {
+          "source": "STR-C",
+          "at": "§3 Count-Min Sketches、§4.1 Point Query 的非负情形及 Theorem 1"
+        }
+      },
+      {
+        "term": "AMS 平方估计",
+        "english": "AMS second-moment estimator",
+        "statement": "用按键固定的独立性足够的均匀随机符号 sᵢ，维护 Z=Σᵢsᵢfᵢ。两两独立使 E[Z²]=F₂，四重独立用于控制方差。",
+        "cite": {
+          "source": "STR-A",
+          "at": "§2 Theorem 2.2 的随机符号平方、二阶及四阶展开"
+        }
+      },
+      {
+        "term": "点查询保证与全体保证",
+        "english": "pointwise and simultaneous guarantees",
+        "statement": "固定键的失败概率界取决于随机摘要。若需要预先给定的 q 个查询同时准确，可分配每个键 δ/q 并用并集界。",
+        "cite": {
+          "source": "STR-I",
+          "at": "Count-Min Sketch Algorithm 的单行 Markov 与独立重复"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "推导 Count-Min 的非负点查询保证",
+      "claim": "固定非负频率向量 f 和查询键 x。每行选择碰撞概率至多 1/w 的哈希，d 行独立，w=⌈e/ε⌉、d=⌈ln(1/δ)⌉。则 fₓ≤f̂ₓ 总成立，且 f̂ₓ≤fₓ+εF₁ 的概率至少 1−δ。",
+      "assumptions": [
+        "ε>0、0<δ<1。每行计数器执行真实加法，键到桶的映射在流开始前固定。被评估的频率向量和键事先固定，查询时各 fᵢ≥0。",
+        "F₁=0 时所有频率和桶皆为零，直接满足结论。余下情况取 F₁>0。"
+      ],
+      "steps": [
+        "对行 j，令 Xⱼ=Σ_{i≠x} fᵢ·I[hⱼ(i)=hⱼ(x)]。所读桶为 fₓ+Xⱼ，且 Xⱼ≥0。",
+        "由期望线性与碰撞概率上界，E[Xⱼ]≤Σ_{i≠x}fᵢ/w≤F₁/w。",
+        "Markov 给 P(Xⱼ>εF₁)≤1/(wε)≤1/e。",
+        "最小桶仍超过误差阈值时，每一行都超过。行间独立，失败概率至多 (1/e)ᵈ≤δ。",
+        "需要 w·d 个计数器，更新触及每行一个桶。实际空间再按计数范围换算比特，并计入哈希种子与必要控制状态。"
+      ],
+      "conclusion": "误差是以总质量 F₁ 为尺度的加性高估。保证依赖非负、哈希碰撞界和抽样独立性。",
+      "cite": {
+        "source": "STR-C",
+        "at": "§3 Count-Min Sketches、§4.1 Point Query 的非负情形及 Theorem 1；也可对照 [STR-I] 的二分之一单行失败界"
+      }
+    },
+    "example": {
+      "title": "手算两行三桶的固定碰撞",
+      "problem": "键顺序 a,b,c,d。两行的桶编号分别给为 (0,1,0,2)、(1,1,2,0)。输入 (a,b,a,c,d,a,b,d)。求频率、两行桶值和四个 Count-Min 点查询。",
+      "steps": [
+        "频率为 (3,2,1,2)。第一行 a、c 在桶 0，b 在 1，d 在 2，得到 (4,2,2)。",
+        "第二行 d 在 0，a、b 在 1，c 在 2，得到 (2,5,1)。",
+        "逐键取各自桶的最小值。a 读 4、5 得 4，b 读 2、5 得 2，c 读 4、1 得 1，d 读 2、2 得 2。"
+      ],
+      "answer": "两行桶值为 (4,2,2) 与 (2,5,1)，估计 (4,2,1,2)，a 的误差为 1。",
+      "check": "每个键先按行重算桶位置。取最小能避开部分碰撞，仍可能每行都有碰撞。",
+      "cite": {
+        "source": "STR-C",
+        "at": "§3 Count-Min Sketches、§4.1 Point Query 的非负情形及 Theorem 1；键、哈希映射和输入流为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "任何含负更新的 Count-Min 都必然违背单边界。",
+        "right": "单边界看查询时其他净频数是否非负。严格转门允许删除但不允许净频数为负；一般带符号频率需另选估计。",
+        "cite": {
+          "source": "STR-U",
+          "at": "§3 Turnstile Models 的区分；单边界前提见 [STR-C] Theorem 1"
+        }
+      },
+      {
+        "wrong": "草图查询返回的最小值可以在分片上先取再相加。",
+        "right": "线性发生在桶数组。最小值属于非线性后处理，应先合并共用同一映射的桶，再查询。",
+        "cite": {
+          "source": "STR-U",
+          "at": "§5 Linear Sketching 与 §7 的查询规则"
+        }
+      },
+      {
+        "wrong": "随机草图每次查询都达到同一个精度界。",
+        "right": "固定键的失败界是概率陈述。多查询应分配总失败概率，测试也应分开统计实际误差与理论上界。",
+        "cite": {
+          "source": "STR-I",
+          "at": "Count-Min Sketch Algorithm 的独立哈希与误差界"
+        }
+      },
+      {
+        "wrong": "只按候选表中的计数即可精确判定重频项。",
+        "right": "抵消会漏减每个候选的真实次数。第一遍保证候选覆盖，若必须判定临界阈值可在允许时对候选做第二遍精确计数。",
+        "cite": {
+          "source": "STR-M",
+          "at": "§3 The second algorithm 的 k-reduced bag、算法 (3) 与候选确认"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "区分插入、严格转门和一般转门模型，计算给定流的净频率与频率矩。",
+    "实现 Misra–Gries 候选计数并证明槽数给出的阈值。",
+    "推导 Count-Min 的单边误差与失败概率，计算宽度、深度和比特数。",
+    "实现固定映射下的草图合并，并比较合并及查询顺序。",
+    "计算 AMS 期望和方差，复算独立重复与中位数的误差放大。",
+    "对照有限状态下界与近似目标，设计可重复的重频和去重实验。"
+  ],
+  "coreTopics": [
+    "单遍和频率向量",
+    "插入及转门模型",
+    "频率矩和去重",
+    "重频候选",
+    "线性草图与合并",
+    "Count-Min 和加性误差",
+    "AMS 与概率放大",
+    "空间下界和实验报告"
+  ],
+  "syllabus": [
+    {
+      "title": "输入模型和目标量",
+      "topics": [
+        "明确每个更新是到达事件还是有符号增量，报告工作空间、扫描次数和查询时刻。频率矩区分支持大小、总质量和平方和。",
+        "读 [STR-U] §2–3、[STR-A] §1，做 STR-E01。"
+      ]
+    },
+    {
+      "title": "确定性重频候选",
+      "topics": [
+        "每次抵消移去 k+1 个互异键的出现。由抵消次数界住低估，若允许第二遍则对候选按原流精确验证。",
+        "读 [STR-M] §3，做 STR-E02、E03。"
+      ]
+    },
+    {
+      "title": "线性草图和点查询",
+      "topics": [
+        "由非负碰撞推出高估，用 Markov 和独立行推出失败界。共用哈希的桶数组可合并，不能把合并移到最小值操作之后。",
+        "读 [STR-C] Theorem 1、[STR-I] Count-Min Sketch Algorithm 与 [STR-U] §5，做 STR-E04–E07。"
+      ]
+    },
+    {
+      "title": "二阶矩与概率放大",
+      "topics": [
+        "用按键的随机符号让交叉项的期望消失。区分重复平均缩方差和独立组取中位数压低失败概率。",
+        "读 [STR-A] §2 Theorem 2.2，做 STR-E08、E09。"
+      ]
+    },
+    {
+      "title": "去重与空间下界",
+      "topics": [
+        "在理想模型里推导最小哈希的分布，注意非线性变换会改变期望。用两个可区分前缀证明精确支持计数需要足够状态。",
+        "读 [STR-S] 的 distinct elements 及 [STR-A] 后部的空间讨论，做 STR-E10、E11。"
+      ]
+    },
+    {
+      "title": "评估和节点边界",
+      "topics": [
+        "统一真实计数、种子、小样本与频率分布。报告单键界、总查询数、样本误差和候选的召回精准率。",
+        "参照 [STR-C] 的 point query、[STR-U] §3，做 STR-E12 和项目。动态图和滑动窗口的专门摘要留作延伸。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[STR-C] An Improved Data Stream Summary: The Count-Min Sketch and its Applications",
+      "institution": "Graham Cormode、S. Muthukrishnan",
+      "url": "https://www.cs.ox.ac.uk/people/graham.cormode/pubs/papers/cm-full.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[STR-A] The Space Complexity of Approximating the Frequency Moments",
+      "institution": "Noga Alon、Yossi Matias、Mario Szegedy",
+      "url": "https://theory.stanford.edu/~matias/papers/ams_jcss.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[STR-M] Finding Repeated Elements",
+      "institution": "Jayadev Misra、David Gries",
+      "url": "https://www.cs.utexas.edu/~misra/scannedPdf.dir/FindRepeatedElements.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[STR-I] 6.854 Lecture 5: Streaming Algorithms",
+      "institution": "MIT Computer Science and Artificial Intelligence Laboratory",
+      "url": "https://courses.csail.mit.edu/6.854/19/Notes/n5-streaming.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[STR-S] CS 368 Lecture 1: The Data Stream Model",
+      "institution": "Stanford University",
+      "url": "https://cs368-stanford.github.io/spring2022/lectures/lecture1-notes.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[STR-U] CS 594: Streaming Algorithms, Linear Sketch",
+      "institution": "University of Illinois Chicago",
+      "url": "https://www.cs.uic.edu/~xiaorui/cs594/notes/notes_20.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "STR-C",
+      "sourceType": "其他",
+      "title": "[STR-C] An Improved Data Stream Summary: The Count-Min Sketch and its Applications",
+      "institution": "Graham Cormode、S. Muthukrishnan",
+      "url": "https://www.cs.ox.ac.uk/people/graham.cormode/pubs/papers/cm-full.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "STR-A",
+      "sourceType": "其他",
+      "title": "[STR-A] The Space Complexity of Approximating the Frequency Moments",
+      "institution": "Noga Alon、Yossi Matias、Mario Szegedy",
+      "url": "https://theory.stanford.edu/~matias/papers/ams_jcss.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "STR-M",
+      "sourceType": "其他",
+      "title": "[STR-M] Finding Repeated Elements",
+      "institution": "Jayadev Misra、David Gries",
+      "url": "https://www.cs.utexas.edu/~misra/scannedPdf.dir/FindRepeatedElements.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "STR-I",
+      "sourceType": "教师讲义",
+      "title": "[STR-I] 6.854 Lecture 5: Streaming Algorithms",
+      "institution": "MIT Computer Science and Artificial Intelligence Laboratory",
+      "url": "https://courses.csail.mit.edu/6.854/19/Notes/n5-streaming.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "STR-S",
+      "sourceType": "教师讲义",
+      "title": "[STR-S] CS 368 Lecture 1: The Data Stream Model",
+      "institution": "Stanford University",
+      "url": "https://cs368-stanford.github.io/spring2022/lectures/lecture1-notes.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "STR-U",
+      "sourceType": "教师讲义",
+      "title": "[STR-U] CS 594: Streaming Algorithms, Linear Sketch",
+      "institution": "University of Illinois Chicago",
+      "url": "https://www.cs.uic.edu/~xiaorui/cs594/notes/notes_20.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "STR-E01｜题目：按序处理 (t,+3)、(u,+2)、(t,−1)、(v,+4)、(u,−2)。求最终频率和 F₀、F₁、F₂，说明所满足的模型。\n解析：最终 (t,u,v)=(2,0,4)，非零分量 2，频率和 6，平方和 2²+4²=20。含删除，所有前缀仍非负，因此合法于严格转门模型。\n掌握检查：F₀ 数最终非零键，即使 u 曾出现，最后已为零。"
+    },
+    {
+      "type": "编程题",
+      "description": "STR-E02｜题目：用两槽 Misra–Gries 处理 (a,b,c,a,a,d,b,a,c,a)。输出候选、每键真频率、抵消次数和一个低估界。\n解析：读到首个 c 时抵消 a,b,c，表清空。下一次两槽被 a 的计数 2 和 d 的计数 1 占满，读 b 使 a 降为 1、d 删除。剩余输入读 a、c、a，候选计数为 a=3、c=1。真频率 a=5、b=2、c=2、d=1，抵消 2 次，所以每键的低估至多 2。\n掌握检查：候选满时的当前新键也参加抵消，不能再次把它插入。未在候选的键用估计 0 核对界。"
+    },
+    {
+      "type": "证明题",
+      "description": "STR-E03｜题目：插入流长 32。有七槽 Misra–Gries 时，哪些频率一定保留？构造一个恰到边界的反例，并给保证所有频率至少 4 的最小槽数。\n解析：一次抵消去掉 8 次出现，因此至多 4 次，每个频率≥5 的键必有剩余。八个互异键按固定顺序重复四轮，每轮第八键触发清空，所有真实频率均为 4，却无候选。八槽每次抵消 9 个，至多 3 次，频率≥4 必留。对任意 k≤7，用含目标键的 k+1 个互异键重复四轮，再用其他键补到 32。目标出现四次且都被抵消，故最少需要八槽。\n掌握检查：阈值是严格的“大于”。候选是覆盖保证，可能包含低频键。"
+    },
+    {
+      "type": "综合题",
+      "description": "STR-E04｜题目：按主推导给 ε=0.1、δ=0.01 的 Count-Min 选择 w、d。若插入总次数最多 1,000,000，算每桶最小整比特与桶数组比特。\n解析：w=⌈e/0.1⌉=28，d=⌈ln 100⌉=5，共 140 桶。每桶可取 0 到 1,000,000，需 ⌈log₂(1,000,001)⌉=20 比特，总 2800 比特。另计哈希种子、索引和对齐。\n掌握检查：应为 0 预留一个状态。不要把 140 个计数器写成 140 比特。"
+    },
+    {
+      "type": "证明题",
+      "description": "STR-E05｜题目：同一个固定流上预先给定 100 个查询，希望全部满足上界的失败概率不超过 0.05。不改变单行参数时，按并集界求深度及最终界。\n解析：每键分配 0.05/100=0.0005，按 e⁻ᵈ≤0.0005 得 d=⌈ln 2000⌉=8。合并界 100e⁻⁸≈0.033546≤0.05。并集界不要求不同键的失败独立。\n掌握检查：行独立用于单键重复，不同键可能共享桶。阈值是全体失败预算。"
+    },
+    {
+      "type": "编程题",
+      "description": "STR-E06｜题目：沿用主例两行哈希。分片 A 为 (a,a,c)，B 为 (a,b,b,d)。实现分别处理、再合并桶数组。求合并后 a 的估计，并与先查询后加比较。\n解析：A 的两行为 (3,0,0) 与 (0,2,1)，B 为 (1,2,1) 与 (1,3,0)。合并得到 (4,2,1) 与 (1,5,1)，a 估计 4。两个分片若先查询，a 分别读到最小 2 和 1，和为 3，与合并后不同。\n掌握检查：列顺序、哈希种子和桶宽度必须相同。计数器线性并不让最小值也线性。"
+    },
+    {
+      "type": "证明题",
+      "description": "STR-E07｜题目：一般转门模型给 f_a=3、f_b=−2。两行都让 a、b 相撞，其他频率为零。算原始取最小查询的 a 估计，并解释单边界哪项失败。\n解析：两行的相撞桶都为 3−2=1，故 a 估计 1<3。碰撞项包含负分量，无法保证桶值不小于真值，非负情形的 Markov 分析也不能原样使用。\n掌握检查：要检查净频数而非只看更新符号。测试需含正负抵消的明确算例。"
+    },
+    {
+      "type": "综合题",
+      "description": "STR-E08｜题目：频率向量为 (2,1,1)，符号独立均匀为 ±1。枚举 Z=2s₁+s₂+s₃ 的平方可能值，求均值和方差。\n解析：八个符号组合给平方 0、4、16，概率 1/4、1/2、1/4。均值 0+2+4=6，即 F₂。二阶矩 0+8+64=72，方差 72−36=36。也可用 2(F₂²−Σfᵢ⁴)=2(36−18)=36。\n掌握检查：方差求的是估计量 Z²，因此需要 E[Z⁴]，而非只算 Z 的方差。"
+    },
+    {
+      "type": "证明题",
+      "description": "STR-E09｜题目：沿用 STR-E08 的估计量，平均 16 份独立估计。用 Chebyshev 界住误差至少 3 的概率。再独立做三组并取组均值的中位数，计算新的失败上界。\n解析：组均值方差 36/16=9/4，除阈值平方 9 得失败上界 1/4。中位数失败至少两组失败，最坏组失败概率均为 1/4 时上界为 3·(1/4)²(3/4)+(1/4)³=5/32，共用 48 份基础估计。\n掌握检查：平均计算使用独立性，中位数进一步利用组间独立。一个上界不等于实际失败概率。"
+    },
+    {
+      "type": "证明题",
+      "description": "STR-E10｜题目：五个不同键在理想模型中有独立均匀 [0,1] 的哈希，M 为最小值。求 P(M≤1/4)、E[M]，并判断 1/M−1 能否作有限均值的无偏估计。\n解析：P(M>t)=(1−t)⁵，故所求概率为 1−(3/4)⁵=781/1024；积分尾函数得 E[M]=1/6。M 的密度 5(1−t)⁴ 在 0 附近有正下界，1/t 的积分发散，因此 1/M−1 的期望无穷。\n掌握检查：先取倒数与对期望取倒数不能交换。重复同一键不会带来一个独立的新哈希。"
+    },
+    {
+      "type": "证明题",
+      "description": "STR-E11｜题目：宇宙有 8 个键。确定性单遍程序必须对任意插入流精确求最终 F₀。考虑所有由 4 个不同键构成的前缀，各用固定顺序输入，求区分它们所需的最少比特下界。\n解析：共有 C(8,4)=70 个前缀。若两个不同集合得到同一内部状态，选只属于其中一集合的键作为共同后续。一个最终 F₀=4，另一个为 5，算法无法区分，矛盾。故至少 70 个状态，需要 ⌈log₂70⌉=7 比特。\n掌握检查：前缀等长，附加后缀相同。这个证明针对精确、确定性的输出，不能直接作为近似随机算法的下界。"
+    },
+    {
+      "type": "实验题",
+      "description": "STR-E12｜题目：已知四个候选真计数 (50,30,15,5)，Count-Min 结果为 (51,32,23,8)。阈值用 ≥20。给预报重频标签、精确率与召回率，并说明怎样复核假阳性。\n解析：实际前两项重频，预测前三项。真阳性 2、假阳性 1、假阴性 0，所以精确率 2/3、召回率 1。合成实验可保存真计数，记录估计对每键偏差及阈值距离。若能第二遍，给候选做精确复核。\n掌握检查：测试范围是已给的四个键。点查询草图本身通常不会列出未知的重频键。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "用小内存核对合成流的摘要",
+      "description": "生成可指定长尾偏度与随机种子的插入流，另做严格转门对照。实现精确计数、Misra–Gries、Count-Min 与 AMS。验证 STR-E02、E06、E08，比较桶数、估计偏差、频率矩误差、候选覆盖及运行成本。加入相同哈希的分片合并和明确的失败概率预算。",
+      "deliverable": "Python 程序、流生成器、精确参考、参数和内存表、多种分布的误差与合并测试。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 STR-E01–E12 中至少九题，STR-E02、E04、E06、E07、E08、E11 必须正确。",
+    "proficient": "完成 STR-E01–E12 和项目，能为新目标给出流模型、误差预算和逐查询或同时保证。",
+    "researchReady": "能用 STR-E05–E12 比较流式算法与通信复杂性、在线算法的输入和资源模型。本页只建立代表性摘要和精确下界入门。"
+  }
+}
