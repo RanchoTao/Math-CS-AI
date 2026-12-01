@@ -1151,6 +1151,86 @@
       "title": "Hodge 理论",
       "aliases": [],
       "path": "./content/pages/hodge-theory.json"
+    },
+    {
+      "slug": "classical-ai",
+      "title": "经典人工智能",
+      "aliases": [],
+      "path": "./content/pages/classical-ai.json"
+    },
+    {
+      "slug": "clustering",
+      "title": "聚类",
+      "aliases": [],
+      "path": "./content/pages/clustering.json"
+    },
+    {
+      "slug": "linear-models",
+      "title": "线性模型",
+      "aliases": [],
+      "path": "./content/pages/linear-models.json"
+    },
+    {
+      "slug": "search-ai",
+      "title": "搜索与启发式",
+      "aliases": [],
+      "path": "./content/pages/search-ai.json"
+    },
+    {
+      "slug": "constraint-satisfaction",
+      "title": "约束满足",
+      "aliases": [
+        "约束满足问题",
+        "CSP"
+      ],
+      "path": "./content/pages/constraint-satisfaction.json"
+    },
+    {
+      "slug": "dimensionality-reduction",
+      "title": "降维与流形学习",
+      "aliases": [],
+      "path": "./content/pages/dimensionality-reduction.json"
+    },
+    {
+      "slug": "game-playing",
+      "title": "博弈智能",
+      "aliases": [
+        "对弈搜索"
+      ],
+      "path": "./content/pages/game-playing.json"
+    },
+    {
+      "slug": "kernel-methods",
+      "title": "核方法",
+      "aliases": [
+        "Kernel Methods",
+        "核技巧"
+      ],
+      "path": "./content/pages/kernel-methods.json"
+    },
+    {
+      "slug": "knowledge-representation",
+      "title": "知识表示与推理",
+      "aliases": [],
+      "path": "./content/pages/knowledge-representation.json"
+    },
+    {
+      "slug": "planning-ai",
+      "title": "自动规划",
+      "aliases": [],
+      "path": "./content/pages/planning-ai.json"
+    },
+    {
+      "slug": "tree-ensembles",
+      "title": "树模型与集成学习",
+      "aliases": [],
+      "path": "./content/pages/tree-ensembles.json"
+    },
+    {
+      "slug": "graphical-models",
+      "title": "概率图模型",
+      "aliases": [],
+      "path": "./content/pages/graphical-models.json"
     }
   ]
 }
