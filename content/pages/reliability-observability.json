@@ -1,0 +1,368 @@
+{
+  "schemaVersion": 2,
+  "slug": "reliability-observability",
+  "title": "可靠性与可观测性",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "practice",
+  "summary": "从用户可见的请求结果定义服务可靠性目标，计算错误预算及消耗，并用指标、日志与追踪定位影响。练习通过本地事件回放检查告警规则和故障恢复。",
+  "why": "分布式服务的单个组件看起来正常，用户仍可能遇到超时或错误。需要一起定义服务承诺、观测点、告警判据与恢复证据。这里关注用户能否完成操作、在哪个环节耗时和何时需要响应。模型监控另讨论预测误差、数据漂移和延迟标签。开始前应能画出用户请求经过的两个组件，并区分调用方超时和下游错误。先读服务级目标与遥测章节，再做主例及 RO-E01–RO-E06，最后用 RO-E07–RO-E12 和项目回放核对解析。练习与完成门槛是本项目编写的 draft，供自行检验，不采用任何学校的作业或评分标准。",
+  "lesson": {
+    "intuition": "一家快递站会记录每件包裹是否按约送到。分拣机开着，并不保证顾客能收货。先要写清哪些包裹算在承诺范围内、怎样才算送到，再从同一批记录算达标比例。读到统计表上的异常后，可以用某个包裹的编号追到它经过的环节，看是等待分拣还是迟到的交接。告警也类似：一个繁忙时段和一个清闲时段持续时间相同，受影响的顾客数却可能差很多。每次复盘都要把总体计数、具体事件和接下来要做的动作对应起来，使别人能用同一批记录重做判断。",
+    "definitions": [
+      {
+        "term": "服务级指标",
+        "english": "service level indicator (SLI)",
+        "statement": "本文采用基于事件的 SLI。先固定服务边界、符合资格的事件及好事件判定。给定一段时间内的 N>0 个合格事件和其中的 G 个好事件，SLI=G/N。应注明使用客户端、入口还是后端观测，以及这一观测点遗漏哪些请求。",
+        "cite": {
+          "source": "RO1",
+          "at": "第 2 章 Implementing SLOs → What to Measure: Using SLIs 的好事件比例及 SLI specification / implementation"
+        }
+      },
+      {
+        "term": "服务级目标与错误预算",
+        "english": "service level objective (SLO) and error budget",
+        "statement": "对上述 SLI 在约定窗口内设目标 G/N≥s，其中 0<s<1。允许的坏事件比例是 q=1−s，预算量 B=qN，整数坏事件最多 ⌊B⌋ 个。报告窗口可用滚动区间或固定自然区间，两者的起止点应明示。",
+        "cite": {
+          "source": "RO1",
+          "at": "第 2 章 Implementing SLOs → What to Measure: Using SLIs 的错误预算示例，并参见 Choosing an Appropriate Time Window"
+        }
+      },
+      {
+        "term": "错误预算消耗率",
+        "english": "error budget burn rate",
+        "statement": "在报告窗口内取一个测量子窗。若 n>0 个合格事件中有 e 个坏事件，消耗率 r=(e/n)/(1−s)。r 是无量纲倍数。该窗的预算已用占比要再考虑这段内事件量。空窗无可用比例，应保存未知状态。",
+        "cite": {
+          "source": "RO2",
+          "at": "第 5 章 Alerting on SLOs → 4: Alert on Burn Rate 的图 5-4 与预算消耗公式"
+        }
+      },
+      {
+        "term": "指标、日志与分布式追踪",
+        "english": "metrics, logs, and distributed traces",
+        "statement": "指标是请求计数、耗时分布等数值测量的序列或汇总。日志记带时间的具体事件。分布式追踪将同一次操作的多个跨度（span）联系起来。跨度含时间范围和操作属性，可据此比较父子操作的覆盖时间；追踪标识（trace ID）用于关联多组件记录。",
+        "cite": {
+          "source": "RO4",
+          "at": "Observability primer → Reliability and metrics 与 Understanding distributed tracing 下的 Logs、Spans、Distributed traces。跨组件标识另见 [RO6] 第 10 页。"
+        }
+      },
+      {
+        "term": "故障演练",
+        "english": "failure exercise",
+        "statement": "为一个具体失效场景先写基线、可观察的预期反应、停止条件与恢复检查，再用受控事件检验服务及响应流程，并将结果转成可复验的问题或改进。本文的演练在本地用合成事件推进。",
+        "cite": {
+          "source": "RO5",
+          "at": "Use fault injection and chaos engineering 的假设、范围控制、基线及反馈条目"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从坏请求比例推导报告周期的预算已用占比",
+      "claim": "对按请求计量的 SLO，只要报告周期的合格请求数 N 和子窗计数 n、e 已知，且 N≥n>0，子窗消耗的预算占比恰好等于 r×n/N，其中 r 是该窗的预算消耗率。只有在请求量占比等于时长占比时，才能直接换成 r×t/T。",
+      "assumptions": [
+        "统一使用相同资格与坏事件口径，每个合格请求只计一次。报告周期和子窗时长分别为 T 与 t，且子窗包含在报告周期内。",
+        "目标 s 介于 0 与 1 之间，允许坏比例 q=1−s。N 已知时用于事后精确计算，预估 N 时预算占比也是预估。"
+      ],
+      "steps": [
+        "报告周期总共有 N 个合格事件。满足目标等价于坏事件数不超过 (1−s)N，因此完整预算 B=qN。",
+        "子窗坏事件数为 e，分到整个报告预算上，其消耗占比为 e/B=e/(qN)。",
+        "r 将子窗坏比例 e/n 除以允许坏比例 q，所以 e=rqn。",
+        "将 e=rqn 代入 e/(qN)，把正数 q 消去，得到 r×n/N。",
+        "若子窗与全周期的平均流量相同，即 n/t=N/T，就可代换 n/N=t/T。流量不均时可保留实际请求比来精算。"
+      ],
+      "conclusion": "消耗率用来比较当前坏比例，预算占比用来汇报已产生的影响。短窗和长窗重叠时，可以各自判警；累计影响应按去重的坏事件计算。",
+      "cite": {
+        "source": "RO2",
+        "at": "第 5 章 Alerting on SLOs → 4: Alert on Burn Rate 的图 5-4 与预算消耗公式。本文用请求计数重推，指出可用时长代换的条件。"
+      }
+    },
+    "example": {
+      "title": "请求较密集的一小时消耗了多少报表预算",
+      "problem": "一项资料查找服务的已完成 8 小时报表包含合格请求 12000 个，目标为 99.5%。最后 1 小时有 1800 个合格请求和 27 个坏请求，其中最后 15 分钟有 500 个合格请求和 4 个坏请求。设本地告警规则要求长窗消耗率≥3 且短窗消耗率≥2，两个窗口数据均已齐。计算预算、长窗消耗占比与告警结果。",
+      "steps": [
+        "允许坏比例 q=0.5%，整个周期预算为 12000×0.005=60 个坏请求。",
+        "长窗坏比例 27/1800=1.5%，消耗率为 3。长窗消耗占比为 27/60=45%。用该窗请求占比也得到 3×1800/12000=45%。",
+        "短窗坏比例 4/500=0.8%，消耗率为 1.6。长窗达到门槛，短窗尚未达到 2，两窗的联合规则不触发此次告警。"
+      ],
+      "answer": "预算是 60 个坏请求。长窗消耗该报表预算的 45%，短窗消耗率是 1.6 倍，联合规则没有触发。",
+      "check": "用 3×(1/8)=37.5% 与 45% 对照，确认本题的请求占比与时长占比不同。最后 15 分钟属于最后一小时，不能把两窗坏事件再相加。",
+      "cite": {
+        "source": "RO2",
+        "at": "第 5 章 Alerting on SLOs → 6: Multiwindow, Multi-Burn-Rate Alerts 的图 5-6 和双窗规则。服务、计数、时间与门槛均为自编。"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "服务自身的健康检查全通过，就证明用户 SLO 达标。",
+        "right": "健康检查覆盖它发出的探测。客户端连不到入口时，后端服务也可能继续报告健康。选择贴近用户的观测点，再说明探测覆盖差异。",
+        "cite": {
+          "source": "RO1",
+          "at": "第 2 章 Implementing SLOs → What to Measure: Using SLIs 的好事件比例及 SLI specification / implementation"
+        }
+      },
+      {
+        "wrong": "消耗率 3 倍，表示整个周期已经用掉了 300% 的预算。",
+        "right": "消耗率比较的是当前子窗坏比例。用掉的周期预算比例还乘 n/N。主例正是 3 倍与 45% 同时成立。",
+        "cite": {
+          "source": "RO2",
+          "at": "第 5 章 Alerting on SLOs → 4: Alert on Burn Rate 的图 5-4 与预算消耗公式"
+        }
+      },
+      {
+        "wrong": "日志里有三条报错，一定有三个用户请求失败。",
+        "right": "同一请求内可重试，也可在多个组件留下日志。按明确的资格、唯一请求标识及终态做 SLI 计数，诊断时才看这次操作的多条消息。",
+        "cite": {
+          "source": "RO6",
+          "at": "Request log best practices 的 How we log，以及第 10 页的追踪 ID 传播和按状态分延迟条目"
+        }
+      },
+      {
+        "wrong": "两个并行子跨度各花一段时间，端到端可以直接相加。",
+        "right": "并行子跨度的时间区间可能重叠。共同时间轴可用区间并集计算覆盖，端到端用根跨度的开始与结束，保留采集缺失的可能性。",
+        "cite": {
+          "source": "RO4",
+          "at": "Observability primer → Reliability and metrics 与 Understanding distributed tracing 下的 Logs、Spans、Distributed traces"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "为给定的服务操作规定合格事件、好事件、观测点和报告窗口，并计算 SLI。",
+    "证明按请求计量的预算消耗关系，计算整数可承受坏事件及周期占比。",
+    "实现带最低样本数的长短窗告警，并用标注样例复核触发、遗漏和误报。",
+    "从独立的指标、结构化日志和跨度重建同一请求，核对时间覆盖和分母。",
+    "解释计数器重置、缺失结果和日志重复对可靠性观测的影响，给出可复核的计数或范围。",
+    "设计只使用本地合成事件的故障演练，按证据核对响应时间和恢复标准。"
+  ],
+  "coreTopics": [
+    "用户可见可靠性",
+    "资格、成功与时延口径",
+    "SLI、SLO 和错误预算",
+    "长短窗口与消耗率告警",
+    "计数器与覆盖率",
+    "结构化日志与追踪",
+    "故障演练与恢复证据",
+    "合成回放与误判复核"
+  ],
+  "syllabus": [
+    {
+      "title": "从用户操作定义可靠性目标",
+      "topics": [
+        "先选用户能察觉的操作，再规定符合资格、成功和在时限内完成。可用性及响应时间可有不同指标和目标。",
+        "SLI 是按某个观测实现得出的数值，SLO 是带窗口的阈值。写明服务边界、数据缺失和数据来源。",
+        "阅读 [RO1] 第 2 章 What to Measure: Using SLIs 并做 RO-E01、RO-E02。"
+      ]
+    },
+    {
+      "title": "合并请求与核算错误预算",
+      "topics": [
+        "同口径的并行分片要先合并好事件数和合格事件数，再求比例。各片等权代表另一项指标。",
+        "对目标 s、合格请求总数 N，坏请求预算为 (1−s)N。核算超标时用同一报告窗口与资格规则。",
+        "阅读 [RO1] 第 2 章的表 2-4、Choosing an Appropriate Time Window，做 RO-E03–RO-E05。"
+      ]
+    },
+    {
+      "title": "指标与观测覆盖",
+      "topics": [
+        "面向请求的监测可记录时延、流量、错误和饱和度。服务可能快速返回失败，需区分操作成功时的延迟与错误响应耗时。",
+        "累积计数器会在进程重启时重置，采集间断也可能看不见部分事件。无样本和无错误应单独处理。",
+        "阅读 [RO3] 第 6 章 The Four Golden Signals，参照 [RO1] 第 2 章的观测实现，做 RO-E02、RO-E07、RO-E10。"
+      ]
+    },
+    {
+      "title": "以日志和跨度还原单次请求",
+      "topics": [
+        "结构化日志记录时间、组件、事件和请求或追踪标识。请求终态用于确认用户结果，其他日志描述内部过程。",
+        "追踪把跨度按父子关系和时间对齐。判断墙钟耗时要留意重叠、时钟校准和未覆盖的间隔。",
+        "阅读 [RO4] Understanding distributed tracing 与 [RO6] Request log best practices，做 RO-E08、RO-E09。"
+      ]
+    },
+    {
+      "title": "把 SLO 转成可执行的告警",
+      "topics": [
+        "在短窗、长窗分别统计坏比例并除以允许坏比例。常用长窗描述累计压力、短窗确认近期是否仍在消耗。",
+        "告警要说明样本数、缺失采集、阈值和接收后的动作。用标注事件重放，分别看误报和漏报。",
+        "阅读 [RO2] 第 5 章 4: Alert on Burn Rate、6: Multiwindow, Multi-Burn-Rate Alerts，做 RO-E05、RO-E06、RO-E12。"
+      ]
+    },
+    {
+      "title": "故障演练与恢复证据",
+      "topics": [
+        "在隔离模拟中固定健康基线和请求流，按预先指定的故障情景改写合成事件。记录注入、首次用户影响、告警、处置和恢复时间。",
+        "用相同口径核对指标和踪迹，按事先写好的停止及恢复判据验收。把漏掉的观测和处理步骤转为可重放问题。",
+        "阅读 [RO5] Use fault injection and chaos engineering，完成 RO-E11 及项目。"
+      ]
+    },
+    {
+      "title": "从仪表盘回到可复验的证据",
+      "topics": [
+        "保留请求级证据、窗口统计和告警判据版本，使不同人用同一快照重放决策。把观察到的相关性用于形成下一条检查。",
+        "本页只检验服务请求的正确完成、延迟和恢复。模型监控另用标签和输出分布评价预测，平台与分布式协议也有各自的实现范围。",
+        "回看 [RO2] Alerting Considerations 和 [RO1] Decision Making Using SLOs and Error Budgets，复核 RO-E08、RO-E10、RO-E12。"
+      ]
+    }
+  ],
+  "exercises": [
+    {
+      "type": "编程题",
+      "description": "RO-E01｜题目：用 Python 统计合格请求与好请求。合格只计用户访问 /lookup，好请求要求状态 200 且耗时≤200 毫秒。记录 (身份,路径,状态,耗时) 为 (用户,/lookup,200,150)、(用户,/lookup,200,200)、(用户,/lookup,503,30)、(用户,/lookup,200,241)、(探针,/lookup,200,40)、(用户,/status,200,10)、(用户,/lookup,200,180)。\n解析：先按身份与路径过滤，留下第 1、2、3、4、7 条，共 5 条。好请求为第 1、2、7 条，正好 200 毫秒的第 2 条满足条件，快但失败的第 3 条不满足。SLI=3/5。\n掌握检查：先定分母，再从分母里挑好事件。入口探针的 200 不提高本指标。"
+    },
+    {
+      "type": "综合题",
+      "description": "RO-E02｜题目：同一窗口有 200 个合格业务请求，188 个成功，其中 170 个在 200 毫秒内完成。分别计算可用性、成功请求中的达时比例、以及成功且达时占全部请求的比例。\n解析：可用性为 188/200=47/50。成功请求中的达时比例为 170/188=85/94。联合指标为 170/200=17/20，坏事件为 30 个，包括 12 个失败和 18 个慢成功。\n掌握检查：同一分子可放在不同分母上回答不同问题。快失败也不是联合指标的好请求。"
+    },
+    {
+      "type": "综合题",
+      "description": "RO-E03｜题目：两个处理同类请求的区域各上报 (好事件数,合格总数) 为 (18,20) 与 (1782,1800)。求按请求加总的 SLI，并计算两个区域各等权的平均值。\n解析：两区域数值是 9/10 和 99/100。按请求合并得到 (18+1782)/(20+1800)=90/91，约 98.90%。各区域等权平均为 (9/10+99/100)/2=189/200，即 94.50%。\n掌握检查：分子和分母都求和。只有等权区域口径才直接平均两个区域的比值。"
+    },
+    {
+      "type": "基础题",
+      "description": "RO-E04｜题目：固定报告窗共有 333 个合格请求，目标至少 99%。计算允许的整数坏请求数，并判断出现 4 个坏事件时是否达标，给出已用预算占比。\n解析：预算量是 (1−0.99)×333=333/100，因此最多允许 3 个坏事件。出现 4 个时 SLI=329/333，低于 99%。已用预算占比为 4/(333/100)=400/333，已超额。\n掌握检查：整数容许量向下取整。消耗占比用原预算量 333/100，保留相同分母口径。"
+    },
+    {
+      "type": "证明题",
+      "description": "RO-E05｜题目：整窗有 25000 个合格请求，SLO 为 99.8%。某子窗有 1000 个合格请求，其中 15 个坏事件。用两种方法计算这个子窗消耗的总预算占比，并判断空子窗的消耗率能否算出来。\n解析：总预算是 50，直接算占比 15/50=3/10。子窗坏比例 15/1000=0.015，除以允许坏比例 0.002 得消耗率 15/2，再乘请求量占比 1000/25000=1/25，同样为 3/10。空窗分母为零，消耗率未知。\n掌握检查：当前消耗率与整个周期已用比例分别报告。无观测需明确标记。"
+    },
+    {
+      "type": "编程题",
+      "description": "RO-E06｜题目：实现长短窗告警。目标 99%，长窗要求至少 100 个请求且消耗率≥4，短窗至少 30 个且消耗率≥2，两边都满足才告警。三例按 (长窗总数,长窗坏数,短窗总数,短窗坏数) 给出 (200,8,40,1)、(200,8,20,1)、(200,6,40,2)。计算各消耗率和告警结果。\n解析：甲长、短窗分别为 4、5/2，样本都够，触发。乙分别为 4、5，短窗只有 20，标记短窗样本不足，未触发。丙分别为 3、5，样本都够，长窗未达到门槛，不触发。\n掌握检查：恰好达到阈值要通过。高比值与样本充足应分别检查。"
+    },
+    {
+      "type": "编程题",
+      "description": "RO-E07｜题目：某单实例请求累积计数器连续样本为 (100,125,4,18)。已知只发生一次重启，计数从 0 重新开始，重启前最后一次采集后未新增请求。实现按相邻样本求每段增量和合计，并指出直接用末项减首项会得到什么。\n解析：前段增量 125−100=25。下降的一段跨过重启，根据题设只计重启后的 4。第三段增量 18−4=14，总计 43。末尾直接减开头得到 −82，混合了两个累积基点。\n掌握检查：题设有重启和前一实例没有漏计的证据。若重启前仍有未知请求数，单凭这四点无法精确还原。"
+    },
+    {
+      "type": "编程题",
+      "description": "RO-E08｜题目：按 (标识,组件,事件,级别) 回放日志。(A,入口,开始,INFO)、(A,数据库,重试,WARN)、(A,入口,超时终态,ERROR)、(B,入口,开始,INFO)、(B,入口,成功终态,INFO)、(C,缓存,重试,WARN)、(C,入口,成功终态,INFO)。入口终态一条对应一个合格请求。用 Python 相关联，计算日志总数、有异常级别的日志数和用户坏请求比例。\n解析：有 7 条日志，WARN 或 ERROR 有 3 条。按标识关联入口的 3 条终态，只有 A 超时，所以坏请求为 1/3，正常 SLI 为 2/3。C 留有警告但终态成功。\n掌握检查：诊断用全部记录，计数用唯一终态。至少核对同一标识下不存在互相矛盾的终态。"
+    },
+    {
+      "type": "综合题",
+      "description": "RO-E09｜题目：一条合成追踪的根跨度是 [0,120) 毫秒。两个直接子跨度为缓存 [10,50)、数据库 [20,100)，时钟已对齐。算子跨度各长度、重叠、并集覆盖，以及根区间未被子跨度覆盖的时间。\n解析：缓存长 40 毫秒，数据库长 80 毫秒。重叠是 [20,50)，30 毫秒。其并集 [10,100) 长 90 毫秒。根跨度长 120 毫秒，其中 30 毫秒没有被两个直接子跨度覆盖。\n掌握检查：子跨度长度之和恰为 120，仍有 30 毫秒的重叠和 30 毫秒的无覆盖。无覆盖可能有未记录等待，不能直接解释为 CPU 时间。"
+    },
+    {
+      "type": "实验题",
+      "description": "RO-E10｜题目：客户端记录同一窗口内 120 个唯一合格请求。入口只找得到可关联的 108 个好终态和 3 个坏终态。每个缺失结果都可能好或坏。计算已观测样本的好比例、缺失数，以及整个请求集合真实 SLI 的上下界。\n解析：已判定 111 个，观测好比例为 108/111=36/37。缺失 9 个。它们全坏时总体好比例 108/120=9/10，全好时为 (108+9)/120=39/40，所以真实 SLI 在此范围内。\n掌握检查：客户端计数提供整体分母。若只看已观测比例，还需说明它怎样受缺失请求影响。"
+    },
+    {
+      "type": "实验题",
+      "description": "RO-E11｜题目：设计本地两轮故障演练，对照流和故障流用同一批合成请求与时刻，故障流只改写依赖调用结果。预先要求首次坏请求后 5 分钟内告警，并在故障注入后 10 分钟内以合成探针确认恢复。回放记录为注入 t=0、首坏 t=2、告警 t=7、恢复确认 t=13。判断两项验收并写下一次复查要保留的证据。\n解析：第一个时差为 7−2=5 分钟，达到告警要求。第二个时差为 13−0=13 分钟，超过恢复要求 3 分钟。应保留对照与改写的请求 ID、故障开关时间、坏请求终态和恢复探针记录，再核对为什么没有在约定时间恢复。\n掌握检查：先确定每项时差起点。恢复需要探针结果，撤掉故障标记只说明停止注入。"
+    },
+    {
+      "type": "编程题",
+      "description": "RO-E12｜题目：回放六个窗口，事先人工标注应当中断值班者的窗口为 {1,4,5}。规则甲告警 {1,2,4,6}，乙告警 {1,5}。用集合求两规则的真阳性、误报、漏报、真阴性、精确率和召回率，并指出各自漏掉哪个窗口。\n解析：甲真阳性 2、误报 2、漏报 1、真阴性 1，精确率 1/2、召回率 2/3，漏掉 5。乙真阳性 2、误报 0、漏报 1、真阴性 3，精确率 1、召回率 2/3，漏掉 4。应再查看漏掉窗口的影响及告警延迟。\n掌握检查：精确率的分母是发出告警的窗口，召回率的分母是标注应告警的窗口。两个规则漏报数相同也可能错过不同事件。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "回放一次合成服务故障",
+      "description": "用 Python 生成同一操作的正常流量、短时失效和恢复记录。预先写好资格、好事件、窗边界、告警样本量、故障停止条件和恢复判据。实现窗口聚合并保留少量带跨度的请求样本，回放两种告警规则，检查一段缺失记录和一段已恢复的记录。",
+      "deliverable": "独立运行的 Python 脚本、合成数据或生成规则、预算与告警表、带检查证据的故障时间线。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 RO-E01–RO-E12 至少 9 题，且 RO-E01、RO-E05、RO-E06、RO-E08 正确。能为每个比例指出分子和分母。",
+    "proficient": "完成 RO-E01–RO-E12 和项目。为 RO-E06 补上空窗与延迟到达的终态，分别断言未知状态和重放后的结果。",
+    "researchReady": "用 RO-E09–RO-E12 报告观测边界、误报漏报、故障时间线与恢复测量。可把相同口径对照到同群的分布式系统或云计算案例。合成回放只验证设置好的故障与记录，真实服务承诺仍需实际观测验证。"
+  },
+  "sources": [
+    {
+      "id": "RO1",
+      "sourceType": "教材",
+      "title": "The Site Reliability Workbook 第 2 章 Implementing SLOs",
+      "institution": "Google SRE",
+      "url": "https://sre.google/workbook/implementing-slos/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RO2",
+      "sourceType": "教材",
+      "title": "The Site Reliability Workbook 第 5 章 Alerting on SLOs",
+      "institution": "Google SRE",
+      "url": "https://sre.google/workbook/alerting-on-slos/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RO3",
+      "sourceType": "教材",
+      "title": "Site Reliability Engineering 第 6 章 Monitoring Distributed Systems",
+      "institution": "Google SRE",
+      "url": "https://sre.google/sre-book/monitoring-distributed-systems/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RO4",
+      "sourceType": "其他",
+      "title": "OpenTelemetry：Observability primer",
+      "institution": "OpenTelemetry",
+      "url": "https://opentelemetry.io/docs/concepts/observability-primer/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RO5",
+      "sourceType": "其他",
+      "title": "Azure Well-Architected Framework：Architecture strategies for reliability testing",
+      "institution": "Microsoft Learn",
+      "url": "https://learn.microsoft.com/en-us/azure/well-architected/reliability/reliability-test",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "RO6",
+      "sourceType": "其他",
+      "title": "Amazon Builders’ Library：Instrumenting distributed systems for operational visibility",
+      "institution": "Amazon Web Services",
+      "url": "https://d1.awsstatic.com/builderslibrary/pdfs/instrumenting-distributed-systems-for-operational-visibility.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[RO1] The Site Reliability Workbook 第 2 章 Implementing SLOs",
+      "institution": "Google SRE",
+      "url": "https://sre.google/workbook/implementing-slos/",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[RO2] The Site Reliability Workbook 第 5 章 Alerting on SLOs",
+      "institution": "Google SRE",
+      "url": "https://sre.google/workbook/alerting-on-slos/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[RO3] Site Reliability Engineering 第 6 章 Monitoring Distributed Systems",
+      "institution": "Google SRE",
+      "url": "https://sre.google/sre-book/monitoring-distributed-systems/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[RO4] OpenTelemetry：Observability primer",
+      "institution": "OpenTelemetry",
+      "url": "https://opentelemetry.io/docs/concepts/observability-primer/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[RO5] Azure Well-Architected Framework：Architecture strategies for reliability testing",
+      "institution": "Microsoft Learn",
+      "url": "https://learn.microsoft.com/en-us/azure/well-architected/reliability/reliability-test",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[RO6] Amazon Builders’ Library：Instrumenting distributed systems for operational visibility",
+      "institution": "Amazon Web Services",
+      "url": "https://d1.awsstatic.com/builderslibrary/pdfs/instrumenting-distributed-systems-for-operational-visibility.pdf",
+      "verification": "已核验"
+    }
+  ]
+}

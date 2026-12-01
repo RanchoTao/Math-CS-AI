@@ -1,0 +1,374 @@
+{
+  "schemaVersion": 2,
+  "slug": "cloud-computing",
+  "title": "云计算",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "从共享资源池按需求获得计算能力。学完能区分云服务的管理边界，估算弹性副本与排队积压，并按租户隔离和冷启动条件比较容器服务与无服务器计算（serverless computing）。",
+  "why": "模型服务与部署要在负载变化时兼顾响应时间、错误率和资源数。云计算把前置中的分布式组件、虚拟机与容器组织成可申请、隔离和计量的服务。本页处理服务分层、多租户、弹性和事件函数。虚拟化机制由对应前置展开，模型专用批处理和推理队列留给后续节点。开始前应能画出负载均衡器到两个容器副本的请求路径，并说明杀掉容器后哪个外部状态仍可读。先读课程的大纲与服务定义，再手算主例及 CC-E01–E12，最后用本地模拟核对日志。习题和完成门槛是本项目编写的 draft，与所引学校的作业和评分规则各自独立。",
+  "lesson": {
+    "intuition": "一家共同经营的社区厨房向几间餐馆按需分配工作台，每间店有自己的订单和用量。平日开几张台就够，午饭前要多开几张，但从发出申请到厨具和人员就位需要时间。若其中一家全占了清洗台，其他家的工作台也会跟着闲下来。忙时可以把同样的菜单复制到更多台面，也可以把每一张台换成更快的设备。某些零散订单由专门接单的人临时开工，第一单还要等工具准备完成。比较这些做法要沿同一份订单记录，逐分钟写下可用台数、积压和各店用了多少资源。",
+    "definitions": [
+      {
+        "term": "云服务与计量",
+        "english": "cloud service and measured service",
+        "statement": "提供方把计算、存储等资源按需分配给使用者，监测并报告约定粒度的用量。IaaS 交付作为基础的计算等资源，PaaS 交付应用运行平台，SaaS 交付可使用的应用。",
+        "cite": {
+          "source": "CC-N",
+          "at": "正文第 2 页 Essential Characteristics 的 Measured service 与第 2–3 页 Service Models"
+        }
+      },
+      {
+        "term": "弹性",
+        "english": "elasticity",
+        "statement": "随需求释放或增加可用资源。水平扩缩容（horizontal scaling）改副本数，垂直扩缩容（vertical scaling）改每个副本的资源。",
+        "cite": {
+          "source": "CC-H",
+          "at": "Horizontal Pod Autoscaling 开头关于水平和垂直的两段"
+        }
+      },
+      {
+        "term": "多租户与资源配额",
+        "english": "multi-tenancy and resource quota",
+        "statement": "多个租户共享资源池，同时按租户划应用访问权限和用量上限。配额可约束特定资源，访问控制还须对受保护的对象单独生效。",
+        "cite": {
+          "source": "CC-M",
+          "at": "Control Plane Isolation 下的 Namespaces、Access controls 和 Quotas"
+        }
+      },
+      {
+        "term": "函数即服务",
+        "english": "function as a service",
+        "statement": "把程序的执行单位交给平台调度的云函数（cloud function）。事件触发后由平台放置和管理运行实例，函数可用外部服务保存持久状态。",
+        "cite": {
+          "source": "CC-B",
+          "at": "§2 的 Figure 1 云函数、事件和 BaaS 关系与 §2.2 的触发"
+        }
+      },
+      {
+        "term": "冷启动",
+        "english": "cold start",
+        "statement": "函数环境尚未准备好时，调用还要等待运行时启动、依赖加载和应用初始化。延迟可在同一请求样本中单独记录。",
+        "cite": {
+          "source": "CC-B",
+          "at": "§3.4 Predictable Performance 中列举启动延迟的三个因素"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "由利用率目标推出最少就绪副本数",
+      "claim": "在负载固定并均分的模型里，当前有 N 个副本、平均利用率 u，目标为 t>0 时，满足目标的最少正整数副本数为 max(1,⌈Nu/t⌉)。",
+      "assumptions": [
+        "至少保留一个副本。副本同容量且具备完整测量数据，负载能均分；测得的 u 代表实际需求，改变副本数不改变总需求。",
+        "忽略启动延迟、缺失指标、调度约束及控制器容差。u 与 t 用同一种比例。"
+      ],
+      "steps": [
+        "设每副本单位时间的完整容量为 c>0。N 个副本的平均利用率 u 对应总负载 W=Ncu。",
+        "改用 k 个同质副本后，每个分到 W/k，利用率变成 W/(kc)=Nu/k。",
+        "要求 Nu/k≤t，由 k、t 正值得 k≥Nu/t。",
+        "向上取整得到满足条件的最小整数。如果总负载为零，按至少保留一个副本的约束取 1。",
+        "若配置允许的上界低于这个结果，实际可用副本可能达不到目标。用新副本数重算 Nu/k 来识别差距。"
+      ],
+      "conclusion": "先按目标算副本请求，再检查上界和就绪数。真实控制器还要处理测量时刻、容差和新副本状态。",
+      "cite": {
+        "source": "CC-H",
+        "at": "Algorithm details 的 desiredReplicas 取整公式，以及紧随公式的容差和 Ready 讨论"
+      }
+    },
+    "example": {
+      "title": "为资料预览服务处理一次负载上升",
+      "problem": "3 个同质副本的平均 CPU 利用率为 90%，希望各副本在负载均分后不超过 60%。每副本同一核请求，假设需求不变。算希望的副本数、有 4 副本硬上限时的利用率和是否达标。",
+      "steps": [
+        "总需求是 3×0.90=2.70 核的量。每个副本的目标是 0.60 核。",
+        "2.70/0.60=4.5，需要向上取整为 5 个副本。若都就绪，平均为 2.70/5=54%。",
+        "被上限截到 4 个并都就绪时，平均为 2.70/4=67.5%，仍大于 60%。",
+        "保留就绪和请求的两条记录。在此模型里 4 个副本需要至少再减掉 0.30 核需求才能达目标，也可重新配置上界和容量。"
+      ],
+      "answer": "期望 5 个副本，预计 54%。硬上限 4 个时预计 67.5%，目标未达成。",
+      "check": "把 4 和 5 分别代回总需求等式。把所有比率统一写成小数或百分比再比较。",
+      "cite": {
+        "source": "CC-H",
+        "at": "Algorithm details 中平均指标比例与 desiredReplicas 公式"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "命名空间不同，租户间访问与资源干扰就自动隔离。",
+        "right": "还需按授权、网络和用量分别设定策略。配额约束指定资源，与访问权限是两项检查。",
+        "cite": {
+          "source": "CC-M",
+          "at": "Namespaces 末段、Access controls、Quotas 和 Data Plane Isolation"
+        }
+      },
+      {
+        "wrong": "请求创建 5 个副本，下一刻可以按 5 个就绪副本估容量。",
+        "right": "容量估算要看能接请求的副本。CPU 指标使用还需考虑未就绪与缺失样本。",
+        "cite": {
+          "source": "CC-H",
+          "at": "Algorithm details 中 not-yet-ready 及 missing metrics 的处理"
+        }
+      },
+      {
+        "wrong": "无服务器函数第一次和重复执行的延迟应相同。",
+        "right": "缺少现成运行环境和缓存时还要增加初始化时间，应分层报告冷热调用样本。",
+        "cite": {
+          "source": "CC-B",
+          "at": "§3.4 Predictable Performance"
+        }
+      },
+      {
+        "wrong": "事件处理出错后重试，只要重跑函数就能保证总结果正确。",
+        "right": "重复投递可能多次产生同一副作用。用稳定事件标识与幂等（idempotent）提交约束重复效果，按事件源的投递语义核对。",
+        "cite": {
+          "source": "CC-A",
+          "at": "Function code 下的 Write idempotent code 段落"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "根据给出的控制权限区分 IaaS、PaaS、SaaS 和事件函数的部署边界。",
+    "推导固定需求下按利用率目标扩副本的整数规则，再检查硬配额的影响。",
+    "对给定到达和就绪轨迹逐窗计算服务容量、处理量与积压。",
+    "根据合成租户请求比较配额、授权和跨故障域部署需要的条件。",
+    "实现带事件标识去重的本地函数，测试重复消息不会改变已提交结果。",
+    "计算给定冷热调用的平均和分位数，并用题设单价比较两种计费方式。",
+    "在同一负载和容量假设下设计静态与弹性部署的对照实验。"
+  ],
+  "coreTopics": [
+    "云服务分层",
+    "资源池与多租户",
+    "配额和授权",
+    "水平扩缩容",
+    "负载均衡与就绪",
+    "函数即服务",
+    "冷启动与事件幂等",
+    "计量和对照实验"
+  ],
+  "syllabus": [
+    {
+      "title": "云服务和管理边界",
+      "topics": [
+        "基础设施即服务（IaaS）交付底层资源，平台即服务（PaaS）承载部署的软件，软件即服务（SaaS）直接交付应用功能。用控制与维护的职责区分三种服务。",
+        "读 [CC-N] 正文第 2–3 页 Service Models、[CC-T] Description 与 [CC-I] 的 Course Description，做 CC-E01。"
+      ]
+    },
+    {
+      "title": "多租户的共享与划分",
+      "topics": [
+        "资源池将容量分配给多个租户。资源配额控制消耗，授权控制对象操作，两者需要各自明确边界。",
+        "读 [CC-N] Resource pooling 与 [CC-M] Access controls、Quotas，做 CC-E03。"
+      ]
+    },
+    {
+      "title": "按指标改变副本",
+      "topics": [
+        "令 N 为当前副本数，u 为同质副本的平均利用率，t 为目标，在固定负载下期望数为 ⌈Nu/t⌉，另加最小和最大副本约束。控制器还要留出容差和稳定时间。",
+        "读 [CC-H] Algorithm details 与 Stabilization window，做 CC-E02、E05、E10、E11。"
+      ]
+    },
+    {
+      "title": "负载、就绪和故障域",
+      "topics": [
+        "就绪容量由实际能接请求的副本决定。积压等于之前积压加本窗请求再减去本窗可处理量并取非负值，相同故障域的副本可能同时失去。",
+        "读 [CC-C] Overview 中负载均衡与容错项目，回看 [CC-H] 的 Pod readiness，做 CC-E04、E07。"
+      ]
+    },
+    {
+      "title": "短任务与事件函数",
+      "topics": [
+        "事件触发能把短任务交由提供方调度，持久状态在外部储存。冷启动对延迟尾部的影响可以单独计数；重复事件要用已提交的事件标识判断是否应用副作用。",
+        "读 [CC-B] §2.2、§3.4 与 [CC-A] Function code，做 CC-E06、E08。"
+      ]
+    },
+    {
+      "title": "计量实验及节点边界",
+      "topics": [
+        "计算请求量及资源时间等分项。用同一到达轨迹和初始化条件比较弹性与静态设置，记录支出和积压的不同单位。",
+        "读 [CC-N] Measured service 与 [CC-C] Overview 的项目目标，做 CC-E09、E12 和项目。模型服务与部署再处理专用推理策略。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "公开课",
+      "title": "[CC-C] CMU 15-319/15-619 · Cloud Computing Fall 2026",
+      "institution": "Carnegie Mellon University",
+      "url": "https://www.cs.cmu.edu/~msakr/15619-f26/index.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[CC-I] Illinois CS 498 · Cloud Computing Applications",
+      "institution": "University of Illinois Urbana-Champaign",
+      "url": "https://ws.engr.illinois.edu/custom/getsyllabus.asp?id=2771",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[CC-T] Tufts CS 118 · Cloud Computing Fall 2026",
+      "institution": "Tufts University",
+      "url": "https://www.cs.tufts.edu/comp/118/index.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[CC-N] The NIST Definition of Cloud Computing · SP 800-145",
+      "institution": "NIST",
+      "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-145.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[CC-H] Horizontal Pod Autoscaling",
+      "institution": "Kubernetes",
+      "url": "https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[CC-B] Cloud Programming Simplified · EECS-2019-3",
+      "institution": "UC Berkeley EECS",
+      "url": "https://www2.eecs.berkeley.edu/Pubs/TechRpts/2019/Archive/EECS-2019-3.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "CC-C",
+      "sourceType": "大学课程",
+      "title": "[CC-C] CMU 15-319/15-619 · Cloud Computing Fall 2026",
+      "institution": "Carnegie Mellon University",
+      "url": "https://www.cs.cmu.edu/~msakr/15619-f26/index.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CC-I",
+      "sourceType": "大学课程",
+      "title": "[CC-I] Illinois CS 498 · Cloud Computing Applications",
+      "institution": "University of Illinois Urbana-Champaign",
+      "url": "https://ws.engr.illinois.edu/custom/getsyllabus.asp?id=2771",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CC-T",
+      "sourceType": "大学课程",
+      "title": "[CC-T] Tufts CS 118 · Cloud Computing Fall 2026",
+      "institution": "Tufts University",
+      "url": "https://www.cs.tufts.edu/comp/118/index.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CC-N",
+      "sourceType": "官方文档",
+      "title": "[CC-N] The NIST Definition of Cloud Computing · SP 800-145",
+      "institution": "NIST",
+      "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-145.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CC-H",
+      "sourceType": "官方文档",
+      "title": "[CC-H] Horizontal Pod Autoscaling",
+      "institution": "Kubernetes",
+      "url": "https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CC-M",
+      "sourceType": "官方文档",
+      "title": "[CC-M] Multi-tenancy",
+      "institution": "Kubernetes",
+      "url": "https://kubernetes.io/docs/concepts/security/multi-tenancy/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CC-B",
+      "sourceType": "其他",
+      "title": "[CC-B] Cloud Programming Simplified · EECS-2019-3",
+      "institution": "UC Berkeley EECS",
+      "url": "https://www2.eecs.berkeley.edu/Pubs/TechRpts/2019/Archive/EECS-2019-3.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CC-A",
+      "sourceType": "官方文档",
+      "title": "[CC-A] Best practices for working with AWS Lambda Event Functions",
+      "institution": "AWS",
+      "url": "https://docs.aws.amazon.com/lambda/latest/dg/best-practices.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "CC-E01｜题目：给三份服务归类。甲分配虚拟机，客户安装操作系统和应用。乙由客户上传应用，平台管理底层系统和运行环境。丙是可以直接开通账户使用的在线排班系统。分别判断操作系统补丁由谁负责。\n解析：甲为 IaaS，题设客户安装并负责虚拟机内的操作系统，提供方维护宿主基础设施。乙为 PaaS，客户维护上传的代码，提供方维护该运行平台的操作系统。丙为 SaaS，提供方负责运行排班应用及它的服务端系统。\n掌握检查：说清控制的是来宾操作系统、运行平台或应用账户配置，并以合同约定补足边界。"
+    },
+    {
+      "type": "基础题",
+      "description": "CC-E02｜题目：请求稳定为每分钟 420 条，每副本希望最多接 70 条。当前只有 2 个就绪副本，假设均分，求当前每副本到达率与最低目标副本数。此处到达率统计分派给副本的全部请求。\n解析：每副本到达 420/2=210 条每分钟，其中可能需要排队。目标数是 ⌈420/70⌉=6，乘法核对 6×70=420。\n掌握检查：计算的 210 是请求到达率。分派到副本的请求可能多于实际完成量。"
+    },
+    {
+      "type": "基础题",
+      "description": "CC-E03｜题目：共享池有 12 核，给甲的配额为 8 核，给乙保留 4 核。甲请求 9 核、乙请求 4 核，允许部分分配。若各租户只能访问自己的对象，分别报告资源分配和对象访问决策。\n解析：甲最多取 8、缺 1，乙得 4。这次合计 12。访问方面二者各只可读写授权内的对象，甲请求乙的数据须按访问策略拒绝。配额本身只约束题设计量资源。\n掌握检查：分别列资源和授权判断。不能从尚有空闲资源推导可跨租户读对象。"
+    },
+    {
+      "type": "编程题",
+      "description": "CC-E04｜题目：用 Python 算每分钟结束时的积压。四窗请求数依次 [60,140,220,160]，就绪副本数 [1,1,2,3]，每个每窗可提交 80 条。初始无积压，每窗可使用该窗全部容量。\n解析：对新待处理总数 B+a 与容量 80n 取较小作为完结数，余下作下窗积压。四窗处理 60、80、160、240 条，到窗末积压 [0,60,120,40]。\n掌握检查：输入 220 这窗要先加上前一窗 60 条未完，处理后保留 120 条。"
+    },
+    {
+      "type": "基础题",
+      "description": "CC-E05｜题目：玩具控制器有 4 个就绪副本，目标 60%，指标与目标之比在 [0.9,1.1] 内保留当前数。各独立观测 59%、62%、55%、81%，求每种建议数，忽略上界。\n解析：前三个比值分别是 59/60、62/60、55/60，均在容差带内，所以保留 4。最后 81/60=1.35，计算 ⌈4×1.35⌉=6。输出 [4,4,4,6]。\n掌握检查：先检查未舍入的比值是否在容差带内。题设四种状态独立，不用上一种的建议作为下一次输入。"
+    },
+    {
+      "type": "基础题",
+      "description": "CC-E06｜题目：同一延迟样本有 95 个 40 ms 的暖调用和 5 个 240 ms 的冷调用。按最近秩分位数（nearest-rank quantile），用升序第 ⌈pn⌉ 个值，计算均值、p95 和 p99。\n解析：总时长 95×40+5×240=5000 ms，均值 50 ms。升序第 95 个为 40 ms，第 99 个为 240 ms。\n掌握检查：样本分位数用排序位置，p95 对应最后一个暖样本，剩余长尾需要另查。"
+    },
+    {
+      "type": "综合题",
+      "description": "CC-E07｜题目：两个服务副本每分钟最多处理 100 条。比较同放故障域 A，或分别放在 A、B。假设 A 整体故障，B 健康且流量可导过去，请求每分钟 160 条。求两方案每分钟未覆盖的需求。\n解析：同域放置使就绪副本为 0，未覆盖 160。跨域放置留下 B 上一个副本，其余尚未恢复，容量 100，仍有 60 未覆盖。\n掌握检查：跨域放置改善隔离。容量仍需拿剩余就绪数乘单副本值，再与需求比。"
+    },
+    {
+      "type": "编程题",
+      "description": "CC-E08｜题目：实现本地幂等计数器。事件 (e1,+3)、(e2,+4)、(e1,+3)、(e3,−2) 依序投递，初值 0。假设事件 ID 与计数增量能在一个原子事务中保存，给出每次提交后的计数和去重表大小。\n解析：首次 e1 保存计数 3，e2 加到 7，重复 e1 看到已提交而保留 7，e3 使计数 5。中间值 [3,7,7,5]，最终有 3 个处理过的 ID。遇到同 ID 不同内容应告警并及时查输入约定。\n掌握检查：重复投递的步骤必须返回已提交状态，避免业务状态更新成功而去重标记丢失的部分提交。"
+    },
+    {
+      "type": "基础题",
+      "description": "CC-E09｜题目：虚构计费单位 u。一个函数每次收 0.000002 u，另收 0.00004 u/(GB·s)，每次用 0.25 GB 和 0.2 s。另一个服务同期固定收 2.4 u，两者都可承担同一负载。40 万次调用时函数花多少？两方案哪次调用量处持平？\n解析：一次资源量 0.25×0.2=0.05 GB·s，资源费 0.000002 u，合每次 0.000004 u。40 万次花 1.6 u。持平解 2.4/0.000004=600000 次。\n掌握检查：费用含请求项和资源时间项。这是按给定线性用量复算，比较范围由题设定义。"
+    },
+    {
+      "type": "综合题",
+      "description": "CC-E10｜题目：4 个副本利用率为 [95%,25%,25%,25%]，目标 60%。套用均分公式得到多少副本？如果请求因粘性会话继续集中，原目标能否保证逐副本成立？\n解析：总需求对应 1.7 个满载副本，均分的最少数 ⌈1.7/0.6⌉=3。完全重新均分后每副本 17/30≈56.7%。若原热门副本仍接 0.95 的负载，仍超过 0.60，所以要查各副本分布及会话能否调整。\n掌握检查：平均值隐藏不均衡，检查公式的均分假设，而非只看计算得到的副本数。"
+    },
+    {
+      "type": "编程题",
+      "description": "CC-E11｜题目：写副本测算函数，输入 N、u、t、最小数、最大数，返回无上界的期望副本数（含最小数）、裁剪后的建议数和按建议数预计是否达标。用 (3,0.9,0.6,1,4) 与 (3,0,0.6,1,4) 验证。\n解析：先算 d=max(最小数,⌈Nu/t⌉)，再取 k=min(d,最大数)，最后判断 Nu/k≤t。第一输入返回 (5,4,否)，第二是 (1,1,是)。用精确小数或有理数测边界。\n掌握检查：期望数与实际上限不同。冷启动、调度延迟不在这个函数内，另用就绪日志跟踪。"
+    },
+    {
+      "type": "实验题",
+      "description": "CC-E12｜题目：按 CC-E04 的同一轨迹比较两种就绪安排。甲用 [1,1,2,3]，乙四窗恒为 3。分别计算峰值积压和副本·分钟总量，说明重复实验须固定哪些条件。\n解析：甲积压 [0,60,120,40]，峰值 120，副本·分钟为 7。乙每窗容量 240，积压 [0,0,0,0]，峰值 0，总量 12。重跑保持到达轨迹、起始积压、每副本服务量和计量口径相同。如果比较实际扩缩容，还要记录从请求到就绪的时间。\n掌握检查：资源量是时间乘副本数，峰值积压是请求数，不能直接相减。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "在本地比较静态和弹性副本",
+      "description": "写一个离散时间模拟器，以到达请求数、单副本容量、初始就绪数和新增就绪延迟为输入。固定 CC-E04 的轨迹，重跑 CC-E12 的两个参照方案。再模拟目标触发的扩容，分别设立即就绪和晚一窗就绪，逐窗发布请求副本、就绪数、处理量和积压。加入一个到达为空的测试和一个配额使目标无解的测试，并用固定费用系数比较副本时长。",
+      "deliverable": "本地 Python 程序、输入轨迹、关键状态断言、三种策略的逐窗日志与积压/副本时长比较。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 CC-E01–E12 中至少 9 道，CC-E01、E03、E04、E06、E08、E11 必须正确，且能从主例复算 4 个就绪副本的利用率。",
+    "proficient": "完成 CC-E01–E12 及模拟项目，用一段未见突发轨迹复测并核对峰值积压和累计副本时长，说明是否满足目标。",
+    "researchReady": "针对新轨迹重做 CC-E04、E07、E10、E12，用日志解释不均衡、就绪延迟和配额分别怎样限住容量。具备其他前置后可进入模型服务与部署。本页的均分模型只对明确列出的输入和边界成立。"
+  }
+}

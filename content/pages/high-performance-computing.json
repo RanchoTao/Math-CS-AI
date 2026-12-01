@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 2,
+  "slug": "high-performance-computing",
+  "title": "高性能计算",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "分析并加速需要多核、多个进程或 GPU 的数值程序。学完能量化任务负载、内存流量和跨进程消息的成本，解释强弱扩展曲线，并对照串行参考检查并行结果。",
+  "why": "计算科学的仿真和线性代数程序既要在可接受时间内完成，也要验证精度。并行计算为本页提供分解、同步和并行模型，数值线性代数提供矩阵运算和误差检查。入门应能给一个数组并行和标出归约依赖，并计算小矩阵乘积或线性方程残差。本页关注规模扩大后每步卡在哪里，以及如何用测量和模型复核。系统程序设计及集群环境作为运行平台，GPU 设备内部结构和通用集群运维留给相应节点。先读 [HP-L] 的扩展和分解，做 HP-E01–E05；读 [HP-D]、[HP-M]、[HP-T]、[HP-R] 后做其余各题并对照解析。习题和完成门槛为本项目编写的 draft，各课程另有考核。",
+  "lesson": {
+    "intuition": "假设要更新一张大网格，十六个进程可以各算一部分。为了更新自己辖区的边界，每个进程还得等邻居传来上一轮的值。细长条带只需要和两侧沟通，但每面很长；方块的边界总长较短，却要和四个方向沟通。消息起步费和每字节时间决定哪个安排更好。即使换成 GPU，也要量计算与搬运哪项限制吞吐。计时之外要保留一种小而可信的串行结果，用来发现漏更新、错位或不恰当的求和精度。",
+    "definitions": [
+      {
+        "term": "强扩展与弱扩展",
+        "english": "strong and weak scaling",
+        "statement": "强扩展固定总输入，速度比 Sₚ=T₁/Tₚ、效率 Eₚ=Sₚ/p。弱扩展随 p 增大总问题，使每个处理单元的工作量近似不变，用 T₁/Tₚ 表示弱扩展效率。",
+        "cite": {
+          "source": "HP-L",
+          "at": "Scalability 中 Strong scaling 与 Weak scaling 条目"
+        }
+      },
+      {
+        "term": "负载均衡与同步尾部",
+        "english": "load balance and synchronization tail",
+        "statement": "同步段要到最后一个处理单元完成才结束。在同速处理单元且只计其计算时，负载效率可写为 Σᵢwᵢ/(p maxᵢwᵢ)。",
+        "cite": {
+          "source": "HP-L",
+          "at": "Load Balancing 中关于屏障与最慢任务的说明；效率式按此模型定义"
+        }
+      },
+      {
+        "term": "扩展中的消息开销",
+        "english": "latency–bandwidth communication cost",
+        "statement": "在简化的点到点模型中，长度 m 的单条消息用时 α+βm，α 为启动时间，β 为每字节或每字时间。聚合时减少启动次数，也可能改变消息就绪时刻。",
+        "cite": {
+          "source": "HP-D",
+          "at": "Matrix Multiply with a 1D Blocked Layout 段落中的启动时间和每字时间"
+        }
+      },
+      {
+        "term": "区域分解及邻接层交换",
+        "english": "domain decomposition and halo exchange",
+        "statement": "每个进程持有网格的一个子域。若模板（stencil）读取跨子域邻居，进程先交换所需的边界条带，把邻居值放到本地的邻接层。",
+        "cite": {
+          "source": "HP-L",
+          "at": "Domain Decomposition 与 1-D Wave Equation Parallel Solution"
+        }
+      },
+      {
+        "term": "非阻塞通信",
+        "english": "nonblocking communication",
+        "statement": "MPI 把通信的启动和完成分开。启动后可做独立计算。完成点约束接收缓冲区的可读时间及发送缓冲区的重用时间，能否实际重叠取决于实现、硬件与负载。",
+        "cite": {
+          "source": "HP-M",
+          "at": "Nonblocking Communication 开头区分 send/receive start 与 complete 的段落"
+        }
+      },
+      {
+        "term": "数据分块和运算强度",
+        "english": "data tiling and operational intensity",
+        "statement": "分块可让输入和输出小块在较快的存储中复用。以指定层级的实际流量 Q 为口径，运算强度 I=W/Q，Roofline 吞吐上界 min(P峰值,BI)。",
+        "cite": {
+          "source": "HP-R",
+          "at": "§3 The Roofline Model 与 Figure 1a；分块见 [HP-T] 的 Simple model"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "在二维周期网格上比较条带与方块的消息成本",
+      "claim": "N×N 网格用 p=q² 个进程。宽一格的十字模板下，条带每进程发送 2N 个字，方块发送 4N/q 个字。按串行 α+βm 费率，方块更快当且仅当 α<βN(1−2/q)。",
+      "assumptions": [
+        "q≥3，N 是 p 的倍数，各进程域同大小。沿重复方向用本地周期索引，跨域只发送一格厚的边，不传对角。",
+        "α>0 且 β>0。模型仅按发送方向计每个进程的串行成本，忽略争用、局部打包及接收额外成本。"
+      ],
+      "steps": [
+        "条带沿一轴分成 p 份，单域 N/p×N。只在被切分的一轴有两个远程邻居，每个共享边有 N 个字，所以时间是 2α+2βN。",
+        "方块沿两轴各分 q 份，单域 N/q×N/q。有四个远程邻居，每条边有 N/q 个字，所以时间是 4α+4βN/q。",
+        "两种分解下每进程更新 N²/p 个点。在均匀的模板计算模型中，两者的该项相等。",
+        "用方块时间减条带时间，得到 2α−2βN(1−2/q)。差为负、零和正分别对应方块更快、相同和条带更快。",
+        "消息条数计入启动费，数据量计入每字费。若接口可并行收发，须另建关键路径模型，不能把这里的串行代价作实测。"
+      ],
+      "conclusion": "方块可以减小边界流量，但增加消息启动次数。给定规模和链路参数后，才能比较通信时间。",
+      "cite": {
+        "source": "HP-L",
+        "at": "Domain Decomposition 与 1-D Wave Equation Parallel Solution 的边界交换；α、β 模型见 [HP-D]，二维比较为自拟推导"
+      }
+    },
+    "example": {
+      "title": "在 16 个进程上检查分解选择",
+      "problem": "取 N=1024 和 16 个进程，设 β=1 ns/字，α=5 μs。比较条带、4×4 方块的通信时间和 α 临界值，再把 α 改为 0.3 μs。",
+      "steps": [
+        "条带尺寸 64×1024，每进程两条远程边，共 2048 个字；4×4 方块尺寸 256×256，每进程四条远程边，共 1024 个字。",
+        "换算 β=0.001 μs/字。条带为 2·5+2.048=12.048 μs，方块为 4·5+1.024=21.024 μs。",
+        "令 2α+2.048=4α+1.024，得 α=0.512 μs。小于该值时，方块节省的传输足以抵消多出的启动。",
+        "当 α=0.3 μs，条带用 2.648 μs，方块用 2.224 μs。"
+      ],
+      "answer": "α=5 μs 时条带更快（12.048 对 21.024 μs）。α=0.3 μs 时方块更快（2.224 对 2.648 μs）。临界 α 为 0.512 μs。",
+      "check": "每条边只按远程发送算一次。条带的另一轴在进程内部完成周期绕回。",
+      "cite": {
+        "source": "HP-D",
+        "at": "1D Blocked Layout 处 α+βm 模型；网格尺寸和两组参数为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "弱扩展可以通过固定总问题后增加进程来测。",
+        "right": "固定总问题测强扩展。弱扩展增加总问题，同时保持每进程的工作量近似不变，算法、工作定义及计时边界须注明。",
+        "cite": {
+          "source": "HP-L",
+          "at": "Scalability 中 Strong scaling 和 Weak scaling 条目"
+        }
+      },
+      {
+        "wrong": "负载均衡只要让每个进程分到同样多个任务。",
+        "right": "每项任务的计算或通信成本可能不同。同步段的完成时间取最慢进程，应按预估工作量或实测时长分配。",
+        "cite": {
+          "source": "HP-L",
+          "at": "Load Balancing 的 Equal partition 与动态任务池讨论"
+        }
+      },
+      {
+        "wrong": "非阻塞发送与接收一调用，数据就可重用和读取。",
+        "right": "启动与完成分开，后续操作必须尊重请求完成语义。是否真正重叠需要计时或运行时证据。",
+        "cite": {
+          "source": "HP-M",
+          "at": "Nonblocking Communication 中 send complete 与 receive complete 的说明"
+        }
+      },
+      {
+        "wrong": "增大分块就能继续按 I×B 提高吞吐。",
+        "right": "当 I×B 达到计算峰值，基础 Roofline 的计算上界成为限制。块太大还可能放不进用于复用的近端存储。",
+        "cite": {
+          "source": "HP-R",
+          "at": "§3 的计算与带宽上界及 Figure 1a"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给定进程数、问题规模和计时，分别计算强扩展和弱扩展指标。",
+    "估计小批消息的启动与传输成本，计算聚合后节省量。",
+    "给定规则网格与模板半径，列出各进程的边界和通信成本。",
+    "实现分块矩阵乘并用普通循环核对输出，再按指定层级估算流量。",
+    "根据每任务耗时构造负载分配方案，计算同步时间并核对下界。",
+    "设计分段计时实验，用总时间和数值残差判断扩展是否有效。"
+  ],
+  "coreTopics": [
+    "强扩展、弱扩展与速度比",
+    "Amdahl 上界与实际开销",
+    "负载分配与同步尾部",
+    "延迟与带宽模型",
+    "邻接层交换、非阻塞和归约",
+    "分块矩阵乘、局部性与 GPU 瓶颈",
+    "数值核对与端到端测量"
+  ],
+  "syllabus": [
+    {
+      "title": "扩展指标与基线",
+      "topics": [
+        "强扩展固定同一问题，弱扩展固定每单元工作量。报告参考实现、运行规模和每次计时覆盖的区间。",
+        "读 [HP-L] Scalability，做 HP-E01–E03。"
+      ]
+    },
+    {
+      "title": "通信代价与同步关键路径",
+      "topics": [
+        "在线性消息模型下区分每消息启动与每字传输。归约的总消息数、根的串行负载和树的关键路径是不同指标。",
+        "读 [HP-D] 1D Blocked Layout 和 [HP-L] Communications，做 HP-E04、E07。"
+      ]
+    },
+    {
+      "title": "区域分解和通信重叠",
+      "topics": [
+        "把邻接层交换与内部更新分开。画消息与数据依赖，等接收完成再用到新边界。",
+        "读 [HP-L] 1-D Wave Equation Parallel Solution 和 [HP-M] 的启动、完成段落，做主例、HP-E06、E08。"
+      ]
+    },
+    {
+      "title": "负载不均与有限并行性",
+      "topics": [
+        "静态方案可按代价分配，动态任务池可应对未知任务时长，也会引入协调成本。屏障完成时间使用最大负载。",
+        "读 [HP-L] Load Balancing 与 Granularity，做 HP-E05。"
+      ]
+    },
+    {
+      "title": "局部性、加速器和数值计算",
+      "topics": [
+        "试用不同大小的矩阵块来复用输入和输出。对 CPU 和 GPU 分别选择流量层级，计算 Roofline 上界，并同时对照实际误差。",
+        "读 [HP-T] Matmul and tiling 和 [HP-R] §3，做 HP-E09–E11。"
+      ]
+    },
+    {
+      "title": "性能实验与节点边界",
+      "topics": [
+        "比较同一问题的计算、通信与读写投入，报告进程数、映射、精度、热身和重复测量。完整模拟方法与领域验证在计算科学中展开。",
+        "结合 [HP-L] Scalability 完成 HP-E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[HP-L] Introduction to Parallel Computing Tutorial",
+      "institution": "Lawrence Livermore National Laboratory",
+      "url": "https://hpc.llnl.gov/documentation/tutorials/introduction-parallel-computing-tutorial",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[HP-D] CS267：Mapping Matrix Multiplication to Different Architectures",
+      "institution": "James Demmel，UC Berkeley",
+      "url": "https://people.eecs.berkeley.edu/~demmel/cs267-1995/lecture11/lecture11.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[HP-M] MPI 4.1：Nonblocking Communication",
+      "institution": "MPI Forum",
+      "url": "https://www.mpi-forum.org/docs/mpi-4.1/mpi41-report/node71.htm",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[HP-T] CS 5220：Matmul and tiling",
+      "institution": "Cornell University",
+      "url": "https://www.cs.cornell.edu/~bindel/class/cs5220-f15/slides/2015-09-08-matmul.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[HP-R] Roofline: An Insightful Visual Performance Model for Floating-Point Programs and Multicore Architectures",
+      "institution": "Samuel Williams、Andrew Waterman、David Patterson，UC Berkeley EECS",
+      "url": "https://www2.eecs.berkeley.edu/Pubs/TechRpts/2008/Archive/EECS-2008-134.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "HP-L",
+      "sourceType": "其他",
+      "title": "[HP-L] Introduction to Parallel Computing Tutorial",
+      "institution": "Lawrence Livermore National Laboratory",
+      "url": "https://hpc.llnl.gov/documentation/tutorials/introduction-parallel-computing-tutorial",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "HP-D",
+      "sourceType": "教师讲义",
+      "title": "[HP-D] CS267：Mapping Matrix Multiplication to Different Architectures",
+      "institution": "James Demmel，UC Berkeley",
+      "url": "https://people.eecs.berkeley.edu/~demmel/cs267-1995/lecture11/lecture11.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "HP-M",
+      "sourceType": "其他",
+      "title": "[HP-M] MPI 4.1：Nonblocking Communication",
+      "institution": "MPI Forum",
+      "url": "https://www.mpi-forum.org/docs/mpi-4.1/mpi41-report/node71.htm",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "HP-T",
+      "sourceType": "教师讲义",
+      "title": "[HP-T] CS 5220：Matmul and tiling",
+      "institution": "Cornell University",
+      "url": "https://www.cs.cornell.edu/~bindel/class/cs5220-f15/slides/2015-09-08-matmul.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "HP-R",
+      "sourceType": "其他",
+      "title": "[HP-R] Roofline: An Insightful Visual Performance Model for Floating-Point Programs and Multicore Architectures",
+      "institution": "Samuel Williams、Andrew Waterman、David Patterson，UC Berkeley EECS",
+      "url": "https://www2.eecs.berkeley.edu/Pubs/TechRpts/2008/Archive/EECS-2008-134.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "HP-E01｜题目：固定问题的 T₁、T₄、T₈ 分别为 160、48、30 ms。求 4、8 个处理单元的速度比、效率和较 T₁/p 多用的时间。\n解析：用 Sₚ=T₁/Tₚ，Eₚ=Sₚ/p。4 单元的值为 10/3、5/6，额外 48−40=8 ms；8 单元为 16/3、2/3，额外 30−20=10 ms。\n掌握检查：实际速度比变大而效率可变小。额外时间用各自的理想基线。"
+    },
+    {
+      "type": "基础题",
+      "description": "HP-E02｜题目：一个单元处理 1000 个同类任务用 5 ms，8 个单元处理 8000 个任务用 7.5 ms。求弱扩展效率和总吞吐比。\n解析：在每单元任务数相同时，弱扩展效率为 5/7.5=2/3。总吞吐比是 (8000/7.5)/(1000/5)=16/3。\n掌握检查：吞吐比较处理的全部任务，弱扩展效率比较两种规模的运行时间。"
+    },
+    {
+      "type": "证明题",
+      "description": "HP-E03｜题目：固定问题串行时间归一化为 1，其中 9/10 可均匀并行，其他成本忽略。求 8 单元时间与速度比，并证明速度比上界。\n解析：时间为 Tₚ=1/10+9/(10p)，p=8 得 17/80，速度比 80/17。对任意 p，Tₚ≥1/10，所以 Sₚ≤10，大 p 时趋近 10。\n掌握检查：不可并行的时间不随 p 除小。该上界依赖给定分解。"
+    },
+    {
+      "type": "综合题",
+      "description": "HP-E04｜题目：按 α=3 μs、β=0.2 ns/B 串行发送 64 条各 4096 B 的消息，比一次发送全量，忽略合并开销。求两种时间和节省量。\n解析：总流量 262 144 B，传输部分用 52.4288 μs。分发需 64·3+52.4288=244.4288 μs，合并需 55.4288 μs，节省 189 μs。\n掌握检查：合并后依然有一次启动，所有时间先换成同一单位。"
+    },
+    {
+      "type": "编程题",
+      "description": "HP-E05｜题目：十个任务按顺序成本为 [8,7,6,5,4,4,2,2,1,1]，三单元同速。比较按个数连续分成 4、3、3 项，与逐项分给当前最轻单元（并列选最小编号）的最大负载。\n解析：连续分组的负载是 (26,10,4)。逐项贪心累加，得到 (14,13,13)，最大 14。总工作 40，整数工时的最大值至少为 ⌈40/3⌉=14，因此这个输入上贪心达下界。\n掌握检查：按累计成本选单元。最优性由本例下界得到。"
+    },
+    {
+      "type": "综合题",
+      "description": "HP-E06｜题目：对主推导取 N=144、p=9、β=2 ns/字、α=0.08 μs。求两种分解的每进程消息数、发出字数和用时。\n解析：条带尺寸 16×144，2 条消息共 288 字，用 0.16+0.576=0.736 μs。方块尺寸 48×48，4 条消息共 192 字，用 0.32+0.384=0.704 μs。在该模型中方块少用 0.032 μs。\n掌握检查：四边交点即便在本地计数中出现两次，也是发送到不同邻居的值。无需额外对角消息。"
+    },
+    {
+      "type": "证明题",
+      "description": "HP-E07｜题目：8 个进程各持一个 8 字节标量，归约到根。每通信阶段最多经过一跳，每跳 α=2 μs、β=1 ns/B，计算忽略。比较二叉树每层并行和根逐一串行接收。\n解析：每跳 2.008 μs。树每层最多让一份部分和包含的输入数翻倍，三层从 1 变 8，关键路径 6.024 μs。逐一接收 7 次，需 14.056 μs。两方案都发送 7 条消息。\n掌握检查：总消息数可相同，关键路径以顺序发生的阶段数计。"
+    },
+    {
+      "type": "综合题",
+      "description": "HP-E08｜题目：某进程有 8×8 个网格点，五点模板依赖外边，更新每点用 0.5 μs，边界数据通信耗 24 μs。比较等待通信再算和完全重叠可独立的内部更新。\n解析：内部 6²=36 点耗 18 μs，边界 64−36=28 点耗 14 μs。串行用 24+18+14=56 μs；理想重叠用 max(24,18)+14=38 μs，节省 18 μs。\n掌握检查：边界更新要等通信。角点计入边界一次。"
+    },
+    {
+      "type": "综合题",
+      "description": "HP-E09｜题目：设两个 64×64 float64 矩阵相乘。对每个输出块，从慢存储读入所需 A、B 块各一次，输出在快存储由零开始，最后写一次，不计不同输出块之间复用。比较块长 8、16 的流量和 FLOP/B。\n解析：若边长 b，输入共 2·(64/b)³·b² 个元素，写回 64² 个元素。每元素 8 B，得 b=8 时 557 056 B，b=16 时 294 912 B。按一次乘加记两次浮点运算，共 524 288 FLOP，故强度分别 16/17 与 16/9 FLOP/B。\n掌握检查：题设给出存储复用边界和输出初始化位置。零输出在快存储初始化，无需读取。"
+    },
+    {
+      "type": "编程题",
+      "description": "HP-E10｜题目：实现块长为 2 的分块矩阵乘。输入 A 的三行为 (1,2,0)、(0,1,3)、(2,0,1)，B 的三行为 (2,0,1)、(1,2,0)、(0,1,2)。验证尾块与结果。\n解析：为 i、j、k 三个块循环在 n 处截断上界；同一个 C 块对两个 k 块累加贡献。例如 C₁₁=1·2+2·1+0·0=4，C₂₃=0·1+1·0+3·2=6。结果三行分别为 (4,4,1)、(1,5,6)、(4,1,4)。用普通点积逐元素核对。\n掌握检查：最后一维剩一个元素。检查不会越界，也不会遗漏这个元素。"
+    },
+    {
+      "type": "综合题",
+      "description": "HP-E11｜题目：设 A 的两行为 (2,1)、(1,3)，b=(4,7)，参考解 x=(1,2)。并行实现报告 x̃=(1.1,1.9)。求残差 b−Ax̃、相对无穷范数残差和相对无穷范数解误差。\n解析：Ax̃=(4.1,6.8)，残差 (−0.1,0.2)，相对残差 0.2/7=1/35。解的最大绝对误差 0.1、参考解范数 2，故相对解误差 1/20。\n掌握检查：归一化残差用 ‖b‖∞。解误差用 ‖x‖∞；二者描述的是不同量。"
+    },
+    {
+      "type": "实验题",
+      "description": "HP-E12｜题目：同一固定问题在 1、4、8 个进程上，三项串行计时（计算、通信、结果写出）分别为 (96,0,8)、(26,12,8)、(20,24,8) ms。求两种并行速度比，挑选最快配置并设计补充对照。\n解析：总时间为 104、46、52 ms，速度比分别 52/23 和 2，选 4 进程。4→8 进程时计算少 6 ms、通信多 12 ms，写出相同。补做固定规模的多次重复，逐进程记录三段、核对输出误差，比较通信分别由消息条数、负载不均或数据量引起的可能性。\n掌握检查：保持同一输入和计时边界。起一批更大问题测的是另一条扩展曲线。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "记录二维模板或分块矩阵运算的扩展曲线",
+      "description": "写一个可复跑的串行参考和一个进程或线程实现。对模板实现比较两种分解，或对矩阵运算比较两种块长。分别固定总任务和固定每处理单元任务测时，记载进程数、拓扑、分段时间、重复的统计量和结果一致性。没有多设备时可用多进程并注明通信测量范围。",
+      "deliverable": "运行说明、代码与小输入、强弱扩展结果表、误差断言、关键路径及流量估算，以及一条可据数据复核的瓶颈解释。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 HP-E01–E10 中至少八题，E01、E04、E05、E08 必须正确，并说明计时的边界。",
+    "proficient": "完成 HP-E01–E12 和项目。至少换一次进程数或边界块长，复算相应的负载、消息和数值误差。",
+    "researchReady": "能进入计算科学的数值仿真并行实验，用 HP-E06、E11、E12 解释性能口径、正确性和外推限制。正式的物理建模与求解器收敛仍须验证。"
+  }
+}

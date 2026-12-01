@@ -694,6 +694,68 @@
       "title": "视频理解",
       "aliases": [],
       "path": "./content/pages/video-understanding.json"
+    },
+    {
+      "slug": "systems-programming",
+      "title": "系统程序设计",
+      "aliases": [],
+      "path": "./content/pages/systems-programming.json"
+    },
+    {
+      "slug": "database-systems",
+      "title": "数据库系统",
+      "aliases": [],
+      "path": "./content/pages/database-systems.json"
+    },
+    {
+      "slug": "computer-networks",
+      "title": "计算机网络",
+      "aliases": [],
+      "path": "./content/pages/computer-networks.json"
+    },
+    {
+      "slug": "cloud-computing",
+      "title": "云计算",
+      "aliases": [],
+      "path": "./content/pages/cloud-computing.json"
+    },
+    {
+      "slug": "distributed-systems",
+      "title": "分布式系统",
+      "aliases": [],
+      "path": "./content/pages/distributed-systems.json"
+    },
+    {
+      "slug": "parallel-computing",
+      "title": "并行计算",
+      "aliases": [],
+      "path": "./content/pages/parallel-computing.json"
+    },
+    {
+      "slug": "reliability-observability",
+      "title": "可靠性与可观测性",
+      "aliases": [],
+      "path": "./content/pages/reliability-observability.json"
+    },
+    {
+      "slug": "storage-systems",
+      "title": "存储系统",
+      "aliases": [],
+      "path": "./content/pages/storage-systems.json"
+    },
+    {
+      "slug": "virtualization-containers",
+      "title": "虚拟化与容器",
+      "aliases": [
+        "Virtualization and Containers"
+      ],
+      "path": "./content/pages/virtualization-containers.json"
+    },
+    {
+      "slug": "high-performance-computing",
+      "title": "高性能计算",
+      "aliases": [],
+      "path": "./content/pages/high-performance-computing.json"
     }
   ]
 }
