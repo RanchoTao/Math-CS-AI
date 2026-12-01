@@ -1,0 +1,314 @@
+{
+  "schemaVersion": 2,
+  "slug": "type-theory-math",
+  "title": "类型论",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "用语境、类型和项描述构造性的逻辑，并用依赖类型表达随输入变化的规范。学完能写出 Π、Σ 和恒等类型的基本规则，在小例子中区分计算相等与需要证据的相等。",
+  "why": "数理逻辑提供推导、约束和代换，范畴论提供有限积、余积与依指标考查对象的语言。开始前先写出复合两个函数时的定义域和值域，再辨认 λ 表达式中的绑定与自由出现。本页覆盖简单类型、依赖类型和恒等消去，定理证明与证明助手另讲具体策略，后续同伦类型论深化恒等的路径含义。先读 [TY-L]、[TY-M] 做 TY-E01–E04，再读 [TY-H] 复算主例及 TY-E05–E12，并逐项核对解析。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "标签为 false 的负载是一项自然数，标签为 true 的负载是布尔值。若把每个可选标签和若干可能的负载打包，第二个分量的类型必须按第一个分量决定。如果要写一个按标签构造负载的函数，则两个分支各有自己的返回类型。改变标签也会改变类型，只有在两标签已有相等证据时，才能沿相等把值运输到对应的类型。",
+    "definitions": [
+      {
+        "term": "类型判断",
+        "english": "typing judgment",
+        "statement": "Γ⊢t:A 表示在语境 Γ 中 t 具有类型 A。语境依次声明变量，后项可依赖前项。",
+        "cite": {
+          "source": "TY-H",
+          "at": "§1.1 Type theory versus set theory 的 equality judgment 段"
+        }
+      },
+      {
+        "term": "判断相等",
+        "english": "judgmental equality",
+        "statement": "Γ⊢t≡u:A 是计算规则支持的判断，不是可在语境中声明一个证明对象的类型。",
+        "cite": {
+          "source": "TY-H",
+          "at": "§1.1 Type theory versus set theory 的 equality judgment 段"
+        }
+      },
+      {
+        "term": "依赖函数类型",
+        "english": "dependent function type, Π-type",
+        "statement": "若 B 是由 x:A 参数化的类型族，则 f:Π(x:A)B(x) 给每个 a:A 一个 f(a):B(a)。常值族退化为 A→B。",
+        "cite": {
+          "source": "TY-H",
+          "at": "§1.4 Dependent function types"
+        }
+      },
+      {
+        "term": "依赖对类型",
+        "english": "dependent pair type, Σ-type",
+        "statement": "Σ(x:A)B(x) 的项为 (a,b)，第一项为 a:A，第二项必须有对应的类型 B(a)。",
+        "cite": {
+          "source": "TY-H",
+          "at": "§1.6 Dependent pair types 的构造、投影和常值族"
+        }
+      },
+      {
+        "term": "恒等类型",
+        "english": "identity type",
+        "statement": "Id_A(a,b) 是同类型 A 的两个项相等的证据类型。反身构造为 refl_a，而依赖消去沿相等证据工作。",
+        "cite": {
+          "source": "TY-H",
+          "at": "§1.12 Identity types 的 refl 和 path induction"
+        }
+      },
+      {
+        "term": "Curry–Howard 对应",
+        "english": "Curry–Howard correspondence",
+        "statement": "把逻辑蕴涵读作函数构造，将拥有某类型的项读作相应命题的证据。内在逻辑由所选系统的规则决定。",
+        "cite": {
+          "source": "TY-H",
+          "at": "§1.11 Propositions as types 的构造性对应"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用 Π 与 Σ 从一致的类型族组装带标签的值",
+      "claim": "若 Γ⊢ A 为类型、Γ,x:A⊢B(x) 为类型，则每个 a:A 和 f:Π(x:A)B(x) 确定一个带标签值 (a,f(a)):Σ(x:A)B(x)。",
+      "assumptions": [
+        "B 是有定义的类型族，代换为无捕获代换。采用内涵型等式观，区分计算判断与恒等类型证据。",
+        "Π、Σ 参照 [TY-H] 的构造与消去规则。"
+      ],
+      "steps": [
+        "由 A 和语境扩展下的 B 形成 Π(x:A)B(x) 和 Σ(x:A)B(x)。这是类型形成判断。",
+        "从在 x:A 下成立的 t(x):B(x) 作 λ 抽象，得到 f:Π(x:A)B(x)。",
+        "应用到 a 时，返回类型中的 x 替换为 a，故 f(a):B(a)。",
+        "配对得到 (a,f(a)):Σ(x:A)B(x)。第二分量是否有效由第一分量确定。",
+        "按投影计算规则，π₁(a,f(a))≡a，而 π₂(a,f(a))≡f(a):B(a)。其类型先写作 B(π₁(a,f(a)))，再由第一投影进行定义转换。"
+      ],
+      "conclusion": "类型依赖发生在函数返回值和对的第二项上。通过语境、代换和投影可以逐级确认该值为何合格。",
+      "cite": {
+        "source": "TY-H",
+        "at": "§1.4 Π 应用与计算规则、§1.6 Σ 构造与投影"
+      }
+    },
+    "example": {
+      "title": "枚举两标签类型族的依赖对与依赖函数",
+      "problem": "令标签 A={u,v}，B(u) 有项 u₀、u₁，B(v) 有项 v₀、v₁、v₂。求 Σ 和 Π 各有多少个元素，并给出由一个 Π 元素产生的带标签值。",
+      "steps": [
+        "Σ 每次取一个标签及该纤维中的一个值。两个标签分别贡献 2 和 3 项。",
+        "Π 要对两个标签各给一个合法值，选择 (f(u),f(v)) 有 2×3 种。",
+        "令 f(u)=u₁、f(v)=v₂，取标签 v 时打包成 (v,v₂)。"
+      ],
+      "answer": "依赖对 5 个，依赖函数 6 个，示例对为 (v,v₂)。",
+      "check": "依赖对的标签决定在哪个集合取值，依赖函数必须覆盖全部标签。索引分别用来求和与逐处相乘。",
+      "cite": {
+        "source": "TY-H",
+        "at": "§1.4 的积解释和 §1.6 的指标和解释，有限集合为本站构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "如果两个类型的项数相同，它们在类型检查中就是相同类型。",
+        "right": "检查系统的定义约化规则。等势或等价需要相应的独立结构和结论。",
+        "cite": {
+          "source": "TY-H",
+          "at": "§1.1 Type theory versus set theory 的 equality judgment 段"
+        }
+      },
+      {
+        "wrong": "在依赖对中可先固定第二项类型，再任意选其标签。",
+        "right": "先检查标签 a，再把第二项对到 B(a)。常值类型族才允许随意混合。",
+        "cite": {
+          "source": "TY-H",
+          "at": "§1.6 Dependent pair types 的构造、投影和常值族"
+        }
+      },
+      {
+        "wrong": "恒等消去说明所有相等证据都判断等于 refl。",
+        "right": "消去规则用于构造随终点和证据改变的族中的项。已有的相等证据仍作为依赖参数。",
+        "cite": {
+          "source": "TY-H",
+          "at": "§1.12 Identity types 的 refl 和 path induction"
+        }
+      },
+      {
+        "wrong": "Lean 的 Type 可以直接作为 Type 自身的一个元素。",
+        "right": "在 Lean 里 Type 是 Type 0，属于 Type 1；宇宙层级应显式核对。",
+        "cite": {
+          "source": "TY-L",
+          "at": "§2.2 Types as objects 的 Type、Type 1、Type 2 检查"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "写出由语境、类型与项组成的简单检查判断。",
+    "对带绑定的 λ 项作无捕获代换并说明自由变量。",
+    "为给定类型族构造 Π 与 Σ 的项并算结果类型。",
+    "用 Curry–Howard 写出一个蕴涵证明项和一个数据类型辨析。",
+    "用 refl 与恒等消去为一族构造运输映射。",
+    "判断何时需要类型转换、公理或显式等式证明。"
+  ],
+  "coreTopics": [
+    "语境和类型判断",
+    "简单函数与 β 约化",
+    "类型族、Π 和 Σ",
+    "命题作为类型",
+    "判断相等与恒等类型",
+    "恒等消去与运输",
+    "宇宙层级和节点边界"
+  ],
+  "syllabus": [
+    {
+      "title": "类型判断和简单函数",
+      "topics": [
+        "按域与值域验证抽象、应用和代换。对包含自由变量的项保留足够的语境。",
+        "阅读 [TY-L] §2.1 Simple Type Theory、[TY-H] §1.2 Function types，完成 TY-E01、E02。"
+      ]
+    },
+    {
+      "title": "依赖积与依赖和",
+      "topics": [
+        "用类型形成、项引入、消去和计算规则组织 Π、Σ。分别核对常值和变化的类型族。",
+        "阅读 [TY-M] 第 10 节的 Π-formation、[TY-H] §§1.4、1.6，复算主例并完成 TY-E03–E05。"
+      ]
+    },
+    {
+      "title": "数据标签、选择函数与命题",
+      "topics": [
+        "按标签分支构造每一类型需要的项，再把数据和值对应的类型打包。对命题与带证据数据选择正确的类型形式。",
+        "阅读 [TY-L] §2.8、[TY-H] §1.11，完成 TY-E06、E07。"
+      ]
+    },
+    {
+      "title": "定义计算与恒等证据",
+      "topics": [
+        "沿 β 约化与定义展开检查判断相等，再写需要证明的命题等式。用内涵型恒等规则区别两者。",
+        "阅读 [TY-H] §1.1 的 equality judgment 段与 §1.12，完成 TY-E08。"
+      ]
+    },
+    {
+      "title": "恒等消去与类型运输",
+      "topics": [
+        "固定源类型，将目标族依赖的索引沿相等证据运输。反身情形给计算基例。",
+        "阅读 [TY-H] §1.12 path induction，完成 TY-E09、E10。"
+      ]
+    },
+    {
+      "title": "层级、外延性和节点边界",
+      "topics": [
+        "对所用验证器分别检查宇宙和函数相等规则。定理证明与同伦类型论继续发展证明工程与高阶恒等结构。",
+        "阅读 [TY-L] §2.2、[TY-H] §1.12 及 §1.13 的内涵型讨论，完成 TY-E11、E12 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[TY-M] Intuitionistic Type Theory",
+      "institution": "Per Martin-Löf、Giovanni Sambin（记录）",
+      "url": "https://archive-pml.github.io/martin-lof/pdfs/Bibliopolis-Book-retypeset-1984.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[TY-H] Homotopy Type Theory: Univalent Foundations of Mathematics",
+      "institution": "Univalent Foundations Program",
+      "url": "https://arxiv.org/pdf/1308.0729",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[TY-L] Theorem Proving in Lean 4 · Dependent Type Theory",
+      "institution": "Jeremy Avigad 等",
+      "url": "https://lean-lang.org/theorem_proving_in_lean4/Dependent-Type-Theory/",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "TY-M",
+      "sourceType": "教材",
+      "title": "[TY-M] Intuitionistic Type Theory",
+      "institution": "Per Martin-Löf、Giovanni Sambin（记录）",
+      "url": "https://archive-pml.github.io/martin-lof/pdfs/Bibliopolis-Book-retypeset-1984.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "TY-H",
+      "sourceType": "教材",
+      "title": "[TY-H] Homotopy Type Theory: Univalent Foundations of Mathematics",
+      "institution": "Univalent Foundations Program",
+      "url": "https://arxiv.org/pdf/1308.0729",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "TY-L",
+      "sourceType": "教材",
+      "title": "[TY-L] Theorem Proving in Lean 4 · Dependent Type Theory",
+      "institution": "Jeremy Avigad 等",
+      "url": "https://lean-lang.org/theorem_proving_in_lean4/Dependent-Type-Theory/",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "TY-E01｜题目：在 Γ={f:Nat→Nat，g:Nat→Bool} 下写出复合项的类型。取 f(n)=n+2、g(n) 判定 n=5，算输入 3 的值。\n解析：λn.g(f(n)):Nat→Bool。应用 f 得 5，g 比较得 true。若交换顺序，g 的结果 Bool 不能交给 f。\n掌握检查：先检查内层的返回值与外层参数一致。"
+    },
+    {
+      "type": "证明题",
+      "description": "TY-E02｜题目：在 y:A 的外部语境下约化 (λx:A. λy:A. x) y，解释为何要给内层变量改名。\n解析：先将绑定的 y 改为 z，得 (λx:A. λz:A. x) y，再用 β 规则得到 λz:A. y。返回的是外部 y，类型 A→A。若直接写 λy. y，就捕获了外部名字。\n掌握检查：用不同的实参测试结果是否始终等于外部 y。"
+    },
+    {
+      "type": "综合题",
+      "description": "TY-E03｜题目：标签为 {r,s,t}，纤维项数分别为 2、1、3。计算依赖函数的数量，应如何逐项枚举？\n解析：每个标签都要选合法项，故共有 2×1×3=6 项。可列所有三元组 (f(r),f(s),f(t))，第二项恒定，其余独立选择。\n掌握检查：三元组的分量所在类型由固定顺序决定。"
+    },
+    {
+      "type": "综合题",
+      "description": "TY-E04｜题目：对 TY-E03 的类型族，计算依赖对的数量。若再添标签 w，其纤维有 4 项，重算两种类型的大小。\n解析：原 Σ 是 2+1+3=6。新增后 Σ=6+4=10，Π=6×4=24。依赖对 (w,b) 的 b 必须属于 B(w)。\n掌握检查：原二者相同是参数巧合。再选一组空纤维测试实现。"
+    },
+    {
+      "type": "证明题",
+      "description": "TY-E05｜题目：标签集有两个元素，纤维分别有 3 项及 0 项。判断 Σ 与 Π 能否有项，并写对应基数。\n解析：Σ 有 3 项，都以非空纤维的标签开头。Π 需要给空纤维一个元素，无法构造，故基数 0。\n掌握检查：空的是某个纤维，和标签集本身为空是不同题设。"
+    },
+    {
+      "type": "编程题",
+      "description": "TY-E06｜题目：在 Lean 定义 Payload : Bool→Type，false 分支为 Nat，true 分支为 Bool。定义 payload : (b:Bool)→Payload b，要求两分支分别返回 7 和 true。\n解析：用模式匹配定义 Payload 和 payload。在 false 分支写 (7 : Nat)，明确数字字面量的类型。payload false 的类型约化为 Nat，payload true 的类型约化为 Bool。对 payload false = (7 : Nat) 与 payload true = true 均可用 rfl。\n掌握检查：按标签实例化返回类型之后再检查值。两个分支可返回不同类型。"
+    },
+    {
+      "type": "编程题",
+      "description": "TY-E07｜题目：接 TY-E06，将标签 false 与 payload false 打包到 Sigma Payload。用投影读出两项，并判断能否用相同标签打包布尔 true。\n解析：写 (⟨false, payload false⟩ : Sigma Payload)，第一项为 false，第二项为 7。第二分量需要 Payload false=Nat，裸布尔 true 不符合类型。\n掌握检查：在 Lean 检查第二投影的类型依赖于第一项；泛型对不可当成固定 Nat 对。"
+    },
+    {
+      "type": "证明题",
+      "description": "TY-E08｜题目：Lean 的 Nat 加法按第二个参数递归。比较 3+0=3、n+0=n、0+n=n 在 n 未知时是否可直接用 rfl。\n解析：前两条第二参数是 0，定义给出原第一参数，可用 rfl。第三条第二参数是变量，无法按参数的构造子约化，需要归纳或 Nat.zero_add。\n掌握检查：两边在每个具体自然数上都有相同值，不代表含自由变量时可直接定义转换。"
+    },
+    {
+      "type": "证明题",
+      "description": "TY-E09｜题目：给 A、B:A→Type 与 h:a=b，构造 B(a)→B(b) 的运输。为什么一般不能直接输出输入项？\n解析：以终点 b 和证据 h 为参数作恒等消去。反身情形 b=a，取恒等函数；得到任意 h 的运输。在 Lean 可用 cases h 后 exact id。一般 B(a) 与 B(b) 由 h 联系，需要完成这一步消去。\n掌握检查：反身输入时计算为原值。运输映射的返回类型应明确为 B(b)。"
+    },
+    {
+      "type": "综合题",
+      "description": "TY-E10｜题目：B(n)=Fin n，a=1+2、b=3，h 取对算式的反身证明。运输元素 2:Fin a，求返回类型及底层值。\n解析：1+2 和 3 定义可约化相等，h 可用 rfl。2<3，元素有效。运输在反身证据上计算为输入，因此输出 :Fin 3，底层值仍为 2。\n掌握检查：Fin n 的边界是严格小于 n。类型索引的等式不会把值 2 改成 3。"
+    },
+    {
+      "type": "基础题",
+      "description": "TY-E11｜题目：在 Lean 写出 Nat、Type、Type 1 各自的类型。表达 Type : Type 应否通过？\n解析：Nat : Type，Type : Type 1，Type 1 : Type 2。Type 是 Type 0 的缩写。把 Type 自身置于 Type 0 的显式约束会被拒绝。\n掌握检查：不要混淆一个宇宙分类的成员与宇宙自身的级别。这里采用 Lean 的记号。"
+    },
+    {
+      "type": "研究型问题",
+      "description": "TY-E12｜题目：令 f(n)=0+n、g(n)=n+0。用逐点自然数定理和 Lean 的 funext 构造 f=g。与 TY-E08 的判断比较。\n解析：对任意 n，Nat.zero_add n 将 f(n) 变为 n，Nat.add_zero n 将 g(n) 变为 n。合成 Nat.zero_add n 与 (Nat.add_zero n).symm 得逐点等式，再用 funext 得函数的命题等式。\n掌握检查：写明系统提供的外延原则和 [TY-H] 所区分的两种等式层级。逐点证明不把表达式变为定义相同。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "依赖类型的两标签数据合同",
+      "description": "定义两个标签映射到不同的数据类型，构造 Π 值、Σ 包和标签相等运输。为合法分支写计算等式，分别准备一个标签与值不匹配、一个宇宙标注不正确的负例。用固定 Lean 版本实际验证并解释每个诊断。",
+      "deliverable": "Lean 源码、项与类型对照、正例与负例的检查输出，以及一页对比判断相等和命题相等。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 TY-E01–E12 至少九题，TY-E02、E04、E06–E09 正确。",
+    "proficient": "完成 TY-E01–E12 和项目，在第三种标签上重做项构造并核验一次反身运输。",
+    "researchReady": "用 TY-E08–E12 的判断记录进入同伦类型论或定理证明与证明助手，能指出所用系统中的消去与外延规则。样例只核验所列规则和具体证明。"
+  }
+}

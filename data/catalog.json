@@ -1732,7 +1732,7 @@
       "cluster": "m-logic",
       "stage": 4,
       "type": "course",
-      "summary": "数理逻辑的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把一阶公式、结构与形式证明放在同一框架中，辨析满足、后承与可证性。学完能构造有限结构的特征句、检验量词规则，并区分一阶逻辑的完备性（completeness）与算术理论的不完全性（incompleteness）。",
       "prerequisites": [
         "logic-basics",
         "proof-methods"
@@ -1752,7 +1752,7 @@
       "cluster": "m-logic",
       "stage": 6,
       "type": "course",
-      "summary": "公理集合论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "从一阶成员关系及 ZF 公理推导集合的构造规则，区分序数、基数和累积层级。学完能逐项说明证明依赖的公理，并检验使用选择公理、独立性或无穷论断的条件。",
       "prerequisites": [
         "mathematical-logic",
         "set-maps"
@@ -1772,7 +1772,7 @@
       "cluster": "m-logic",
       "stage": 6,
       "type": "course",
-      "summary": "模型论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "研究一阶语言能表达的结构性质以及同一理论允许的模型。学完能用初等图构造扩张、在稠密序中消去量词，并通过参数集上的类型数比较理论。",
       "prerequisites": [
         "mathematical-logic",
         "abstract-algebra-1"
@@ -1792,7 +1792,7 @@
       "cluster": "m-logic",
       "stage": 5,
       "type": "course",
-      "summary": "递归论与可计算性的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "研究自然数函数和集合的有效计算及其边界。学完能证明停机不可判定，利用归约比较图灵度，并按量词交替定位算术层级。",
       "prerequisites": [
         "mathematical-logic",
         "discrete-structures"
@@ -1812,7 +1812,7 @@
       "cluster": "m-logic",
       "stage": 6,
       "type": "course",
-      "summary": "证明论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把形式证明当作树来研究，分析哪些推理规则可消去以及变换如何影响证明。学完能手算局部归约，并从无切证明推出子公式性质。",
       "prerequisites": [
         "mathematical-logic"
       ],
@@ -1831,7 +1831,7 @@
       "cluster": "m-logic",
       "stage": 6,
       "type": "course",
-      "summary": "类型论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用语境、类型和项描述构造性的逻辑，并用依赖类型表达随输入变化的规范。学完能写出 Π、Σ 和恒等类型的基本规则，在小例子中区分计算相等与需要证据的相等。",
       "prerequisites": [
         "mathematical-logic",
         "category-theory"
@@ -1851,7 +1851,7 @@
       "cluster": "m-logic",
       "stage": 8,
       "type": "frontier",
-      "summary": "高阶范畴的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用高阶态射记录复合选择及其相干性，并通过映射空间表达极限。学完能检验低维角填充，计算一个群胚的同伦拉回，并说明普通拉回何时丢失数据。",
       "prerequisites": [
         "category-theory",
         "advanced-algebraic-topology"
@@ -1871,7 +1871,7 @@
       "cluster": "m-logic",
       "stage": 8,
       "type": "frontier",
-      "summary": "同伦类型论的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "以类型及其恒等类型描述点、路径和高阶路径。通过路径归纳、沿路径运输和单值性解释等价如何作用于类型的元素，再用圆的构造检验消去规则。学完能标注运输的源与靶，并独立重算有限型自等价诱导的作用。",
       "prerequisites": [
         "type-theory-math",
         "algebraic-topology"

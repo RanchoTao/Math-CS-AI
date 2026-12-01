@@ -1743,6 +1743,54 @@
       "title": "数字生命",
       "aliases": [],
       "path": "./content/pages/digital-life.json"
+    },
+    {
+      "slug": "mathematical-logic",
+      "title": "数理逻辑",
+      "aliases": [],
+      "path": "./content/pages/mathematical-logic.json"
+    },
+    {
+      "slug": "computability-theory",
+      "title": "递归论与可计算性",
+      "aliases": [],
+      "path": "./content/pages/computability-theory.json"
+    },
+    {
+      "slug": "axiomatic-set-theory",
+      "title": "公理集合论",
+      "aliases": [],
+      "path": "./content/pages/axiomatic-set-theory.json"
+    },
+    {
+      "slug": "model-theory",
+      "title": "模型论",
+      "aliases": [],
+      "path": "./content/pages/model-theory.json"
+    },
+    {
+      "slug": "proof-theory",
+      "title": "证明论",
+      "aliases": [],
+      "path": "./content/pages/proof-theory.json"
+    },
+    {
+      "slug": "type-theory-math",
+      "title": "类型论",
+      "aliases": [],
+      "path": "./content/pages/type-theory-math.json"
+    },
+    {
+      "slug": "higher-category-theory",
+      "title": "高阶范畴",
+      "aliases": [],
+      "path": "./content/pages/higher-category-theory.json"
+    },
+    {
+      "slug": "homotopy-type-theory",
+      "title": "同伦类型论",
+      "aliases": [],
+      "path": "./content/pages/homotopy-type-theory.json"
     }
   ]
 }
