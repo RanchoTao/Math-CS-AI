@@ -1305,6 +1305,66 @@
       "title": "Langlands 纲领",
       "aliases": [],
       "path": "./content/pages/langlands.json"
+    },
+    {
+      "slug": "relational-databases",
+      "title": "关系数据库",
+      "aliases": [],
+      "path": "./content/pages/relational-databases.json"
+    },
+    {
+      "slug": "data-mining",
+      "title": "数据挖掘",
+      "aliases": [
+        "Data Mining",
+        "知识发现"
+      ],
+      "path": "./content/pages/data-mining.json"
+    },
+    {
+      "slug": "data-visualization",
+      "title": "数据可视化",
+      "aliases": [],
+      "path": "./content/pages/data-visualization.json"
+    },
+    {
+      "slug": "data-warehouses",
+      "title": "数据仓库与 OLAP",
+      "aliases": [],
+      "path": "./content/pages/data-warehouses.json"
+    },
+    {
+      "slug": "information-retrieval",
+      "title": "信息检索",
+      "aliases": [],
+      "path": "./content/pages/information-retrieval.json"
+    },
+    {
+      "slug": "query-processing",
+      "title": "查询处理与优化",
+      "aliases": [],
+      "path": "./content/pages/query-processing.json"
+    },
+    {
+      "slug": "stream-processing",
+      "title": "流处理系统",
+      "aliases": [
+        "Stream Processing",
+        "流式处理"
+      ],
+      "path": "./content/pages/stream-processing.json"
+    },
+    {
+      "slug": "transaction-systems",
+      "title": "事务处理",
+      "aliases": [],
+      "path": "./content/pages/transaction-systems.json"
+    },
+    {
+      "slug": "distributed-databases",
+      "title": "分布式数据库",
+      "aliases": [],
+      "path": "./content/pages/distributed-databases.json"
     }
   ]
 }

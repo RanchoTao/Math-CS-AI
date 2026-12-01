@@ -3049,7 +3049,7 @@
       "cluster": "c-data",
       "stage": 2,
       "type": "course",
-      "summary": "关系数据库的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用关系表示事实和约束，用关系代数与 SQL 写出所需行集。学完能预测重复、缺失值、连接与分组的结果，并用函数依赖判断范式、无损分解和依赖保持。",
       "prerequisites": [],
       "recommended": [
         "database-systems"
@@ -3068,7 +3068,7 @@
       "cluster": "c-data",
       "stage": 4,
       "type": "course",
-      "summary": "查询处理与优化的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把查询写成执行计划，比较扫描方式、连接算子和多表连接顺序。学完能手算基数与代价，在小数据上复算候选计划，并用执行计划解释索引与统计误差的影响。",
       "prerequisites": [
         "database-systems",
         "algorithm-design"
@@ -3088,7 +3088,7 @@
       "cluster": "c-data",
       "stage": 4,
       "type": "course",
-      "summary": "事务处理的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "以事务为单位分析并发读写与崩溃恢复。学完能检查冲突可串行化和死锁，解释不同快照的读值，并用数据库预写日志推导重启结果。",
       "prerequisites": [
         "database-systems",
         "operating-systems"
@@ -3108,7 +3108,7 @@
       "cluster": "c-data",
       "stage": 5,
       "type": "course",
-      "summary": "分布式数据库的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "分布式数据库把记录拆到多个分片，为每份数据保留副本，并协调跨分片操作。学完能设计路由和副本布置，核对读取一致性，并模拟分布式事务的提交与恢复。",
       "prerequisites": [
         "distributed-systems",
         "transaction-systems"
@@ -3128,7 +3128,7 @@
       "cluster": "c-data",
       "stage": 4,
       "type": "course",
-      "summary": "数据仓库与 OLAP的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把历史业务事实建成可追溯粒度的分析模型，并用联机分析处理（OLAP）按不同维度汇总。学完能验证星型连接、从明细和预汇总得到同一指标，并解释列存（column store）的扫描收益取决于哪些条件。",
       "prerequisites": [
         "database-systems"
       ],
@@ -3147,7 +3147,7 @@
       "cluster": "c-data",
       "stage": 4,
       "type": "course",
-      "summary": "流处理系统的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "流处理系统持续处理可能乱序、迟到且可重放的事件。学完后，你能按事件时间分配窗口，推算水位线和迟到修正，并通过故障重放检验算子状态与外部写入各自的交付保证。",
       "prerequisites": [
         "distributed-systems",
         "database-systems"
@@ -3167,7 +3167,7 @@
       "cluster": "c-data",
       "stage": 4,
       "type": "course",
-      "summary": "信息检索的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用倒排索引或向量从文档库检索候选，并按相关性打分和评估。学完能实现小型 BM25 和向量检索，区分搜索近似误差、候选漏检和排序错误。",
       "prerequisites": [
         "data-structures",
         "probability",
@@ -3188,7 +3188,7 @@
       "cluster": "c-data",
       "stage": 3,
       "type": "course",
-      "summary": "数据挖掘的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "从数据库记录形成可复算的分析样本，学习数据挖掘（data mining）中的频繁项集、关联规则、聚类应用和异常检测。学完能用程序发现模式，说明它受哪些统计口径影响，并在新数据上检查它是否重现。",
       "prerequisites": [
         "machine-learning",
         "database-systems"
@@ -3208,7 +3208,7 @@
       "cluster": "c-data",
       "stage": 3,
       "type": "course",
-      "summary": "数据可视化的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把数据和读图任务转成可核对的图表编码。学完能计算位置与面积，检查分母和比例尺，实现联动过滤，并区分观察到的差异与统计推断。",
       "prerequisites": [
         "mathematical-statistics",
         "hci"
