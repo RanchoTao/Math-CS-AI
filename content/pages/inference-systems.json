@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 2,
+  "slug": "inference-systems",
+  "title": "推理系统",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "在模型和设备给定时，组织在线推理的请求队列、批和显存。学完能模拟批处理调度，按实际缓存形状计算容量，并用首词元时延和尾延迟分析吞吐取舍。",
+  "why": "模型服务与部署要依靠可解释的延迟和吞吐基线，模型压缩的收益也取决于瓶颈是在权重、缓存还是排队。机器学习系统提供运行和测量框架，计算机网络提供端到端时延与负载概念，GPU 计算提供执行和存储约束。入门应能从一个数组的形状和数据类型算显存，并把一条请求的网络、队列和执行时间分开。这里以执行器、调度和缓存为中心，模型训练、重训练和发布回滚留给相应节点。先读 [IS-B]、[IS-T] 并做 IS-E01–E04，再看 [IS-V]、[IS-O]，做其余练习并核对解析。习题和完成门槛为本项目编写的 draft，各课程另有考核。",
+  "lesson": {
+    "intuition": "假设多个人同时请求同一个模型。把几个人合在一批可以提高设备利用率，但先到的人会等后到的人；若请求要逐词元生成，某些人已完成，另一些人还会占着自己的历史状态继续生成。调度器可以在每轮结束后把空出来的位置给下一条请求。每个历史词元的键和值都要占显存，长度超过一个块时，系统还得能申请下一块。仅看处理了多少请求，会漏掉超时的人，也容易把模型速度同队列长度混在一起。",
+    "definitions": [
+      {
+        "term": "动态批处理",
+        "english": "dynamic batching",
+        "statement": "把相容的待处理请求合为一个执行批。等待窗口到期或批达到调度条件时尝试发出；资源忙时还可能继续排队。该窗口与用户端的总时限分开计算。",
+        "cite": {
+          "source": "IS-B",
+          "at": "Dynamic Batcher 的 Delayed Batching、Queue Policy"
+        }
+      },
+      {
+        "term": "预填充和自回归解码",
+        "english": "prefill and autoregressive decoding",
+        "statement": "预填充处理输入词元（token），计算首个输出词元所需状态。解码在已有历史上逐轮生成后续词元，各轮有数据依赖。",
+        "cite": {
+          "source": "IS-V",
+          "at": "§2.2 LLM Service & Autoregressive Generation 的两个阶段"
+        }
+      },
+      {
+        "term": "键值缓存与分页分配",
+        "english": "key–value cache and paged allocation",
+        "statement": "保存每层已处理位置的键和值向量，供后续注意力计算重用。分页把词元位置分成块，通过块表映射到实际存储，不要求不同逻辑块物理连续。",
+        "cite": {
+          "source": "IS-V",
+          "at": "§4.1 PagedAttention、§4.2 KV Cache Manager 及 Figure 6"
+        }
+      },
+      {
+        "term": "连续批处理",
+        "english": "continuous batching",
+        "statement": "生成服务在每轮迭代后重组活动序列。已结束的序列释放调度位置，空位可以交给待处理序列，受缓存、计算预算和排序策略约束。",
+        "cite": {
+          "source": "IS-O",
+          "at": "S1: Iteration-level scheduling 与 Figure 4"
+        }
+      },
+      {
+        "term": "首词元时延和词元间隔",
+        "english": "time to first token and inter-token latency",
+        "statement": "本文按客户端事件计 t₁−t_arrival 为首词元时延（TTFT），相邻词元 tⱼ−tⱼ₋₁ 为间隔（ITL）。一次发送多个词元时应定义计时口径，实际协议可能按首个非空分片计。",
+        "cite": {
+          "source": "IS-M",
+          "at": "Metrics 中 TTFT 与 TPOT 的流式口径；逐词元间隔是本页的模拟口径"
+        }
+      },
+      {
+        "term": "服务目标和达标吞吐",
+        "english": "service-level objective and goodput",
+        "statement": "为同一统计窗口定义时限、正确性及接收量。达标吞吐是每秒满足目标的完成请求数。可从队列、执行和端到端计时查找延迟来源，拒绝及失败应单列。",
+        "cite": {
+          "source": "IS-T",
+          "at": "Latencies 的队列与端到端计时、Inference Request Metrics；达标吞吐为本页显式口径"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从状态形状计算键值缓存的物理占用",
+      "claim": "同一模型有 L 层，每层 h 个键值头、每头 d 个标量，每标量 b 字节。互不共享的请求已缓存 tₛ 个词元，按 B 个词元一块，则数据本体占用 2Lhdb·B·Σₛ⌈tₛ/B⌉ 字节。",
+      "assumptions": [
+        "各层的键和值形状相同，精度固定；h 指实际存储的键值头数。忽略权重、激活、块表、对齐等额外开销。",
+        "每条序列的块独占，块大小固定，按实际已处理并缓存的词元位置分配。"
+      ],
+      "steps": [
+        "每位置每层存 h·d 个键标量和 h·d 个值标量，乘每标量 b 字节并累加 L 层，得到一词元 2Lhdb 字节。",
+        "请求 s 的数据本体至少需要 tₛ 个位置，但物理上分配 ceil(tₛ/B) 个完整块，每块有 B 个位置。",
+        "对活跃请求求和，得到容量 BΣₛ⌈tₛ/B⌉。乘一位置的字节数就是物理缓存本体。",
+        "请求 s 的空位数是 B⌈tₛ/B⌉−tₛ，介于 0 和 B−1 之间。在跨越块边界时，新增一个词元可要求整块容量。",
+        "与活数据大小相比，差额来自块内空位。真实容量需再加入模型权重、工作区、分配器和调度预留。"
+      ],
+      "conclusion": "显存按块计费，活数据按已缓存位置计数。用二者核对内存预算，并注明是否允许块共享或复用。",
+      "cite": {
+        "source": "IS-V",
+        "at": "§4.1 中每位置的键和值、§4.2 的逻辑块与物理块；字节推导为本页整理"
+      }
+    },
+    "example": {
+      "title": "计算三条并发序列的缓存内存",
+      "problem": "取 L=12、h=4、d=64、b=2 字节、B=16，已缓存词元数为 (17,29,33)。求活内容、物理块数、占用和空位损耗。对照各预留 64 个位置的方案。",
+      "steps": [
+        "每个位置用 2·12·4·64·2=12 288 B，即 12 KiB。当前共有 17+29+33=79 个活位置。",
+        "分配块数为 ⌈17/16⌉、⌈29/16⌉、⌈33/16⌉，即 (2,2,3)，共 7 块，容纳 112 个位置。",
+        "活内容 79·12=948 KiB，占用为 112·12=1344 KiB。空位损耗 33·12=396 KiB。",
+        "如果每条都预留 64 个位置，三条共预留 192 个，缓存显存为 2304 KiB。缓存容量减少 960 KiB。"
+      ],
+      "answer": "活内容 948 KiB，7 个块占 1344 KiB，空位损耗 396 KiB。固定预留方案需 2304 KiB。",
+      "check": "对各请求分别向上取整，再加和。KiB 为 1024 字节。题设字节只计缓存本体。",
+      "cite": {
+        "source": "IS-V",
+        "at": "§4.2 KV Cache Manager 的块容量和末块填充；模型形状与缓存长度自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "将批等待窗口设为 5 ms，就能保证客户端延迟最多 5 ms。",
+        "right": "等待窗口只控制凑批策略。还需要计入资源繁忙、队列拥塞、模型执行和回复传输。",
+        "cite": {
+          "source": "IS-B",
+          "at": "Delayed Batching 与 Queue Policy"
+        }
+      },
+      {
+        "wrong": "连续批处理表示在所有请求结束之前不能换批。",
+        "right": "生成中每轮都可以重选当前请求，并移除已经结束的请求。固定批则需等相应批结束才释放空位给新请求。",
+        "cite": {
+          "source": "IS-O",
+          "at": "Challenges 后的 S1: Iteration-level scheduling 与 Figure 4"
+        }
+      },
+      {
+        "wrong": "键值缓存为每个词元保存一个模型宽度的向量。",
+        "right": "每个缓存位置存实际模型中键和值各自的向量，并跨层累加。若查询头数不同于键值头数，应按后者数存储。",
+        "cite": {
+          "source": "IS-V",
+          "at": "§4.1 PagedAttention 关于每位置、层、头的键和值"
+        }
+      },
+      {
+        "wrong": "只有累计请求时延总和和请求数，也能求 P99。",
+        "right": "这两项可求均值。尾部需要逐请求样本或适用的直方图与分位规则，且服务器端和客户端时钟口径要分别标明。",
+        "cite": {
+          "source": "IS-T",
+          "at": "Latencies 中 Counters、Histograms 和 Summaries"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "根据请求的事件时间线计算端到端延迟、首词元时延和相邻间隔。",
+    "在确定的到达、超时和服务时间下实现动态批事件模拟器。",
+    "从模型层数、键值头数和块大小推导活跃序列的缓存物理字节。",
+    "对给定的生成轮次画活动请求表，比较固定批与连续批。",
+    "按请求队列和显存预算判断何时接纳、排队或拒绝下一条请求。",
+    "设计同一负载下的分位数、拒绝率和达标吞吐对照，复核缓存前后的结果。"
+  ],
+  "coreTopics": [
+    "端到端阶段与流式时延",
+    "到达过程、队列和动态批",
+    "预填充与串行解码依赖",
+    "键值缓存的字节和分页",
+    "连续批处理及准入",
+    "尾延迟、拒绝率和达标吞吐",
+    "基准实验与缓存等价性"
+  ],
+  "syllabus": [
+    {
+      "title": "请求路径和计时点",
+      "topics": [
+        "标出客户端发出、入队、启动、首词元和结束。流式请求的首词元时延和后续词元间隔描述不同体验。",
+        "读 [IS-T] Latencies 与 [IS-M] Metrics，做 IS-E01、E04。"
+      ]
+    },
+    {
+      "title": "在线队列、批处理和负载",
+      "topics": [
+        "相容的请求按批提交，服务时长可能随批大小变动。队列上限与批等待窗口分别限制请求数和凑批时间。",
+        "读 [IS-B] Delayed Batching、Queue Policy，做 IS-E02、E03、E09。"
+      ]
+    },
+    {
+      "title": "预填充、解码和缓存",
+      "topics": [
+        "按输入批预填充，再解释逐次解码时哪些状态可重用。给定键和值的形状、层数、精度和位置数，逐项核算本体。",
+        "读 [IS-V] §2.2、§4.1，做 IS-E05、E12。"
+      ]
+    },
+    {
+      "title": "块分配、准入与内存预算",
+      "topics": [
+        "通过逻辑块和物理块的映射独立扩展请求缓存。比较只按当前使用量和为后续输出预留两种准入策略。",
+        "读 [IS-V] §4.2、§4.5，做主例和 IS-E06、E07、E10。"
+      ]
+    },
+    {
+      "title": "连续批与给定请求序列",
+      "topics": [
+        "在每轮迭代更新活动请求，独立记录完成、释放、下一次接纳。比较固定批的空槽和不同到达的首词元时延。",
+        "读 [IS-O] S1 与 Figure 4，再对照 [IS-B] Continuous/Inflight Batching，做 IS-E08。"
+      ]
+    },
+    {
+      "title": "基准实验和节点边界",
+      "topics": [
+        "用同一请求计划和模型，记吞吐、分位数、错误、拒绝和内存峰值。部署流程与压缩策略在后续节点深化。",
+        "读 [IS-T] Counters、Histograms 与 [IS-M] Metrics，做 IS-E11 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "官方文档",
+      "title": "[IS-B] Triton Inference Server：Batchers",
+      "institution": "NVIDIA",
+      "url": "https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/batcher.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[IS-T] Triton Inference Server：Metrics",
+      "institution": "NVIDIA",
+      "url": "https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/metrics.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[IS-V] Efficient Memory Management for Large Language Model Serving with PagedAttention",
+      "institution": "Woosuk Kwon 等，SOSP 2023",
+      "url": "https://arxiv.org/pdf/2309.06180",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[IS-O] Orca: A Distributed Serving System for Transformer-Based Generative Models",
+      "institution": "Gyeong-In Yu 等，USENIX OSDI 2022",
+      "url": "https://www.usenix.org/system/files/osdi22-yu.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[IS-M] MLPerf Endpoints：Glossary",
+      "institution": "MLCommons",
+      "url": "https://docs.mlcommons.org/endpoints-submission-docs/reference/glossary/",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "IS-B",
+      "sourceType": "其他",
+      "title": "[IS-B] Triton Inference Server：Batchers",
+      "institution": "NVIDIA",
+      "url": "https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/batcher.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "IS-T",
+      "sourceType": "其他",
+      "title": "[IS-T] Triton Inference Server：Metrics",
+      "institution": "NVIDIA",
+      "url": "https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/metrics.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "IS-V",
+      "sourceType": "其他",
+      "title": "[IS-V] Efficient Memory Management for Large Language Model Serving with PagedAttention",
+      "institution": "Woosuk Kwon 等，SOSP 2023",
+      "url": "https://arxiv.org/pdf/2309.06180",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "IS-O",
+      "sourceType": "其他",
+      "title": "[IS-O] Orca: A Distributed Serving System for Transformer-Based Generative Models",
+      "institution": "Gyeong-In Yu 等，USENIX OSDI 2022",
+      "url": "https://www.usenix.org/system/files/osdi22-yu.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "IS-M",
+      "sourceType": "其他",
+      "title": "[IS-M] MLPerf Endpoints：Glossary",
+      "institution": "MLCommons",
+      "url": "https://docs.mlcommons.org/endpoints-submission-docs/reference/glossary/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "IS-E01｜题目：一条请求在 t=0 发出，前置输入处理、排队、首词元计算和首词元传输依次耗 3、5、12、2 ms。此后客户端在 t=30、38、54 ms 收到三个后续词元，最后一个即结束。求 TTFT、三个 ITL、平均 ITL 和端到端时间。\n解析：首词元在 3+5+12+2=22 ms 到达。后续相邻差为 8、8、16 ms，均值是 32/3 ms，请求总延迟为 54 ms。\n掌握检查：后续间隔用相邻两次到达的差。四个词元只有三个间隔。"
+    },
+    {
+      "type": "编程题",
+      "description": "IS-E02｜题目：模拟单执行器的凑批。五条请求在 (0,2,4,9,10) ms 到达，最多每批 3 条；批满或最早请求等了 5 ms 才发，忙时不能发。批大小为 k 时服务时长为 3+k ms。同一时刻先处理到达与完成，再调度。输出每批时间和各请求总延迟。\n解析：前三条在 t=4 凑满，执行 [4,10]；后两条的最早等待截止为 t=14，执行 [14,19]。队列时间按原请求顺序为 (4,2,0,5,4) ms，结束减到达为 (10,8,6,10,9) ms。\n掌握检查：不要用最后成员的到达时刻更新最早请求的等待截止。"
+    },
+    {
+      "type": "综合题",
+      "description": "IS-E03｜题目：在流体近似下，某执行器满批在 40 ms 处理 8 条请求，假定服务率固定，且全部到达均接纳。计算 150 条/s、210 条/s 下的负载比，高负载稳定输入 5 s 且初始空时至少积压多少。\n解析：服务率为 8/0.04=200 条/s。两负载比分别 150/200=3/4、210/200=21/20。后者超过容量，5 s 最多完成 1000 条，至少有 1050−1000=50 条尚未完成。\n掌握检查：负载比低于 1 允许稳定工作，不能据此给出突发下的 P99。"
+    },
+    {
+      "type": "基础题",
+      "description": "IS-E04｜题目：10 条成功请求的时延（ms）为 [3,4,5,5,6,7,7,8,9,40]。按 nearest rank，求 P50、P90、P99、均值和满足 ≤10 ms 的比例。\n解析：n=10，三个索引 ⌈pn⌉ 分别是 5、9、10，值为 6、9、40 ms。均值为 94/10=9.4 ms，9 条在时限内，比例 9/10。\n掌握检查：声明分位数规则。这里序号从 1 起，且 P99 不是均值。"
+    },
+    {
+      "type": "综合题",
+      "description": "IS-E05｜题目：某模型的 L=24、实际键值头 h=8、查询头 32、每头 d=128、每标量 2 B。求缓存一个词元和 2048 个词元的内存，并比较误用查询头数的后果。\n解析：每词元 2·24·8·128·2=98 304 B=96 KiB。2048 词元占 192 MiB。误用查询头数给 384 KiB/词元、768 MiB，总是高估四倍。\n掌握检查：按保存的键值头数建账。MiB=1024² 字节。"
+    },
+    {
+      "type": "实验题",
+      "description": "IS-E06｜题目：为已缓存长度 (16,17,31,32,33) 比较块长 16 和 8。对每种参数输出块数、容量和空位，说明只按容量应该选哪种。\n解析：总活位置 129。块长 16 的块数分别 (1,2,2,2,3)，合计 10 块，容量 160，空位 31。块长 8 的块数 (2,3,4,4,5)，合计 18 块，容量 144，空位 15。按空位选 8，仍须实测更多块带来的查表、布局和执行开销。\n掌握检查：每条独立分块。块数增加同时空间浪费可以下降。"
+    },
+    {
+      "type": "综合题",
+      "description": "IS-E07｜题目：设备为缓存提供最多 10 块，每块 16 词元。现有三序列长度为 (15,30,31)，各还需为 8 个新缓存位置预留；新请求预填充 17 个位置，并要求预留 20 个新位置。判断应否接纳，并比较只看当前的位置数。\n解析：预留后的旧请求长度为 (23,38,39)，分别需 (2,3,3) 块。新请求到 37，需 3 块，总计 11，必须延后或拒绝。只看当前，旧请求需 (1,2,2) 块，新输入需 2，总计 7，会接纳。\n掌握检查：比较同一预留策略下的物理块。假设这些序列需要同时容纳且没有抢占。"
+    },
+    {
+      "type": "编程题",
+      "description": "IS-E08｜题目：A、B、C 分别在 t=0、1、2 到达，需输出 3、1、2 个词元。每轮用 1 单位时间，每轮每条活动请求输出一个词元；容量为 2，按到达先后入场。忽略预填充。用连续批和必须等待整批完成的固定批各模拟一次，求首词元与结束时刻。\n解析：连续批四轮活动集合为 (A)、(A,B)、(A,C)、(C)，首词元时刻依次为 (1,2,3)，结束 (3,2,4)。固定批先在 [0,3] 仅处理 A，后在 t=3 启动 B、C，首词元 (1,4,4)，结束 (3,4,5)。按 A、B、C 顺序，TTFT 分别为 (1,1,1) 与 (1,3,2)。\n掌握检查：轮首办理到达与填槽，轮末发送词元。固定批的空槽在批完成前不可补入。"
+    },
+    {
+      "type": "综合题",
+      "description": "IS-E09｜题目：t=0 同时到达 8 条请求，两台执行器各用 6 ms 处理一条，最多 4 条可等待；余下立即拒绝。已接纳的任务不撤销。端到端限时 12 ms，计算各结束时间、拒绝数及两种时限达标比例。\n解析：可接纳 2+4=6 条。依次两条在 6 ms、12 ms、18 ms 结束，拒绝 2 条。含等于时限时共有 4 条达标，占全部到达的 4/8=1/2，占接纳的 4/6=2/3。\n掌握检查：拒绝的请求没有成功延迟样本，但仍在总到达分母。"
+    },
+    {
+      "type": "基础题",
+      "description": "IS-E10｜题目：若设备可用 8 GiB，权重固定 3 GiB，运行和安全余量合计 1 GiB，每条序列的独立缓存占 192 MiB，最多容纳多少条？剩多少？\n解析：剩余容量 4 GiB=4096 MiB。整除 192 得 21 条，使用 4032 MiB，余 64 MiB。容纳第 22 条需要 4224 MiB，超过预算。\n掌握检查：不把权重和余量算进缓存池。此处各序列已含指定的固定缓存占用。"
+    },
+    {
+      "type": "实验题",
+      "description": "IS-E11｜题目：同一 10 s 窗口共提交 1000 条请求。配置 A、B 的成功完成数分别 970、990，满足同一 40 ms 时限数分别 965、890；成功请求 P99 为 28、62 ms。算成功吞吐、达标吞吐、总到达达标率。设计可复现的比较。\n解析：成功吞吐 A、B 为 97、99 条/s，达标吞吐 96.5、89 条/s，达标率 96.5%、89%。若主指标是达标吞吐，A 较高。复现实验固定到达时间、输入输出长度分布、设备和模型，记录预热区间、拒绝与超时，并说明 P99 计算的样本范围。\n掌握检查：统一窗口和分母。成功样本 P99 与所有到达请求的达标率表达不同问题。"
+    },
+    {
+      "type": "编程题",
+      "description": "IS-E12｜题目：用标量键 k=(0,1,2)、值 v=(2,4,8)，每步查询 q=ln 2，做因果加权平均，权重正比于 exp(qk)。实现缓存追加与每步重取历史两个版本，对比前三个输出。\n解析：三个前缀的未归一化权重分别是 (1)、(1,2)、(1,2,4)，得到 2、10/3、6。一个版本在每轮追加当前 (k,v) 后计算，另一版本每次从原序列切前缀再算。逐轮误差应小于 10⁻¹²。\n掌握检查：先检查因果限制，仅使用当前及更早位置。检查缓存索引和参考实现输出。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "用固定请求轨迹对照两个推理调度策略",
+      "description": "先用离散事件模拟器复现批延迟和词元轮次。构造包含不同长度及至少一次突发的到达轨迹，比较固定批与连续批，或比较两个凑批等待窗口。固定预算、种子和服务模型，记录首词元、完成时刻、达标吞吐、拒绝数和峰值缓存块。若使用实际推理引擎，单列硬件、软件、采样参数和输出核对结果。",
+      "deliverable": "可运行代码、到达和长度轨迹、至少两份调度日志、逐请求时延和显存表，以及选择策略的可复核依据。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 IS-E01–E10 中至少八题，E02、E05、E07、E08 必须正确。能用 E04 指出均值与尾部的差别。",
+    "proficient": "完成 IS-E01–E12 和项目。加入一种更长的输出或额外突发，重复比较并解释延迟和容量的变化。",
+    "researchReady": "能用 IS-E07、E10、E11 为模型服务与部署设计压测，或为模型压缩建立可比较的基准。模型精度、可用性和生产负载上的收益需进一步验证。"
+  }
+}

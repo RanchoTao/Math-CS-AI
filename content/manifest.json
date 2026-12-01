@@ -831,6 +831,78 @@
       "title": "随机分析",
       "aliases": [],
       "path": "./content/pages/stochastic-analysis.json"
+    },
+    {
+      "slug": "ml-systems",
+      "title": "机器学习系统",
+      "aliases": [],
+      "path": "./content/pages/ml-systems.json"
+    },
+    {
+      "slug": "data-pipelines-ai",
+      "title": "大规模数据流水线",
+      "aliases": [],
+      "path": "./content/pages/data-pipelines-ai.json"
+    },
+    {
+      "slug": "gpu-computing-ai",
+      "title": "GPU 计算",
+      "aliases": [],
+      "path": "./content/pages/gpu-computing-ai.json"
+    },
+    {
+      "slug": "mlops",
+      "title": "MLOps",
+      "aliases": [],
+      "path": "./content/pages/mlops.json"
+    },
+    {
+      "slug": "model-monitoring",
+      "title": "模型监控",
+      "aliases": [],
+      "path": "./content/pages/model-monitoring.json"
+    },
+    {
+      "slug": "distributed-training",
+      "title": "分布式训练",
+      "aliases": [],
+      "path": "./content/pages/distributed-training.json"
+    },
+    {
+      "slug": "edge-ai",
+      "title": "边缘智能",
+      "aliases": [],
+      "path": "./content/pages/edge-ai.json"
+    },
+    {
+      "slug": "inference-systems",
+      "title": "推理系统",
+      "aliases": [],
+      "path": "./content/pages/inference-systems.json"
+    },
+    {
+      "slug": "model-compression",
+      "title": "模型压缩",
+      "aliases": [],
+      "path": "./content/pages/model-compression.json"
+    },
+    {
+      "slug": "model-serving",
+      "title": "模型服务与部署",
+      "aliases": [],
+      "path": "./content/pages/model-serving.json"
+    },
+    {
+      "slug": "ai-compilers",
+      "title": "AI 编译器",
+      "aliases": [],
+      "path": "./content/pages/ai-compilers.json"
+    },
+    {
+      "slug": "model-parallelism",
+      "title": "大模型并行",
+      "aliases": [],
+      "path": "./content/pages/model-parallelism.json"
     }
   ]
 }

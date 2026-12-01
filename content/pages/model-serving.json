@@ -1,0 +1,363 @@
+{
+  "schemaVersion": 2,
+  "slug": "model-serving",
+  "title": "模型服务与部署",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把模型变成有明确输入约定、版本与容量的服务。学完能区分就绪和存活，估算扩缩容与灰度暴露，设计按版本比较的放量和回滚步骤。",
+  "why": "推理系统提供每副本的请求处理模型，云计算提供副本、调度和服务端点。入门应能解释一条在线请求的时间从哪里花掉，并用单副本处理率估算所需副本数。本页聚焦模型接口、版本与流量的安全过渡，推理内核和缓存留给推理系统，持续训练与运营治理交给 MLOps 和模型监控。先读 [SV-T]、[SV-D]、[SV-P] 并完成 SV-E01–E04，再对照 [SV-A]、[SV-S]、[SV-M] 处理伸缩、灰度及镜像，完成余题后核对解析。习题和完成门槛为本项目编写的 draft，各课程另有考核。",
+  "lesson": {
+    "intuition": "一个模型文件读得出来，只是上线的第一步。服务还得知道输入的形状、模型读到的是哪版、以及副本能否处理第一条请求。新版本可以先接少部分真实流量。若少量流量遇到严重问题，服务整体的曲线仍可能近似正常，所以要把每条请求实际使用的版本记录下来。回滚也需要旧模型和容量还在，光把一个名字指回去并不能让尚未加载的模型立刻处理请求。",
+    "definitions": [
+      {
+        "term": "模型版本与服务标签",
+        "english": "model version and serving label",
+        "statement": "固定版本标识实际模型产物，同一版本还应关联预处理、输入输出约定和创建记录。服务标签如 stable 可以重新指向已可用的具体版本，路由记录应保留实际版本。",
+        "cite": {
+          "source": "SV-T",
+          "at": "Serving Multiple Versions of a Model 与 Assigning String Labels to Model Versions"
+        }
+      },
+      {
+        "term": "启动、就绪与存活探针",
+        "english": "startup, readiness and liveness probes",
+        "statement": "启动检查给初始化过程时间，就绪检查影响端点是否接收服务流量，存活检查达到失败阈值可触发容器重启。三种信号对应不同故障。",
+        "cite": {
+          "source": "SV-P",
+          "at": "Types of probe 下的三种探针与 Probe outcome"
+        }
+      },
+      {
+        "term": "滚动更新与副本预算",
+        "english": "rolling update and replica budget",
+        "statement": "滚动更新逐步交换版本的副本。对目标 D，maxUnavailable 限制更新期间最多允许多少副本不可用，maxSurge 限制额外创建数，计百分比时分别向下、向上取整。",
+        "cite": {
+          "source": "SV-D",
+          "at": "Rolling Update Deployment 的 Max Unavailable 与 Max Surge"
+        }
+      },
+      {
+        "term": "水平自动伸缩",
+        "english": "horizontal pod autoscaling",
+        "statement": "控制器根据指标和目标计算副本数。基础规则为 ceil(当前副本数×实际指标/目标指标)，再结合容忍区、就绪状态、缺失指标和策略。",
+        "cite": {
+          "source": "SV-A",
+          "at": "Algorithm details 的基础公式和随后关于缺失指标、就绪与容忍区的规则"
+        }
+      },
+      {
+        "term": "灰度发布",
+        "english": "canary release",
+        "statement": "在限定比例、时间和指标下让候选版本服务真实请求，用稳定版本作对照。对两组分别记录负载与结果，达到预先定义的条件后放量、暂停或回滚。",
+        "cite": {
+          "source": "SV-S",
+          "at": "Canary Implementation、Choosing a Canary Population and Duration 与 Requirements on Monitoring Data"
+        }
+      },
+      {
+        "term": "流量镜像",
+        "english": "traffic mirroring",
+        "statement": "把一部分线上请求复制给影子版本，主路径仍返回稳定版本的结果。影子请求消耗资源；在实验中应安排它不修改真实业务状态。",
+        "cite": {
+          "source": "SV-M",
+          "at": "Mirroring traffic to httpbin-v2 的 mirrorPercentage 与丢弃影子响应说明"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用全概率计算灰度窗口的错误暴露",
+      "claim": "旧版本 A 与候选 B 分别处理 1−p 与 p 的请求，其错误率为 e_A、e_B。总体错误率为 (1−p)e_A+pe_B。若 e_B>e_A 且 e_A≤e*≤e_B，则总体预算 e* 对应 p≤(e*−e_A)/(e_B−e_A)。",
+      "assumptions": [
+        "每条计入分母的真实请求归入一个实际执行版本。e_A、e_B 及 p 按同一观察窗口和错误口径定义。",
+        "讨论改变 p 对错误预算的影响时，暂假设各版本条件错误率保持不变。镜像和重试不重复计入此用户请求分母。"
+      ],
+      "steps": [
+        "版本事件 A 和 B 互斥且穷尽。错误率按条件概率加权，P(错误)=P(A)P(错误|A)+P(B)P(错误|B)。",
+        "用实际计数也可复核。n_A、n_B 分别处理两批请求，错误数是 n_Ae_A、n_Be_B，总分母 n_A+n_B，所以 p=n_B/(n_A+n_B)。",
+        "整理为 e_A+p(e_B−e_A)。当 e_B>e_A 时，误差随 p 增大。在总体上限 e* 下，两边减 e_A，再除以正差得 p 的上界。",
+        "总体量只说明暴露给用户的平均比例。p 较小时，e_B 本身可能远高于它，必须单列候选的指标。",
+        "若放量会改变负载和错误率，就从新窗口重新测量；这个静态上限只能用于当前假设。"
+      ],
+      "conclusion": "为灰度同时设定整体暴露预算与候选指标。分流比例控制影响面，版本分组保证能看到往哪一侧退化。",
+      "cite": {
+        "source": "SV-S",
+        "at": "Minimizing Risk to SLOs and the Error Budget 的暴露模型与 Requirements on Monitoring Data；带两版本基线的式子为本页整理"
+      }
+    },
+    "example": {
+      "title": "从实际版本计数核对一次小流量试放",
+      "problem": "观察窗口共 20 000 条真实请求，B 接 5%。A 的错误率 0.2%、B 的错误率 2%。计算总体错误率和给总体上限 0.5% 时的模型化 p 上界。",
+      "steps": [
+        "A 有 19 000 条，错误数 19 000×0.002=38。B 有 1000 条，错误数 1000×0.02=20。",
+        "总错误为 58，除以 20 000 得 0.0029，即 0.29%。",
+        "假设两个条件率在放量中保持不变，p 上界为 (0.005−0.002)/(0.02−0.002)=1/6。",
+        "虽然总体指标低于 0.5%，B 自身错误率为 2%，还要按候选版本的独立阈值决定是否继续。"
+      ],
+      "answer": "总体错误率 0.29%，在固定条件错误率下 p 上界为 1/6。",
+      "check": "流量份额是条件率的权重。测候选质量时使用候选自己的分母。",
+      "cite": {
+        "source": "SV-S",
+        "at": "A Roll Forward Deployment Versus a Simple Canary Deployment 与 Figure 16-3 的聚合观察；数据为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "模型进程活着，所以就可以接客户请求。",
+        "right": "还要等待产物加载、契约检查和必要准备。存活与就绪失败的处理动作不同。",
+        "cite": {
+          "source": "SV-P",
+          "at": "Types of probe 及 Probe outcome"
+        }
+      },
+      {
+        "wrong": "期望副本数增加，吞吐能力马上同步增加。",
+        "right": "新的副本要调度并达到就绪。指标缺失、初始化和伸缩策略还会影响下一次估计。",
+        "cite": {
+          "source": "SV-A",
+          "at": "Algorithm details 与 Pod readiness and autoscaling metrics"
+        }
+      },
+      {
+        "wrong": "灰度只看服务的整体错误率即可签收。",
+        "right": "新旧版本分开统计错误和尾时延，并核对请求组成与观察窗口。总体交叉污染或流量偏斜能掩盖回归。",
+        "cite": {
+          "source": "SV-S",
+          "at": "Requirements on Monitoring Data 与 Metrics Should Be Representative and Attributable"
+        }
+      },
+      {
+        "wrong": "缩小镜像流量和缩小真实灰度流量效果完全一样。",
+        "right": "镜像响应不会返回给客户，灰度版本会参与真实响应。影子流量仍占资源，回归指标和故障影响须分开分析。",
+        "cite": {
+          "source": "SV-M",
+          "at": "Mirroring traffic to httpbin-v2 与 fire and forget 响应处理"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给模型输入输出约定设计版本兼容性测试，锁定预处理与产物版本。",
+    "按真实副本状态区分启动、就绪和存活检查，并核对放流前后行为。",
+    "在给定滚动预算和指标的条件下计算最少可用、最多活动及期望副本数。",
+    "从版本分流推导整体错误率，并实现版本分组的发布判定。",
+    "比较真实灰度、影子请求和回滚需要的容量及数据口径。",
+    "设计固定窗口、可复查的放量实验，记录模型指标、尾延迟和样本不足。"
+  ],
+  "coreTopics": [
+    "模型接口、产物与服务标签",
+    "副本就绪与错误处理",
+    "滚动更新、副本容量与自动伸缩",
+    "灰度路由与按版本指标",
+    "镜像流量及副作用隔离",
+    "聚合错误预算和分位数口径",
+    "放量、暂停与回滚实验"
+  ],
+  "syllabus": [
+    {
+      "title": "产物与契约",
+      "topics": [
+        "为模型、预处理和特征写版本记录，明确升级中哪些客户端能兼容。用稳定标签解耦客户端和具体模型版本。",
+        "读 [SV-T] Serving Specific/Multiple Versions、Assigning String Labels，做 SV-E01、E02、E11。"
+      ]
+    },
+    {
+      "title": "副本接纳和滚动发布",
+      "topics": [
+        "把加载、模型就绪、上线和退出分别作为事件。按目标副本核对滚动更新约束的取整。",
+        "读 [SV-D] Max Unavailable、Max Surge 和 [SV-P] 的探针类型，做 SV-E03、E04、E10。"
+      ]
+    },
+    {
+      "title": "弹性和留存容量",
+      "topics": [
+        "用当前指标估算所需副本，另外核对就绪的有效容量。规划回滚还需要旧版本可用并覆盖回送后的请求量。",
+        "读 [SV-A] Algorithm details 与 [SV-T] 关于可用版本的说明，做 SV-E05。"
+      ]
+    },
+    {
+      "title": "灰度与镜像路由",
+      "topics": [
+        "真实灰度让候选返回部分响应，镜像让它额外处理备份请求。在粘性路由或重复请求存在时检查实际流量占比。",
+        "读 [SV-S] Canary Implementation、[SV-M] Mirroring traffic，做主例与 SV-E07、E08。"
+      ]
+    },
+    {
+      "title": "分组指标与放量判定",
+      "topics": [
+        "用原样本或可合并的直方图比较分位数。灰度达到一定样本量后按版本检查错误、时延和任务质量。",
+        "读 [SV-S] Choosing a Canary Population and Duration、Requirements on Monitoring Data，做 SV-E06、E09、E12。"
+      ]
+    },
+    {
+      "title": "模拟回滚与节点边界",
+      "topics": [
+        "对同一模型服务做小规模新旧版本切换模拟，明确失败回到哪个版本。模型本体压缩、内核优化、长期指标系统留给相关节点。",
+        "对照 [SV-T] rollback 说明及 [SV-D] Rolling Update，完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "官方文档",
+      "title": "[SV-T] TensorFlow Serving Configuration",
+      "institution": "TensorFlow",
+      "url": "https://www.tensorflow.org/tfx/serving/serving_config",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[SV-D] Kubernetes Deployments",
+      "institution": "Kubernetes 项目",
+      "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[SV-P] Liveness, Readiness, and Startup Probes",
+      "institution": "Kubernetes 项目",
+      "url": "https://kubernetes.io/docs/concepts/workloads/pods/probes/",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[SV-A] Horizontal Pod Autoscaling",
+      "institution": "Kubernetes 项目",
+      "url": "https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SV-S] The Site Reliability Workbook：Canarying Releases",
+      "institution": "Google SRE",
+      "url": "https://sre.google/workbook/canarying-releases/",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[SV-M] Istio：Mirroring",
+      "institution": "Istio 项目",
+      "url": "https://istio.io/latest/docs/tasks/traffic-management/mirroring/",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "SV-T",
+      "sourceType": "其他",
+      "title": "[SV-T] TensorFlow Serving Configuration",
+      "institution": "TensorFlow",
+      "url": "https://www.tensorflow.org/tfx/serving/serving_config",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SV-D",
+      "sourceType": "其他",
+      "title": "[SV-D] Kubernetes Deployments",
+      "institution": "Kubernetes 项目",
+      "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SV-P",
+      "sourceType": "其他",
+      "title": "[SV-P] Liveness, Readiness, and Startup Probes",
+      "institution": "Kubernetes 项目",
+      "url": "https://kubernetes.io/docs/concepts/workloads/pods/probes/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SV-A",
+      "sourceType": "其他",
+      "title": "[SV-A] Horizontal Pod Autoscaling",
+      "institution": "Kubernetes 项目",
+      "url": "https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SV-S",
+      "sourceType": "教材",
+      "title": "[SV-S] The Site Reliability Workbook：Canarying Releases",
+      "institution": "Google SRE",
+      "url": "https://sre.google/workbook/canarying-releases/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SV-M",
+      "sourceType": "其他",
+      "title": "[SV-M] Istio：Mirroring",
+      "institution": "Istio 项目",
+      "url": "https://istio.io/latest/docs/tasks/traffic-management/mirroring/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "SV-E01｜题目：旧模型要求 float32 输入形状 (batch,4)，新模型强制形状 (batch,6)，批长 3。比较两种输入的原始数据字节，判断旧客户端能否直接切换。\n解析：只计数据，每个元素 4 B，旧请求 3·4·4=48 B，新契约 3·6·4=72 B。旧客户端缺两列，不能直接切换。应保留原契约入口，或发布经过校验的转换及新接口版本。\n掌握检查：形状匹配与字节数只是接口的一部分，新增特征的语义也要明确。"
+    },
+    {
+      "type": "综合题",
+      "description": "SV-E02｜题目：产物版本 7、8 都已加载。当前 stable→7、canary→8。写同时服务两个版本的选择规则、升为 stable 和回滚顺序。\n解析：选择策略 specific 后同时列 7、8。先确认 8 就绪且通过候选指标，再把 stable 改指 8，保留 7 及其容量。若需回滚，在 7 就绪的前提下把 stable 改回 7，再停止给 8 发候选请求。\n掌握检查：版本号比标签稳定。改标签不应隐式去下载或等待未加载的版本。"
+    },
+    {
+      "type": "综合题",
+      "description": "SV-E03｜题目：滚动更新的目标副本为 7，maxUnavailable 和 maxSurge 都为 25%。忽略外部故障和正在终止的副本，算更新预算的两个绝对值及最少可用、最多活动副本。\n解析：0.25·7=1.75，允许不可用数向下取整为 1，允许超额数向上为 2。最少可用 7−1=6，最多活动 7+2=9。\n掌握检查：两种百分比的取整方向不同。活跃副本与处在终止过程中的资源占用要分别看。"
+    },
+    {
+      "type": "综合题",
+      "description": "SV-E04｜题目：一个新副本的就绪检查在 t=0、5、10、15 s 分别为失败、失败、成功、成功。就绪要求连续两次成功，同期存活检查均成功。简化假设状态在探测时刻立即更新，何时可开始接入？\n解析：t=10 只有一次成功，t=15 第二次连续成功，此时才能接入。就绪之前不能提供服务流量；同期存活通过，按本题不会因存活检查重启。\n掌握检查：成功阈值针对连续结果。就绪失败和存活失败对应不同动作。"
+    },
+    {
+      "type": "综合题",
+      "description": "SV-E05｜题目：某组当前 4 副本，指标实际均值 90 请求/s，目标为每副本 60，忽略容忍区和缺测。用 HPA 基础计算式求目标副本。若回滚将使旧版本独自承担 360 请求/s，它现有 4 个就绪副本、每个在目标时延下可处理 60，请求切回前还需多少就绪容量？\n解析：HPA 基础式 ceil(4·90/60)=6。旧副本合计能力 240，请求差 120，需要另外 2 个同等能力的就绪副本。目标副本数达到 6 才能覆盖；实际可另按容量余量制定门槛。\n掌握检查：计算出的期望副本不等于立刻具备的容量。检查旧版本是否可用和就绪。"
+    },
+    {
+      "type": "综合题",
+      "description": "SV-E06｜题目：100 条请求中，90 条 A 延迟都为 10 ms，10 条 B 延迟都为 100 ms。按最近秩法求整体 P90、P95，并与两个分组 P95 加权比较。\n解析：整体排序第 90 项 10 ms，第 95 项 100 ms。对分组分别取 P95，得到 10、100 ms，按请求数权重相加是 19 ms，和整体 P95 不同。\n掌握检查：合并分布后再计算分位数。计数可相加，分位数不直接相加。"
+    },
+    {
+      "type": "编程题",
+      "description": "SV-E07｜题目：一项灰度将用户固定分到 0–99 桶，编号小于 10 走候选。实现给定桶的路由函数，测试 (0,1,9,10,50,99)，并报告这批桶的实际份额。\n解析：结果依次是候选、候选、候选、稳定、稳定、稳定，实际份额 3/6=1/2。若全量桶均匀才期望 10%，较小示例和流量偏斜都可偏离。\n掌握检查：边界 10 归稳定。重试用同一键和同一分桶规则。"
+    },
+    {
+      "type": "综合题",
+      "description": "SV-E08｜题目：到达 100 请求/s，比较真实流量的 20% 给 B 与镜像 20% 给 B。在稳定 A 和候选 B 分别是多少请求/s？\n解析：分流时 A 80、B 20，总工作请求数 100/s，B 的响应返回给受影响客户。镜像时 A 100、B 20，合计执行 120 请求/s，但只返回 A 的结果。\n掌握检查：镜像复制的是请求，容量要算额外 20/s；影子操作的副作用需隔离。"
+    },
+    {
+      "type": "证明题",
+      "description": "SV-E09｜题目：独立同分布的试放请求有固定错误率 e。在固定窗口观测 n=200 条且零错误，反推使观测概率仍为 5% 的 e。若希望零错误时这个上界 ≤1%，至少需多少样本？\n解析：零错误概率 (1−e)ⁿ。令其为 0.05，得上界 1−0.05^(1/n)，n=200 时约 1.4867%。要 e 上界≤0.01，需 0.99ⁿ≤0.05，即 n≥ceil(ln 0.05/ln 0.99)=299。\n掌握检查：结论依赖独立、同率与固定样本。请求相关或反复查看时应重新分析。"
+    },
+    {
+      "type": "编程题",
+      "description": "SV-E10｜题目：实现简化放流检查，对每个正权重目标要求其版本已加载且就绪。已加载 {7,8}、就绪 {7} 时，验证权重 {7:0.9,8:0.1}。再把 8 标就绪后复查。最后仅 8 就绪，验证全部流量回 7。\n解析：第一个设置拒绝，因为 8 未就绪；第二个通过；最后拒绝，因为旧版 7 未就绪。真实切换还要检查版本容量与客户端契约。\n掌握检查：正权重路径都检查，不能只检查 stable 标签；权重为零的目标不承载真实请求。"
+    },
+    {
+      "type": "综合题",
+      "description": "SV-E11｜题目：一个固定模型判断标准化后的数是否 ≥0。旧预处理为 (x−3)/2，新预处理为 (x−8)/3，输入 x=5。算两预测，说明产物回滚应涵盖什么。\n解析：旧标准化值 1，预测正类；新值 −1，预测负类。即使权重未变，预处理也改变输出。回滚要恢复对应预处理、特征次序、权重和约定，随后用固定输入核对。\n掌握检查：用同一原始样本检查整条推理路径，不能只比较权重文件摘要。"
+    },
+    {
+      "type": "实验题",
+      "description": "SV-E12｜题目：预设候选门槛为每阶段至少 100 条样本、错误率≤1%、P95≤30 ms。5% 阶段先给 (样本 80，错误 0，P95 24 ms)，延长后同阶段累计 (120,1,25 ms)。随后 25% 阶段测得 (160,4,35 ms)。按题设规则决定三次动作。\n解析：80 条不足，继续观察。120 条时错误率 1/120≈0.833%，时延通过，可按计划放量。25% 阶段错误率 4/160=2.5%，P95 35 ms 两项越界，应执行已验证的回滚。\n掌握检查：每次使用对应流量和版本的观察窗口。两项达标都要满足，样本少时不能直接晋级。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "模拟两版模型的灰度、扩容与回滚",
+      "description": "用本地模拟或两个小服务保存同一输入契约的两版模型。先核对产物和就绪状态，然后跑给定轨迹，使流量按 0%、小比例和放量阈值变化，再模拟一次候选故障。保存版本、路由份额、错误和时延日志，检验旧版容量及回滚恢复，并把镜像实验单列。",
+      "deliverable": "可运行代码或模拟、版本和契约表、分流与探针配置、每阶段样本和指标、一次回滚的时间线及固定输入复验。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 SV-E01–E10 中至少八题，SV-E03、E05、E06、E10 必须正确。写清实际版本和统计分母。",
+    "proficient": "完成 SV-E01–E12 与项目。把一种启动滞后或候选失败加入流量轨迹，复算每组容量、错误与放量门槛。",
+    "researchReady": "能以 SV-E06、E09、E10、E12 设计模型服务验收，与模型监控、MLOps 的工作衔接。生产环境的长期漂移、容量和故障演练仍需独立验证。"
+  }
+}

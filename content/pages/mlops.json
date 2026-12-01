@@ -1,0 +1,362 @@
+{
+  "schemaVersion": 2,
+  "slug": "mlops",
+  "title": "MLOps",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "机器学习运维（machine learning operations, MLOps）把模型训练、验收和发布连成可追溯的流程。从固定数据和运行环境开始，复现训练产物，比较候选与当前版本，并在离线模拟中完成分批放量和回退。",
+  "why": "模型一旦要定期更新，团队就需要知道每次训练读了哪份数据、哪组测试支持当时的发布决定、以及发生回归时该恢复哪一套产物。本页覆盖数据和模型版本、持续训练、验收和回退，服务节点讨论怎样承载推理请求，模型监控进一步讨论怎样从运行数据发现问题。开始前应能指出一条训练流程的输入与输出，并为预测接口写一条可执行的用例。先读版本资料和发布验收章节，再推演主例与 MO-E01–MO-E12，最后对照解析及模拟结果。练习和完成门槛是本项目编写的 draft，供自行检验，不采用任何学校的作业或评分标准。",
+  "lesson": {
+    "intuition": "把上线模型想成一本在图书馆借阅的修订手册。封面上的名字可以一直叫“当前版”，正文、附录和读者说明却要合订后换版。如果只换附录，读者可能把旧正文和新解释连在一起。明天想重新印一份，还需要知道当时用了哪份底稿、哪条排版规则，以及哪些地方已经核验。机器学习系统里，模型权重、特征转换代码和接口规则也有这种配套关系。训练可以重复发起，候选可以先送到少量模拟请求上试读，正式生效则是另外一步。发现问题后，恢复前一套经过检查的组合比重新训练一个看起来相似的模型更直接。",
+    "definitions": [
+      {
+        "term": "版本与产物谱系",
+        "english": "version and artifact lineage",
+        "statement": "数据快照（data snapshot）、代码、依赖、配置、模型和评测集各用可重新取回的版本标识。一次运行的谱系描述运行版本、输入版本与产物版本之间的关系。可变的当前别名应在运行开始时解析为具体版本，并随结果记下。",
+        "cite": {
+          "source": "MO1",
+          "at": "MLOps level 1 → Additional components → Metadata management 的版本、参数与产物指针条目"
+        }
+      },
+      {
+        "term": "可复现训练",
+        "english": "reproducible training",
+        "statement": "把数据、代码、运行环境、参数、随机设置和输出比较标准固定后，另一执行者能重跑流程并按该标准验收。在允许数值误差的实验中，要分别判断产物级相等与预测级容差。",
+        "cite": {
+          "source": "MO5",
+          "at": "Production ML systems 的 Deployment testing → Test model updates with reproducible training 小节"
+        }
+      },
+      {
+        "term": "持续训练",
+        "english": "continuous training",
+        "statement": "按计划、按需或由数据事件触发可重复的训练流程。运行先按规则检查输入，再生成模型版本和验收证据。训练成功意味着候选产物已生成，版本提升还要通过发布流程。",
+        "cite": {
+          "source": "MO1",
+          "at": "MLOps level 1 → Additional components → ML pipeline triggers 的按计划、按需和新增训练数据"
+        }
+      },
+      {
+        "term": "候选发布包与验收",
+        "english": "release bundle and acceptance",
+        "statement": "本文把模型、预处理、运行时和接口契约的匹配版本封成不可变的发布包。验收规则绑定包版本及评测集版本，和当前版本比较预测结果，检查格式和运行兼容性。通过的包可进入发布流程。",
+        "cite": {
+          "source": "MO4",
+          "at": "Production stage → 2. Validate model 的格式、元数据、分片评估和 Challenger 别名"
+        }
+      },
+      {
+        "term": "灰度发布与回退",
+        "english": "canary release and rollback",
+        "statement": "灰度发布让候选包先处理规定范围的实际服务请求，依据预设条件继续放量或结束。回退恢复此前验收过且仍兼容的发布包引用。如果接口或持久状态已经改变，应重新检查旧包能否读取当前输入和状态。",
+        "cite": {
+          "source": "MO3",
+          "at": "第 6 讲 §5 Retraining Strategy → Online Testing 的逐步上线和回退段"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "整包引用为什么能约束发布和回退",
+      "claim": "将一次验收绑定到不可变的整包版本，并把正式服务引用的变更作为原子操作。若初始状态已验收且每次切换都按下述规则执行，那么任一正式服务引用都指向一个已验收的整包。",
+      "assumptions": [
+        "每个发布包固定由模型、预处理、运行时与接口契约的版本组成。相同标识无法重新绑定，演算期间也不会删除已引用的包。",
+        "初始正式引用指向一个验收过的包。切换时同一步核对期望当前版本与目的包的验收记录，只写入完整的包标识。",
+        "回退目的地需曾被验收且在当前状态兼容。本文考察正式服务引用，灰度请求的分配另有记录。"
+      ],
+      "steps": [
+        "把已验收包记入集合 S，把正式引用记为 A。需要维护的是 A∈S，且服务从 A 一次解析整包版本。",
+        "初始状态满足 A∈S，因为初始包已经通过验收。",
+        "训练成功或验收失败都没有更新 A 的权限。验收成功把该不可变包加入 S，也尚未切换 A。",
+        "考察提升。只在 A 仍是提案依据的版本并且候选 C∈S 时，以一次操作令 A=C。操作前后都指向已有验收记录。",
+        "考察回退。同样先核对 A，再把 A 原子改为 S 中且检查兼容的旧包。若校验失败，操作报告拒绝而 A 保持原样。",
+        "每一种允许的转换都保留性质。由初始状态沿有限事件序列重复应用，正式服务始终看到一份之前验收过的整包，而不会拼接两份包里的独立部件。"
+      ],
+      "conclusion": "验收身份和切换单位都应定位整包。这个不变式保证版本引用一致，新的输入条件下是否学得更好还需要独立评价。",
+      "cite": {
+        "source": "MO4",
+        "at": "Production stage → 3. Deploy model 中 Challenger 与 Champion 的比较和切换。本文自己定义整包并推导不变式。"
+      }
+    },
+    "example": {
+      "title": "让玩具端点在一次回退后回到已验收版本",
+      "problem": "离线模拟的分类器当前整包为 A=(w1,f1,e1,s1)，候选为 B=(w2,f2,e1,s1)，四项依次是权重、预处理、运行时和契约。两包在同一 100 条样本上分别判对 92、94 条，在同一 20 条关键子集上判对 17、18 条，契约测试均通过。规定候选整体和子集准确率至少等于 A，且 10% 灰度窗口中 B 至少收到 40 条请求、错误率≤5% 才能提升。B 在首个候选窗口 40 条里有 1 条错误。全量后首个 40 条窗口出现 3 条错误，按同一 5% 上限触发回退。A 仍兼容。求正式引用和各门槛结果。",
+      "steps": [
+        "计算离线准确率。A 整体为 92%、子集为 85%，B 为 94%、90%。B 两项均达到 A 且契约相容，可进入灰度。",
+        "第一次窗口只计算 B 收到的 40 条。样本数达到下限，1/40=2.5%≤5%。若预期当前版本仍是 A，将正式引用 A 切成 B。",
+        "全量后的窗口错误率为 3/40=7.5%>5%。记录 B 的失败结果，确认当前引用仍为 B、旧包 A 仍兼容，再把正式引用整体切回 A。"
+      ],
+      "answer": "候选先通过离线和灰度检查，再因全量窗口触发回退。正式引用按 A、B、A 变化，最终服务由 (w1,f1,e1,s1) 提供。",
+      "check": "分别重放离线验收、灰度、提升与回退，断言正式引用只在满足相应检查后切换。试着组合 w1 与 f2，确认其组合没有这个用例的验收记录。核对两段错误率的分母均为对应窗口内 B 的 40 条请求。",
+      "cite": {
+        "source": "MO3",
+        "at": "第 6 讲 §5 Retraining Strategy → Online Testing 的逐步上线和回退段。包、样本和阈值为自编。"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "只记模型文件的版本，复现训练就够了。",
+        "right": "即使用同一权重，对原始输入做不同的特征转换也可能得到不同预测。运行记录要能定位数据、代码、依赖、参数和评测版本。",
+        "cite": {
+          "source": "MO1",
+          "at": "MLOps level 1 → Additional components → Metadata management 的版本、参数与产物指针条目"
+        }
+      },
+      {
+        "wrong": "定时训练成功了，生产服务理应立刻升级。",
+        "right": "成功训练先产生候选。固定评价输入验证预测质量和服务契约，符合放量条件后再提升。",
+        "cite": {
+          "source": "MO4",
+          "at": "Production stage → 2. Validate model 的格式、元数据、分片评估和 Challenger 别名"
+        }
+      },
+      {
+        "wrong": "同时改各个部件的当前别名，效果就等于换整包。",
+        "right": "客户端可能在多个更新之间读到新权重与旧预处理。把服务引用指向一个已验收整包，就只需一次切换动作。",
+        "cite": {
+          "source": "MO4",
+          "at": "Production stage → 3. Deploy model 中 Challenger 与 Champion 的比较和切换。本文的整包约定见推导。"
+        }
+      },
+      {
+        "wrong": "新模型的整体平均分提高，关键群体也一定提高。",
+        "right": "整体分数随各组样本占比变化。应当以同一评测快照分别查看关键切片。MO-E06 给出整体更好而小组变差的例子。",
+        "cite": {
+          "source": "MO3",
+          "at": "第 6 讲 §5 Retraining Strategy → Offline Testing 的前后版本、重要切片和边界案例比较"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "为一个训练运行记录可恢复的数据、代码、运行时、参数、产物和评测快照。",
+    "给定流水线的输入变化，判定哪些已验证产物可重用，计算重跑成本。",
+    "根据发布状态与期望当前版本，证明原子整包切换保持验收引用不变式。",
+    "在同一评测快照上计算总体及关键切片的指标，结合契约检查决定是否验收。",
+    "实现有期望版本检查的离线发布和回退，验证拒绝、重试和兼容性场景。",
+    "设计小流量对照的离线重放，解释样本量、组间比例和验收规则怎样改变结论。"
+  ],
+  "coreTopics": [
+    "数据快照与产物谱系",
+    "训练流水线与运行记录",
+    "持续训练事件与重试",
+    "CI、CD 与 CT 的边界",
+    "候选模型注册和离线验收",
+    "正式引用与配套版本",
+    "小流量放量和停止规则",
+    "整包回退与兼容性"
+  ],
+  "syllabus": [
+    {
+      "title": "固定输入和产物谱系",
+      "topics": [
+        "给数据快照、特征转换、训练代码、运行时与评测集分配可恢复的标识，按输入到产物记录谱系。内容摘要可以对相同字节做匹配，版本可用性仍取决于底层产物是否保留。",
+        "可变别名便于找当前版本。运行记录应保存展开后的具体版本、读取的快照及切分规则。",
+        "阅读 [MO2] Artifacts 下 Data 和 Models、[MO1] Metadata management，做 MO-E01、MO-E02。"
+      ]
+    },
+    {
+      "title": "拆分流水线和复现重跑",
+      "topics": [
+        "把校验、训练、评测建成有依赖的步骤。一次评测记录至少跟训练输出、评测数据和规则版本关联。",
+        "重跑时以各步骤的完整依赖为重用条件。输入一致时还要按照预先说明的产物或预测容差验收。",
+        "阅读 [MO1] Metadata management 与 [MO5] Test model updates with reproducible training，做 MO-E03、MO-E05。"
+      ]
+    },
+    {
+      "title": "持续集成、交付和训练",
+      "topics": [
+        "持续集成（continuous integration, CI）检查新代码及组件。持续交付（continuous delivery, CD）把经过验证的变更送入可发布流程。持续训练（continuous training, CT）按事件或计划执行训练流程并产生候选。",
+        "重试规则要区分同一逻辑训练意图的重复通知和新数据引起的新意图。产生候选、验收和发布各有记录。",
+        "阅读 [MO1] MLOps level 1 的 ML pipeline triggers 与 level 2 图 5，做 MO-E04。"
+      ]
+    },
+    {
+      "title": "数据契约与候选验收",
+      "topics": [
+        "训练前检查输入列、取值和唯一性。训练后让候选与当前版本在同一评测快照上受检，同时固定评测规则。",
+        "把预处理版本、特征单位和输出格式加入契约（contract）测试。整体达标、关键切片达标和兼容检查可组成不同门槛。",
+        "阅读 [MO4] Production stage 的 2. Validate model 和 [MO5] Validate model quality before serving、Validate model-infrastructure compatibility before serving，做 MO-E06、MO-E07。"
+      ]
+    },
+    {
+      "title": "模型登记与正式提升",
+      "topics": [
+        "模型登记库（model registry）保存模型版本与运行、评测证据的联系，候选和正式服务可以用不同别名定位。发布包标识关联所有需要共同切换的可执行产物。",
+        "发布提案写下验收所依据的活动版本，切换时再次比较。若活动版本改变，重新对新基线作验收或按事先规则拒绝过期提案。",
+        "阅读 [MO4] Production stage 的 3. Deploy model。重推正文结论并做 MO-E08、MO-E12。"
+      ]
+    },
+    {
+      "title": "灰度窗口与候选停止条件",
+      "topics": [
+        "小流量阶段预先确定候选范围、最小样本量、错误率上限及下一步。对已分配给候选的 n>0 条请求，在本章用 e/n 记录错误比例。",
+        "等待、提升和回退是三个不同决定。汇总组间比例差异时，用固定分组权重和各组率复核结论。",
+        "阅读 [MO3] §5 的 Offline Testing 与 Online Testing，做 MO-E09、MO-E11。"
+      ]
+    },
+    {
+      "title": "恢复已验收的版本",
+      "topics": [
+        "回退使用保留的旧包标识，核对期望当前版本、旧包及其输入和输出兼容性。回退记录含原版本、目的版本、原因和关联验收。",
+        "同时存在老权重与新预处理时，简单换权重可能保留错误输出。恢复时用固定应用输入验证整包行为。",
+        "阅读 [MO1] Metadata management 的旧模型引用和 [MO3] §5 Online Testing，做 MO-E10、MO-E12。"
+      ]
+    },
+    {
+      "title": "持续改进的接口和节点边界",
+      "topics": [
+        "把已经采用的触发原因、训练配置、比较报告和发布决定联系起来。监测信号可触发新一轮候选训练，也可以进入当前版本的排查。",
+        "线上日志、漂移判断与告警指标选择由模型监控展开。这里只使用给定信号做发布决策。",
+        "阅读 [MO3] §6 The Continual Improvement Workflow，完成项目并复验 MO-E04、MO-E09、MO-E11。"
+      ]
+    }
+  ],
+  "exercises": [
+    {
+      "type": "编程题",
+      "description": "MO-E01｜题目：把数据、代码、环境、参数字典和种子编码为可比较的运行键。记录甲为 (d4,c8,e2,{depth:3,rate:2},11)，乙只交换参数字典的键顺序，丙在甲基础上改数据为 d5，丁在甲基础上改种子为 12。按键排序序列化，计算有多少种不同键，并用 Python 验证。\n解析：先将参数按键名规范化，并把数据、代码、环境、参数和种子一同序列化。甲和乙字节相等，丙在数据项不同，丁在种子项不同，共 3 种。可比较规范化字节，也可用其内容摘要索引后再检查具体版本。\n掌握检查：调换参数键的顺序不应改变键，任意改一个实际依赖则应改变这个用例的键。"
+    },
+    {
+      "type": "基础题",
+      "description": "MO-E02｜题目：训练输入契约规定样本 ID 非空且全批唯一，标签只能是整数 0 或 1。一批记录是 (k,1)、(m,0)、(n,1)、(n,0)、(p,2)。算通过单行检查的数目、重复的 ID 数目，并判断流程能否继续。\n解析：前四条各自的 ID 非空且标签合法，p 的标签非法。n 出现两次，重复 ID 共 1 个。即使先排除标签异常的一行，剩余仍有重复，所以整个快照未通过，停止训练并保留相应错误信息。\n掌握检查：单行合法与整批合法要分别计算。除掉 p 后，仍需解决 n 的重复与冲突标签。"
+    },
+    {
+      "type": "综合题",
+      "description": "MO-E03｜题目：转换 X 用数据 D 和代码 P，耗时 2 分钟。训练 T 用 X、超参 H 和训练代码 C，需 9 分钟。评测 V 用 T 和评测快照 E，需 3 分钟。初始均已成功并缓存，产物可用，题设规定新 D 会使 X、T 都生成不同标识的产物。分别从初始版本只改 E、只改 D，算重跑步骤和成本。\n解析：只改 E 时 X 和 T 的依赖未变，只重跑 V，耗时 3 分钟。只改 D 时 X 要重跑。按题设新 X 和新 T 产生不同产物标识，T、V 也要重跑，总耗时 2+9+3=14 分钟。两次变更独立计算。\n掌握检查：逐个列出步骤实际读的版本。若重跑 X 恰巧产出同一内容且仍符合缓存协议，才可另行考虑重用下游。"
+    },
+    {
+      "type": "编程题",
+      "description": "MO-E04｜题目：同一训练意图用键 (pipeline, data, config) 去重。收到训练事件 (p3,d7,h1)、(p3,d7,h1)、(p3,d8,h1)、(p4,d8,h1)，每个新键恰好成功训练一次。实现只为新键创建任务的函数，列出候选数量，并说明哪一步可以改变活动版本。\n解析：第二条与第一条键相同，可返回原训练记录。第三条改变数据，第四条改变流水线，共 3 条不同意图，也有 3 个候选。三次训练都不更新活动版本。通过验收并执行提升后才允许改变活动引用。\n掌握检查：去重不能只看数据。给 p3 与 p4 的 d8 训练结果分别保留产物和验收键。"
+    },
+    {
+      "type": "实验题",
+      "description": "MO-E05｜题目：相同输入上的两次预测分数分别为 (34,50,77)/100 与 (35,49,76)/100。允许逐坐标差≤1/100，并另要求分数≥1/2 判为正类时标签完全一致。判定两项测试结果，计算标签不一致率。\n解析：三坐标的绝对差均为 1/100，分数容差通过。第一次标签为 (0,1,1)，第二次为 (0,0,1)。第 2 条正好在阈值边上，不一致率 1/3，离散预测一致性测试失败。\n掌握检查：先按题设的 ≥ 判类，再比较标签。分数差容许在阈值附近翻转决策。"
+    },
+    {
+      "type": "综合题",
+      "description": "MO-E06｜题目：同一验证快照共 40 条，其中重点切片 4 条。当前包整体判对 36 条、重点判对 3 条，候选整体判对 37 条、重点判对 2 条。验收要求总体不降且重点切片准确率下降≤1/10。判定候选，并给出剩余 36 条上的两包准确率。\n解析：当前和候选总体分别为 36/40=9/10、37/40，整体满足。重点切片从 3/4 到 1/2，下降 1/4>1/10。其余样本的准确率分别为 33/36=11/12、35/36。因重点门槛不通过，暂不提升。\n掌握检查：从总体判对数扣除重点判对数，再除以其余样本数。切片门槛单独判断。"
+    },
+    {
+      "type": "编程题",
+      "description": "MO-E07｜题目：离线训练把输入身长从毫米除以 10 得到厘米，模型在身长≥170 厘米时输出 1。模拟服务忘了转换，直接把数值交给模型。给定 1640、1710、1500 毫米，编写契约测试并比较正确与错误服务，一并列出不一致样本数。\n解析：正确特征为 (164,171,150)，对应输出 (0,1,0)。错误服务传入 (1640,1710,1500)，三个值都高于数值阈值，输出 (1,1,1)。第 1、3 条不一致。测试用同一原始输入执行训练转换和服务转换，逐样本核对特征单位及预期输出。\n掌握检查：只验证三个输出都属于 {0,1} 会遗漏问题。相同请求必须校验输入单位与边界行为。"
+    },
+    {
+      "type": "编程题",
+      "description": "MO-E08｜题目：已验收包是 {A,B,C}，初始活动版本 A。收到提案 t1=(期望 A, 目标 B)，随后收到 t2=(期望 A, 目标 C)，最后收到改以 B 为基线且重新验收的 t3=(期望 B, 目标 C)。实现一次原子核对再切换的状态模拟，列出三次决定和活动版本。\n解析：t1 发现当前为 A 且 B 已验收，改成 B。t2 到达时当前为 B，拒绝过期提案，保持 B。t3 的期望为 B 且 C 已验收，切成 C。三次之后的活动引用依次 B、B、C。\n掌握检查：期望当前版本必须在写入动作中核对。即使 C 存在验收记录，t2 仍以过期基线提出。"
+    },
+    {
+      "type": "实验题",
+      "description": "MO-E09｜题目：某候选灰度政策要求累计收到至少 30 条候选请求，达到时错误率≤1/20 继续，否则回退。第一批候选 20 条中错 1 条，第二批候选 20 条中错 2 条。分别给出两个累计时点的错误率和动作。\n解析：第一次只达到 20 条，1/20 恰好命中阈值仍应等待样本量。第二次累计 40 条中错 3 条，3/40>1/20，应停掉候选流量并恢复此前路由。\n掌握检查：题中用累计窗口，第二次分母是 40。既要有样本量下限，也要有分子和分母的来源。"
+    },
+    {
+      "type": "综合题",
+      "description": "MO-E10｜题目：旧包的特征转换是 f₁(x)=x+4，当前包用 f₂(x)=2x。旧权重对应分类规则“特征≥10 输出 1”，当前权重阈值为 12。输入 x=5。分别计算完整旧包、完整当前包、以及只回退权重的混合包输出。\n解析：旧包用 f₁(5)=9，输出 0。当前包用 f₂(5)=10，未达阈值 12，输出 0。只退权重会用新特征 10 配旧阈值 10，输出 1。一并恢复旧转换和旧权重才重现旧包结果。\n掌握检查：对同一原始输入核对转换结果与最终分类，只记录版本编号无法看出这次输出变化。"
+    },
+    {
+      "type": "实验题",
+      "description": "MO-E11｜题目：离线灰度重放中，当前组的简单请求正确 90/100、困难请求正确 16/40。候选组分别是 188/220、3/10。算各组直接汇总正确率，再按预先指定的两种请求各占一半重算，给出比较设计。\n解析：直接汇总为 106/140 与 191/230，候选较高。固定各占一半时当前为 (9/10+2/5)/2=13/20，候选为 (47/55+3/10)/2=127/220，当前较高。可对两包重放同一组已标注输入，分组报告并按事先写下的权重汇总。\n掌握检查：核对两种请求各自都是候选较低。原始汇总的占比不同，这个比较不能单独证明模型改进。"
+    },
+    {
+      "type": "编程题",
+      "description": "MO-E12｜题目：从活动包 A 出发，S={A,B} 已验收，C 未验收。定义四种事件：按期望 A 提升 B，按期望 B 回退兼容的 A，按当前期望尝试提升未验收的 C，按当前期望尝试回退到标为不兼容的 A。枚举长度恰为 3 的事件序列，控制状态仅为活动包，给出总序列数和末状态分布。\n解析：四选三次允许重复，共 4³=64 条。设走完 k 步后位于 A、B 的序列数为 a、b。从 A 有 3 种事件留在 A、1 种到 B，从 B 有 1 种到 A、3 种留在 B。因此计数从 (1,0) 依次变为 (3,1)、(10,6)、(36,28)。枚举时每步断言活动包在 S，末状态分别为 A 36 条与 B 28 条。\n掌握检查：无效事件也计作一条序列的动作，但应保持旧引用。每一轮两状态计数之和应为 4 的对应幂。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "重放一轮离线模型发布",
+      "description": "用 Python 搭建由数据检查、确定性训练、验收、分批模拟与回退组成的流水线。保存输入及评测快照、包标识和每次状态转换。复用一份未变产物，模拟一次过期提案、一次验收拒绝和一次兼容回退，从日志逐项指出活动版本。",
+      "deliverable": "标准库 Python 脚本、运行与版本清单、同一评测快照的对照表、失败和回退日志。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 MO-E01–MO-E12 中至少 9 题，且 MO-E01、MO-E03、MO-E06、MO-E10 正确。能写出每个活动版本对应的训练和发布依据。",
+    "proficient": "完成 MO-E01–MO-E12 与项目。为 MO-E12 加入同一发布请求重复到达一次的测试，说明期待的记录和状态，并用断言复核。",
+    "researchReady": "用 MO-E05、MO-E09、MO-E11、MO-E12 报告复现标准、分组验收、回退前后版本及条件。带着版本与请求记录进入模型监控，分别设计怎样发现质量变化、怎样用证据触发动作。有限离线重放只检验设定的事件序列与规则。"
+  },
+  "sources": [
+    {
+      "id": "MO1",
+      "sourceType": "其他",
+      "title": "Google Cloud Architecture Center：MLOps: Continuous delivery and automation pipelines in machine learning",
+      "institution": "Google Cloud",
+      "url": "https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MO2",
+      "sourceType": "教师讲义",
+      "title": "Made With ML：Versioning Code, Data and Models",
+      "institution": "Made With ML by Anyscale",
+      "url": "https://madewithml.com/courses/mlops/versioning/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MO3",
+      "sourceType": "教师讲义",
+      "title": "Full Stack Deep Learning 2022 第 6 讲：Continual Learning",
+      "institution": "The Full Stack",
+      "url": "https://fullstackdeeplearning.com/course/2022/lecture-6-continual-learning/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MO4",
+      "sourceType": "其他",
+      "title": "Azure Databricks：MLOps workflows on Azure Databricks",
+      "institution": "Microsoft Learn",
+      "url": "https://learn.microsoft.com/en-us/azure/databricks/machine-learning/mlops/mlops-workflow",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MO5",
+      "sourceType": "教师讲义",
+      "title": "Google Machine Learning Crash Course：Production ML systems: Deployment testing",
+      "institution": "Google for Developers",
+      "url": "https://developers.google.com/machine-learning/crash-course/production-ml-systems/deployment-testing",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[MO1] Google Cloud Architecture Center：MLOps: Continuous delivery and automation pipelines in machine learning",
+      "institution": "Google Cloud",
+      "url": "https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[MO2] Made With ML：Versioning Code, Data and Models",
+      "institution": "Made With ML by Anyscale",
+      "url": "https://madewithml.com/courses/mlops/versioning/",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[MO3] Full Stack Deep Learning 2022 第 6 讲：Continual Learning",
+      "institution": "The Full Stack",
+      "url": "https://fullstackdeeplearning.com/course/2022/lecture-6-continual-learning/",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[MO4] Azure Databricks：MLOps workflows on Azure Databricks",
+      "institution": "Microsoft Learn",
+      "url": "https://learn.microsoft.com/en-us/azure/databricks/machine-learning/mlops/mlops-workflow",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[MO5] Google Machine Learning Crash Course：Production ML systems: Deployment testing",
+      "institution": "Google for Developers",
+      "url": "https://developers.google.com/machine-learning/crash-course/production-ml-systems/deployment-testing",
+      "verification": "已核验"
+    }
+  ]
+}
