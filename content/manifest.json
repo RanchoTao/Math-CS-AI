@@ -627,6 +627,73 @@
       "title": "软硬件协同设计",
       "aliases": [],
       "path": "./content/pages/hardware-software-codesign.json"
+    },
+    {
+      "slug": "linguistics-for-nlp",
+      "title": "NLP 语言学基础",
+      "aliases": [],
+      "path": "./content/pages/linguistics-for-nlp.json"
+    },
+    {
+      "slug": "nlp",
+      "title": "自然语言处理",
+      "aliases": [],
+      "path": "./content/pages/nlp.json"
+    },
+    {
+      "slug": "image-processing",
+      "title": "图像处理",
+      "aliases": [
+        "数字图像处理",
+        "Image Processing"
+      ],
+      "path": "./content/pages/image-processing.json"
+    },
+    {
+      "slug": "computer-vision",
+      "title": "计算机视觉",
+      "aliases": [],
+      "path": "./content/pages/computer-vision.json"
+    },
+    {
+      "slug": "information-extraction",
+      "title": "信息抽取",
+      "aliases": [],
+      "path": "./content/pages/information-extraction.json"
+    },
+    {
+      "slug": "machine-translation",
+      "title": "机器翻译",
+      "aliases": [
+        "Machine Translation",
+        "MT",
+        "Neural Machine Translation"
+      ],
+      "path": "./content/pages/machine-translation.json"
+    },
+    {
+      "slug": "speech-audio",
+      "title": "语音与音频智能",
+      "aliases": [],
+      "path": "./content/pages/speech-audio.json"
+    },
+    {
+      "slug": "multimodal-learning",
+      "title": "多模态学习",
+      "aliases": [],
+      "path": "./content/pages/multimodal-learning.json"
+    },
+    {
+      "slug": "three-d-vision",
+      "title": "三维视觉",
+      "aliases": [],
+      "path": "./content/pages/three-d-vision.json"
+    },
+    {
+      "slug": "video-understanding",
+      "title": "视频理解",
+      "aliases": [],
+      "path": "./content/pages/video-understanding.json"
     }
   ]
 }

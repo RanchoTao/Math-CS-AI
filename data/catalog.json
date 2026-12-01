@@ -4671,7 +4671,7 @@
       "cluster": "a-perception",
       "stage": 3,
       "type": "course",
-      "summary": "图像处理的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把数字灰度图像看成二维采样阵列，学习空间滤波、边缘定位与二维频域滤波。学完能实现卷积，解释填充、噪声和采样对图像的影响，并用直接计算与离散傅里叶变换核对同一个滤波结果。",
       "prerequisites": [
         "linear-algebra",
         "multivariable-calculus"
@@ -4691,7 +4691,7 @@
       "cluster": "a-perception",
       "stage": 4,
       "type": "course",
-      "summary": "计算机视觉的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "从图像或短视频中预测类别、物体位置与像素标签。学完能为不同任务选择特征和标注，手算框匹配与分割指标，并用受控实验区分定位、重复预测和数据偏差。",
       "prerequisites": [
         "convolutional-networks",
         "image-processing"
@@ -4711,7 +4711,7 @@
       "cluster": "a-perception",
       "stage": 5,
       "type": "course",
-      "summary": "三维视觉的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "由相机投影、多张图的对应关系和已知几何推断三维位置。学完能手算标定后的投影、极线与立体深度，验证三角化结果，并报告多视图重建中的退化、尺度和像素误差。",
       "prerequisites": [
         "computer-vision",
         "analytic-geometry",
@@ -4732,7 +4732,7 @@
       "cluster": "a-perception",
       "stage": 5,
       "type": "course",
-      "summary": "视频理解的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "从连续帧和时间顺序识别发生的动作及其位置。学完能计算采样跨度、三维卷积的输出、时空注意力的比较量和动作定位指标，并设计能检验模型是否利用时间的对照。",
       "prerequisites": [
         "computer-vision",
         "sequence-models"
@@ -4752,7 +4752,7 @@
       "cluster": "a-perception",
       "stage": 2,
       "type": "course",
-      "summary": "NLP 语言学基础的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用形态学（morphology）、句法（syntax）、语义（semantics）和语用（pragmatics）的基本工具分析文本。学完能区分语素与词元，给同一句写出可检验的句法分析和语境解读，并制定一份可以人工复核的标注约定。",
       "prerequisites": [
         "logic-basics"
       ],
@@ -4771,7 +4771,7 @@
       "cluster": "a-perception",
       "stage": 4,
       "type": "course",
-      "summary": "自然语言处理的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把自然语言处理（natural language processing, NLP）的输入组织为可预测的序列或可标注的文本。练习语言模型、文本分类（text classification）、序列标注（sequence labeling）和文本生成，并在固定留出集核对不同任务的错误。",
       "prerequisites": [
         "sequence-models",
         "probabilistic-modeling",
@@ -4792,7 +4792,7 @@
       "cluster": "a-perception",
       "stage": 4,
       "type": "course",
-      "summary": "信息抽取的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "从文本中定位实体提及、识别有方向的关系，并填出带触发词、角色和证据的事件表。学完能实现小型抽取基线，用精确匹配区分候选遗漏、标签错误与重复记录。",
       "prerequisites": [
         "nlp"
       ],
@@ -4811,7 +4811,7 @@
       "cluster": "a-perception",
       "stage": 4,
       "type": "course",
-      "summary": "机器翻译的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "机器翻译（machine translation, MT）根据源句预测目标语言中的译文。能计算条件序列的训练损失、解释词元软对齐、比较贪心与束搜索，并用重合指标和人工检查评估译文。",
       "prerequisites": [
         "nlp",
         "attention-mechanisms"
@@ -4831,7 +4831,7 @@
       "cluster": "a-perception",
       "stage": 4,
       "type": "course",
-      "summary": "语音与音频智能的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把采样波形变成时间和频率特征，再按任务输出文字、波形或声音标签。学完能复算无逐帧标注的识别损失，区分合成的两阶段误差，并为音频任务设计按说话者或原录音划分的评测。",
       "prerequisites": [
         "deep-learning"
       ],
@@ -4852,7 +4852,7 @@
       "cluster": "a-perception",
       "stage": 5,
       "type": "course",
-      "summary": "多模态学习的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "学习如何对齐图像、语言等不同模态，并在同一任务中融合它们的证据。学完能实现双向对比目标与小型跨模态检索，设计对照来检验模型是否确实读取了视觉信息。",
       "prerequisites": [
         "computer-vision",
         "nlp",

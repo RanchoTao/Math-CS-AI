@@ -1,0 +1,371 @@
+{
+  "schemaVersion": 2,
+  "slug": "speech-audio",
+  "title": "语音与音频智能",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把采样波形变成时间和频率特征，再按任务输出文字、波形或声音标签。学完能复算无逐帧标注的识别损失，区分合成的两阶段误差，并为音频任务设计按说话者或原录音划分的评测。",
+  "why": "同群的自然语言处理通常接收文本，音频任务还要处理采样、说话时间与录音条件。本页讲语音识别（ASR）、文字转语音（TTS）和环境音标注，把时频特征和任务输出连起来；音频与图像、文本的跨模态对齐由多模态学习继续。开始前应能从深度学习前置算出小批量分类概率和交叉熵，并识别训练、验证、测试数据的角色。先从波形和帧读起，做 SA-E01–E06，随后完成 SA-E07–E12 的误差度量与实验。习题和门槛由本项目编写为 draft，各校课程独立制定作业和评分标准。",
+  "lesson": {
+    "intuition": "一段敲铃和念字的录音可以用同一个麦克风收进来，却对应三种不同的任务。转写要把发音随时间的变化变成有顺序的文字，录音师通常只给一句完整文字，无法指出每个字的准确起止。可以让网络为每小段声音提出几个候选，然后把能拼成同一句话的多种时间安排一起计入。合成从文字出发，还要决定话音持续多久、听起来怎样，最后生成有振幅的样点。环境声标注则可能同时给同一段贴上铃声和门响两个标签。选错输出单位或混用来自同一录音的片段，都会让结果难以解释。",
+    "definitions": [
+      {
+        "term": "采样率与量化",
+        "english": "sampling rate and quantization",
+        "statement": "每隔 1/fₛ 秒记录振幅称为均匀采样，fₛ 的单位是 Hz；量化把振幅映射到有限值。频率相差整数倍 fₛ 的复正弦给出相同样点，实余弦还会折叠正负频率，所以通常在采样或降采样前控制频带。",
+        "cite": {
+          "source": "SA-F",
+          "at": "§15.5.1 Sampling and Quantization 的采样率、Nyquist frequency 与降采样段落"
+        }
+      },
+      {
+        "term": "短时傅里叶变换",
+        "english": "short-time Fourier transform, STFT",
+        "statement": "给长度 L 的窗 w、帧移 H 和变换长度 K≥L，第 t 帧取 x[tH+n]w[n]，对 n=0,…,L−1 的样点求 Xₜ[k]=∑ x[tH+n]w[n] exp(−2πikn/K)。取 |Xₜ[k]| 或 |Xₜ[k]|² 得相应的幅度谱或功率谱。",
+        "cite": {
+          "source": "SA-M",
+          "at": "Lecture 5，印刷页 3–5 的短时分析与窗，以及页 10 的 Discrete Fourier Transform"
+        }
+      },
+      {
+        "term": "对数梅尔频谱",
+        "english": "log Mel spectrum",
+        "statement": "对帧内频率格施加按梅尔尺度配置的滤组权重 Mᵦₖ，再逐带取对数。例如功率约定 yₜᵦ=ln(max(ε,∑ₖ Mᵦₖ|Xₜ[k]|²))，ε>0。采用幅度或不同对数规则时应同步记录配置。",
+        "cite": {
+          "source": "SA-F",
+          "at": "§15.5.3 式 (15.15)，§15.5.4 Mel Filter Bank and Log、图 15.29"
+        }
+      },
+      {
+        "term": "连接时序分类",
+        "english": "connectionist temporal classification, CTC",
+        "statement": "给定输入 X，编码器为每个输出帧预测标签表加空白符 ∅ 的概率。对路径先合并相邻同符，再删除空白。路径概率是在给定 X 下逐帧相乘，目标字符串概率是全部可折叠到它的路径概率之和。",
+        "cite": {
+          "source": "SA-C",
+          "at": "§3.1 The CTC Output Layer，式 (2)–(3)"
+        }
+      },
+      {
+        "term": "词错误率",
+        "english": "word error rate, WER",
+        "statement": "在固定词切分和文本归一化规则下，以单位代价最短编辑对齐所得的替换 S、删除 D、插入 I 除以参考词数 N>0，即 (S+D+I)/N。汇总语料时先加编辑次数和参考词数，再相除。",
+        "cite": {
+          "source": "SA-S",
+          "at": "§16.6 ASR Evaluation: Word Error Rate，定义式及 Text normalization before evaluation"
+        }
+      },
+      {
+        "term": "声码器",
+        "english": "vocoder",
+        "statement": "在本页的两阶段合成中，先把文本预测为随时间变化的声学特征。声码器接收该特征并生成时域波形。丢失的相位和其它细节由生成模型补足，同一特征可以约束出多种合理波形。",
+        "cite": {
+          "source": "SA-T",
+          "at": "§2 Model Architecture、§2.1 Intermediate Feature Representation、图 1"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "把所有对齐的概率求和，变成逐帧可计算的 CTC 前向递推",
+      "claim": "给定 T≥1 个输出帧和非空目标 y，CTC 的目标概率等于记忆前缀状态的递推在最后两个状态的质量之和。",
+      "assumptions": [
+        "标签表不含空白 ∅。固定整段输入 X 后，路径符号在各帧按给定分布 pₜ 条件独立。",
+        "令 z=[∅,y₁,∅,…,yᵤ,∅]，位置 s 从 0 到 2u。路径符号按先合并相邻同符、再删除空白折叠。"
+      ],
+      "steps": [
+        "设 αₜ(s) 为填写前 t 帧、最终停在扩展标签的状态 s 的路径概率总和。第 1 帧只能从首空白或首标签起步，因此 α₁(0)=p₁(∅)，α₁(1)=p₁(y₁)，余项为 0。",
+        "停在同一状态 s 时再次写同一个符号，折叠后不增加所代表的前缀；从 s−1 走到 s 时依次写下另一个符号，已经过的位置不会倒退。",
+        "也可从 s−2 直接到非空白 zₛ，但只在 zₛ 与 zₛ₋₂ 不同时允许。相同标签若没有中间的空白就会合并为一个，因此此处必须经过 s−1。",
+        "按上一帧结束位置分成互斥路径，再把第 t 帧写出 zₛ 的概率相乘。结果为 αₜ(s)=pₜ(zₛ)·[αₜ₋₁(s)+αₜ₋₁(s−1)+Jₛαₜ₋₁(s−2)]，其中 Jₛ 只在上一步允许跳转时为 1，负下标视为 0。",
+        "前缀里每一段连续的非空白对应目标中的一个符号，连续空白对应两符之间或首尾的空白状态。每条能折叠成 y 的路径因此恰数一次。末态只能是最后标签或末空白，故 P(y|X)=α_T(2u−1)+α_T(2u)。",
+        "用 O(Tu) 个常数项更新即可得到概率，只保留前后两行时工作空间为 O(u)。单样本训练取 −ln P(y|X)。若路径是否存在只受长度约束，相邻同符每对另外占一个空白帧。"
+      ],
+      "conclusion": "训练目标累计全部合法对齐的概率。最优单条路径折叠出的文本可能输给许多中等概率路径共同支持的文本。",
+      "cite": {
+        "source": "SA-C",
+        "at": "§4.1 The CTC Forward-Backward Algorithm，初始化、式 (6)–(8) 与图 3"
+      }
+    },
+    "example": {
+      "title": "四帧识别两个相邻的 a",
+      "problem": "四帧只预测 a 与空白。a 的概率依次为 3/4、1/4、1/2、3/4，各帧的空白概率取补数。求输出 aa 的概率及单样本损失。",
+      "steps": [
+        "扩展状态顺序取 [∅, a, ∅, a, ∅]。两个 a 相同，禁止从第一个 a 横跨空白直接进入下一个 a。",
+        "用当前各帧的分母的累乘记整数分子。第 1 帧为 (1,3,0,0,0)/4，第 2 帧为 (3,4,9,0,0)/16，第 3 帧为 (3,7,13,9,0)/32。",
+        "第 4 帧得到 (3,30,20,66,9)/128。把末标签与末空白相加，得到 P=(66+9)/128=75/128。",
+        "穷举 16 条原始路径，只有 ∅a∅a、a∅∅a、a∅a∅、a∅aa、aa∅a 折叠成 aa。相应分子为 3、27、9、27、9，与递推合计一致。"
+      ],
+      "answer": "P(aa|X)=75/128，负对数似然为 ln(128/75)。",
+      "check": "若在第 2 帧到达第二个 a，说明跳过了必要空白。用穷举独立核对第 4 帧的两个接受状态。",
+      "cite": {
+        "source": "SA-C",
+        "at": "§4.1 式 (6)–(8) 的前向计算；四帧概率和目标为本页构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "窗口长度就是相邻特征帧之间的时间。",
+        "right": "帧长 L/fₛ 与帧移 H/fₛ 由两个量决定，重叠时帧移小于帧长。",
+        "cite": {
+          "source": "SA-F",
+          "at": "§15.5.2 Windowing，图 15.26"
+        }
+      },
+      {
+        "wrong": "CTC 先删空白再去重，结果一样。",
+        "right": "a∅a 应折叠为 aa。先删空白就会错误地消掉两个相邻目标中的一个。",
+        "cite": {
+          "source": "SA-S",
+          "at": "§16.5 CTC，图 16.13"
+        }
+      },
+      {
+        "wrong": "每个时刻选概率最高的标签，就得到概率最高的转写。",
+        "right": "这个操作找出最优单路径。多条路径可以指向同一串，求最优转写要按字符串累计概率。",
+        "cite": {
+          "source": "SA-S",
+          "at": "§16.5.1 CTC Inference，式 (16.16)–(16.18)"
+        }
+      },
+      {
+        "wrong": "把同一条原始音频切片后随机分到训练和测试，可以测新录音表现。",
+        "right": "同一原录音的通道、底噪和背景可能跨集合重复。先根据评测目的按原录音、说话者或设备分组，再把每组整体划入集合。",
+        "cite": {
+          "source": "SA-U",
+          "at": "ESC-50 dataset 的 Load the audio files and retrieve embeddings 与 Split the data"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "给定采样率、帧长与帧移，计算时间网格及不补齐的帧数。",
+    "对小样点数组计算离散频谱和对数梅尔滤组输出，写明幅度或功率约定。",
+    "为含重复符号的目标写出 CTC 递推和最短可行帧数，并用穷举核对。",
+    "实现折叠和编辑距离，使用相同文本规则给出参考词数和词错误率。",
+    "在文字到声学特征、特征到波形两个接口之间定位合成差异。",
+    "对同一音频片段做多标签阈值评估，并按原录音隔离训练和测试。"
+  ],
+  "coreTopics": [
+    "波形、采样与量化",
+    "分帧、频谱与对数梅尔滤组",
+    "语音识别与时间对齐",
+    "CTC 前向递推与解码",
+    "词错误率与分组评测",
+    "文本到声学特征与声码器",
+    "环境声识别与多标签阈值"
+  ],
+  "syllabus": [
+    {
+      "title": "采样波形与时间尺度",
+      "topics": [
+        "采样率决定样点的时间坐标，量化决定振幅的刻度。同一串样点可能来自不同模拟频率，改采样率之前需要控制折叠。",
+        "读 [SA-F] §15.5.1–15.5.2，做 SA-E01、E02。"
+      ]
+    },
+    {
+      "title": "短时频谱与梅尔滤组",
+      "topics": [
+        "加窗后逐帧计算频率格，再按滤组聚合并取对数。幅度和功率的定义需要在特征提取、训练与推理中统一。",
+        "读 [SA-M] 讲次印刷页 3–10、[SA-F] §15.5.3–15.5.4，做 SA-E03。"
+      ]
+    },
+    {
+      "title": "从声学帧到文字",
+      "topics": [
+        "编码器产生随时间排布的表示，转写目标文本长度由实际说了什么决定。编码器–解码器可利用已输出符号，CTC 则在整段输入既定后对每帧分别给出分布并边缘化对齐。",
+        "读 [SA-S] §16.1、16.3、16.5，做 SA-E04、E05。"
+      ]
+    },
+    {
+      "title": "前向概率和解码",
+      "topics": [
+        "扩展标签把空白作为状态，逐帧累积合法路径。训练求目标概率，推理比较多个文本候选；逐帧贪心只能保证选中概率最大的对齐。",
+        "读 [SA-C] §3.1–3.2、§4.1 及 [SA-S] §16.5.1–16.5.2，完成主例与 SA-E06。"
+      ]
+    },
+    {
+      "title": "转写指标和误差切片",
+      "topics": [
+        "在预先固定的文本切分和归一化上累计最小编辑操作。按场景分别列参考词数与错误次数，可以区分小组的困难和总体指标的权重。",
+        "读 [SA-S] §16.6，做 SA-E07、E08。"
+      ]
+    },
+    {
+      "title": "语音合成接口与评估",
+      "topics": [
+        "文本经声学模型预测时频表示，声码器生成波形。分别核对可懂度、自然度和耗时，可把特征预测问题与波形生成问题定位到不同接口。",
+        "读 [SA-T] §2、§3.2–3.3.1，做 SA-E09、E10。"
+      ]
+    },
+    {
+      "title": "环境音检测与标签评估",
+      "topics": [
+        "音频片段可有多个同时出现的事件，按类设分数并在验证集上选阈值。保持同一录音的切片在同一个集合，测试数据只用于最后报告。",
+        "读 [SA-U] About YAMNet、Run inference、Split the data，做 SA-E11、E12；音频与其它模态的对齐在多模态学习展开。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[SA-F] Speech and Language Processing · Chapter 15: Phonetics and Speech Feature Extraction",
+      "institution": "Daniel Jurafsky、James H. Martin",
+      "url": "https://web.stanford.edu/~jurafsky/slp3/15.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[SA-S] Speech and Language Processing · Chapter 16: Automatic Speech Recognition",
+      "institution": "Daniel Jurafsky、James H. Martin",
+      "url": "https://web.stanford.edu/~jurafsky/slp3/16.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[SA-M] MIT 6.345 · Lecture 5: Speech Signal Representation",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-345-automatic-speech-recognition-spring-2003/57ec152a0eb7a2050443307141299a09_lecture5.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SA-C] Connectionist Temporal Classification: Labelling Unsegmented Sequence Data with Recurrent Neural Networks",
+      "institution": "Graves、Fernández、Gomez、Schmidhuber",
+      "url": "https://www.cs.toronto.edu/~graves/icml_2006.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SA-T] Natural TTS Synthesis by Conditioning WaveNet on Mel Spectrogram Predictions",
+      "institution": "Shen 等",
+      "url": "https://arxiv.org/pdf/1712.05884",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[SA-U] Transfer learning with YAMNet for environmental sound classification",
+      "institution": "TensorFlow Core",
+      "url": "https://www.tensorflow.org/tutorials/audio/transfer_learning_audio",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "SA-F",
+      "sourceType": "教材",
+      "title": "[SA-F] Speech and Language Processing · Chapter 15: Phonetics and Speech Feature Extraction",
+      "institution": "Daniel Jurafsky、James H. Martin",
+      "url": "https://web.stanford.edu/~jurafsky/slp3/15.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SA-S",
+      "sourceType": "教材",
+      "title": "[SA-S] Speech and Language Processing · Chapter 16: Automatic Speech Recognition",
+      "institution": "Daniel Jurafsky、James H. Martin",
+      "url": "https://web.stanford.edu/~jurafsky/slp3/16.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SA-M",
+      "sourceType": "大学课程",
+      "title": "[SA-M] MIT 6.345 · Lecture 5: Speech Signal Representation",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-345-automatic-speech-recognition-spring-2003/57ec152a0eb7a2050443307141299a09_lecture5.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SA-C",
+      "sourceType": "其他",
+      "title": "[SA-C] Connectionist Temporal Classification: Labelling Unsegmented Sequence Data with Recurrent Neural Networks",
+      "institution": "Graves、Fernández、Gomez、Schmidhuber",
+      "url": "https://www.cs.toronto.edu/~graves/icml_2006.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SA-T",
+      "sourceType": "其他",
+      "title": "[SA-T] Natural TTS Synthesis by Conditioning WaveNet on Mel Spectrogram Predictions",
+      "institution": "Shen 等",
+      "url": "https://arxiv.org/pdf/1712.05884",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "SA-U",
+      "sourceType": "官方文档",
+      "title": "[SA-U] Transfer learning with YAMNet for environmental sound classification",
+      "institution": "TensorFlow Core",
+      "url": "https://www.tensorflow.org/tutorials/audio/transfer_learning_audio",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "SA-E01｜题目：单声道音频有 16000 个样点，采样率 16 kHz，窗长 400 个样点，帧移 160 个样点。不在两侧补齐，算窗时长、帧移时长、完整帧数、最后一帧起点和未覆盖的尾部样点数。\n解析：400/16000=25 ms，160/16000=10 ms。编号从零开始，最后可取起点 t·160≤16000−400。最大 t 为 97，故共 98 帧，末帧从样点 15520 开始，覆盖到 15919，还有 80 个样点在尾部。\n掌握检查：起点 t=0 本身也对应一帧。若函数使用居中补齐，必须另算帧数。"
+    },
+    {
+      "type": "证明题",
+      "description": "SA-E02｜题目：在 fₛ=8000 Hz 下，证明 1000 Hz 与 7000 Hz 的单位余弦取同样的样点，写出 n=0 至 4 的值，并说明降采样前为何需要低通。\n解析：7000=8000−1000，所以 cos(2π·7000n/8000)=cos(2πn−2π·1000n/8000)=cos(πn/4)。前五值是 1、√2/2、0、−√2/2、−1。高频在新的采样网格上会以低频的样点出现，降低采样率前可用低通压制超过新目标频带的分量。\n掌握检查：比较的是整数 n 上的相等。两个连续时间信号的真实频率仍不同。"
+    },
+    {
+      "type": "编程题",
+      "description": "SA-E03｜题目：用长度 4 的矩形窗，对 [2,0,−2,0] 求不归一化 DFT。只保留 k=0,1,2 的功率，把它分别与权重 (1/2,1,1/8) 和 (1,1/4,1/2) 点乘，再按 ε=1/16 的 max 下限取自然对数。\n解析：只有 n=0 和 n=2 有贡献，所以 X[k]=2−2 exp(−iπk)，按 k=0,1,2,3 是 [0,4,0,4]。单边功率是 [0,16,0]，此题不翻倍。两带能量分别为 16、4，输出 ln 16、ln 4。全零窗时两个输出都是 ln(1/16)。\n掌握检查：先聚合再取对数。示例约定采用功率，所以谱峰内是 16 而非 4。"
+    },
+    {
+      "type": "编程题",
+      "description": "SA-E04｜题目：实现 CTC 路径折叠。输入 [a,a,∅,a,b,b,∅,b] 和 [∅,∅]，分别打印输出。保存一个覆盖相邻双字的测试。\n解析：按原路径扫描，当该符号不同于上一个原始符号时视为新的连续段。只有非空白新段追加到输出，空白也要更新「上一个原始符号」。第一条先压缩为 [a,∅,a,b,∅,b]，删空白得 aabb。第二条得空字符串。\n掌握检查：设单元测试 B([a,∅,a])=aa。若直接比较上一个输出字符，会错误合并双字。"
+    },
+    {
+      "type": "证明题",
+      "description": "SA-E05｜题目：对只考虑符号排列的 CTC，证明目标 aaabb 的最短输出帧数。给一条可行路径，再把结论推广到任意非空目标。\n解析：五个目标符至少各占一帧。前三个 a 之间有两个相邻相同对，末尾 b 还有一对，所以另需三帧，至少八帧。a∅a∅ab∅b 恰用八帧且折叠正确。一般对长度 u 和相邻相同对数 r，逐对插一个空白即可，最短长度 u+r；若某些符号在相应帧的概率为零，还需另查可达概率。\n掌握检查：连续三个相同字符需要两个间隔，只有在输入符号相邻且相同的时候才加空白。"
+    },
+    {
+      "type": "综合题",
+      "description": "SA-E06｜题目：两帧都给 p(a)=2/5、p(∅)=3/5。逐帧贪心的结果是什么？穷举两帧路径，求总概率最大的折叠结果。\n解析：贪心路径 ∅∅ 的概率为 9/25，折叠为空。其余 a∅、∅a、aa 分别为 6/25、6/25、4/25，都折叠为 a，因此 P(a)=16/25。最高概率的输出为 a，两种输出的质量之和为 1。\n掌握检查：最大单路径归在空串；把 a 的三条路径加总之后，最优文本则为 a。"
+    },
+    {
+      "type": "编程题",
+      "description": "SA-E07｜题目：实现词级最小编辑距离计算。参考词为 [早上,我,乘车,去,学校]，预测词为 [早上,坐车,去,新,学校]。求 WER，并给出一条最短对齐中的 S、D、I。\n解析：令 D[i,j] 为前 i 个参考词到前 j 个预测词的最少操作，边界取 i 或 j，逐格取删、插、按词相同与否匹配或替换的最小值。填表末格 D[5,5]=3。一条最优路径删除「我」，把「乘车」换成「坐车」，在「去」后插入「新」，即各一次，WER=3/5=60%。\n掌握检查：两串已经切词，无需重新切。最短对齐可能不唯一，S、D、I 需注明对应路径，总次数相同。"
+    },
+    {
+      "type": "实验题",
+      "description": "SA-E08｜题目：两组转写中，干净组有 90 个参考词与 9 次编辑，吵闹组有 10 个参考词与 2 次编辑。给两个组的 WER、整体 WER、等权组均值，并设计复查。\n解析：两组分别为 9/90=10% 和 2/10=20%。总体为 (9+2)/(90+10)=11%，等权平均为 (10%+20%)/2=15%。复查时固定文本规则，把同一组同时列出词数、S/D/I 与说话者数，采用预先定义的同说话者干净与加噪配对检查噪声贡献。\n掌握检查：总体词率的权重是参考词数。仅凭两组总体不能推出噪声是唯一原因。"
+    },
+    {
+      "type": "综合题",
+      "description": "SA-E09｜题目：一个合成系统预测 140 帧，声码器为每帧输出 240 个样点，采样率 24 kHz，不裁剪。合成耗时 0.56 秒，计算样点数、时长和实时率 RTF=耗时/音频时长。给辨别合成接口误差的一项对照。\n解析：输出 140·240=33600 个样点，时长 33600/24000=1.4 秒，RTF=0.56/1.4=0.4。固定声码器和采样配置，分别输入同一语句的参考声学特征与预测特征，再盲听漏字与噪声。如果只有预测特征生成音频漏字，就先回查前级的时长或对齐，并保留对输入分布的解释。\n掌握检查：窗长用于分析同一帧的样点范围，题中的输出时长以帧移为口径。比较声学输入时应固定声码器。"
+    },
+    {
+      "type": "实验题",
+      "description": "SA-E10｜题目：同一批六个文本得到配对自然度评分，A=(4,2,4,3,5,4)，B=(4,3,3,4,4,5)。分别计算平均意见分（MOS）及 B−A 的平均配对差。设计一次可重复的放大实验。\n解析：A 总分 22，MOS=11/3；B 总分 23，MOS=23/6。六个 B−A 分别是 0、1、−1、1、−1、1，均值 1/6。扩展时事先固定评分尺度，盲化系统与播放顺序，用同文本配对并覆盖未见文本，每条记录评分人和样本。自然度和可懂度单独评，报告差异区间及文本构成。\n掌握检查：配对差按同一文本相减。六条分数只支持这批观察，泛化结论需更多覆盖和量化不确定性。"
+    },
+    {
+      "type": "编程题",
+      "description": "SA-E11｜题目：为铃、门两类打多标签。在三条录音上，真值分别为 {铃,门}、{铃}、空集，两类分数依次是 (0.70,0.60)、(0.80,0.55)、(0.51,0.20)。以分数不低于阈值为预测，比较 0.50、0.60、0.75 的 micro F1。\n解析：跨三个片段和两类累加 TP、FP、FN，micro F1=2TP/(2TP+FP+FN)。阈值 0.50 时有 (3,2,0)，得 3/4；0.60 时有 (3,0,0)，得 1；0.75 时只有第二条的铃声被发现，得 (1,0,2) 与 1/2。把 0.60 视为该验证样本上的候选，再在独立数据复测。\n掌握检查：分数等于 0.60 时命中，且同一录音可命中两个标签。最高单类的 argmax 会漏掉其它声源。"
+    },
+    {
+      "type": "实验题",
+      "description": "SA-E12｜题目：下列泄漏测试用 R 记原录音、末尾字母记切片。训练 {R1a,R1b,R2a,R3a}，验证 {R2b,R4a}，测试 {R1c,R4b,R5a}。找跨集合原录音，并按 R1–R3 训练、R4 验证、R5 测试重划，算每组片段数和重合数。\n解析：把各片段映射为原录音组，训练与测试重合 R1，训练与验证重合 R2，验证与测试重合 R4，共三个泄漏组。重划后 R1 有 3 片、R2 有 2 片、R3 有 1 片都在训练，R4 两片在验证，R5 一片在测试，得到 6/2/1，原录音重合数为零。真正评测还需根据目标决定是否把同一说话者或录制现场也并入同组。\n掌握检查：写脚本对三对集合逐一取组交集，不能只看到原始切片 ID 唯一就通过。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "从合成波形到序列损失和评估",
+      "description": "用两种频率及一条加入静音的合成波形跑分帧、功率和滤组。从固定的三种小帧概率表生成 CTC 目标概率，并与穷举比对。最后用按原录音划分的多标签表及不同场景的转写词表分别报 F1、WER 与分母，记录阈值选择的位置。以一段文字说明同样的梅尔表示进入声码器时应该怎样做参考特征对照。",
+      "deliverable": "标准库 Python 或小型脚本、音频合成配置、前向与穷举表、录音分组断言、分组 WER/F1 与声码器对照说明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立做对 SA-E01–E12 中至少 9 题，SA-E01、E04、E05、E06、E07、E12 必须正确，从四帧主例复算两个接受状态。",
+    "proficient": "完成 SA-E01–E12 和项目，用另一组含相邻重复的词目标核对递推，同时固定三种评测各自的归一化、阈值和分组依据。",
+    "researchReady": "另选新录音场景重做 SA-E08、E10–E12，交付语音可懂度和自然度的独立证据及无原录音重叠的划分。若进入多模态学习，也需满足其前置；小样本结果只覆盖所测的说话者、声音来源和条件。"
+  }
+}
