@@ -1,0 +1,357 @@
+{
+  "schemaVersion": 2,
+  "slug": "normalizing-flows",
+  "title": "Normalizing Flow",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用可逆变换把易采样的基分布变成复杂分布。学完能从雅可比推导精确连续密度，构造并测试耦合层，比较自回归流的生成与密度代价。",
+  "why": "生成模型提出如何抽样和评价观测数据的问题。多元微积分给出变量替换和局部体积因子。入门前应能算二阶行列式，并区分连续密度和区间概率。本页聚焦有限个同维可逆层，连续时间流和变分后验应用留到相邻专题。先读 [NF-P] 的换元，做 NF-E01–E03；然后用 [NF-R]、[NF-M]、[NF-G] 对照耦合、条件依赖和通道混合；最后依 [NF-H] 核对去量化与似然并做余题。习题和完成门槛是本项目编写的 draft，各来源另有考核。",
+  "lesson": {
+    "intuition": "把画着等密度网格的一张平面做可逆拉伸，采样时只需要在原网格抽点，再把这个点送到新位置。想评价一个新位置的密度，就往回找原来的点，同时检查附近的小面积放大了多少。若某处面积加倍，该处单位面积承担的概率质量就减半。模型用很多可逆层叠加变形，其中有的只改变一部分坐标，让前后的求解和局部尺度因子都简单。需要更强交互时，可以在层间改变哪部分坐标保持不动。",
+    "definitions": [
+      {
+        "term": "基分布与归一化流",
+        "english": "base distribution and normalizing flow",
+        "statement": "从已知密度 pZ 的随机变量 Z 出发，设 X=g(Z)，g 是可逆且正反向可微的同维变换。可按 g 采样，通过逆变换计算连续密度。",
+        "cite": {
+          "source": "NF-P",
+          "at": "§2.1 Definition and Basics"
+        }
+      },
+      {
+        "term": "雅可比与体积因子",
+        "english": "Jacobian and volume factor",
+        "statement": "Dg(z) 是 g 对 z 的导数矩阵，局部体积缩放为 |det Dg(z)|。取绝对值保留尺度，负行列式的符号描述方向反转。",
+        "cite": {
+          "source": "NF-P",
+          "at": "§2.1 的变量替换式"
+        }
+      },
+      {
+        "term": "对数行列式累加",
+        "english": "log-determinant accumulation",
+        "statement": "若 g=gₖ∘…∘g₁，令 zᵢ=gᵢ(zᵢ₋₁)，则 log|det Dg|=Σᵢlog|det Dgᵢ(zᵢ₋₁)|。各项在自己的输入点计算。",
+        "cite": {
+          "source": "NF-P",
+          "at": "§3 Constructing Flows Part I: Finite Compositions、Figure 2"
+        }
+      },
+      {
+        "term": "仿射耦合层",
+        "english": "affine coupling layer",
+        "statement": "把向量分成 A、B 两块，设 x_A=z_A、x_B=z_B⊙exp(s(z_A))+t(z_A)。固定 A 后可逐项反解 B，正向对数绝对行列式是 Σⱼsⱼ(z_A)。",
+        "cite": {
+          "source": "NF-R",
+          "at": "§3.2 Coupling layers、§3.3 Properties"
+        }
+      },
+      {
+        "term": "自回归流",
+        "english": "autoregressive flow",
+        "statement": "把 xᵢ 写为 zᵢ 的可逆变换，系数只依赖 x₁,…,xᵢ₋₁。三角依赖使行列式简化，但按数据坐标决定系数时，生成通常需要从前往后递推。",
+        "cite": {
+          "source": "NF-M",
+          "at": "§3.1 Autoregressive models as normalizing flows、§3.2 Relationship with Inverse Autoregressive Flow"
+        }
+      },
+      {
+        "term": "可逆通道混合",
+        "english": "invertible channel mixing",
+        "statement": "在每个空间位置用同一可逆矩阵 W 乘通道向量。对 H×Wₛ 个位置，整体对数绝对行列式为 H·Wₛ·log|det W|。",
+        "cite": {
+          "source": "NF-G",
+          "at": "§3.2 Invertible 1 × 1 convolution，式 (9)"
+        }
+      },
+      {
+        "term": "去量化",
+        "english": "dequantization",
+        "statement": "把量化后的整数 k 关联到连续区间 [k,k+1)。若对连续变量建模，整数的概率来自区间积分。均匀扰动训练给出该对数质量的下界。",
+        "cite": {
+          "source": "NF-H",
+          "at": "§3.1.1 Uniform Dequantization"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从事件概率相等得到两个方向的似然式",
+      "claim": "用 g 表示 z 到 x，f=g⁻¹。则 log pX(x)=log pZ(f(x))+log|det Df(x)|，等于 log pZ(z)−log|det Dg(z)|，其中 z=f(x)。",
+      "assumptions": [
+        "g 是同维支撑区域之间的可微双射，g 与逆映射可微，且在讨论点行列式非零。",
+        "基分布有密度。连续密度按相同的坐标与体积单位比较，公式在几乎处处成立。"
+      ],
+      "steps": [
+        "对数据域任意可测集合 B，事件 X∈B 等价于 Z∈f(B)，因此概率是 ∫_{f(B)} pZ(z)dz。",
+        "用多元换元把积分改写到 B，得到 ∫_B pZ(f(x))|det Df(x)|dx。从任意 B 得到密度式。",
+        "链式法则给 Df(g(z))Dg(z)=I。两矩阵行列式的绝对值乘积为 1，因此也可以用 pZ(z)/|det Dg(z)| 计算。",
+        "对 K 个层，乘积行列式来自链式法则。密度用正向生成的各层 logdet 求和后从基对数密度减去；若直接反向运行，则加逆方向的 logdet。",
+        "训练时往往手里有观测 x，先反推 z 再算基密度和体积项。生成时从 pZ 抽 z 再顺着 g 跑，两种用途应分别测试。"
+      ],
+      "conclusion": "放大体积会降低输出点处的密度。实现中为每个返回的 logdet 记录方向和求值点，以免重复变号。",
+      "cite": {
+        "source": "NF-P",
+        "at": "§2.1 Definition and Basics 的变量替换式与 §3 有限复合的分层累加"
+      }
+    },
+    "example": {
+      "title": "用二维耦合同时计算样本和连续密度",
+      "problem": "基分布为两个独立标准正态。取 g(z₁,z₂)=(z₁,2^{z₁}z₂+z₁)，给定 z=(1,2)，求输出、反解和该输出的对数密度。所有对数取自然底。",
+      "steps": [
+        "保持第一坐标 1，第二坐标是 2·2+1=5，因此 x=(1,5)。用 z₂=(x₂−x₁)2^{−x₁} 从 x 反解为 2。",
+        "雅可比第一行为 (1,0)，第二行是 (1+z₂2^{z₁}ln 2,2^{z₁})。在 z=(1,2) 行列式为 2，正向 logdet 为 ln 2。",
+        "标准二维正态的基对数密度是 −ln(2π)−(1²+2²)/2。减去 ln 2，得 −ln(4π)−5/2≈−5.031024。",
+        "也可沿逆方向加上逆 logdet −ln 2，得到相同的连续对数密度。"
+      ],
+      "answer": "x=(1,5)，逆回到 (1,2)，正向行列式 2，log pX(x)=−ln(4π)−5/2。",
+      "check": "第一坐标不变仍能影响第二坐标的尺度。用正向体积因子时要除以 2。",
+      "cite": {
+        "source": "NF-R",
+        "at": "§3.2–3.3 的仿射耦合和三角雅可比；数值参数为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "只要变换可逆，计算密度时就只需代入逆变换。",
+        "right": "一般还要乘逆映射的局部绝对体积因子。只有体积在当前位置不变时，该修正才为 1。",
+        "cite": {
+          "source": "NF-P",
+          "at": "§2.1 Definition and Basics"
+        }
+      },
+      {
+        "wrong": "耦合层的尺度和平移网络也必须各自可逆。",
+        "right": "由不变块直接算出两个网络的输出，并逐项解出改变块。要求的是尺度非零和整层可逆。",
+        "cite": {
+          "source": "NF-R",
+          "at": "§3.3 Properties 的逆变换"
+        }
+      },
+      {
+        "wrong": "自回归层在两个方向都可以同时求齐各坐标。",
+        "right": "按已知数据前缀产生参数时可以用掩码并行估密度；采样还没得到前缀时则依坐标递推。IAF 有不同的方向取舍。",
+        "cite": {
+          "source": "NF-M",
+          "at": "§3.1–3.2 中 MAF 与 IAF 的计算方向"
+        }
+      },
+      {
+        "wrong": "整数像素 k 的概率质量可以直接用连续密度 pX(k)。",
+        "right": "密度是单位体积的质量。整数概率需要对对应量化格积分，去量化训练的目标是可计算的下界。",
+        "cite": {
+          "source": "NF-H",
+          "at": "§3.1.1 Uniform Dequantization"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "指定变换方向后从事件积分推导换元，对照正向和逆向 logdet。",
+    "给定可逆的仿射变换，计算连续支持、点密度与区间概率。",
+    "实现二维耦合及其求逆，对照有限差分的雅可比与累加量。",
+    "比较固定掩码、交替掩码、通道混合和自回归依赖的作用。",
+    "在指定样本与单位下计算均值 NLL、去量化概率与 bits/dim。",
+    "设计测试发现极端尺度的浮点往返误差，并分别报告似然和数值残差。"
+  ],
+  "coreTopics": [
+    "基分布、双射和采样",
+    "变量替换与绝对雅可比",
+    "分层 logdet",
+    "仿射耦合、掩码及通道混合",
+    "自回归依赖与方向代价",
+    "连续似然及 bits/dim",
+    "量化格质量与去量化",
+    "有限精度测试"
+  ],
+  "syllabus": [
+    {
+      "title": "换元与生成方向",
+      "topics": [
+        "从基分布采样并通过可逆变换生成数据。计算点密度时按反函数找回基样本，同时调整体积。",
+        "读 [NF-P] §2.1，做 NF-E01、E02。"
+      ]
+    },
+    {
+      "title": "三角雅可比与层复合",
+      "topics": [
+        "耦合层固定一块，让其余块进行条件仿射变换。复合时累加不同层输入上的 logdet 并在反向按逆序撤销。",
+        "读 [NF-R] §3.2–3.5 与 [NF-P] §3 开头，做主例及 NF-E03、E04、E07、E08。"
+      ]
+    },
+    {
+      "title": "混合坐标与自回归",
+      "topics": [
+        "层间可用置换和可逆矩阵混合坐标。自回归依赖让估密度和采样的计算顺序不同。",
+        "读 [NF-G] §3.2 与 [NF-M] §3.1–3.2，做 NF-E05、E06。"
+      ]
+    },
+    {
+      "title": "最大似然及模型比较",
+      "topics": [
+        "从每个观测的基对数密度和 logdet 得到样本 NLL，再统一按样本或维度取平均。高似然只反映指定数据、单位及模型下的密度拟合。",
+        "读 [NF-P] §2.3.1 与 [NF-H] Table 1，做 NF-E09、E11。"
+      ]
+    },
+    {
+      "title": "离散数据和去量化",
+      "topics": [
+        "整数概率要从量化区间积分。用均匀噪声时，平均连续对数密度通过 Jensen 不等式给出对数质量下界。",
+        "读 [NF-H] §3.1.1–3.1.2，做 NF-E10。"
+      ]
+    },
+    {
+      "title": "诊断与节点边界",
+      "topics": [
+        "用往返误差、解析和数值 logdet 及采样检验定位问题。连续归一化流沿时间求解，而本页的计算依赖有限层复合。",
+        "读 [NF-P] §3 有限复合及 §4 Constructing Flows Part II 的引入，做 NF-E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[NF-P] Normalizing Flows for Probabilistic Modeling and Inference",
+      "institution": "George Papamakarios 等，JMLR",
+      "url": "https://www.jmlr.org/papers/volume22/19-1028/19-1028.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[NF-R] Density Estimation Using Real NVP",
+      "institution": "Laurent Dinh、Jascha Sohl-Dickstein、Samy Bengio",
+      "url": "https://arxiv.org/pdf/1605.08803",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[NF-M] Masked Autoregressive Flow for Density Estimation",
+      "institution": "George Papamakarios、Theo Pavlakou、Iain Murray，NeurIPS 2017",
+      "url": "https://proceedings.neurips.cc/paper/2017/file/6c1da886822c67822bcf3679d04369fa-Paper.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[NF-G] Glow: Generative Flow with Invertible 1×1 Convolutions",
+      "institution": "Diederik P. Kingma、Prafulla Dhariwal，NeurIPS 2018",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2018/file/d139db6a236200b21cc7f752979132d0-Paper.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[NF-H] Flow++: Improving Flow-Based Generative Models with Variational Dequantization and Architecture Design",
+      "institution": "Jonathan Ho 等，ICML 2019",
+      "url": "https://proceedings.mlr.press/v97/ho19a/ho19a.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "NF-P",
+      "sourceType": "其他",
+      "title": "[NF-P] Normalizing Flows for Probabilistic Modeling and Inference",
+      "institution": "George Papamakarios 等，JMLR",
+      "url": "https://www.jmlr.org/papers/volume22/19-1028/19-1028.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NF-R",
+      "sourceType": "其他",
+      "title": "[NF-R] Density Estimation Using Real NVP",
+      "institution": "Laurent Dinh、Jascha Sohl-Dickstein、Samy Bengio",
+      "url": "https://arxiv.org/pdf/1605.08803",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NF-M",
+      "sourceType": "其他",
+      "title": "[NF-M] Masked Autoregressive Flow for Density Estimation",
+      "institution": "George Papamakarios、Theo Pavlakou、Iain Murray，NeurIPS 2017",
+      "url": "https://proceedings.neurips.cc/paper/2017/file/6c1da886822c67822bcf3679d04369fa-Paper.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NF-G",
+      "sourceType": "其他",
+      "title": "[NF-G] Glow: Generative Flow with Invertible 1×1 Convolutions",
+      "institution": "Diederik P. Kingma、Prafulla Dhariwal，NeurIPS 2018",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2018/file/d139db6a236200b21cc7f752979132d0-Paper.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "NF-H",
+      "sourceType": "其他",
+      "title": "[NF-H] Flow++: Improving Flow-Based Generative Models with Variational Dequantization and Architecture Design",
+      "institution": "Jonathan Ho 等，ICML 2019",
+      "url": "https://proceedings.mlr.press/v97/ho19a/ho19a.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "NF-E01｜题目：Z 在 [0,1] 上均匀，X=3Z−2。求 X 的支撑、区间内部的密度及 P(−1≤X≤0)。\n解析：左端到 −2，右端到 1，所以支撑为 [−2,1]。导数 3，内部密度 1/3，外部为 0。所给区间长度 1，质量为 1/3；逆回去对应 Z∈[1/3,2/3]，也得 1/3。\n掌握检查：全支撑质量为 1。区间概率用长度与密度积分，点密度本身不代表质量。"
+    },
+    {
+      "type": "综合题",
+      "description": "NF-E02｜题目：Z 的密度为 exp(−z)（z≥0），X=3−2Z。求 x=1 的密度及 P(X≤1)，并写支撑。\n解析：Z≥0 推出 X≤3。x=1 对应 z=1，正向导数 −2，绝对值 2，故 pX(1)=exp(−1)/2≈0.183940。X≤1 等价 Z≥1，所以概率 exp(−1)≈0.367879。\n掌握检查：降序变换的支撑和概率不等式都要反向。绝对行列式不能带负号作为密度。"
+    },
+    {
+      "type": "综合题",
+      "description": "NF-E03｜题目：先算 g₁(z)=(2z₁,z₂+z₁)，再交换两坐标，最后算 g₂(u)=(u₁,3u₂+u₁)。输入 (1,2)，求中间点、最后点、合成行列式及逆回结果。\n解析：各层输出依次为 (2,3)、(3,2)、(3,9)。各层行列式为 2、−1、3，合成 −6，正向 logdet 为 ln 6。从最后点反解第二坐标得 (3,2)，交换得 (2,3)，再解原坐标得 (1,2)。\n掌握检查：两方向次序相反。置换会改行列式符号，但对 log|det| 的贡献为零。"
+    },
+    {
+      "type": "证明题",
+      "description": "NF-E04｜题目：证明只反复用固定第一块的二维耦合，第一边缘分布不变。取两层 g₁(z)=(z₁,z₂+z₁)、g₂(u)=(u₁+u₂,u₂)，算输入 (1,2) 的输出和 logdet，从中说明换块的作用。\n解析：每层第一坐标都等于上层第一坐标时，归纳得到最终 X₁=Z₁，边缘分布保留。给出的第二层改为固定第二坐标，(1,2)→(1,3)→(4,3)。各层行列式均为 1，所以总 logdet 为 0；第一坐标也能被第二坐标影响。\n掌握检查：影响坐标与改变体积分开验证。交替固定块可增强交互，即使该例总保体积。"
+    },
+    {
+      "type": "综合题",
+      "description": "NF-E05｜题目：某可逆 1×1 通道变换的两通道矩阵两行为 (1,2)、(3,1)。求输入通道 (1,2) 的输出。如果同一矩阵作用于 3 个空间位置，求整体绝对行列式和 logdet。\n解析：矩阵乘向量得 (5,5)，每个位置的行列式是 1−6=−5。按位置分组写整体导数矩阵为三块对角，所以绝对行列式是 5³=125，logdet=3ln 5。\n掌握检查：矩阵混合通道，空间位置各自应用。重复三次应乘对数或取绝对因子三次方。"
+    },
+    {
+      "type": "综合题",
+      "description": "NF-E06｜题目：自回归生成式为 x₁=z₁+1、x₂=2z₂+x₁、x₃=3z₃−x₂。输入 (1,−1,2)，求 x、逆回的 z 与正向行列式，并指出两个方向的数据依赖。\n解析：递推得 x=(2,0,6)。用 z₁=x₁−1、z₂=(x₂−x₁)/2、z₃=(x₃+x₂)/3，逆回 (1,−1,2)。三角雅可比对角为 1、2、3，行列式 6。采样时要先产生 x 的前缀；观测 x 已给出时可同时求各式。\n掌握检查：区分未知前缀与已知前缀。当条件参数用掩码网络得到时，此区别决定是否能并行。"
+    },
+    {
+      "type": "编程题",
+      "description": "NF-E07｜题目：实现主例耦合的 g、f 和各自 logdet。使用三个输入 z=(0,−1)、(1,2)、(−1,3)，要求最大往返坐标误差及配对 logdet 的和的绝对值都小于 10⁻¹²。\n解析：分别得到 x=(0,−1)、(1,5)、(−1,1/2)。正向返回 z₁ln 2，逆向返回 −x₁ln 2。在对应点上相加为 0；再逐样本比较 f(g(z)) 和 z。\n掌握检查：先验证两方向各自的返回值。只判往返可能放过两个 logdet 同时写错的情况。"
+    },
+    {
+      "type": "编程题",
+      "description": "NF-E08｜题目：在主例 z=(1,2) 处，以 ε=10⁻⁵ 分别沿两坐标计算 g 的中心差分列。写出目标雅可比并要求差分行列式与 2 相差小于 10⁻⁸。\n解析：目标两行为 (1,0)、(1+4ln 2,2)。例如差分第一列应先算 [g(z+εe₁)−g(z−εe₁)]/(2ε)，第二列改用 e₂。对组成的 2×2 矩阵算行列式，约为 2。\n掌握检查：用同一向量输入位置计算两列。差分只是小维调试，不应在训练时逐参数使用。"
+    },
+    {
+      "type": "综合题",
+      "description": "NF-E09｜题目：Z 为标准正态，g(z)=σz+μ，σ>0。数据为 (−1,3)。分别求 (μ,σ)=(0,1) 与 (1,2) 的均值负对数似然（negative log-likelihood，NLL）及后者减少量。\n解析：每个点 NLL 为 C+z²/2+ln σ，C=ln(2π)/2。第一组潜变量为 −1、3，平均平方 5，所以均值 C+5/2。第二组为 −1、1，平均平方 1，均值 C+1/2+ln 2。减少 2−ln 2，约 1.306853。\n掌握检查：标准差不是方差；换元代价是 ln σ。参数增大尺度同时改变归一项和潜坐标。"
+    },
+    {
+      "type": "证明题",
+      "description": "NF-E10｜题目：连续 Y 在 [0,2] 的密度为 3y²/8，令整数 K=⌊Y⌋。求 P(K=1) 并与 pY(1.5) 对照。证明 U∼Uniform[0,1] 时 E[ln pY(1+U)]≤ln P(K=1)。\n解析：在 [1,2] 积分得 [y³/8]₁²=7/8。中点密度 27/32，不等于积分。E[pY(1+U)]=∫₁²pY(y)dy=7/8，由对数凹性得 Jensen 不等式。直接积分对数，E[ln pY(1+U)]=ln 6−2，严格小于 ln(7/8)。\n掌握检查：质量须对整个量化格积分。格内密度非恒定时下界一般有差距。"
+    },
+    {
+      "type": "综合题",
+      "description": "NF-E11｜题目：两条二维样本的 NLL（自然对数单位）分别为 6ln 2、10ln 2。计算这组的每维比特数（bits per dimension）。两篇报告对像素用了不同缩放，可以直接对比吗？\n解析：相加得 16ln 2，除以样本数 2、维度 2 和 ln 2，得到 4 bits/dim。不同的缩放和离散化会改变比较对象及密度的体积单位；需还原到相同量化接口或以相同单位计算。\n掌握检查：对数底的转换和每维平均各做一次。报告包括预处理和去量化口径。"
+    },
+    {
+      "type": "实验题",
+      "description": "NF-E12｜题目：在 Python 浮点上测试 x₂=exp(s)z₂+1，z₂=1。分别取 s=−50 和 s=−5，记录 x₂、按 (x₂−1)/exp(s) 反解值、正反 logdet 及误差。解释给尺度设界的代价。\n解析：s=−50 时增量约 1.93×10⁻²²，常用双精度加到 1 后舍入为 1，逆回为 0。s=−5 时 x₂≈1.006738，逆回约为 1。正反 logdet 分别为 (−50,50) 与 (−5,5)。可控制尺度范围来减少失真，但会限制单层的伸缩，训练与推理要用同一规则。\n掌握检查：解析可逆性和浮点往返分别检验。logdet 能相消时，坐标仍可能有误差。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "用小型二维流拟合可复核密度",
+      "description": "生成有固定种子的二维连续数据。实现至少两个交替分块的仿射耦合，优化训练 NLL，并以独立数据报告 NLL、基空间样本统计和可比的二维抽样图。先用线性可逆变换测试正反和解析行列式，再做有限差分抽检和极端尺度试验。",
+      "deliverable": "可运行代码与种子、训练及评估拆分、正反 logdet 测试、损失表、估密度与抽样图、数值异常记录。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 NF-E01–E12 中至少九题，NF-E03、E07、E09、E10 必须正确。能从实际执行方向判断体积项的符号。",
+    "proficient": "完成 NF-E01–E12 与项目，对比单掩码和交替掩码，并报告双方的测试 NLL、往返误差与适用范围。",
+    "researchReady": "能用 NF-E06、E08、E10–E12 复核一个新流层或新的去量化方案，可继续讨论连续流和近似推断。小型密度结果无法单独说明高维数据上的生成质量或数值鲁棒性。"
+  }
+}

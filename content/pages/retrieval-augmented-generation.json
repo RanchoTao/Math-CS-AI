@@ -1,0 +1,331 @@
+{
+  "schemaVersion": 2,
+  "slug": "retrieval-augmented-generation",
+  "title": "检索增强生成",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "从外部语料取得片段，再生成可回溯到证据的答案。学完能实现小型检索与上下文构造，推导两类潜文档模型，并定位检索、生成和引证的失误。",
+  "why": "信息检索给出排序和候选评测，大语言模型负责按给定上下文生成。入门前，能用点积排三个候选，并能把两词元输出的条件概率乘开。本页串起语料版本、检索、生成与引用核验，索引结构的完整推导留给信息检索，模型参数训练在大语言模型节点展开。先读 [RG-D] 并做 RG-E01–E04，再读 [RG-R]、[RG-F] 复算主例及 RG-E05–E08，最后用 [RG-A] 做 RG-E09–E12，逐题对照解析。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "问虚构展馆的周末闭馆时间，需要先找正确馆名和生效日期的记录。索引可能返还去年的公告，也可能只返还了注明日期但缺时间的片段。即使把正确记录放进了上下文，模型仍可能在生成时忽略它或把引用指到别处。保存召回列表、最终打包结果和逐主张的证据映射，可以判断错误第一次出现在哪里。",
+    "definitions": [
+      {
+        "term": "密集双编码器",
+        "english": "dense bi-encoder",
+        "statement": "分别计算查询向量和片段向量，离线建片段索引，在线按 q·d 取得候选。",
+        "cite": {
+          "source": "RG-D",
+          "at": "§3.1 Overview 与 Eq. (1)"
+        }
+      },
+      {
+        "term": "前 k 检索命中率",
+        "english": "top-k retrieval accuracy",
+        "statement": "按问题平均，计算返回的 k 个片段是否至少有一个含可回答片段。每问命中与每问相关片段召回分开。",
+        "cite": {
+          "source": "RG-D",
+          "at": "§2 末尾的 top-k retrieval accuracy 定义"
+        }
+      },
+      {
+        "term": "潜在文档",
+        "english": "latent document",
+        "statement": "生成概率中以 z 表示支撑片段，对候选的权重和条件生成概率做边缘化。",
+        "cite": {
+          "source": "RG-R",
+          "at": "§2.1 的 RAG-Sequence Model 与 RAG-Token Model 两段"
+        }
+      },
+      {
+        "term": "逐序列与逐词元边缘化",
+        "english": "sequence and token marginalization",
+        "statement": "逐序列先在同一文档上乘完各条件概率再混合。逐词元在每步先混合文档再把结果相乘。",
+        "cite": {
+          "source": "RG-R",
+          "at": "§2.1 的 RAG-Sequence Model 与 RAG-Token Model 两段"
+        }
+      },
+      {
+        "term": "解码器融合",
+        "english": "Fusion-in-Decoder, FiD",
+        "statement": "分别编码问题与各候选片段的组合，再让解码器注意到拼接后的全部编码。",
+        "cite": {
+          "source": "RG-F",
+          "at": "Figure 2 与 Reading 段"
+        }
+      },
+      {
+        "term": "引用支持",
+        "english": "citation support",
+        "statement": "以待证主张为评测单位，检查所引证据的联合文本能否推出它。另查单条引用对支持是否相关。",
+        "cite": {
+          "source": "RG-A",
+          "at": "§3.3 Citation Quality 与 Figure 3"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "同一候选列表上的两种生成概率",
+      "claim": "设前 k 个文档权重 w_z 归一。逐序列概率为 Σ_z w_z∏ᵢ pᵢ(z)，逐词元概率为 ∏ᵢΣ_z w_z pᵢ(z)。",
+      "assumptions": [
+        "固定查询 x、候选集合和权重 w_z。pᵢ(z)=P(yᵢ∣x,z,y₁:ᵢ₋₁) 表示同一目标前缀下的条件概率。",
+        "原论文在全库分布上使用前 k 近似。本页数值例把候选内权重直接给成总和为 1。"
+      ],
+      "steps": [
+        "先对候选和文档条件回答建立联合概率。逐序列只取一次潜在文档，联合概率为 w_z∏ᵢ pᵢ(z)。",
+        "对 z 求和得到逐序列概率。文档概率只在每条完整生成路径前乘一次。",
+        "若每一步都对文档单独求和，则每个输出词元的预测概率为 Σ_z w_z pᵢ(z)。",
+        "按输出链式法则相乘，得到逐词元概率。展开时存在不同位置从不同文档取贡献的交叉项。",
+        "输出长度为 1 时两公式重合。长度更大时，混合顺序不同，可以在两文档两词元上算出差异。"
+      ],
+      "conclusion": "给定相同的分值和候选，两种模型仍可能给出不同的回答概率。二者的概率式也区别于一次将段落拼进提示的流水线。",
+      "cite": {
+        "source": "RG-R",
+        "at": "§2.1 的 RAG-Sequence Model 与 RAG-Token Model 两段"
+      }
+    },
+    "example": {
+      "title": "两段落支持不同输出位置",
+      "problem": "文档 A、B 权重为 2/3、1/3。对同一个固定的两词元目标，A 上条件概率为 (3/4,1/4)，B 上为 (1/4,3/4)。求两类边缘化概率。",
+      "steps": [
+        "A、B 的整序列条件概率都是 3/16，逐序列混合仍为 3/16。",
+        "逐词元时第一个权重和为 7/12，第二个为 5/12。",
+        "两步相乘得到 35/144，与 3/16=27/144 相差 1/18。"
+      ],
+      "answer": "逐序列 3/16，逐词元 35/144，此例差为 1/18。",
+      "check": "逐序列不重复乘同一个文档先验。逐词元使用的是同一个已固定的目标前缀。",
+      "cite": {
+        "source": "RG-R",
+        "at": "§2.1 两种模型公式，分数为本站构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "点积分数等于查询与文档的余弦相似度。",
+        "right": "点积还受向量范数影响。只有预先各自单位化时，点积才和余弦相同。",
+        "cite": {
+          "source": "RG-D",
+          "at": "§3.1 Overview 与 Eq. (1)"
+        }
+      },
+      {
+        "wrong": "前 k 检索命中便保证证据最后出现在输入。",
+        "right": "分别保存排序候选和实际阅读上下文，查预算、去重和截断会否删去支持。",
+        "cite": {
+          "source": "RG-F",
+          "at": "Figure 2 与 Reading 段"
+        }
+      },
+      {
+        "wrong": "经典 RAG-Token 的每个位置都会重新查询索引。",
+        "right": "原式使用给定查询的前 k 候选，再为不同输出位置分别做文档边缘化。",
+        "cite": {
+          "source": "RG-R",
+          "at": "§2.1 的 RAG-Sequence Model 与 RAG-Token Model 两段"
+        }
+      },
+      {
+        "wrong": "回答带有出处编号即可证明它得到支持。",
+        "right": "先解析编号实际指向的文档，再对每个主张核验多个引文的联合支持，并另查错误与冗余引用。",
+        "cite": {
+          "source": "RG-A",
+          "at": "§3.3 Citation Quality 与 Figure 3"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "用分数和明确的同分规则实现确定性的前 k 检索。",
+    "计算命中率与片段召回并解释两个分母不同的后果。",
+    "记录片段的版本、位置、预算与去重决策，复核证据是否被装入。",
+    "在两文档上推导并算出逐序列和逐词元概率。",
+    "在定长假设下比较拼接编码和解码器融合的注意力代价。",
+    "用分项计数、支持矩阵与理想证据对照诊断失败。"
+  ],
+  "coreTopics": [
+    "语料片段与版本",
+    "查询和密集向量",
+    "候选分数与证据命中",
+    "预算打包和上下文",
+    "潜文档边缘化",
+    "解码器融合",
+    "事实正确与引用支持",
+    "理想证据对照"
+  ],
+  "syllabus": [
+    {
+      "title": "语料、切分与稳定标识",
+      "topics": [
+        "为每段绑定文档 id、版本和偏移，按查询记录可回答的证据。对跨边界的重要词保留重叠以便后续测试。",
+        "阅读 [RG-D] §3.1 脚注 3 与 [RG-F] Retrieval 段，完成 RG-E01。"
+      ]
+    },
+    {
+      "title": "两阶段检索与可重复命中",
+      "topics": [
+        "查询和片段分开编码，以点积取候选，保留精确检索作系统对比。按问题命中与按相关片段计分分别计算。",
+        "阅读 [RG-D] §2 末尾、§3.1 Eq. (1) 和 [RG-R] §2.2，完成 RG-E02–E04。"
+      ]
+    },
+    {
+      "title": "从排序结果构造上下文",
+      "topics": [
+        "记录每段在打包前后的 id、位置与成本。多片段要求下，优先判断证据集是否齐备。",
+        "阅读 [RG-F] Figure 2 与 Reading 段，完成 RG-E05 和 E06。"
+      ]
+    },
+    {
+      "title": "生成条件与来源融合",
+      "topics": [
+        "固定候选比较逐序列和逐词元边缘化，再用 FiD 的分别编码、联合解码作为另一种条件生成。",
+        "阅读 [RG-R] §2.1 与 [RG-F] Reading 段，完成主例和 RG-E07、E08。"
+      ]
+    },
+    {
+      "title": "主张、引用与正确性",
+      "topics": [
+        "先按事实规则独立给答案打分，再比较每条主张和实际引用集合。多段共同支持时要记录互补关系。",
+        "阅读 [RG-A] §3.3 和 Figure 3，完成 RG-E09、E10。"
+      ]
+    },
+    {
+      "title": "故障定位与节点边界",
+      "topics": [
+        "在同一测试集比较真实检索、理想证据和空证据。分别归因索引覆盖、排序、截断以及读证据出错。",
+        "回看 [RG-D] §5.1 Table 2 与 [RG-F] Figure 3，完成 RG-E11、E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[RG-R] Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+      "institution": "Patrick Lewis 等",
+      "url": "https://arxiv.org/pdf/2005.11401",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[RG-D] Dense Passage Retrieval for Open-Domain Question Answering",
+      "institution": "Vladimir Karpukhin 等",
+      "url": "https://arxiv.org/pdf/2004.04906",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[RG-F] Leveraging Passage Retrieval with Generative Models for Open Domain Question Answering",
+      "institution": "Gautier Izacard、Edouard Grave",
+      "url": "https://arxiv.org/pdf/2007.01282",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[RG-A] Enabling Large Language Models to Generate Text with Citations",
+      "institution": "Tianyu Gao 等",
+      "url": "https://aclanthology.org/2023.emnlp-main.398.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "RG-R",
+      "sourceType": "其他",
+      "title": "[RG-R] Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+      "institution": "Patrick Lewis 等",
+      "url": "https://arxiv.org/pdf/2005.11401",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "RG-D",
+      "sourceType": "其他",
+      "title": "[RG-D] Dense Passage Retrieval for Open-Domain Question Answering",
+      "institution": "Vladimir Karpukhin 等",
+      "url": "https://arxiv.org/pdf/2004.04906",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "RG-F",
+      "sourceType": "其他",
+      "title": "[RG-F] Leveraging Passage Retrieval with Generative Models for Open Domain Question Answering",
+      "institution": "Gautier Izacard、Edouard Grave",
+      "url": "https://arxiv.org/pdf/2007.01282",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "RG-A",
+      "sourceType": "其他",
+      "title": "[RG-A] Enabling Large Language Models to Generate Text with Citations",
+      "institution": "Tianyu Gao 等",
+      "url": "https://aclanthology.org/2023.emnlp-main.398.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "编程题",
+      "description": "RG-E01｜题目：对 9 个词元，按长度 4、步幅 3 取窗口，首窗从下标 0 起，末尾保留不足四项的非空窗口。输出半开区间，再判断下标 3、4 是否至少在某个窗口中同时出现。\n解析：起点是 0、3、6，区间 [0,4)、[3,7)、[6,9)。第二窗内同时包含 3、4。记录每窗实际起止与源文档版本。\n掌握检查：不能把右端点算进本窗。对末尾先取 min(start+4,9)。"
+    },
+    {
+      "type": "编程题",
+      "description": "RG-E02｜题目：查询 (2,−1)，片段 A、B、C、D 向量分别为 (1,2)、(2,1)、(0,−3)、(1,0)。实现点积排序，相同分按 id 升序。求前 2 个。\n解析：分数依次为 0、3、3、2。按键 (负分,id) 升序得到 B、C、D、A，前二 B、C。\n掌握检查：同分时不用浮点非确定排序。记录分数语义为点积。"
+    },
+    {
+      "type": "基础题",
+      "description": "RG-E03｜题目：两查询各有两个相关段。前 2 结果分别命中 1 段和 0 段，前 4 分别命中 2 段和 1 段。求两种 k 下命中率及平均召回。\n解析：前 2 命中率为 1/2，平均召回 (1/2+0)/2=1/4；前 4 命中率为 1，平均召回 (1+1/2)/2=3/4。\n掌握检查：命中率每问最多记 1，召回要除以该问的相关段总数。"
+    },
+    {
+      "type": "实验题",
+      "description": "RG-E04｜题目：对三个查询，精确检索前 3 与近似检索前 3 的交集大小依次为 3、1、2。计算近似结果对精确结果的平均包含比例，并说明还要测什么。\n解析：包含比例为 (3+1+2)/9=2/3。对照候选集合的近似误差，另以独立标注测证据命中和最终回答。\n掌握检查：精确排序的候选是基准集合，证据相关性是另一份标注。"
+    },
+    {
+      "type": "编程题",
+      "description": "RG-E05｜题目：证据段按 A、B、C、D 排序，含标题和分隔符的成本为 5、4、2、3。预算 9，B 与 A 标为重复，顺序遍历跳过重复或超预算段。给出打包和余额。\n解析：接受 A 花费 5，跳过 B；接受 C 累计 7；D 要 3，余额 2，跳过。保留 [A,C]，剩 2。\n掌握检查：若支持主张的唯一段为 D，要将此次失败记到打包而非召回。"
+    },
+    {
+      "type": "实验题",
+      "description": "RG-E06｜题目：四个问题所需的证据集合是 {a,b}、{c}、{d,e}、{f}。实际输入分别含 {a}、{c,h}、{d,e}、{x}。求全证据覆盖率和至少一段命中率。\n解析：全集包含成立于第 2、3 问，覆盖 2/4。交集非空成立于第 1、2、3 问，命中 3/4。\n掌握检查：对多段推理题记录缺失哪一条，单段命中不能代理齐备率。"
+    },
+    {
+      "type": "证明题",
+      "description": "RG-E07｜题目：从主推导证明，若在每个输出位置 pᵢ(z) 对所有候选都相同，两种模型给同一概率。若只有一处随 z 变化呢？\n解析：共同因子各位置可从文档求和抽出。所有位置恒定时两式都为常量的乘积。仅一处变化时，两式都为其余常量的乘积乘该处的加权均值。用到 Σ_z w_z=1。\n掌握检查：固定同一回答与前缀；这是充分条件。多处随 z 变化也存在偶然相等的例子。"
+    },
+    {
+      "type": "综合题",
+      "description": "RG-E08｜题目：有 3 个等长输入片段，每段各包含 4 个已计入问题的词元。只数全自注意力编码矩阵中的位置对，比较整段串联与独立编码。\n解析：串联长度 12，矩阵有 144 对；独立编码 3×4²=48 对，前者是后者 3 倍。FiD 的解码器仍可从所有编码读取，这里没有计入交叉注意力。\n掌握检查：不要用这个局部代价直接断言总时延比。"
+    },
+    {
+      "type": "综合题",
+      "description": "RG-E09｜题目：三条输出主张分别引用 {a,b}、{c}、{d}。第一条只有 a 和 b 联合足够，第二条 c 与主张无关，第三条 d 单独支持。按主张算支持率，按引用算有效引用率，参与联合支持的两段都计有效。\n解析：第一、第三主张获支持，支持率 2/3。四次引用中 a、b、d 有效，有效率 3/4。\n掌握检查：分母分别是三个主张与四次引证，同一文档在不同主张下要单独计。"
+    },
+    {
+      "type": "编程题",
+      "description": "RG-E10｜题目：片段索引只含 v2:a、v2:b、v2:c 三个 id。检查引用数组 [v2:a,v1:b,v2:c,v2:c]。分别输出无效 id 数和有效唯一 id 数。\n解析：顺序查索引。v1:b 不存在，共 1 次无效；有效出现 3 次，去重后 {v2:a,v2:c} 共 2 个。失效或错版本时保留原始标记供定位。\n掌握检查：有效 id 验证可以自动做，证据能否支持主张要另判。"
+    },
+    {
+      "type": "实验题",
+      "description": "RG-E11｜题目：同一组 30 条问题，空证据答对 9 条，实际检索答对 17 条，人工给齐证据答对 24 条。计算两次提升，给出合理实验控制。\n解析：实际比空证据高 8/30=4/15；给齐证据比实际高 7/30。固定问题、答案规则、模型、提示和解码参数，另保存逐问转移。边际计数不能说明具体哪些题改对。\n掌握检查：理想对照可能改变上下文长度，记录可比预算。仍有 6 问失败，需要检查答案生成或标注。"
+    },
+    {
+      "type": "实验题",
+      "description": "RG-E12｜题目：40 条问题中实际输入含足量证据 25 条，其中答对 20 条；其余 15 条中答对 3 条。求分组正确率和整体正确率，并指出下一处值得检查的环节。\n解析：足证据组 20/25=4/5，缺证据组 3/15=1/5，总体 23/40。对证据齐备但答错的 5 条复核定位和合成；对缺证据却答对的 3 条查参数记忆或标注遗漏。\n掌握检查：先记录每问的证据判定与答案判定。观察差异不自动等于改变检索的因果效应。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "可回溯的虚构展馆问答",
+      "description": "用合成的展馆公告构造至少两个版本和若干近重复片段，预先标注问题的答案及必要证据。实现稳定检索、带成本打包、引用 id 检查，并对实际、空和人工证据条件输出逐问结果。可以使用明确标为模拟的生成器。",
+      "deliverable": "可运行的问答和评测脚本、带版本的语料与证据表、候选及输入日志、分项报告和三种失败样例。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 RG-E01–E12 中至少九题，RG-E02、E03、E05、E07 和 E09 正确。",
+    "proficient": "完成 RG-E01–E12 和项目，以新的语料快照复验版本冲突和至少两条多段证据问题。",
+    "researchReady": "用 RG-E08–E12 的日志开展语料覆盖、排序和引用的消融研究；报告适用于选定的证据集、生成方式和评测口径。"
+  }
+}

@@ -1,0 +1,346 @@
+{
+  "schemaVersion": 2,
+  "slug": "instruction-tuning",
+  "title": "指令微调",
+  "aliases": [],
+  "kind": "course",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "用指令、输入和示范输出训练已有语言模型。学完能审计序列化与损失掩码、计算任务的有效训练份额，并用留出任务检验未见指令的遵循情况。",
+  "why": "大语言模型提供词元、因果预测和解码接口，机器学习实验设计提供划分与可比基线。开始前，先画出三个词元的下一词元预测位置，再说清如何把同一输入的改写分到同一侧。本页覆盖监督指令训练、示范混合和留出评测。偏好优化节点接着研究用比较信号训练。本页先读 [IT-C]、[IT-L] 复算主例与 IT-E01–E03，再读三篇论文完成 IT-E04–E12，逐题对照解析。习题和完成门槛为本项目自编的 draft。",
+  "lesson": {
+    "intuition": "把同一个计数任务写成口语提问与「严格输出 JSON」两种要求，正确内容相同，合格输出可能不同。模型输入必须保留指令以便预测，训练可以只对指定回复位置计分。若两种写法共享原始输入，按行随机划分会把一题的改写泄漏到评测集中。另一个常被遗漏的区别是抽中的样本数和真正进入损失的目标词元数。检查这三个层面后，实验结果才有清楚的解释。",
+    "definitions": [
+      {
+        "term": "指令与任务模板",
+        "english": "instruction and task template",
+        "statement": "用自然语言、输入字段和输出约定表达任务；同一原始记录可有多个指令模板和输出形式。",
+        "cite": {
+          "source": "IT-F",
+          "at": "§2.1 与 Figure 4 的示例模板"
+        }
+      },
+      {
+        "term": "监督微调",
+        "english": "supervised fine-tuning, SFT",
+        "statement": "从已有模型出发，以示范目标的条件概率训练。因果模型通常把位置 t 的标签对到产生它的前一个位置的预测。",
+        "cite": {
+          "source": "IT-L",
+          "at": "Computing the loss 与 Label shifting and masking"
+        }
+      },
+      {
+        "term": "对话模板",
+        "english": "chat template",
+        "statement": "把角色、消息文本与控制标记序列化为模型所用的格式。训练与推理的生成起始提示由模板和运行阶段决定。",
+        "cite": {
+          "source": "IT-C",
+          "at": "How do I use chat templates? 与 Can I use chat templates in training?"
+        }
+      },
+      {
+        "term": "目标损失掩码",
+        "english": "target loss mask",
+        "statement": "指定哪些标签进入损失。被排除的前缀仍能作为可见上下文，注意力可见性需单独检查。",
+        "cite": {
+          "source": "IT-L",
+          "at": "Computing the loss 与 Label shifting and masking 与 Train on assistant messages only 与 Train on completion only"
+        }
+      },
+      {
+        "term": "任务混合",
+        "english": "task mixture",
+        "statement": "从任务池或数据源决定抽样份额，经过截断和掩码后再统计真正进入训练的目标词元。",
+        "cite": {
+          "source": "IT-F",
+          "at": "§2.4 Instruction tuning procedure"
+        }
+      },
+      {
+        "term": "未见任务留出",
+        "english": "held-out task split",
+        "statement": "在训练构造阶段隔离指定任务或任务族。以预先定义的划分回答泛化问题，并独立记录输入来源、任务族与模板范围。",
+        "cite": {
+          "source": "IT-N",
+          "at": "An Evaluation Split of Unseen Tasks 段与 §6.1、Table 3"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从序列化到掩码归一化",
+      "claim": "把每个保留的答案标签与预测它的 logit 对齐后，活跃词元平均损失为 L=−Σᵦ,ₜ mᵦₜ ln pθ(yᵦₜ∣yᵦ,<ₜ)/Σᵦ,ₜ mᵦₜ。",
+      "assumptions": [
+        "采用因果词元模型和二值标签掩码，至少有一个位置参与损失。以实际发送给模型的序列和模板为准。",
+        "所有例子分别形成有效上下文；若打包，须独立核对实现是否允许跨例读取及其位置处理。"
+      ],
+      "steps": [
+        "先序列化指令和回复。以下标签下标表示词元所在位置，因此第 t 个词元读取 t−1 位置产生的预测。",
+        "设 mᵦₜ=1 表示标签进入目标。保留用户词元给注意力，并使其标签掩码为零。补齐位置按运行规则排除。",
+        "对每个活跃标签求 −ln pθ(yᵦₜ∣yᵦ,<ₜ)，其和等于受监督位置条件概率乘积的负对数。",
+        "把总负对数除以活跃标签总数。若先各自除以每例活跃标签数，再对非空示范平均，就得到另一种明确的归约方式。",
+        "每例权重在词元平均中与其活跃长度成正比；逐例平均使每个非空示范同权。训练批与实验记录要注明选用的分母。"
+      ],
+      "conclusion": "从实际模板、偏移标签与掩码可重算单批损失；再按任务累计活跃词元，解释样本混合与损失权重。",
+      "cite": {
+        "source": "IT-L",
+        "at": "Computing the loss 与 Label shifting and masking；逐例归约比较为本页推导"
+      }
+    },
+    "example": {
+      "title": "比较同一批次的两种平均",
+      "problem": "两个已掩码示范的活跃目标概率分别为 (1/2,1/4) 与 (1/8)。计算活跃词元平均与逐例平均，使用自然对数。",
+      "steps": [
+        "首例负对数和为 3 ln 2，第二例也是 3 ln 2。",
+        "在三个活跃词元上平均，(3+3) ln 2/3=2 ln 2。",
+        "逐例平均时先得到 (3/2) ln 2 与 3 ln 2，再取平均得到 (9/4) ln 2。"
+      ],
+      "answer": "词元平均约 1.3863，逐例平均约 1.5596。",
+      "check": "归约分母来自掩码后的元素。逐例平均要进行两次除法。",
+      "cite": {
+        "source": "IT-L",
+        "at": "Computing the loss 与 Label shifting and masking；概率为本页构造"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "用零掩码去掉提示标签后，模型也无法看见提示。",
+        "right": "先检查损失掩码，再看单独的注意力可见性。有效指令应仍能条件化目标预测。",
+        "cite": {
+          "source": "IT-L",
+          "at": "Computing the loss 与 Label shifting and masking 与 Train on assistant messages only 与 Train on completion only"
+        }
+      },
+      {
+        "wrong": "训练已有完整示范时总应追加与推理相同的生成起始提示。",
+        "right": "检查模板文档和实际序列。完整训练对话通常关闭额外生成起始提示，还要避免重复加控制标记。",
+        "cite": {
+          "source": "IT-C",
+          "at": "How do I use chat templates? 与 Can I use chat templates in training?"
+        }
+      },
+      {
+        "wrong": "多个模板的得分差可在测试集看完后只报最高的一项。",
+        "right": "评测前定模板汇总方式，报告中位数与散布可呈现措辞敏感性。",
+        "cite": {
+          "source": "IT-T",
+          "at": "Evaluation 段与 Figure 6"
+        }
+      },
+      {
+        "wrong": "训练数据中使用了同一原题的改写，仍可声称评估的是未见任务。",
+        "right": "同时审核来源重叠与任务归属，按声明的留出单位生成划分，逐项记录例外。",
+        "cite": {
+          "source": "IT-F",
+          "at": "§2.2 与 Appendix C 的污染分析"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "序列化带角色的三轮示范并核对紧邻预测位置与目标掩码。",
+    "对同一批次复算词元平均和逐例平均交叉熵，标明分母。",
+    "对掩码批的一行 softmax 证明梯度并核对和为零。",
+    "给定任务规模和长度分布计算示范配额与有效目标词元配额。",
+    "按来源组和留出任务查泄漏，分别计算宏、微准确率。",
+    "实现结构与内容双重验收，在固定配额下比较配对评测结果。"
+  ],
+  "coreTopics": [
+    "自然语言指令与构造模板",
+    "因果监督微调",
+    "角色序列化与目标掩码",
+    "示范混合、截断和目标词元预算",
+    "来源分组和任务留出",
+    "格式及语义校验",
+    "模板稳定性与配对评测"
+  ],
+  "syllabus": [
+    {
+      "title": "任务示范与模型入口",
+      "topics": [
+        "用同一输入写两种任务模板并明确输出规范。保留角色消息的原始结构，另审计最后的词元序列。",
+        "读 [IT-F] §2.1、[IT-C] How do I use chat templates?，做 IT-E01。"
+      ]
+    },
+    {
+      "title": "标签偏移与训练目标",
+      "topics": [
+        "从预测位置收集活跃标签，写出掩码条件似然。用不同答案长度验证两种归约。",
+        "读 [IT-L] Computing the loss、Label shifting and masking，复算主例及 IT-E02、E03。"
+      ]
+    },
+    {
+      "title": "混合、长度与样本打包",
+      "topics": [
+        "记录抽样分母、活跃长度和截断位置。验证打包与只训练回复时配置真的生效。",
+        "读 [IT-F] §2.4、[IT-T] Training、[IT-L] Packing，做 IT-E04–E06。"
+      ]
+    },
+    {
+      "title": "留出与污染检查",
+      "topics": [
+        "用来源、任务族、模板、评测集分别解释结论。对同一来源的近重复记录执行分组。",
+        "读 [IT-F] §2.2 和 Appendix C、[IT-N] An Evaluation Split of Unseen Tasks，做 IT-E07、E08。"
+      ]
+    },
+    {
+      "title": "指令遵循的分项评测",
+      "topics": [
+        "记录输出能否解析及内容是否正确，并报告两者交集。以固定模板族的分数分布呈现敏感性。",
+        "读 [IT-T] Evaluation 段与 Figure 6、[IT-N] §6.1 和 Table 3，做 IT-E09、E10。"
+      ]
+    },
+    {
+      "title": "受控比较与节点边界",
+      "topics": [
+        "比较同一批题与模板时记录训练词元预算、基线和方差。偏好优化节点再研究由回答比较形成的学习信号。",
+        "对照 [IT-F] Appendix B.1 的模板数量实验，完成 IT-E11、E12 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[IT-F] Finetuned Language Models Are Zero-Shot Learners",
+      "institution": "Jason Wei 等",
+      "url": "https://arxiv.org/pdf/2109.01652",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[IT-T] Multitask Prompted Training Enables Zero-Shot Task Generalization",
+      "institution": "Victor Sanh 等",
+      "url": "https://arxiv.org/pdf/2110.08207",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[IT-N] Super-NaturalInstructions: Generalization via Declarative Instructions on 1600+ NLP Tasks",
+      "institution": "Yizhong Wang 等",
+      "url": "https://arxiv.org/pdf/2204.07705",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[IT-L] TRL v0.23.1 · SFT Trainer",
+      "institution": "Hugging Face",
+      "url": "https://huggingface.co/docs/trl/v0.23.1/en/sft_trainer",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[IT-C] Transformers v4.45.2 · Chat Templates",
+      "institution": "Hugging Face",
+      "url": "https://huggingface.co/docs/transformers/v4.45.2/en/chat_templating",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "IT-F",
+      "sourceType": "其他",
+      "title": "[IT-F] Finetuned Language Models Are Zero-Shot Learners",
+      "institution": "Jason Wei 等",
+      "url": "https://arxiv.org/pdf/2109.01652",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "IT-T",
+      "sourceType": "其他",
+      "title": "[IT-T] Multitask Prompted Training Enables Zero-Shot Task Generalization",
+      "institution": "Victor Sanh 等",
+      "url": "https://arxiv.org/pdf/2110.08207",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "IT-N",
+      "sourceType": "其他",
+      "title": "[IT-N] Super-NaturalInstructions: Generalization via Declarative Instructions on 1600+ NLP Tasks",
+      "institution": "Yizhong Wang 等",
+      "url": "https://arxiv.org/pdf/2204.07705",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "IT-L",
+      "sourceType": "官方文档",
+      "title": "[IT-L] TRL v0.23.1 · SFT Trainer",
+      "institution": "Hugging Face",
+      "url": "https://huggingface.co/docs/trl/v0.23.1/en/sft_trainer",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "IT-C",
+      "sourceType": "官方文档",
+      "title": "[IT-C] Transformers v4.45.2 · Chat Templates",
+      "institution": "Hugging Face",
+      "url": "https://huggingface.co/docs/transformers/v4.45.2/en/chat_templating",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "编程题",
+      "description": "IT-E01｜题目：词元角色依次为 system、user、user、assistant 起始标记、答词甲、答词乙、结束符 EOS、pad。规则仅计答案和 EOS。写程序返回标签掩码和参与预测的 logit 下标，从 0 计。\n解析：掩码是 [0,0,0,0,1,1,1,0]。取得标签下标 4、5、6，各减一得 logit 下标 3、4、5。此规则为题设，项目应检查真实模板的标记。\n掌握检查：明确第 3 个 logit 预测第 4 个标签。越界标签和 pad 均不计。"
+    },
+    {
+      "type": "编程题",
+      "description": "IT-E02｜题目：目标概率按序为 [1/2,1/16,1/8,1/4]，标签掩码为 [1,0,1,0]。计算正确平均损失与全计时的对照。\n解析：四项负对数系数为 [1,4,3,2]。掩码后为 (1+3) ln 2/2=2 ln 2；全计为 (1+4+3+2) ln 2/4=(5/2) ln 2。\n掌握检查：损失排除一项不改变它在因果前缀中的可见性。"
+    },
+    {
+      "type": "证明题",
+      "description": "IT-E03｜题目：类别概率为 (0.7,0.2,0.1)，正确类为下标 1。对未归约的负对数似然求三个 logit 的梯度并说明和为零。\n解析：−ln p₁=−z₁+ln(Σⱼ exp zⱼ)，求偏导得 pⱼ−1{j=1}，即 (0.7,−0.8,0.1)。概率和与指示项之和均为 1。若进入词元平均，还要除以活跃词元数。\n掌握检查：梯度分量带符号。求导对象是 logits，概率坐标的偏导形式不同。"
+    },
+    {
+      "type": "基础题",
+      "description": "IT-E04｜题目：A 有 900 个样本且每个有 10 个目标词元，B 有 100 个样本且每个有 30 个目标词元。求按示范计数抽样时的两个份额，再用两任务等概率比较。\n解析：按计数抽样时示范份额为 9/10、1/10，词元份额为 9000/12000=3/4 和 1/4。等任务抽样的示范份额各 1/2，等次数下的词元比为 10∶30，即 1/4、3/4。\n掌握检查：用实际活跃长度；题中有效长度恒定，实际需要统计截断后的长度。"
+    },
+    {
+      "type": "基础题",
+      "description": "IT-E05｜题目：仍用 IT-E04 的池，令 pᵢ∝√Nᵢ，独立抽取 200 次，每次先抽任务再有放回抽实例。计算期望次数。\n解析：权重是 30、10，所以 p=(3/4,1/4)。将两个概率乘 200 得期望 (150,50)。\n掌握检查：这里给的是期望；固定任务配额与独立有放回抽样的波动不同。"
+    },
+    {
+      "type": "编程题",
+      "description": "IT-E06｜题目：完整序列由 10 个前缀词元和 5 个目标组成，长度预算为 12。实现两种示意规则并返回活跃标签数。规则一保留整个前缀再截尾，规则二为完整目标保留五位并选择七个允许保留的前缀词元。\n解析：规则一返回 2。规则二返回 5，需另验证保留了必要指令和角色控制词元，无法保留时应拒绝或重构样本。两种结果总长均为 12。\n掌握检查：边界同时检查长度、角色、EOS 和至少一个有条件的答案标签。"
+    },
+    {
+      "type": "编程题",
+      "description": "IT-E07｜题目：来源组 x={a,b}、y={c}、z={d,e}。已有 train={a,c}、test={b,d,e}。找泄漏记录，构造来源互斥的划分且测试保留 d,e。\n解析：x 同时出现在两侧，测试的 b 与训练 a 同源。把 b 也归入训练，训练 {a,b,c}、测试 {d,e}。若还要任务族留出，要另外按任务族核对这两个集合。\n掌握检查：改写或模板变化不会使来源 id 改变。审计按来源分组，评测声明列出任务和模板的单位。"
+    },
+    {
+      "type": "基础题",
+      "description": "IT-E08｜题目：任务准确计数是 A 80/100、B 3/10。计算微平均和宏平均，解释各在回答什么。\n解析：微平均是 83/110≈0.7545，表示这套混合中的逐项正确率。宏平均是 (0.8+0.3)/2=0.55，表示两任务等权的平均正确率。\n掌握检查：报告总样本数和每任务率。严格比较时固定划分、口径与聚合权重。"
+    },
+    {
+      "type": "编程题",
+      "description": "IT-E09｜题目：输出依次是 {\"answer\":3}、{\"answer\":\"3\"}、{\"answer\":4}。严格格式要求 JSON 对象唯一键为 answer、值为整数；内容评测允许将十进制字符串转成整数，正确值为 3。计算两个标记及联合通过率。\n解析：严格格式标记为 [真,假,真]，内容标记为 [真,真,假]。只有首项联合通过，比例 1/3。程序先解析，验证键集和值类型，再按独立内容约定转换。\n掌握检查：在 Python 中严格整数可用 type(value) is int，避免把布尔值接受为 JSON 整数。"
+    },
+    {
+      "type": "实验题",
+      "description": "IT-E10｜题目：五个预先确定的模板得分为 0.40、0.65、0.55、0.75、0.35。约定排除整体中位数后分别取低两项、高两项的中位数为四分位点。求中位数和四分位距。\n解析：排序得 (0.35,0.40,0.55,0.65,0.75)。Q₁=0.375，Q₃=0.70，中位数 0.55，四分位距 0.325。额外记录同一任务内各模板结果。\n掌握检查：把四分位定义和聚合单位写清楚；不同估计方式对小样本会产生差异。"
+    },
+    {
+      "type": "实验题",
+      "description": "IT-E11｜题目：对三个固定评测任务，基线分数为 (0.60,0.55,0.70)，微调后为 (0.64,0.52,0.72)。按任务给出配对差和等任务平均，并写比较条件。\n解析：差为 (+0.04,−0.03,+0.02)，等任务平均 +0.01，两个任务改善。保留同样的评测样本、模板和解码规则。若比较两种训练混合，固定或记录有效目标词元、步数、来源配比与预算。\n掌握检查：同时报告下降任务。三项差值不足以单独作统计显著性声明。"
+    },
+    {
+      "type": "实验题",
+      "description": "IT-E12｜题目：40 个输出中，30 个内容正确，28 个格式正确，24 个同时正确。列出四格表并说明下一次复核如何设计。\n解析：双通过 24，仅内容通过 6，仅格式通过 4，两者都失败 40−24−6−4=6。联合通过率 24/40=0.60。预先固定评分器和模板，在留出的指令族绘制同一张表，人工核查分歧。\n掌握检查：分开记录格式解释与内容判断。只知道两个边际时一般无法复原联合数。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "复现小型指令遵循审计",
+      "description": "构建两个合成来源组和一个未见指令族，需要既有可独立求值的答案又有格式约定。输出角色、标签掩码、每任务活跃目标与被截断示范的计数。比较两种数据配额，对同一测试集报告格式、内容、联合的配对得分。可使用明确标为模拟的预测器。",
+      "deliverable": "可重复运行的训练数据与评测脚本、划分表、目标词元清单和分项结果。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 IT-E01–E12 至少九题，IT-E01、E02、E04、E07–E09 正确。",
+    "proficient": "独立完成 IT-E01–E12 和项目，在新合成任务上重做目标掩码、两种聚合及来源泄漏检查。",
+    "researchReady": "用 IT-E07–E12 的审计记录进入偏好优化，比较不同信号在固定划分上的影响。有限样本的指令遵循分数只支持该划分和评分规则下的结果。"
+  }
+}
