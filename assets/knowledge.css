@@ -317,3 +317,51 @@ a.pg:hover { border-color: var(--ink); transform: translateY(-2px); }
 .kn-main { min-width: 0; }
 .intuition, .def dd, .derivation, .example, .miscon li { overflow-wrap: anywhere; }
 @media (max-width: 640px) { .derivation, .example { padding: 18px 16px; } .steps li { padding-left: 34px; } }
+
+/* Practice: judged exercises */
+.ex-board { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin: 0 0 14px; padding: 14px 18px; border-radius: 14px; background: var(--paper-2); }
+.ex-board p { margin: 0; font-size: 13px; line-height: 1.7; }
+.ex-board strong { font-family: var(--font-display); font-size: 26px; font-weight: 600; color: var(--c); }
+.exercise.is-judged header { gap: 10px; }
+.exercise.is-judged .ex-n { margin-left: auto; }
+.ex-status { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; }
+.ex-status:empty { display: none; }
+.ex-status.is-pass, .ex-status.is-self { background: var(--ai-tint); color: var(--ai); }
+.ex-status.is-partial { background: var(--math-tint); color: var(--math); }
+.ex-status.is-fail { background: var(--cs-tint); color: var(--cs); }
+.ex-status.is-viewed { background: var(--paper-3); color: var(--ink-2); }
+.ex-parts { display: grid; gap: 10px; margin: 14px 0 4px; }
+.ex-part { display: grid; grid-template-columns: minmax(7em, 13em) minmax(0, 1fr); gap: 4px 12px; align-items: center; }
+.ex-label { font-size: 14px; color: var(--ink-2); line-height: 1.5; }
+.ex-input { width: 100%; min-width: 0; height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); font: 15px var(--font-mono); }
+.ex-input::placeholder { color: var(--ink-4); font-family: var(--font-sans); font-size: 13px; }
+.ex-input:focus, .ex-editor:focus { outline: 2px solid color-mix(in srgb, var(--c) 55%, transparent); outline-offset: 1px; }
+.ex-verdict { grid-column: 2; font-size: 13px; min-height: 0; }
+.ex-verdict:empty { display: none; }
+.is-ok { color: var(--ai); }
+.is-bad { color: var(--cs); }
+.ex-choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.ex-choice { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); font-size: 14px; cursor: pointer; }
+.ex-choice[aria-pressed="true"] { border-color: var(--c); background: var(--tint, var(--paper-2)); color: var(--c); font-weight: 600; }
+.ex-code { margin: 14px 0 4px; }
+.ex-sub { margin: 10px 0 6px !important; font-size: 11px !important; letter-spacing: .12em; color: var(--ink-3); }
+.ex-tests, .ex-results { margin: 0 0 8px; padding-left: 1.2em; font-size: 13px; line-height: 1.8; overflow-wrap: anywhere; }
+.ex-tests code, .ex-results code { font-size: 12.5px; }
+.ex-editor { display: block; width: 100%; min-height: 220px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); font: 13.5px/1.6 var(--font-mono); tab-size: 4; resize: vertical; white-space: pre; overflow: auto; }
+.ex-rubric { margin: 14px 0 4px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 12px; }
+.ex-rubric legend { padding: 0 6px; font-size: 13px; color: var(--ink-2); }
+.ex-rubric label { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; font-size: 14px; line-height: 1.7; cursor: pointer; }
+.ex-rubric input { margin-top: 6px; flex: none; }
+.ex-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.ex-btn { --h: 38px; padding: 0 16px; font-size: 14px; border-color: var(--rule); background: transparent; color: var(--ink); cursor: pointer; }
+.ex-btn.is-primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.ex-btn:disabled { opacity: .55; cursor: progress; }
+.ex-out p { margin: 10px 0 4px; font-size: 14px; }
+.ex-log { margin: 0; padding: 10px 12px; max-height: 240px; overflow: auto; border-radius: 10px; background: var(--paper-2); font: 12.5px/1.6 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.exercise .solution { margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--rule); }
+.ex-check { color: var(--ink-2); }
+.ex-check .mono { margin-right: 10px; font-size: 11px; letter-spacing: .12em; color: var(--ink-3); }
+@media (max-width: 640px) {
+  .ex-part { grid-template-columns: 1fr; }
+  .ex-verdict { grid-column: 1; }
+}

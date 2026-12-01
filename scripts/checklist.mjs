@@ -3,7 +3,7 @@
 //   node scripts/checklist.mjs <slug> [<slug> ...]
 //   node scripts/checklist.mjs --path ml-foundations
 import fs from "node:fs";
-import { checkPage, formatReport } from "./lib/checklist.mjs";
+import { checkPage, formatReport, exerciseProblems } from "./lib/checklist.mjs";
 
 const catalog = JSON.parse(fs.readFileSync("data/catalog.json", "utf8"));
 const manifest = JSON.parse(fs.readFileSync("content/manifest.json", "utf8"));
@@ -29,5 +29,11 @@ for (const target of targets) {
   const results = checkPage(page, { root: ".", node: n });
   if (results.some((r) => !r.ok)) failed += 1;
   console.log(formatReport(page.slug, results));
+  // spell out what is wrong with each judged exercise
+  const ex = page.exercises || [];
+  if (ex.some((e) => e.stem)) for (const e of ex) {
+    const p = e.stem ? exerciseProblems(e) : ["仍是旧格式（只有 description）"];
+    if (p.length) console.log(`    ${e.id || "(无编号)"}：${p.join("；")}`);
+  }
 }
 process.exit(failed ? 1 : 0);

@@ -29,6 +29,16 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check exercise reference solutions
+        run: |
+          pip install --quiet numpy
+          python scripts/check-exercises.py
+
       - name: Validate graph and knowledge content
         run: |
           npm run check
@@ -41,13 +51,15 @@ jobs:
 
       - name: Validate static site
         run: |
-          for f in index.html knowledge.html assets/base.css assets/atlas.css assets/atlas.js assets/knowledge.css assets/knowledge.js \
+          for f in index.html knowledge.html assets/base.css assets/atlas.css assets/atlas.js assets/knowledge.css assets/knowledge.js assets/judge.js assets/practice.js assets/pyworker.js assets/judge_harness.py \
                    assets/fonts/display-sc.woff2 assets/fonts/instrument-serif.woff2 data/catalog.json data/catalog.js \
                    content/manifest.json content/courses/manifest.json content/experiences/manifest.json; do
             test -s "_site/$f" || { echo "missing $f"; exit 1; }
           done
           node --check _site/assets/atlas.js
           node --check _site/assets/knowledge.js
+          node --check _site/assets/judge.js
+          node --check _site/assets/practice.js
           node --check _site/data/catalog.js
           node --check _site/assets/theme.js
 

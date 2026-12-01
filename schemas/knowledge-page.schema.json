@@ -156,8 +156,7 @@
       "items": {
         "type": "object",
         "required": [
-          "type",
-          "description"
+          "type"
         ],
         "properties": {
           "type": {
@@ -172,9 +171,37 @@
           },
           "description": {
             "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "stem": {
+            "type": "string"
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "code": {
+            "type": "object"
+          },
+          "rubric": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "solution": {
+            "type": "string"
+          },
+          "check": {
+            "type": "string"
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "旧格式只有 type 与 description；判题格式用 id、stem、answers/code/rubric、solution、check，细则见 docs/EXERCISE_FORMAT.md，由 scripts/lib/checklist.mjs 检查。"
       }
     },
     "projects": {

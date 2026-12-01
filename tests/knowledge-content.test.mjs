@@ -38,9 +38,20 @@ for (const id of ['linear-algebra', 'probability']) {
     const node = catalog.nodes.find(n => n.id === id);
     assert.equal(title, `${node.title} · 知识节点`);
     assert.match(html, /<strong>草稿<\/strong><span class="meta-sub mono">draft<\/span>/);
-    assert.match(html, /<details><summary><span>先独立作答，再查看解析<\/span>/);
-    assert.match(html, /<p>解析：/);
-    assert.match(html, /<p>掌握检查：/);
+    if (id === 'linear-algebra') {
+      // judged format: answer boxes, code editor, rubric; solution hidden until an attempt
+      assert.match(html, /class="exercise is-judged" id="LA-E01"/);
+      assert.match(html, /<input class="ex-input"/);
+      assert.match(html, /data-editor>import numpy as np/);
+      assert.match(html, /<fieldset class="ex-rubric">/);
+      assert.match(html, /<div class="solution" data-solution hidden>/);
+      assert.match(html, /掌握检查/);
+      assert.match(html, /\/ 12 题已完成/);
+    } else {
+      assert.match(html, /<details><summary><span>先独立作答，再查看解析<\/span>/);
+      assert.match(html, /<p>解析：/);
+      assert.match(html, /<p>掌握检查：/);
+    }
     assert.match(html, /2026-10-11/);
     assert.match(html, /target="_blank" rel="noopener noreferrer">打开资源/);
     assert.match(html, /target="_blank" rel="noopener noreferrer">核对来源/);

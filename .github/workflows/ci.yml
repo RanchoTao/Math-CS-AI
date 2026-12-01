@@ -16,6 +16,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check exercise reference solutions
+        run: |
+          pip install --quiet numpy
+          python scripts/check-exercises.py
+
       - name: Content checklist, graph integrity and tests
         run: npm run check
       - name: Syntax check site scripts

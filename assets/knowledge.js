@@ -142,8 +142,48 @@
     add("syllabus", "章节大纲", `<p class="note">该知识领域稳定的教学核心，不复制任何一所学校的 syllabus。</p><ol class="syllabus">${content.syllabus.map((s, i) => `
       <li><span class="syl-n">${String(i + 1).padStart(2, "0")}</span><div><h3>${esc(s.title)}</h3>${(s.topics || []).map((t) => `<p>${esc(t)}</p>`).join("")}</div></li>`).join("")}</ol>`);
   }
+  const paras = (text) => String(text || "").split("\n").filter((l) => l.trim()).map((l) => `<p>${esc(l)}</p>`).join("");
+  const KIND_HINT = {
+    expr: "写一个数或式子，如 7/6、√2/2、2^10、1−t",
+    anyOf: "写一个数或式子",
+    vector: "按顺序写分量，如 (1, −1, 1)",
+    matrix: "按行写，如 [[1,2],[3,4]] 或 1 2; 3 4",
+    set: "列出全部元素，顺序不限，如 {1, 2, 3}",
+    span: "写出一组基向量，如 (1,0,1), (0,1,1)",
+    text: "写出答案的关键词",
+  };
+  const structuredExercise = (x) => {
+    const parts = (x.answers || []).map((a, i) => {
+      const hint = a.hint || KIND_HINT[a.kind] || "";
+      const vars = (a.vars || []).length ? `；可用变量 ${a.vars.join("、")}` : "";
+      const field = a.kind === "choice"
+        ? `<span class="ex-choices" role="group">${(a.options || []).map((o, j) => `<button type="button" class="ex-choice" data-choice="${j}" aria-pressed="false">${esc(o)}</button>`).join("")}</span>`
+        : `<input class="ex-input" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-part="${i}" placeholder="${esc(hint + vars)}" aria-label="${esc(a.label)}" />`;
+      return `<div class="ex-part" data-part-row="${i}"><span class="ex-label">${esc(a.label)}</span>${field}<span class="ex-verdict" data-verdict="${i}" aria-live="polite"></span></div>`;
+    }).join("");
+    const code = x.code ? `<div class="ex-code">
+        ${(x.code.tests || []).some((t) => !t.hidden) ? `<p class="ex-sub mono">公开用例</p><ul class="ex-tests">${x.code.tests.filter((t) => !t.hidden).map((t) => `<li><code>${esc(x.code.entry)}(${esc((t.args || []).map((a) => JSON.stringify(a)).join(", "))})</code>${"expect" in t ? ` → <code>${esc(JSON.stringify(t.expect))}</code>` : ""}${t.note ? `<span class="muted">${esc(t.note)}</span>` : ""}</li>`).join("")}</ul>` : ""}
+        <p class="ex-sub mono">另有 ${(x.code.tests || []).filter((t) => t.hidden).length} 个隐藏用例${(x.code.packages || []).length ? ` · 可用 ${esc(x.code.packages.join("、"))}` : ""}</p>
+        <textarea class="ex-editor" spellcheck="false" autocapitalize="off" aria-label="${esc(x.id)} 代码" data-editor>${esc(x.code.starter || "")}</textarea>
+      </div>` : "";
+    const rubric = (x.rubric || []).length ? `<fieldset class="ex-rubric"><legend>写完以后对照：你的解答是否做到了</legend>${x.rubric.map((r, i) => `<label><input type="checkbox" data-rubric="${i}" /><span>${esc(r)}</span></label>`).join("")}</fieldset>` : "";
+    const buttons = [
+      (x.answers || []).length ? `<button type="button" class="btn ex-btn is-primary" data-submit>提交答案</button>` : "",
+      x.code ? `<button type="button" class="btn ex-btn is-primary" data-run>运行测试</button>` : "",
+      (x.rubric || []).length && !(x.answers || []).length && !x.code ? `<button type="button" class="btn ex-btn is-primary" data-self>完成自评</button>` : "",
+      `<button type="button" class="btn ex-btn" data-reveal>查看解析</button>`,
+    ].join("");
+    return `<article class="exercise is-judged" id="${esc(x.id)}" data-ex="${esc(x.id)}"><header><span class="ex-type">${esc(x.type)}</span><span class="ex-status" data-status></span><span class="mono ex-n">${esc(x.id)}</span></header>
+      <div class="ex-stem">${paras(x.stem)}</div>
+      ${parts ? `<div class="ex-parts">${parts}</div>` : ""}${code}${rubric}
+      <div class="ex-actions">${buttons}</div>
+      <div class="ex-out" data-out aria-live="polite"></div>
+      <div class="solution" data-solution hidden><p class="ex-sub mono">解析</p>${paras(x.solution)}${x.check ? `<p class="ex-check"><span class="mono">掌握检查</span>${esc(x.check)}</p>` : ""}</div>
+    </article>`;
+  };
   if ((content.exercises || []).length) {
     const exercise = (x, i) => {
+      if (x.stem) return structuredExercise(x);
       const raw = String(x.description || "");
       const m = /^([A-Z][A-Z0-9]*-E\d+)[｜|]\s*(?:题目[:：])?/.exec(raw);
       const label = m ? m[1] : String(i + 1).padStart(2, "0");
@@ -156,7 +196,8 @@
         ${rest.length ? `<details><summary><span>先独立作答，再查看解析</span><span class="mono" aria-hidden="true">+</span></summary><div class="solution">${rest.map((line) => `<p>${esc(line)}</p>`).join("")}</div></details>` : ""}
       </article>`;
     };
-    add("exercises", "练习", `<div class="exercises">${content.exercises.map(exercise).join("")}</div>`);
+    const judged = content.exercises.filter((x) => x.stem).length;
+    add("exercises", "练习", `${judged ? `<div class="ex-board" data-ex-board><p><strong data-ex-done>0</strong> / ${content.exercises.length} 题已完成</p><p class="muted">计算题提交后自动判分，编程题在浏览器里运行隐藏用例，证明题对照要点自评。提交或运行一次之后才能看解析；记录只保存在这台设备的浏览器里。</p></div>` : ""}<div class="exercises">${content.exercises.map(exercise).join("")}</div>`);
   }
   if ((content.projects || []).length) add("projects", "项目", content.projects.map((p) => `<article class="project"><h3>${esc(p.title)}</h3><p>${esc(p.description)}</p>${p.deliverable ? `<p class="deliverable"><span class="mono">交付物</span>${esc(p.deliverable)}</p>` : ""}</article>`).join(""));
   if (content.completion.basic || content.completion.proficient || content.completion.researchReady) {
@@ -243,6 +284,7 @@
 
   /* ---------- progressive enhancements (browser only) ---------- */
   if (typeof document.querySelectorAll !== "function") return;
+  if (window.AtlasPractice && page) window.AtlasPractice.mount(root, page.slug, (content.exercises || []).filter((x) => x.stem));
   const steps = document.querySelector(".kp-steps");
   const here = steps?.querySelector(".is-here");
   if (steps && here && steps.scrollWidth > steps.clientWidth) steps.scrollLeft = here.offsetLeft - (steps.clientWidth - here.offsetWidth) / 2;
