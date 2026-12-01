@@ -1,0 +1,363 @@
+{
+  "schemaVersion": 2,
+  "slug": "hardware-software-codesign",
+  "title": "软硬件协同设计",
+  "aliases": [],
+  "kind": "frontier",
+  "tier": "标准页",
+  "status": "draft",
+  "summary": "沿同一工作负载同时调整计算位置、数据布局、软硬件接口和资源预算。学完能推导卸载临界批量，复算流水与带宽瓶颈，并验证固定点结果、缓冲归属和能耗权衡。",
+  "why": "计算机体系结构提供带宽、频率和存储层次，编译原理提供依赖、调度和语义等价。入门前应能从一段循环找数据依赖，并能由频率算时钟周期。本页聚焦功能划分、设备接口、吞吐和能耗的共同选择；异构计算页处理既有设备的编程，AI 加速器页展开模型算子的微体系结构。先在 [HW-L]、[HW-V] 确定剖析及划分，再用 [HW-P]、[HW-B]、[HW-R] 算受限吞吐，最后用 [HW-D] 核对完成与缓冲可见性。习题和完成门槛为本项目编写的 draft，来源另有考核。",
+  "lesson": {
+    "intuition": "把音频样本的滤波迁到专用流水线，内部可能快很多。但每批仍要交付数据并取回结果。批很小时，提交和同步可能吃掉所有收益。批很大时，瓶颈可能从运算转到内存，或者因为必须等整批完成而错过延迟目标。应该用相同的结果、同一测量边界和明确预算评价方案。",
+    "definitions": [
+      {
+        "term": "划分、映射和调度",
+        "english": "partitioning, mapping, and scheduling",
+        "statement": "先决定各任务的实现位置，再绑定至具体资源，并在依赖和资源约束下确定执行顺序。三者共同决定开销和时间。",
+        "cite": {
+          "source": "HW-V",
+          "at": "Syllabus of lectures 的 allocation、binding、scheduling、partitioning 及 low-power design"
+        }
+      },
+      {
+        "term": "端到端卸载开销",
+        "english": "end-to-end offload cost",
+        "statement": "加速器方案的代价包含主机准备、提交、数据搬运、设备运算和返回同步。不同阶段可在满足依赖时重叠。",
+        "cite": {
+          "source": "HW-L",
+          "at": "Table I 与 Lecture 10 的性能分析、划分、接口与通信开销"
+        }
+      },
+      {
+        "term": "启动间隔与流水延迟",
+        "english": "initiation interval and pipeline latency",
+        "statement": "II 是连续启动间隔，L 是一条输入到对应结果的约定时间。无停顿时长序列的吞吐取决于 II。",
+        "cite": {
+          "source": "HW-P",
+          "at": "Function and Loop Pipelining 正文的 Figure 1–2、latency 和 initiation interval"
+        }
+      },
+      {
+        "term": "突发访问与运算强度",
+        "english": "burst transfer and operational intensity",
+        "statement": "突发把多个可合并访问交给内存接口。运算强度以指定边界的传输字节作分母，原始 Roofline 按 DRAM 字节计算。",
+        "cite": {
+          "source": "HW-R",
+          "at": "§3 The Roofline Model 中运算强度、Figure 1a 和 Attainable GFlops/sec 公式；突发见 [HW-B] Burst Semantics"
+        }
+      },
+      {
+        "term": "数据移动与缓冲归属",
+        "english": "data movement and buffer ownership",
+        "statement": "直接存储器访问（DMA）可在设备和主存间传输。主机读取需同时满足设备完成和所用平台的同步要求。",
+        "cite": {
+          "source": "HW-D",
+          "at": "DMA Direction 及接收示例中 DMA 完成后同步给 CPU 的操作"
+        }
+      },
+      {
+        "term": "多目标设计空间",
+        "english": "multi-objective design space",
+        "statement": "在功能正确和硬约束可行时比较时延、吞吐、面积与能耗。若一方案所有指标不差且至少一项更好，就支配另一方案。",
+        "cite": {
+          "source": "HW-V",
+          "at": "Syllabus of lectures 的 allocation、binding、scheduling、partitioning 及 low-power design；支配判定为本页采用的多目标口径"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "推导串行卸载的严格收益临界批量",
+      "claim": "若 CPU 路径 T_s=T₀+ns、卸载路径 T_h=T₀+A+n(c+h)，在 s>c+h 时硬件更快恰当 n>A/(s−c−h)。",
+      "assumptions": [
+        "两条路径给相同任务结果。T₀ 是相同的准备时延，A≥0 是每批固定提交与同步。",
+        "s、c、h 分别是 CPU 计算、卸载计算和每项移动的时延。阶段串行，模型内各参数常数，n 为正整数。"
+      ],
+      "steps": [
+        "写两条路径的共同起止时间和阶段，确认 A 和 nh 对应不同开销。",
+        "用 T_s−T_h 消去 T₀，得到 n(s−c−h)−A。",
+        "若每项节省 s−c−h>0，解严格不等式得到阈值，最小整数是 floor(A/(s−c−h))+1。",
+        "若每项节省≤0 且 A≥0，正 n 无法提供严格收益。等耗时需要另外标明。",
+        "预取、多资源重叠和带宽饱和时，应重新以调度记录建模，同一公式只适用于当前阶段假设。"
+      ],
+      "conclusion": "交界既由每项节省确定，又受固定成本影响。用实测阶段时延和核对过的输出检验阈值。",
+      "cite": {
+        "source": "HW-L",
+        "at": "Table I 与 Lecture 10 的性能分析、划分、接口与通信开销；串行模型和临界公式为本页推导"
+      }
+    },
+    "example": {
+      "title": "小批音频滤波的等时点",
+      "problem": "取 T₀=80 ns，A=600 ns，s=21 ns，c=4 ns，h=2 ns。求最小有收益的批大小，并计算 n=64 的两条路径时间和加速比。",
+      "steps": [
+        "每项节省 21−4−2=15 ns。600/15=40，40 时刚好持平，最小严格收益为 41。",
+        "当 n=64，CPU 用 80+64×21=1424 ns。卸载用 80+600+64×6=1064 ns。",
+        "端到端比值为 1424/1064=178/133，约 1.338 倍。"
+      ],
+      "answer": "最小批量 41。64 项时为 1424 ns 对 1064 ns，约 1.338 倍。",
+      "check": "两条路径都算同样的 T₀。CPU 时间除以硬件端到端时间，不能只除以设备算时。",
+      "cite": {
+        "source": "HW-L",
+        "at": "Table I 与 Lecture 10 的性能分析、划分、接口与通信开销；时间输入为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "设备内核很快，因此任意批量端到端都更快。",
+        "right": "固定提交和搬运需进入同一计时边界。按批大小做临界点的对照。",
+        "cite": {
+          "source": "HW-L",
+          "at": "Table I 与 Lecture 10 的性能分析、划分、接口与通信开销"
+        }
+      },
+      {
+        "wrong": "流水 II=1 就表示一周期能得到首个结果。",
+        "right": "II 描述下一条何时进入，首个结果还取决于流水深度，尾部与停顿也须另测。",
+        "cite": {
+          "source": "HW-P",
+          "at": "Function and Loop Pipelining 正文的 Figure 1–2、latency 和 initiation interval"
+        }
+      },
+      {
+        "wrong": "Roofline 上界就是程序在该平台的实测值。",
+        "right": "上界在选择的带宽、峰值和 DRAM 字节口径成立。实测还受访存效率、调度和同步影响。",
+        "cite": {
+          "source": "HW-R",
+          "at": "§3 The Roofline Model 中运算强度、Figure 1a 和 Attainable GFlops/sec 公式"
+        }
+      },
+      {
+        "wrong": "主机可以在设备开始写回以后随时把缓冲当结果读。",
+        "right": "按设备接口等待完成，再满足相应的可见性和归属转换。模拟与真实平台的同步机制要分开验证。",
+        "cite": {
+          "source": "HW-D",
+          "at": "DMA Direction 及接收示例中 DMA 完成后同步给 CPU 的操作"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "从工作负载和数据依赖画出可测的软硬件划分。",
+    "推导批量临界点，按相同边界计算端到端加速比。",
+    "用 II、存储端口和突发长度预测简化流水吞吐。",
+    "对指定的 DRAM 字节口径复算运算强度和 Roofline 上界。",
+    "实现小型缓冲状态轨迹和定点参考，核对输出与完成条件。",
+    "按时延、能耗和硬件资源约束比较设计并设计复验。"
+  ],
+  "coreTopics": [
+    "工作负载剖析",
+    "划分与映射",
+    "数据移动和批开销",
+    "流水延迟与 II",
+    "端口、突发和带宽",
+    "时序和可见性",
+    "定点等价与端到端测试",
+    "能耗和 Pareto 前沿"
+  ],
+  "syllabus": [
+    {
+      "title": "从工作负载到划分",
+      "topics": [
+        "标出热点、依赖与跨边界数据，区分应用工作负载和微基准。先用同一参考结果定义正确性。",
+        "读 [HW-L] Table I、Lecture 10 与 [HW-V] Syllabus of lectures，做主例、HW-E01、E02。"
+      ]
+    },
+    {
+      "title": "流水、资源端口与可达 II",
+      "topics": [
+        "分清首结果、稳态和排空。合并操作时检查冲突、条件分支及跨迭代依赖。",
+        "读 [HW-P] Figure 1–2，完成 HW-E03、E04。"
+      ]
+    },
+    {
+      "title": "数据局部性、突发与带宽上界",
+      "topics": [
+        "明确读写方向、传输字节和有效请求。用至少两种强度判断瓶颈何时转换。",
+        "读 [HW-B] Burst Semantics 和 [HW-R] §3，完成 HW-E05、E06。"
+      ]
+    },
+    {
+      "title": "重叠与数据所有权",
+      "topics": [
+        "分开建模输入、计算、写回，记录资源独立和缓冲深度假设。完成后再切换主机侧的读权限。",
+        "读 [HW-L] Lecture 10 的同步讨论与 [HW-D] DMA Direction、同步接收例，做 HW-E07、E09。"
+      ]
+    },
+    {
+      "title": "结果等价、面积、时延与能耗",
+      "topics": [
+        "明确舍入及溢出，按实际约束检查方案。计算每单位工作能耗时从一致的时间和功率抽样。",
+        "读 [HW-V] 的 System-level optimization 与 Low-power design，完成 HW-E08、E10、E11。"
+      ]
+    },
+    {
+      "title": "端到端复验与节点边界",
+      "topics": [
+        "同时报告模型预测、实测及功能一致，区分吞吐和尾部迟延。异常输入、慢路径和不同批量单独测试。",
+        "回看 [HW-L] 的实训分阶段方法，做 HW-E12 与项目。器件布线及专用 AI 内核留给相邻节点。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "参考资料",
+      "title": "[HW-V] Hardware/Software Codesign",
+      "institution": "Brno University of Technology",
+      "url": "https://www.fit.vut.cz/study/course/HSCa/.en",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[HW-L] Top-down Learning of Embedded Systems Design on FPGA",
+      "institution": "Mário Véstias、Rui Duarte",
+      "url": "https://web.tecnico.ulisboa.pt/~ist14551/papers/REC17.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[HW-P] UG1399 Function and Loop Pipelining, 2021.1",
+      "institution": "AMD",
+      "url": "https://docs.amd.com/r/2021.1-English/ug1399-vitis-hls/Function-and-Loop-Pipelining",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[HW-B] UG1399 AXI Burst Transfers, 2024.2",
+      "institution": "AMD",
+      "url": "https://docs.amd.com/r/2024.2-English/ug1399-vitis-hls/AXI-Burst-Transfers",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[HW-R] Roofline: An Insightful Visual Performance Model for Floating-Point Programs and Multicore Architectures",
+      "institution": "Samuel Williams、Andrew Waterman、David Patterson，UC Berkeley",
+      "url": "https://www2.eecs.berkeley.edu/Pubs/TechRpts/2008/Archive/EECS-2008-134.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[HW-D] Dynamic DMA mapping Guide",
+      "institution": "Linux Kernel documentation",
+      "url": "https://docs.kernel.org/core-api/dma-api-howto.html",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "HW-V",
+      "sourceType": "大学课程",
+      "title": "[HW-V] Hardware/Software Codesign",
+      "institution": "Brno University of Technology",
+      "url": "https://www.fit.vut.cz/study/course/HSCa/.en",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "HW-L",
+      "sourceType": "其他",
+      "title": "[HW-L] Top-down Learning of Embedded Systems Design on FPGA",
+      "institution": "Mário Véstias、Rui Duarte",
+      "url": "https://web.tecnico.ulisboa.pt/~ist14551/papers/REC17.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "HW-P",
+      "sourceType": "官方文档",
+      "title": "[HW-P] UG1399 Function and Loop Pipelining, 2021.1",
+      "institution": "AMD",
+      "url": "https://docs.amd.com/r/2021.1-English/ug1399-vitis-hls/Function-and-Loop-Pipelining",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "HW-B",
+      "sourceType": "官方文档",
+      "title": "[HW-B] UG1399 AXI Burst Transfers, 2024.2",
+      "institution": "AMD",
+      "url": "https://docs.amd.com/r/2024.2-English/ug1399-vitis-hls/AXI-Burst-Transfers",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "HW-R",
+      "sourceType": "其他",
+      "title": "[HW-R] Roofline: An Insightful Visual Performance Model for Floating-Point Programs and Multicore Architectures",
+      "institution": "Samuel Williams、Andrew Waterman、David Patterson，UC Berkeley",
+      "url": "https://www2.eecs.berkeley.edu/Pubs/TechRpts/2008/Archive/EECS-2008-134.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    },
+    {
+      "id": "HW-D",
+      "sourceType": "官方文档",
+      "title": "[HW-D] Dynamic DMA mapping Guide",
+      "institution": "Linux Kernel documentation",
+      "url": "https://docs.kernel.org/core-api/dma-api-howto.html",
+      "verification": "已核验",
+      "checkedAt": "2026-12-01"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "HW-E01｜题目：基线耗时 100 ms，75 ms 花在热点。设备让该热点快五倍，同时增加 8 ms 传输与同步，求整体耗时和加速比。\n解析：保留项 25 ms，加速后热点 15 ms，加额外 8 ms 为 48 ms。整体比 100/48=25/12，约 2.083。\n掌握检查：仅热点除以五。新开销不能重复包含在原 75 ms 中。"
+    },
+    {
+      "type": "证明题",
+      "description": "HW-E02｜题目：某划分 s=10 ns，c=5 ns，h=7 ns，固定开销 A=40 ns。判断是否存在收益批长。\n解析：T_h−T_s=40+n(5+7−10)=40+2n>0。在该串行模型所有正 n 都更慢。可通过改变数据布局、计算成本或重叠假设重新建模。\n掌握检查：不要在节省非正时直接使用只对正差成立的临界公式。"
+    },
+    {
+      "type": "基础题",
+      "description": "HW-E03｜题目：首输入到结果 L=9 个周期，II=3，时钟 250 MHz。求连续 8 项从第一项开始到最后一项输出的时间与稳态吞吐。\n解析：最后一项在 (8−1)×3=21 周期开始，再等 9，共 30 周期。周期 4 ns，批时延 120 ns；稳态吞吐 250/3 百万项/秒。\n掌握检查：测量起点在第一项启动。稳态吞吐不能用首项延迟直接取倒数。"
+    },
+    {
+      "type": "编程题",
+      "description": "HW-E04｜题目：有两个单读口存储体，索引按奇偶选体。每批读 4 项，比较索引 (0,2,4,6) 与 (0,1,2,3) 的最少发起周期。\n解析：前者四次全进偶体，至少 4 周期；后者每体两次，可每周期并发两读，至少且可达 2 周期。\n掌握检查：端口速率是每个存储体的，不能只看总端口。"
+    },
+    {
+      "type": "编程题",
+      "description": "HW-E05｜题目：传输 160 字节，负载速度 8 字节/ns，每突发固定额外 12 ns，且无重叠。比较最大突发负载 32、64 字节。\n解析：裸负载时间 20 ns。32 字节分 5 次，总 80 ns；64 字节需要 3 次含尾部，总 56 ns。两者都搬 160 字节。\n掌握检查：使用上取整。固定请求开销与有效字节数都应记录。"
+    },
+    {
+      "type": "基础题",
+      "description": "HW-E06｜题目：设备浮点峰值 64 GFLOP/s，DRAM 带宽 16 GB/s。计算运算强度 2、6 FLOP/byte 的 Roofline 上界及转折点。\n解析：带宽限分别 32、96，逐个与 64 取最小，得 32、64 GFLOP/s。转折 64/16=4 FLOP/byte。\n掌握检查：每个字节都用相同 DRAM 口径。预测上限不是程序实测。"
+    },
+    {
+      "type": "编程题",
+      "description": "HW-E07｜题目：串行输入、计算、回写分别用 3、5、2 μs。三个独立资源、阶段间缓冲足够，5 个批的流水总耗时是多少？和完全串行比较。\n解析：首批需要 3+5+2=10 μs，随后计算限制每 5 μs 产出一个，共 10+4×5=30 μs。串行每批 10，总 50 μs。\n掌握检查：须验证三个阶段可以并行且依赖次序保留。如果输入输出共享通道，重新算。"
+    },
+    {
+      "type": "编程题",
+      "description": "HW-E08｜题目：定点求和两个有符号 8 位样本 110、30。软件规定饱和到 [−128,127]，另模拟模 256 的有符号回绕。给两结果。\n解析：精确和 140。饱和给 127；八位模值 140，解释为有符号需减 256，得 −116。验收根据规定比较参考。\n掌握检查：指定存储位宽和溢出规则，也应测试负边界。"
+    },
+    {
+      "type": "编程题",
+      "description": "HW-E09｜题目：合成缓冲轨迹为 CPU 准备、交设备、标记完成、同步给 CPU、读取。规则只在同步后可读。求正常及删除同步时的判定。\n解析：状态依次为 CPU 持有、设备持有、等待同步、CPU 可读。正常读允许。删掉同步只到等待状态，读应被测试拦住。模型将完成与可见性分开。\n掌握检查：声明这是模拟的非一致性缓冲契约，不把某平台的具体函数混入通用规则。"
+    },
+    {
+      "type": "实验题",
+      "description": "HW-E10｜题目：CPU 方案平均功率 6 W、耗时 5 ms。卸载 3 W、7 ms。两者均含同一测量边界。求能耗，并以时限 6 ms 判断。\n解析：用 E=P_avg×t。两方案为 30 mJ 与 21 mJ。卸载少 9 mJ，却超过 6 ms，按硬时限只能选 CPU。\n掌握检查：功率和能量分别报告。硬约束先用于筛选，即使能量优。"
+    },
+    {
+      "type": "编程题",
+      "description": "HW-E11｜题目：四方案的 (面积,时延,能耗) 依次为 A=(4,8,24)、B=(5,6,18)、C=(6,7,20)、D=(8,5,17)，三者都求小。求非支配集，并在面积≤6、时延≤6 下选。\n解析：B 三指标都小于 C，淘汰 C。A 面积小，D 时延和能耗小，B 居中，三者互不支配。面积约束淘汰 D，时延约束淘汰 A，最后选 B。\n掌握检查：用逐维比较，不按三种不同单位直接相加。相同分须检查是否至少一项严格改善。"
+    },
+    {
+      "type": "实验题",
+      "description": "HW-E12｜题目：同一三组输入，基线耗时 (10,12,11) ms，候选 (8,11,8) ms。求逐组加速及中位数，设计一次独立复验。\n解析：比分别为 5/4、12/11、11/8，中位 5/4。再对固定大小和短尾批做多回合测量，纳入初始化、搬运、同步，复核结果。独立记录实际时钟、温度、版本和功率范围。\n掌握检查：先核对相同输入、同样结果与共同测量边界。不能用两组中位数之比代替配对比值中位数。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "设计一个固定点滤波的跨边界原型",
+      "description": "用 Python 模拟参考滤波、窄位宽版本和带缓冲的设备时序。对至少五种批量测模型的输入、计算和输出边界，在两套端口或块大小配置下得到吞吐及延迟。验证饱和、空批、尾批、晚完成和缓冲归属，并分别给出已模拟及仍需硬件测量的指标。",
+      "deliverable": "可运行脚本、输入输出对照、阶段时序、临界批量表、资源与能耗口径。"
+    }
+  ],
+  "completion": {
+    "basic": "完成 HW-E01–E12 至少九题，且 HW-E02、E03、E06–E11 正确。",
+    "proficient": "完成 HW-E01–E12 和项目，复现两种配置，并从独立计数解释性能和能耗选择。",
+    "researchReady": "能按 HW-E07–E12 阅读异构平台、嵌入式接口或专用架构工作中的评估，验证延迟、功率和正确性的测量边界。仿真或上界不能证明所选器件的布线时序或真实耗电。"
+  }
+}

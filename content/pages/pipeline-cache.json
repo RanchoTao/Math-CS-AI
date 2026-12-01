@@ -1,0 +1,381 @@
+{
+  "schemaVersion": 2,
+  "slug": "pipeline-cache",
+  "title": "流水线与缓存",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "追踪指令在流水线（pipeline）中的重叠执行，以及缓存（cache）怎样按块复用内存数据。学完能画停顿时序、逐次判定缓存命中，并在给定访存模型下估算平均耗时。",
+  "why": "计算机体系结构需要用可检查的模型比较处理器组织。本页分析顺序五级流水线的冒险、简单分支预测和单核读写缓存，完整的指令编码和更复杂的体系结构留给相邻专题。开始前应能画出取指、译码、执行、访存、写回的顺序，以及将非负整数地址拆成块号与块内偏移。先用课程时序图跟踪一次数据依赖，再跑 PC-E06–E12 的访存轨迹，最后逐题核对解析。习题和完成门槛是本项目编写的 draft，与所引课程的作业及评分规则各自独立。",
+  "lesson": {
+    "intuition": "几份标本依次经过登记、清理和拍照，每站每轮能做一份。第一份仍须等所有步骤，后面的标本却能占用前一份已经腾出的工位。如果拍照的人还需要上一份标本写出的标签，就得等标签可用再开始。柜台留着最近用过的一盒标签，每次只需先翻近处的盒子。盒格不足时，新盒可能挤掉一只稍后又会用到的旧盒。要算清整批耗时，得记下每份标本在哪一轮停住。要算清取标签的均值，则要逐次标明翻到了还是得再走一趟。",
+    "definitions": [
+      {
+        "term": "流水线吞吐率",
+        "english": "pipeline throughput",
+        "statement": "单位时间内完成的指令数。流水线已填满、各级每周期推进且没有停顿时，可以每周期完成一条。单条从进入到完成经历的时间是延迟。",
+        "cite": {
+          "source": "PC-M",
+          "at": "7.1 Annotated Slides 中以 “The latency of a K-pipeline” 开头的段落"
+        }
+      },
+      {
+        "term": "数据冒险",
+        "english": "data hazard",
+        "statement": "一条指令用到前一条还未到达所需位置的结果。转发（forwarding）从级间寄存器把值送到消费端。值到得太晚时需要停顿（stall）。",
+        "cite": {
+          "source": "PC-D",
+          "at": "§2 Stalling、§4.3 Forwarding Paths、§5 Load Data Hazards"
+        }
+      },
+      {
+        "term": "两位饱和方向预测器",
+        "english": "two-bit saturating counter predictor",
+        "statement": "在四个状态中按实际分支方向逐次加一或减一，到端点时停留。预测采用更新前的状态，通常用高位区分跳转和顺序前进。",
+        "cite": {
+          "source": "PC-C",
+          "at": "Lecture 6，PDF 第 71 页，Predicting Branch Outcomes 四状态图"
+        }
+      },
+      {
+        "term": "缓存索引、标记和偏移",
+        "english": "cache index, tag, and offset",
+        "statement": "索引（index）选缓存组，标记（tag）和有效位一起辨认组内是否驻留所需块，偏移（offset）选块内字节。直接映射时每组一行。",
+        "cite": {
+          "source": "PC-B",
+          "at": "§3.1 Tag, Index, and Offset"
+        }
+      },
+      {
+        "term": "平均访存时间",
+        "english": "average memory access time",
+        "statement": "若每次先花同样的缓存查询时间 h，未命中比例为 m，未命中额外平均耗时 p，则平均访存时间为 h+m·p。",
+        "cite": {
+          "source": "PC-A",
+          "at": "式 (1) 及 Table 1 中 Cache Miss 的额外代价"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "推导无停顿流水线的装填和完成时间",
+      "claim": "n≥1 条指令通过 k≥1 级理想流水线，从第一条开始到最后一条完成共 k+n−1 个周期。",
+      "assumptions": [
+        "周期从 1 开始，每级每周期最多处理一条指令，每条在每级恰好用一个周期。",
+        "每周期有新指令可发射，直到第 n 条。各级资源可同时用，指令可在下周期推进，且没有冒险停顿。"
+      ],
+      "steps": [
+        "第一条指令第 1 周期进入第 1 级。无进给冲突，每周期开始送进下一条，所以编号 i 的指令第 i 周期在第 1 级。",
+        "若编号 i 在第 j 级的周期是 i+j−1，由每级用时一个周期且下一级空闲，它下一周期进入第 j+1 级。于是 i 在第 j+1 级的周期为 i+j。",
+        "从第 1 级归纳到第 k 级，编号 i 在周期 i+k−1 末完成。相邻指令的完成周期相差 1。",
+        "把 i=n 代入得 k+n−1。第一条在周期 k 末完成，装满后的完成速率是一条每周期。",
+        "若周期长为 T，从启动到最后完成用 (k+n−1)T，单条延迟 kT，稳态吞吐率 1/T。"
+      ],
+      "conclusion": "用第一条的完成周期核对延迟，再用两条相邻指令的完成时间差核对吞吐率。发生停顿时重新跟踪受影响的周期。",
+      "cite": {
+        "source": "PC-M",
+        "at": "7.1 Annotated Slides，K-pipeline 的延迟与吞吐率段及紧接的流水线切分示例"
+      }
+    },
+    "example": {
+      "title": "给四条依赖指令补上一个气泡",
+      "problem": "顺序五级流水线依次执行 I1 加载 r1，I2 用 r1 做加法写 r2，I3 为独立整型运算，I4 用 r2 做减法。取指与访存可并行，访存在 MEM 末交付，已有两条到 EX 的转发路径。求各条 EX 和完成周期。",
+      "steps": [
+        "I1 依次占 IF、ID、EX、MEM、WB 的第 1、2、3、4、5 周期。它的加载结果在第 4 周期末读出。",
+        "如果 I2 在第 4 周期做 EX，就赶不上该结果。在 EX 插一个气泡，I2 在 ID 多等一周期，于第 5 周期在 EX 使用来自 MEM/WB 寄存器的值，第 7 周期完成。",
+        "I3 的译码推到第 5 周期，EX 在第 6 周期，第 8 周期完成。I4 在第 7 周期用转发值做 EX，第 9 周期完成。",
+        "I2 的算术结果在第 5 周期结束就能用，I4 的第 7 周期 EX 取得该值，无须额外停顿。理想四条五级需 5+4−1=8 个周期，本次用 9 个。"
+      ],
+      "answer": "I1 至 I4 的 EX 周期为 3、5、6、7，完成周期为 5、7、8、9。共 9 周期。",
+      "check": "画出第 4 周期的 EX 空格，然后检查每个读依赖在 EX 开始时能从寄存器或转发取得。",
+      "cite": {
+        "source": "PC-D",
+        "at": "§4.3 两条转发路径与 §5.1 Approach 1: Stall 的 Table 7"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "稳态每周期完成一条，所以第一条也在一周期内完成。",
+        "right": "第一条需要通过全部级。稳态结论统计的是相邻完成间隔。",
+        "cite": {
+          "source": "PC-P",
+          "at": "9.1 Throughput, Latency, and the 5-Stage Pipeline"
+        }
+      },
+      {
+        "wrong": "有转发就能让所有相邻的寄存器依赖顺利推进。",
+        "right": "在这里，紧接加载的 EX 要在加载的 MEM 完成后开始，否则转发通路手上没有结果。",
+        "cite": {
+          "source": "PC-D",
+          "at": "§5 Load Data Hazards 与 §5.1"
+        }
+      },
+      {
+        "wrong": "地址选中的缓存组存在一行数据就算命中。",
+        "right": "还要找到有效且标记匹配的行。同一个索引可由不同块选中。",
+        "cite": {
+          "source": "PC-B",
+          "at": "§3.1 Tag, Index, and Offset"
+        }
+      },
+      {
+        "wrong": "将二级局部未命中率直接当作所有访问到主存的比例。",
+        "right": "在只将一级未命中发给二级的模型里，到达主存的全局比例为一级未命中率乘二级局部未命中率。",
+        "cite": {
+          "source": "PC-A",
+          "at": "Exercise 2 解答、Figure 4 的两层树图"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "推导无停顿的 k 级流水线处理 n 条指令所用周期，区分延迟和稳态吞吐率。",
+    "对给定顺序流水线填时序表，检查加载依赖与转发发生的周期。",
+    "按端口、结果可用时间和下一取指地址划分三类冒险。",
+    "按给定状态和分支结果跟踪两位计数器，比较两种方向预测的失误。",
+    "从字节地址计算组、标记与偏移，用 Python 判定直接映射和组相联命中。",
+    "区分局部与全局未命中率，计算串行模型下的两级平均访存时间。",
+    "固定容量、访问轨迹和初始状态，比较映射方式或预热带来的变化。"
+  ],
+  "coreTopics": [
+    "五级流水线",
+    "吞吐率与延迟",
+    "数据与结构冒险",
+    "方向预测",
+    "分块与缓存标记",
+    "组相联与替换",
+    "写策略",
+    "平均访存时间"
+  ],
+  "syllabus": [
+    {
+      "title": "流水线装填和完成",
+      "topics": [
+        "以取指（IF）、译码（ID）、执行（EX）、访存（MEM）、写回（WB）画顺序五级时序。无冲突时第 i 条、第 j 级排在 i+j−1 周期。",
+        "读 [PC-M] 的 K-pipeline 段和 [PC-P] 9.1，做 PC-E01、E02。"
+      ]
+    },
+    {
+      "title": "结构冒险和数据冒险",
+      "topics": [
+        "端口等硬件争用是结构冒险（structural hazard）。读取前序指令要写入的寄存器时，应检查写值何时到达消费端，按时间决定转发或停顿。",
+        "读 [PC-P] 的 Hazards 导航和 [PC-D] §2、§4.3、§5，做 PC-E03、E05。"
+      ]
+    },
+    {
+      "title": "控制冒险与分支预测",
+      "topics": [
+        "遇到控制冒险（control hazard）时，下一取指地址可能要等分支判定。预测错时丢弃错误路径上的工作，按实际结果更新预测器。",
+        "读 [PC-C] Lecture 6 的方向预测与 PDF 第 71 页，做 PC-E04。"
+      ]
+    },
+    {
+      "title": "局部性与直接映射",
+      "topics": [
+        "对 B 字节一块、S 组的模型，块号 q=⌊a/B⌋，组为 q mod S，标记为 ⌊q/S⌋，偏移为 a mod B。同一地址块内相邻字节可一次取入，两个不同的块也可能落进同一组。",
+        "读 [PC-B] §3.1 与 [PC-L] 的直接映射有效位讨论，逐次完成 PC-E06、E07。"
+      ]
+    },
+    {
+      "title": "组相联、替换和写策略",
+      "topics": [
+        "组相联（set-associative）缓存允许一组内存多行，缺行时可替换本组最近最少使用的一行。写直达（write-through）使每次写命中传向下层，写回（write-back）可合并对同一脏行的更新。",
+        "读 [PC-S] §4–6，做 PC-E08、E11、E12。"
+      ]
+    },
+    {
+      "title": "平均时延与多级缓存",
+      "topics": [
+        "把未命中代价定义成查询之后的额外时间，串行模型便给出 h+m·p。二级统计须先指定分母是送到二级的请求还是全部原始请求。",
+        "读 [PC-A] 式 (1) 与 Exercise 2，做 PC-E09、E10。"
+      ]
+    },
+    {
+      "title": "实验与节点边界",
+      "topics": [
+        "对比策略时保持指令流或访存轨迹固定，报告冷暖状态和每项时延的单位。计算机体系结构继续讨论更复杂的发射方式和存储系统。",
+        "按 [PC-S] §6 的核查方式记录逐访问结果，再完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "公开课",
+      "title": "[PC-M] MIT 6.004 · 7.1 Annotated Slides",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-004-computation-structures-spring-2017/pages/c7/c7s1/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[PC-D] Berkeley CS 61C · Data Hazards",
+      "institution": "University of California, Berkeley",
+      "url": "https://notes.cs61c.org/content/pipeline-hazards/data-hazards/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[PC-C] CMU 18-344 Fall 2025 · Lecture 6: Control Hazards and Branch Prediction",
+      "institution": "Carnegie Mellon University",
+      "url": "https://course.ece.cmu.edu/~ece344/course_documents/18344-f25-lecture6.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[PC-B] Berkeley CS 61C · Direct Mapped Cache",
+      "institution": "University of California, Berkeley",
+      "url": "https://notes.cs61c.org/content/caches-ii/direct-mapped/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[PC-S] Berkeley CS 61C · Set-Associative Cache",
+      "institution": "University of California, Berkeley",
+      "url": "https://notes.cs61c.org/content/caches-ii/set-associative/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[PC-A] Berkeley CS 61C · Average Memory Access Time (AMAT)",
+      "institution": "University of California, Berkeley",
+      "url": "https://notes.cs61c.org/content/caches-intro/amat/",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "PC-E01｜题目：执行 6 条指令，顺序通过 5 个阶段，每阶段用 1 周期。比较一条全部走完才发下一条和可重叠、无停顿两种安排的总周期。求流水线首条延迟。\n解析：串行执行用 6×5=30 周期。重叠时，第 1 条于周期 5 完成，其后第 6、7、8、9、10 周期各完成一条，共 10 周期。首条延迟仍 5 周期。\n掌握检查：重叠方案列出 6 次完成，首条和末条都算入。"
+    },
+    {
+      "type": "基础题",
+      "description": "PC-E02｜题目：五级组合路径耗时为 2、3、2、5、1 ns，各级另有 1 ns 时钟开销。求可取的最短周期、首条指令延迟和无停顿通过 4 条的总耗时。\n解析：最长一级为 5 ns，加开销得到 6 ns。所有流水级按同一个周期工作，首条延迟 5×6=30 ns。4 条占 5+4−1=8 个周期，共 48 ns。\n掌握检查：每周期取最长一级的耗时，别把各级各自的延时直接相加作为周期。"
+    },
+    {
+      "type": "综合题",
+      "description": "PC-E03｜题目：归类三例并各给一种硬件应对方式。甲，取指与加载争用单一存储器端口。乙，下一条加法需要未就绪的寄存器结果。丙，条件分支还没确定下一取指地址。\n解析：甲是结构冒险，可提供分别取指和访存的端口。乙是数据冒险，若生产值来得及到 EX 就转发，否则停顿。丙是控制冒险，可先预测方向并在判错后清掉错误路径，也可等目标确定。\n掌握检查：解释争用的是位置、数值还是下一条地址。乙的方案必须检查值何时可用。"
+    },
+    {
+      "type": "编程题",
+      "description": "PC-E04｜题目：同一分支依次实为 T、T、N、T、N。写两个预测器逐次输出。单比特从 N 开始，记上一次结果。两位计数器从 1 开始，0、1 预测 N，2、3 预测 T，实为 T 时加一，N 时减一，两端饱和。若每次错额外用 2 周期，比较总罚时。\n解析：每次先按旧状态预测，再更新。单比特预测 N、T、T、N、T，第 1、3、4、5 次错，罚 8 周期。两位预测 N、T、T、T、T，更新后的状态是 2、3、2、3、2，第 1、3、5 次错，罚 6 周期。\n掌握检查：首个预测用初值。变化一次的方向可能降低信心而没有改预测类别。"
+    },
+    {
+      "type": "基础题",
+      "description": "PC-E05｜题目：五级流水线执行两条，第一条加载，第二条在 EX 用其值。假设 WB 先写、ID 后读，同周期可完成。分别计算没有转发以及载入值能从 MEM/WB 送往下一周期 EX 时，第二条停几周期、何时完成。\n解析：加载在周期 4 末读出，周期 5 写回。无转发时第二条须在周期 5 的 ID 读到值，原本 ID 在周期 3，停 2 周期，在周期 6、7、8 执行余下三级。有转发时最早周期 5 在 EX 使用，原本 EX 在 4，停 1 周期，在周期 7 完成。\n掌握检查：写回与译码可以同周期，这是本题计数的条件。"
+    },
+    {
+      "type": "基础题",
+      "description": "PC-E06｜题目：直接映射缓存有 4 行，每块 8 字节。给定地址 0x3C，求块号、索引、标记和块内偏移。\n解析：0x3C=60，60 除以 8 得商 7 余 4，故块号 7，偏移 4。7 除以 4 得商 1 余 3，标记 1，索引 3。\n掌握检查：用 ((1×4+3)×8)+4 反算，应回到 60。"
+    },
+    {
+      "type": "编程题",
+      "description": "PC-E07｜题目：实现冷启动的直接映射缓存，2 行，每块 8 字节。读地址 [0,4,16,0]，输出按访问次序的 H 或 M，以及命中比例。\n解析：块号依次为 0、0、2、0，索引全为 0。首访问填入块 0，第二次命中块 0，第三次以块 2 覆盖，最后再装入块 0。输出 M,H,M,M，命中比例 1/4。\n掌握检查：第二次命中是块内复用。索引全相同也要逐次比标记。"
+    },
+    {
+      "type": "编程题",
+      "description": "PC-E08｜题目：将 PC-E07 的数据容量和每块大小保持相同，改为 1 组两路，空行优先，满后按最近最少使用替换。重复读同一轨迹，输出 H/M 和命中比例。\n解析：先装入块 0，访问 4 时命中。地址 16 读块 2，未命中而占另一空行。回到 0 时块 0 仍在，输出 M,H,M,H，命中比例 1/2。\n掌握检查：两种方案都存 16 字节的数据。最后一次的差异来自两块能否同时留在同一组。"
+    },
+    {
+      "type": "基础题",
+      "description": "PC-E09｜题目：命中时间 2 ns，未命中比例 1/20，每次未命中额外增加 30 ns。求平均访存时间及 40 次串行访问按该比例的预期耗时。\n解析：所有访问的基础时间 2 ns，再加 30/20 ns，得到 3.5 ns。40 次花 40×3.5=140 ns；也可算 40×2+2×30。\n掌握检查：每次未命中已付第一次查询时间，额外 30 ns 只对未命中计费。"
+    },
+    {
+      "type": "基础题",
+      "description": "PC-E10｜题目：一级查询 1 周期、未命中比例 1/10。仅一级未命中时再查询二级，额外花 6 周期；二级局部未命中比例 1/5，届时再花 50 周期。求综合平均和到主存比例。\n解析：到主存占 (1/10)(1/5)=2%。所有访问均付 1 周期，十分之一再付 6 周期，百分之二再付 50 周期。平均 1+0.1×6+0.02×50=2.6 周期。\n掌握检查：二级局部的分母是一级未命中，乘回一级未命中比例后才可摊到所有访问。"
+    },
+    {
+      "type": "综合题",
+      "description": "PC-E11｜题目：两种缓存起初均有同一干净行，到该行的两次写均命中，随后有一次替换。设写直达每次向下发送且不合并，写回在脏行被替换时发送一次。比较可归于这两次写的下层写事务次数。\n解析：写直达在两个命中时各写下层一次，替换干净行无需再写，因此总计 2。写回先将行改为脏，第二次仍脏，替换时写下层一次，总计 1。\n掌握检查：题目只计事务次数。一次写回可能传一整行，要另有信息才能比较字节量。"
+    },
+    {
+      "type": "实验题",
+      "description": "PC-E12｜题目：用 PC-E08 的缓存，冷读 [0,8,0,8]，继而保留状态再读同一轨迹。输出两个 H/M 序列。比较时要固定哪些条件？\n解析：冷读先装入块 0、1，后两次均命中，输出 M,M,H,H。两块均保留，暖读输出 H,H,H,H。容量、块大小、地址顺序、替换规则相同，只改开始时的驻留状态。\n掌握检查：实验之间别把暖读状态清空。报告命中数，也要报告区分访问计时的单位。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "逐周期和逐地址的两张记录表",
+      "description": "写两个小模拟器。第一个跟踪五级顺序流水线并比较有无转发，用主例与恰好连续的加载依赖核对 EX 周期。第二个模拟直接映射与两路缓存，固定容量和块大小，跑 PC-E07 与 PC-E12，并加一条同组超过两块的轨迹。独立手填每条轨迹的预期，用测试逐行核对。报告缓存的局部命中数和采用何种未命中代价定义。",
+      "deliverable": "可执行源码、指令与地址输入、校验命令、逐周期表、逐地址表和一段解释首次未命中与组冲突的实验记录。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 PC-E01–E12 中至少 9 道，PC-E01、E05、E07、E08、E10 必须正确，且能画出主例第 4 周期的气泡。",
+    "proficient": "完成 PC-E01–E12 与两个模拟器，追加一条超过两块的组内轨迹，先手算再逐访问验证，并记录一次暖启动结果。",
+    "researchReady": "换一种指令依赖与冲突地址重做 PC-E05、E08、E10、E12，明确时钟、分母和缓存初态。满足其他前置后可读计算机体系结构的复杂流水线与存储层级。本页模型只支持题设里的顺序推进和串行访存估算。"
+  },
+  "sources": [
+    {
+      "id": "PC-M",
+      "sourceType": "大学课程",
+      "title": "[PC-M] MIT 6.004 · 7.1 Annotated Slides",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-004-computation-structures-spring-2017/pages/c7/c7s1/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PC-P",
+      "sourceType": "大学课程",
+      "title": "[PC-P] Berkeley CS 61C · Pipelining",
+      "institution": "University of California, Berkeley",
+      "url": "https://notes.cs61c.org/content/pipeline/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PC-D",
+      "sourceType": "大学课程",
+      "title": "[PC-D] Berkeley CS 61C · Data Hazards",
+      "institution": "University of California, Berkeley",
+      "url": "https://notes.cs61c.org/content/pipeline-hazards/data-hazards/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PC-C",
+      "sourceType": "大学课程",
+      "title": "[PC-C] CMU 18-344 Fall 2025 · Lecture 6: Control Hazards and Branch Prediction",
+      "institution": "Carnegie Mellon University",
+      "url": "https://course.ece.cmu.edu/~ece344/course_documents/18344-f25-lecture6.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PC-B",
+      "sourceType": "大学课程",
+      "title": "[PC-B] Berkeley CS 61C · Direct Mapped Cache",
+      "institution": "University of California, Berkeley",
+      "url": "https://notes.cs61c.org/content/caches-ii/direct-mapped/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PC-S",
+      "sourceType": "大学课程",
+      "title": "[PC-S] Berkeley CS 61C · Set-Associative Cache",
+      "institution": "University of California, Berkeley",
+      "url": "https://notes.cs61c.org/content/caches-ii/set-associative/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PC-A",
+      "sourceType": "大学课程",
+      "title": "[PC-A] Berkeley CS 61C · Average Memory Access Time (AMAT)",
+      "institution": "University of California, Berkeley",
+      "url": "https://notes.cs61c.org/content/caches-intro/amat/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "PC-L",
+      "sourceType": "大学课程",
+      "title": "[PC-L] MIT 6.004 · 14.1 Annotated Slides",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-004-computation-structures-spring-2017/pages/c14/c14s1/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}

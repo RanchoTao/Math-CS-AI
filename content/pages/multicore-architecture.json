@@ -1,0 +1,356 @@
+{
+  "schemaVersion": 2,
+  "slug": "multicore-architecture",
+  "title": "多核与一致性",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "解释多个处理器核怎样协调私有缓存，以及程序能观察到哪些访问次序。学完能手算缓存状态和弱序测试，估计目录与互连的通信和空间成本。",
+  "why": "计算机体系结构提供缓存与流水线的基本部件，并行计算中的共享对象、同步和数据布局受它们共同约束。入门前应能由地址辨认缓存行，并写出两个并行执行单元各自的读写顺序。本页聚焦 CPU 缓存权限、硬件内存顺序和片上通信；单核缓存替换、GPU 内存层次及异构协议分别由相应节点处理。先读 [MC-P] 并做 MCA-E01、E02、E06，再用 [MC-D]、[MC-S] 比较协议，按 [MC-R]、[MC-G] 处理次序与互连，最后对照答案。习题和完成门槛是本项目编写的 draft，各课程另有考核。",
+  "lesson": {
+    "intuition": "两个核可以把同一地址附近的数据各自放进私有缓存。一个核准备写时，通常要先取得整行的写权限，即使它只改一个字。另一个核随后想读这一行，系统还得找到最新数据。访问不同缓存行又有一层问题：某个核已经执行过的写，可能还留在自己的写缓冲里，其他核暂时看不到。协议负责协调缓存副本，内存模型规定程序能观察到的顺序，互连再决定为传送请求和数据需要付出哪些代价。",
+    "definitions": [
+      {
+        "term": "缓存一致性",
+        "english": "cache coherence",
+        "statement": "在本页采用的单写多读（single-writer multiple-reader）模型中，每行可由一个核独占写权限，或由多个核共享读权限。进入新的权限阶段时还须传递正确的数据值。",
+        "cite": {
+          "source": "MC-P",
+          "at": "§2.4 Coherence Invariants 和 §2.4.1"
+        }
+      },
+      {
+        "term": "MESI 稳定状态",
+        "english": "MESI stable states",
+        "statement": "I 无有效副本，S 持有可读的共享副本，E 持有干净的独占副本，M 持有已修改的独占副本。对 E 写可在本地转成 M；对 S 写须先取独占权限。",
+        "cite": {
+          "source": "MC-P",
+          "at": "§6.4.1 States、§7.3 Adding the Exclusive State"
+        }
+      },
+      {
+        "term": "监听与目录",
+        "english": "snooping and directory coherence",
+        "statement": "监听方案让可能持有副本的控制器接收并观察同一块的请求次序；目录方案由该块的归属点跟踪共享者或所有者，按需发送失效与转发消息。",
+        "cite": {
+          "source": "MC-P",
+          "at": "§7.1 Snooping Protocols、§8.2.2 High-Level Protocol Specification"
+        }
+      },
+      {
+        "term": "内存一致性模型",
+        "english": "memory consistency model",
+        "statement": "规定共享内存程序可以观察到的读、写结果。顺序一致性（sequential consistency，SC）要求存在保持各核程序次序的全局顺序，每次读取依该顺序访问当前值。",
+        "cite": {
+          "source": "MC-P",
+          "at": "§3.2 What is a Memory Consistency Model?、§3.4–3.5"
+        }
+      },
+      {
+        "term": "写缓冲与栅栏",
+        "english": "store buffer and fence",
+        "statement": "核可先把写入队，再在稍后使它全局可见；对本核随后访问相同地址的读可先做转发。栅栏按架构定义为指定类型的前后操作施加顺序。",
+        "cite": {
+          "source": "MC-R",
+          "at": "§37.1.3.1 Preserved Program Order and Global Memory Order、§37.1.3.2 的 Table 3、§37.1.3.6 Fences"
+        }
+      },
+      {
+        "term": "伪共享",
+        "english": "false sharing",
+        "statement": "不同核访问互不重叠的数据，但对象落在同一一致性块上，写操作仍会引起权限变更和其他核失效。",
+        "cite": {
+          "source": "MC-P",
+          "at": "§9.2.2 False Sharing Optimizations"
+        }
+      },
+      {
+        "term": "片上互连与路由",
+        "english": "on-chip interconnect and routing",
+        "statement": "路由决定请求、失效确认和数据包经过的链路。在二维网格（mesh）中，无绕行的两节点间跳数是两个坐标差的绝对值之和；链路竞争还会引入排队。",
+        "cite": {
+          "source": "MC-G",
+          "at": "Topology、Routing 与 Router Microarchitecture"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "用顺序环排除写缓冲测试中的一个结果",
+      "claim": "起始 x=y=0。核 A 先写 x=1（Sₓ），再读 y（Lᵧ）；核 B 先写 y=1（Sᵧ），再读 x（Lₓ）。顺序一致性排除两读皆为 0；带写缓冲的 TSO 模型可以得到该结果。",
+      "assumptions": [
+        "只有上述写操作会改变 x、y，二者是可分别访问的对齐字。操作按处理器 ISA 层讨论。",
+        "SC 的全局全序保持核内程序次序。用于对照的缓冲模型让普通写先入队、允许对不同地址的后续读在队列排空前完成。"
+      ],
+      "steps": [
+        "根据 A 的程序次序，必须有 Sₓ<Lᵧ；根据 B 的次序，必须有 Sᵧ<Lₓ。",
+        "若 Lᵧ 读到 0，且 Sᵧ 是唯一写 1 的操作，SC 中必须有 Lᵧ<Sᵧ。同理，若 Lₓ=0，则 Lₓ<Sₓ。",
+        "连起来得到 Sₓ<Lᵧ<Sᵧ<Lₓ<Sₓ。严格全序不可能含这样的环，因此至少一个读到 1。",
+        "在缓冲模型下，可让两核先将写放进私有队列，再各读对方地址。两个写都还没传播，两个读都可取 0，然后各写才变得全局可见。",
+        "这一对照保持各地址各自的写入历史。差异来自两个地址之间的 Store→Load 顺序约束。"
+      ],
+      "conclusion": "研究多核读值时，先写出内存模型承诺的顺序，再据读值加约束。缓存行的一致性规则不足以推出 SC 的跨地址顺序。",
+      "cite": {
+        "source": "MC-P",
+        "at": "§3.4–3.5、Table 3.3、§4.1–4.2 的 Table 4.1 与 Figure 4.2"
+      }
+    },
+    "example": {
+      "title": "分别计数广播和目录的写权限开销",
+      "problem": "8 个核和独立归属点。发起核已有 S 副本，另有 3 个核持有该行。题设目录逐个发失效且逐个收确认；广播版本向其余所有核复制失效，每个都回答。发起请求和最终授权各计一条，求两者点到点消息份数。",
+      "steps": [
+        "目录按记录给 3 个共享者各送一份失效，再收 3 条确认。连同入口请求和出口授权，共 1+3+3+1=8 份。",
+        "广播向其余 7 个核各递送一次，题设规定都确认。共 1+7+7+1=16 份。",
+        "目录减少了到无关核的流量，节省 8 份；它需要维护共享者信息，而且最后授权依赖必要确认。",
+        "实际总线的一次广播可算一笔总线事务；消息份数、经过的链路数及临界路径时延应分别计算。"
+      ],
+      "answer": "目录 8 份，广播 16 份；按题设计数目录少 8 份。",
+      "check": "共享者数排除请求核，广播也排除请求核。检查计数口径是点到点递送份数。",
+      "cite": {
+        "source": "MC-D",
+        "at": "Home directory states 的 T_R(dir) 与协议失效确认流程；消息规则与参数为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "每个地址有一致的写入次序，两个地址的读写整体也一定按 SC 执行。",
+        "right": "每块的一致性约束和跨地址次序分别由协议与内存模型分析；写缓冲是两者差异的例子。",
+        "cite": {
+          "source": "MC-P",
+          "at": "§3.3 Consistency vs. Coherence、Table 4.1"
+        }
+      },
+      {
+        "wrong": "缓存失效之后，最新数据一定能从主存直接取得。",
+        "right": "若目录显示另一核持有已修改的副本，最新数据应通过当前所有者取得或等它更新存储层。",
+        "cite": {
+          "source": "MC-D",
+          "at": "Home directory states 下 W(id) 与 T_W(id)"
+        }
+      },
+      {
+        "wrong": "两个线程从来不写同一个变量，就不会造成一致性通信。",
+        "right": "如果写不同对象仍共享一行，两个核可轮流争用该行写权限。",
+        "cite": {
+          "source": "MC-P",
+          "at": "§9.2.2 False Sharing Optimizations"
+        }
+      },
+      {
+        "wrong": "跳数较少必然使测得的请求时延等比例下降。",
+        "right": "跳数给出路径上的连线段数。设备端开销、流量竞争、缓冲与仲裁也参与时延。",
+        "cite": {
+          "source": "MC-G",
+          "at": "Routing 与 Router Microarchitecture"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "逐步演算两个私有缓存对同一行的 MESI 状态和数据来源。",
+    "给定地址、行长与交替写序列，计算失效次数并定位伪共享。",
+    "比较监听和目录机制，在指定消息口径下计算流量和目录空间。",
+    "用枚举和偏序约束判断实验程序的 SC 结果，并给出写缓冲反例。",
+    "根据给定 RVWMO 的栅栏和读值规则，证明消息传递的可见性条件。",
+    "在选定网格和通信假设下估计延迟、截面流量与可能的瓶颈。"
+  ],
+  "coreTopics": [
+    "单写多读与数据值",
+    "MESI 和状态转换",
+    "监听、目录及失效确认",
+    "伪共享与数据布局",
+    "顺序一致性、TSO 和写缓冲",
+    "RVWMO 与栅栏",
+    "网格路由、临界路径与带宽"
+  ],
+  "syllabus": [
+    {
+      "title": "缓存行的权限和值",
+      "topics": [
+        "用单写多读和数据值两个不变量理解一致性。画 MESI 状态转换，跟踪缓存干净、处于脏状态和仅在一核有效时的请求。",
+        "读 [MC-P] §2.4、§6.4.1、§7.3 和 §3.9，做 MCA-E01、E11。"
+      ]
+    },
+    {
+      "title": "监听与目录的消息",
+      "topics": [
+        "比较全体观察与归属点定向联络。分析共享者、脏所有者和等待确认的过渡状态，分别核对控制和数据消息。",
+        "读 [MC-S] MBus Transactions 与 Cache to Cache Intervention、[MC-D] Cache states 和 Home directory states，做主例及 MCA-E03–E05。"
+      ]
+    },
+    {
+      "title": "伪共享和布局实验",
+      "topics": [
+        "从对象地址找缓存行，追踪不同核心的写权限转换。用同样的工作量改变数据布局，比较运行时间和协议事件。",
+        "读 [MC-P] §9.2.2，做 MCA-E02、E12。"
+      ]
+    },
+    {
+      "title": "跨地址顺序与缓冲",
+      "topics": [
+        "在 ISA 层定义允许读值。用程序次序和读值约束证明 SC 的限制，再给出 TSO 下缓冲允许的执行。",
+        "读 [MC-P] §3.4–3.5、§4.1–4.2，做 MCA-E06、E08。"
+      ]
+    },
+    {
+      "title": "内存栅栏与同步边界",
+      "topics": [
+        "栅栏约束与之匹配的操作，观察到同步标志后还要用读值规则推导数据可见性。语言原子操作、设备及异构访问有各自规范。",
+        "读 [MC-R] §37.1.3.1–37.1.3.2 与 §37.1.3.6 的 Rule 4，做 MCA-E07。"
+      ]
+    },
+    {
+      "title": "互连路径与容量",
+      "topics": [
+        "用网格距离求无拥塞跳数，再算切面和协议消息的排队风险。乱序或拥塞下的活性验证可在后续专题继续。",
+        "读 [MC-G] Topology、Routing、Router Microarchitecture，做 MCA-E09、E10 与项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[MC-P] A Primer on Memory Consistency and Cache Coherence, Second Edition",
+      "institution": "Vijay Nagarajan、Daniel J. Sorin、Mark D. Hill、David A. Wood",
+      "url": "https://pages.cs.wisc.edu/~markhill/papers/primer2020_2nd_edition.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[MC-D] 6.823 Directory-based Cache Coherence Protocol",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-823-computer-system-architecture-fall-2005/6620f8baa4395cc18ba2c03ecfcecc4c_handout12.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[MC-S] 6.823 Snoopy Cache Coherence Protocol",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-823-computer-system-architecture-fall-2005/eddc1752317cffd12852547ef1e745d7_handout13.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[MC-R] RISC-V RVWMO Explanatory Material",
+      "institution": "RISC-V International",
+      "url": "https://docs.riscv.org/reference/isa/v20260120/unpriv/mm-eplan.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[MC-G] Garnet 2.0",
+      "institution": "gem5",
+      "url": "https://www.gem5.org/documentation/general_docs/ruby/garnet-2/",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "MC-P",
+      "sourceType": "教材",
+      "title": "[MC-P] A Primer on Memory Consistency and Cache Coherence, Second Edition",
+      "institution": "Vijay Nagarajan、Daniel J. Sorin、Mark D. Hill、David A. Wood",
+      "url": "https://pages.cs.wisc.edu/~markhill/papers/primer2020_2nd_edition.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MC-D",
+      "sourceType": "大学课程",
+      "title": "[MC-D] 6.823 Directory-based Cache Coherence Protocol",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-823-computer-system-architecture-fall-2005/6620f8baa4395cc18ba2c03ecfcecc4c_handout12.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MC-S",
+      "sourceType": "大学课程",
+      "title": "[MC-S] 6.823 Snoopy Cache Coherence Protocol",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/6-823-computer-system-architecture-fall-2005/eddc1752317cffd12852547ef1e745d7_handout13.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MC-R",
+      "sourceType": "其他",
+      "title": "[MC-R] RISC-V RVWMO Explanatory Material",
+      "institution": "RISC-V International",
+      "url": "https://docs.riscv.org/reference/isa/v20260120/unpriv/mm-eplan.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "MC-G",
+      "sourceType": "其他",
+      "title": "[MC-G] Garnet 2.0",
+      "institution": "gem5",
+      "url": "https://www.gem5.org/documentation/general_docs/ruby/garnet-2/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "综合题",
+      "description": "MCA-E01｜题目：一个 MESI 行的初值为 7，两个私有缓存均 I。顺序执行核 0 读、核 1 读、核 1 写 11、核 0 读。首次无其他持有者时可取 E；本题 M 遇到他核读时回写并降为 S。求每步的两核状态与最后读值。\n解析：核 0 首读从内存得 7，状态 (E,I)。核 1 读后为 (S,S)，两者值都为 7。核 1 失效核 0 后写 11，状态 (I,M)，当时主存仍 7。最后核 0 读触发核 1 供应 11，本题同时回写，状态 (S,S)，主存变为 11。\n掌握检查：M 中的新值由持有者提供。在有效权限变更之前，其他核不能继续使用已失效的旧副本。"
+    },
+    {
+      "type": "编程题",
+      "description": "MCA-E02｜题目：缓存行长 64 B。核 0、1 分别写起始地址 0x1000、0x1038 的 8 B 整数，严格交替，各写三次。实现一个按行记录最近写者的模型，初始空、无换出，计算失效数。将第二地址改为 0x1040 再算。\n解析：用 addr//64 求行号。0x1038 的行内偏移 56，整个对象与 0x1000 同一行。首写无其他持有者，后五次每次使旧写者失效，共 5。改用偏移 64 后是下一行，双方从未换过该行写者，失效为 0。\n掌握检查：模型按缓存行建键，并检查对象是否跨行。填充目标是分开行，具体地址来自本题。"
+    },
+    {
+      "type": "综合题",
+      "description": "MCA-E03｜题目：把主例改为 16 核、除请求核外有 5 个共享者，通信规则不变。求每次取独占权限的目录与广播消息份数及节省量。\n解析：目录为 1+5+5+1=12。广播覆盖其余 15 核，份数 1+15+15+1=32。目录少传 20 份。若硬件广播只占一次总线发起，不能把 32 解释成实际总线仲裁次数。\n掌握检查：先确认每个数据点的分母：共享者数、全部核心数与请求者是否已从其中排除。"
+    },
+    {
+      "type": "综合题",
+      "description": "MCA-E04｜题目：某目录有 4096 行的独立记录，为每行保存一个按核编号的稠密共享位向量。仅就位向量算 64 核与 128 核的大小，单位用 KiB。\n解析：每行分别用 64/8=8 B、128/8=16 B。总量分别 32768 B 和 65536 B，即 32 KiB 和 64 KiB。实际还可能有标签、状态、所有者字段及冗余。\n掌握检查：每核一个位。题目指定计算位向量的开销，按实际设计再加入别的字段。"
+    },
+    {
+      "type": "综合题",
+      "description": "MCA-E05｜题目：目录最初标 W(2)，内存副本为 4，核 2 的脏副本为 9。核 5 请求共享读取。在本题要求恢复内存最新值再授权的协议中，写出操作顺序、读值及最终共享者。\n解析：归属点从 W(2) 进入等待所有者的过渡状态，把读请求转给核 2。核 2 提供 9 并降为只读，归属点更新内存值后等待条件完成，再允许核 5 读 9。最终共享者为 {2,5}，内存为 9。若核 2 在处理中已换出，还须由具体协议解决竞态。\n掌握检查：在等待最新值和权限转移期间不能直接把内存旧值 4 回给请求者。"
+    },
+    {
+      "type": "编程题",
+      "description": "MCA-E06｜题目：用组合枚举证明主推导在 SC 下的可见结果。输入两核的两个操作，程序内次序固定；按读寄存器对 (核 0 的读,核 1 的读) 给出每个结果对应的交错数。\n解析：从 4 个位置挑 2 个放核 0 操作，按原次序填入，另两个填核 1。6 种交错中，(0,1)、(1,0) 各一次，(1,1) 四次，(0,0) 零次。逐交错重置内存，遇写更新，遇读保存当前值。\n掌握检查：交错计数描述枚举空间；没有调度分布时不能从 1/6 得出实机出现概率。"
+    },
+    {
+      "type": "证明题",
+      "description": "MCA-E07｜题目：在 RVWMO 下，数据 D 和标志 F 都初始为 0，各有唯一写者。核 0 依次执行 W(D)=5、普通内存 FENCE RW,RW、W(F)=1，核 1 依次执行 R(F)、同样的栅栏、R(D)。若核 1 读到 F=1，求 D 的读值并说明条件。\n解析：两边栅栏分别保证 W(D)<W(F) 和 R(F)<R(D)。核 1 从未写 F，读到 1 要求 W(F)<R(F)。于是 W(D)<R(D)，且 D 没有其他写，按读值规则结果为 5。若读到 F=0，就无法从此链推导 D 的读值。\n掌握检查：每个不等式说明来自栅栏还是读取来源。结论以题设的普通一致性内存及无其他写为前提。"
+    },
+    {
+      "type": "综合题",
+      "description": "MCA-E08｜题目：核 0 将 X=1 放入私有写缓冲，随后读 X 再读 Y。另一核把 Y=1 放入其写缓冲。X、Y 全局初值 0，两缓冲在两次读后才排空。求核 0 两次读值和排空后的全局值。\n解析：核 0 的 X 读从本核缓冲转发得 1，Y 的写来自另一核且尚未传播，Y 读得 0。排空后全局 X、Y 都为 1。局部转发的读值可比同时其他核观察到的值新。\n掌握检查：写入排队、从本核缓冲转发和全局可见是不同观察时点。"
+    },
+    {
+      "type": "综合题",
+      "description": "MCA-E09｜题目：二维网格中，请求器在 (0,0)，归属点在 (2,1)，按 X 后 Y 的最短路单独发送请求，随后用相同规则返回。每次链路跳跃 2 ns，端点固定开销合计 8 ns。忽略竞争，求请求路径和往返下界。\n解析：请求路径为 (0,0)→(1,0)→(2,0)→(2,1)，三跳；返回仍三跳但先改 X，沿 (2,1)→(1,1)→(0,1)→(0,0)。合计 6·2+8=20 ns。\n掌握检查：没有把路由器坐标个数当成跳数。若已把开销包含在每跳参数中，不要二次计数。"
+    },
+    {
+      "type": "综合题",
+      "description": "MCA-E10｜题目：4×4 网格垂直二分，从左到右的每条链路可运 16 B/周期。假设所有跨切面流量都能理想分担，左半边持续注入 100 B/周期都发向右边，队列初始空。算单向二分容量和 10 周期后的最小积压。\n解析：切面上每行一条从左到右的链路，共 4 条，容量 64 B/周期。每周期至多送过 64 B，积压至少 36 B；十周期至少 360 B。达到该下界需切面从一开始就满载，链路前的启动及分布不均可使积压更高。\n掌握检查：反方向链路的容量不能借给这个方向。容量上限是积压下界的来源。"
+    },
+    {
+      "type": "证明题",
+      "description": "MCA-E11｜题目：计数器初值为 0，两个核各做一次读、加 1、写。此前所有内存单条操作满足 SC。给出最终值为 1 的交错；将每个核改为一次原子 fetch_add(1)，求最终值与返回值。\n解析：两个核都先读到 0，再各把 1 写回，最终只有 1。改为原子读–改–写（read–modify–write）后，先操作的核观察 0 并写 1，后操作的核观察 1 并写 2，最终 2，返回值为 0、1，归属由执行次序决定。\n掌握检查：单条读写的顺序模型不能使多条操作成为原子整体。检查返回的是旧值。"
+    },
+    {
+      "type": "实验题",
+      "description": "MCA-E12｜题目：设计同一行与分离行的两线程对照。模拟五次测时，同一行为 (80,81,100,82,79) ms，分离行为 (38,41,39,40,70) ms。用中位数计算同一行与分离行的时延比，描述实测怎样确认机制。\n解析：两个中位数分别为 81、40 ms，时延比 81/40=2.025。同一工作量下控制线程放置和迭代次数，改变两变量是否同行并核对地址。实测同时报告分布、绑核布局及平台可用的一致性或缓存事件。只有运行时间不足以唯一归因，题中数据仅是模拟。\n掌握检查：对齐实际地址；两个线程的工作量一致。在受控的实机试验之外不宣称速度收益。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "多核权限与排序的事件模拟",
+      "description": "写一个小型离散事件模拟器，记录请求、当前持有者、失效、确认和授权。对两核和四核分别运行共享读取、交替写入、拥有脏数据时的读取，并用断言检查授权前后的权限及值。另实现 SC 交错枚举和简化写缓冲模型，报告相同程序在两模型的结果集合。",
+      "deliverable": "Python 模拟器、输入与事件表、状态和值检查、各模型结果集合、消息和时延假设。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 MCA-E01–E12 中至少九题，MCA-E02、E05–E07、E09 必须正确。逐项说明权限、数据及顺序检查。",
+    "proficient": "完成 MCA-E01–E12 与项目，增加同一块的并发写权限请求并检查过渡态处理。",
+    "researchReady": "能从 MCA-E05–E07、E10 组织一项可复查的协议实验，和 GPU 体系结构、异构计算或软硬件协同设计作比较。实机排序合规性、网络活性与性能还需针对具体平台验证。"
+  }
+}
