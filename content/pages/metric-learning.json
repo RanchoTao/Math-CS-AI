@@ -1,0 +1,361 @@
+{
+  "schemaVersion": 2,
+  "slug": "metric-learning",
+  "title": "度量学习",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用成对或相对相似性约束改变嵌入空间的距离。学完能手算三元组梯度，实现样本选择与距离学习，并用独立查询检查近邻结果。",
+  "why": "表示学习得到的向量可能包含任务需要的信息，但这些信息未必对应现有坐标的远近。本页用相似标签和近邻比较学习距离，使向量可用于匹配与检索。表示学习负责构造和检验表示，最优化提供参数更新方法。这里关注给定相似关系时的成对对比损失、三元组、样本挖掘与检索评估。自监督学习展开怎样用增强或数据结构产生对比信号与批内分类目标。入门前应能算两个嵌入的欧氏距离，并对二次项写出梯度。先读 [ML4] 的线性距离和 [ML1] 的两类损失，手算步长与采样题，再按 [ML6] 复算保留查询的结果。习题与完成门槛是本项目编写的草稿（draft），与学校作业和评分标准无关。",
+  "lesson": {
+    "intuition": "用平面上的两项读数比较一批合成物件。一项能区分想要的物件，另一项只是摆放位置的误差。直接看直线距离，摆得近的反而可能排到前面。若多给有用方向一些权重，近邻列表就会改变。成对标签告诉我们哪些该拉近或隔开。三元组只要求对同一个参照物，相似项比另一项更近一段距离。早已满足要求的三元组不再推动更新，失真的标签却可能制造很大的梯度。因此学习时要问用了哪些比较，评价时再用没参与训练的查询，看看交换的近邻究竟帮到了谁。",
+    "definitions": [
+      {
+        "term": "学习得到的距离或伪度量",
+        "english": "learned distance or pseudometric",
+        "statement": "线性映射 L 给出 d(x,y)=‖L(x−y)‖₂，平方距离写成 (x−y)ᵀM(x−y)，其中 M=LᵀL 半正定。若 L 对输入空间不单射，某些不同点可同距离为零，此时 d 是伪度量。更一般可让共享编码器分别产生嵌入。",
+        "cite": {
+          "source": "ML4",
+          "at": "§2，式 (1)–(2) 对线性变换、M 与伪度量的定义。"
+        }
+      },
+      {
+        "term": "成对对比损失",
+        "english": "pairwise contrastive loss",
+        "statement": "记 y=1 表示正对、y=0 表示负对。给嵌入间欧氏距离 d 及边界 m>0，本页用 y·d²+(1−y)·max(0,m−d)²。正对希望靠近，负对达到距离边界后不再受罚。",
+        "cite": {
+          "source": "ML1",
+          "at": "§2，Formulation of Pairwise Contrastive Loss、式 (6)。本页将正对编码为 1，讲义采用相反编码。"
+        }
+      },
+      {
+        "term": "三元组损失",
+        "english": "triplet loss",
+        "statement": "以锚点 a、正例 p 和负例 n 的表示计算两个距离。本文令 D(u,v)=‖u−v‖₂²，δ>0，损失为 [D(a,p)−D(a,n)+δ]₊，记 [z]₊=max(0,z)。零损失等价于负例比正例至少远 δ 个平方距离单位。",
+        "cite": {
+          "source": "ML5",
+          "at": "§3.1 Triplet Loss，式 (1)–(2) 的距离与间隔。[ML3] Triplet loss equation。"
+        }
+      },
+      {
+        "term": "半难负例",
+        "english": "semi-hard negative",
+        "statement": "固定锚点和正例，记 D₊=D(a,p)、D₋=D(a,n)。本页把 D₋≤D₊ 归为困难情形，D₊<D₋<D₊+δ 为半难，D₋≥D₊+δ 为已满足。半难样本仍产生损失但负例已比正例远。",
+        "cite": {
+          "source": "ML5",
+          "at": "§3.2 Triplet Selection 的 semi-hard 条件和式 (1) 的间隔。等号归属为本页约定。"
+        }
+      },
+      {
+        "term": "近邻命中与分级截断",
+        "english": "top-k hit rate and mean average precision at R",
+        "statement": "Hit@k 对每条查询记录前 k 是否至少有一个有关候选。Recall@k 把前 k 中的相关项数除以该查询的全部 R 个相关项。对于 R>0，AP@R 只统计前 R 中的相关命中位置，在这些位置计算前缀精确率，求和后除以 R。MAP@R 对查询平均。",
+        "cite": {
+          "source": "ML6",
+          "at": "§3.2 Informative accuracy metrics 的 R-Precision、MAP@R 与表 3。Hit@k 在本页显式命名。"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "一个违约三元组的锚点需要移动多远",
+      "claim": "固定正负嵌入 p、n，且 p≠n。三元组使用平方欧氏距离。若初始违约量 z(a)=D(a,p)−D(a,n)+δ>0，则只对锚点作一次梯度步 a′=a−η∇ₐz 后，违约量恰好减少 4η‖n−p‖₂²。取 η≥z(a)/(4‖n−p‖₂²) 能使该例损失为零。",
+      "assumptions": [
+        "把锚点视为可单独移动的点，p、n 不动，不加归一化约束。",
+        "距离为平方欧氏距离，η≥0。损失取违约量的正部。"
+      ],
+      "steps": [
+        "展开两个平方项。两个 ‖a‖₂² 抵消，得到 z(a)=2a·(n−p)+‖p‖₂²−‖n‖₂²+δ。",
+        "由于 z(a)>0，当前铰链活跃，损失对 a 的梯度等于 2(n−p)。",
+        "代入 a′−a=−2η(n−p)。z 对 a 是仿射函数，所以 z(a′)−z(a)=2(a′−a)·(n−p)=−4η‖n−p‖₂²。",
+        "用正部截断得到新损失 [z(a)−4η‖n−p‖₂²]₊。令括号非正，除以 p≠n 所保证的正分母，得到所求步长。",
+        "若初始 z<0，损失在该点附近为零，梯度也为零。在 z=0 的折点本页取零向量作为次梯度。若 p=n，z 恒为 δ，该三元组不能靠移动锚点解决。",
+        "共享编码器训练时，三项嵌入通常一起变。单锚点计算可校核梯度符号，参数更新则要对共享参数应用链式法则。"
+      ],
+      "conclusion": "平方欧氏距离下，固定正负例使违约量成为锚点的仿射函数。这个结论可以逐步复算一次更新，适用条件已经限定了可动变量。",
+      "cite": {
+        "source": "ML5",
+        "at": "§3.1 Triplet Loss，式 (1)–(2)。固定两端的精确下降与步长界为本项目推导。"
+      }
+    },
+    "example": {
+      "title": "人工坐标的一次锚点更新",
+      "problem": "取 a=(1,0)、p=(1,2)、n=(2,1)，δ=1。比较 η=1/4 与 η=1/2 的两个独立更新，并检查达到零损失所需的最小步长。",
+      "steps": [
+        "初始 D(a,p)=4、D(a,n)=2，违约量 z=3。n−p=(1,−1)，梯度 (2,−2)，范数平方 ‖n−p‖₂²=2。",
+        "η=1/4 时 a′=(1/2,1/2)。直接计算两个平方距离都为 5/2，违约量为 1，损失尚未归零。",
+        "η=1/2 时 a′=(0,1)，两个平方距离为 2、4，违约量 −1，损失 0。公式给阈值 3/(4×2)=3/8，落在对照步长之间。"
+      ],
+      "answer": "两个更新后的损失分别为 1、0。恰使损失变为零的最小步长是 3/8。",
+      "check": "由新坐标重算两个平方距离，另用违约量的线性下降复核。零损失要满足边界差，光让正例和负例等距还不够。",
+      "cite": {
+        "source": "ML3",
+        "at": "Metric Learning 部分的 Triplet loss equation。坐标、步长和计算为本项目编写。"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "用了相似对，就已经做了自监督学习。",
+        "right": "相似对可来自外部标注，也可从数据构造。成对损失定义如何使用这些关系，监督来源是另一个设计选择。",
+        "cite": {
+          "source": "ML1",
+          "at": "§2 的有标签样本对与 §10 的无监督度量学习分开讨论。"
+        }
+      },
+      {
+        "wrong": "评估只排距离顺序，因此可以在训练损失里任意交换距离和平方距离。",
+        "right": "非负距离的平方保序，但损失中的间隔、梯度和值会变化。公式必须说明 δ 或 m 用的是距离还是平方距离。",
+        "cite": {
+          "source": "ML5",
+          "at": "§3.1 式 (2) 的平方距离与 [ML1] §2 式 (6) 的欧氏距离。"
+        }
+      },
+      {
+        "wrong": "损失为零就证明学到了能泛化的距离。",
+        "right": "零损失只说明选中的约束已经满足。还要保留独立查询，检查相关结果排名与召回，并记录没被选入的关系。",
+        "cite": {
+          "source": "ML6",
+          "at": "§§3.2–3.3 的检索指标与超参数验证协议。"
+        }
+      },
+      {
+        "wrong": "只挑最近的负例总能带来最有效的更新。",
+        "right": "最近的异类点可能受噪声或标注冲突影响。可比较半难选择和其它策略，记录有效三元组数量与独立集的指标。",
+        "cite": {
+          "source": "ML5",
+          "at": "§3.2 Triplet Selection 对最难负例及半难策略的讨论。"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "从给定线性变换计算平方距离及相应的半正定矩阵，并指出发生碰撞的条件。",
+    "按显式标签与距离单位计算成对对比损失和三元组损失。",
+    "推导三元组嵌入梯度与单锚点更新后违约量，说明参数共享时的边界。",
+    "实现确定性的半难负例选择与一轮投影式对角距离训练。",
+    "从合成近邻列表计算 Hit@k、相关召回与 MAP@R。",
+    "在未用于更新的人工坐标上比较初始和学得距离，并解释失败的个案。"
+  ],
+  "coreTopics": [
+    "相似性约束与共享编码",
+    "线性变换与伪度量",
+    "成对对比损失",
+    "平方距离三元组与梯度",
+    "困难样本与半难挖掘",
+    "尺度、坍塌和投影更新",
+    "召回、阈值与独立评估"
+  ],
+  "syllabus": [
+    {
+      "title": "几何目标与距离参数",
+      "topics": [
+        "从给定相似标签建立近邻目标。线性变换产生半正定距离参数，特征权重能改变谁最近。低秩时要留意不同点映到同一坐标。",
+        "读 [ML4] §2 式 (1)–(2) 及 [ML2] 的 Metric Learning 段，做 ML-E01、ML-E02。"
+      ]
+    },
+    {
+      "title": "成对目标",
+      "topics": [
+        "正对距离平方惩罚分离，负对达到边界后没有惩罚。共享映射让两条输入分支在同一个空间比较。词义相反的标签编码需要在实现入口检查。",
+        "按 [ML1] §2 的式 (6) 做 ML-E03，再查 [ML2] PDF 第 7 页的 Contrastive loss。两份材料的距离和边界写法要分别记录。"
+      ]
+    },
+    {
+      "title": "三元组、间隔与更新",
+      "topics": [
+        "三元组关心锚点与两例的相对间隔。固定正负例时可精确求单锚点步长，共享编码器训练要把三个嵌入梯度分别沿各自分支传回参数，再累加参数梯度。",
+        "读 [ML5] §3.1 和 [ML3] Triplet loss equation，做 ML-E04、ML-E05、ML-E10。"
+      ]
+    },
+    {
+      "title": "批内选择和边界样本",
+      "topics": [
+        "先按标注排除非法组合，再用距离挑困难或半难项。已满足间隔的三元组不提供铰链梯度。没有可用负例的锚点按定义跳过并计数。",
+        "读 [ML1] §§3–4 与 [ML5] §3.2，做 ML-E06、ML-E08。"
+      ]
+    },
+    {
+      "title": "尺度、碰撞与约束",
+      "topics": [
+        "未归一化的嵌入可以单靠放大距离差达到间隔，坍塌也可能使梯度消失。单位向量的平方距离有范围，非负对角权重则是可解释的简化模型。",
+        "读 [ML5] §3.1 关于单位范数的段落，做 ML-E07，核对 ML-E05 的零权重。"
+      ]
+    },
+    {
+      "title": "独立检索与验证",
+      "topics": [
+        "近邻评估固定查询、图库和相关关系。首个命中、相关项覆盖及前 R 排名得分对应不同需求。配对验证的接受阈值应在验证样本确定。",
+        "读 [ML6] §§3.2–3.3 的指标与比较协议，做 ML-E09、ML-E11、ML-E12。"
+      ]
+    },
+    {
+      "title": "与相邻表示任务的分工",
+      "topics": [
+        "这里从给定正负关系与距离目标出发，自监督学习讨论增强视图、批内对比分类和预训练目标，表示学习讨论冻结探针与迁移。",
+        "复做 ML-E03、ML-E08、ML-E11，用采样规则和输出指标写出当前实验实际检验的问题。"
+      ]
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "ML-E01｜题目：查询 q=(0,0)，候选 p=(1,0)、n=(0,3)。比较变换前后最近邻。变换 L 的对角为 (2,1/2)，给 M 和两组平方距离。\n解析：初始平方距离为 1、9，p 在前。M=LᵀL 的对角为 (4,1/4)。变换后 p 的平方距离为 4，n 为 9/4，所以 n 在前。\n掌握检查：距离平方的轴权重是 L 对应系数的平方。若把 1/2 直接当作 M 的权重会改掉题设。"
+    },
+    {
+      "type": "证明题",
+      "description": "ML-E02｜题目：取 L(x,y)=x+y。举两个不同点的 d=‖L(u−v)‖₂ 为零，证明 d 仍满足三角不等式，并给出 d² 不满足三角不等式的反例。\n解析：(1,0) 与 (0,1) 均映到 1，彼此 d=0。任意 u,v,w 有 L(u−w)=L(u−v)+L(v−w)，绝对值三角不等式即所求。对 (0,0)、(1,0)、(2,0)，平方距离端点为 4，两段和为 1+1=2。\n掌握检查：伪度量允许不同点距离为零。训练里使用平方距离也不意味着平方距离具有度量公理。"
+    },
+    {
+      "type": "基础题",
+      "description": "ML-E03｜题目：本文成对损失取边界 m=2。一条正对的距离为 3/2，两条负对的距离分别 1/2、2。计算逐项损失与等权平均。\n解析：正对只留 d² 得 9/4。第一条负对留 (2−1/2)²=9/4。第二条恰达边界，损失 0。三项等权平均 (9/4+9/4)/3=3/2。\n掌握检查：本页 y=1 表示正对。负对的截断在平方之前，距离越过边界不会重新产生正损失。"
+    },
+    {
+      "type": "证明题",
+      "description": "ML-E04｜题目：取 a=(0,0)、p=(1,2)、n=(2,0)，δ=2。计算三元组损失及对 a、p、n 各自的梯度，并验证三个梯度向量之和。\n解析：D₊=5、D₋=4，损失 3，铰链活跃。对 a 的梯度为 2(n−p)=(2,−4)，对 p 为 2(p−a)=(2,4)，对 n 为 2(a−n)=(−4,0)。和为 (0,0)，吻合同时平移三个嵌入不改距离。\n掌握检查：负例前是负号。共享编码器的参数梯度要经过各输入的雅可比，直接相加嵌入梯度通常没有意义。"
+    },
+    {
+      "type": "证明题",
+      "description": "ML-E05｜题目：令平方距离按两个轴的权重 (w₁,w₂) 加权，且 w₁,w₂≥0。取 a=(0,0)、p=(2,0)、n=(0,1)，δ=1。推导零损失条件并给 (1,1)、(1/4,2)、(0,1) 的损失。\n解析：D₊=4w₁、D₋=w₂，故零损失要求 w₂−4w₁≥1。三组损失分别 4、0、0。最后一组把第一轴权重设零，第一轴上不同位置可碰撞。再加入 w₁>0 的约束能排除该碰撞。\n掌握检查：分别检查任务约束与所有方向是否仍可区分。零损失条件允许很多距离几何。"
+    },
+    {
+      "type": "综合题",
+      "description": "ML-E06｜题目：a=(0,0,0)、p=(1,0,0)、δ=2。四条负例坐标依次 (1/2,0,0)、(1,1,0)、(2,0,0)、(1,1,1)。按本文三类规则分类，并计算损失。\n解析：D₊=1，阈值 D₊+δ=3。四项 D₋ 分别为 1/4、2、4、3，依次是困难、半难、已满足、已满足。截断得损失 11/4、1、0、0，第四项在间隔等号处。\n掌握检查：同时写下内外两个边界。若仅判断损失是否正，无法再区分困难和半难。"
+    },
+    {
+      "type": "证明题",
+      "description": "ML-E07｜题目：若某三元组 D₊=1、D₋=3、δ=1，所有嵌入乘 s≥0，求何时零损失。若改为所有向量都归一化，分别求平方距离的上下界，并判断 δ>4 是否可能零损失。\n解析：缩放令两个平方距离乘 s²，损失为 [1−2s²]₊，所以 s≥1/√2 时为零。单位向量平方距离是 2−2u·v，因 |u·v|≤1，范围 [0,4]。当 δ>4，D₋−D₊≤4 不可能满足边界。未归一化时若全映到零，损失仍为 δ，但平方距离对三个向量的一阶梯度都为零。\n掌握检查：归一化之前先确认向量非零。距离排序没变的缩放也可能改变损失，证据应来自独立检索。"
+    },
+    {
+      "type": "编程题",
+      "description": "ML-E08｜题目：写批内选择程序。A 类 A0=(0,0)、A1=(1,0)、A2=(2,0)，B 类 B0=(1,1)、B1=(0,1)、B2=(3,0)。只给 A 类锚点组装三元组，取最近的同类其它点为正例，取最近的半难负例，δ=2。同分按 ID，缺项跳过。给三元组及损失。\n解析：A0 与 A1 的正距离平方为 1，半难负例为 B0、负距离 2。A1 的两个正例同距，取 A0，半难负例 B1、负距离 2。A2 取 A1 为正例、B0 为半难项，两个距离仍为 1、2。三组损失均为 1。实现时先按标签拆集合，排除自身，再按严格区间筛负例。\n掌握检查：不可让锚点成为自身的正例。B1 对 A0 的距离正好等于 D₊，属于困难，不能作为半难项。"
+    },
+    {
+      "type": "综合题",
+      "description": "ML-E09｜题目：Q1 的前三排名 [n1,p1,p2]，相关集合 {p1,p2,p3}。Q2 的前三 [n2,n3,p4]，相关集合 {p4}。计算逐查询 Hit@2、Recall@2、AP@R，再做查询平均。\n解析：Q1 前二命中 p1，所以 Hit@2=1、Recall@2=1/3。R=3，只在第 2、3 位累加精确率，AP@R=(1/2+2/3)/3=7/18。Q2 前二无相关，两个值都是 0。R=1 时只看第一位，AP@R=0。宏平均依次为 1/2、1/6、7/36。\n掌握检查：R 随查询而异。用固定返回长度 3 算 Q2 的 AP 会把第 3 位命中也计入，与 AP@R 的截断不同。"
+    },
+    {
+      "type": "编程题",
+      "description": "ML-E10｜题目：在训练三元组 a=(0,0)、p=(3,1)、n=(0,2) 上学习对角平方距离。初权重 (1,1)，δ=1，步长 1/12。实现一轮铰链梯度下降和 w≥0 的按坐标投影。给更新前后的损失与权重。\n解析：违约量为 9w₁−3w₂+1，初值 7，梯度 (9,−3)。减去步长乘梯度，再把负权截为零，本例得到 (1/4,5/4)，没有坐标需要截断。新违约量 9/4−15/4+1=−1/2，损失 0。\n掌握检查：对角参数本身是平方距离权重，勿再平方。铰链不活跃时此题的梯度为零，零边界约定同正文。"
+    },
+    {
+      "type": "实验题",
+      "description": "ML-E11｜题目：用 ML-E10 的前后权重。测试组 T1 的查询、正例、负例依次 (10,0)、(12,0)、(10,1)，T2 依次 (−10,0)、(−9,1)、(−10,1/2)。这些点不用于训练。计算两组检索的第一名及总体 Hit@1，写出失败样本。\n解析：T1 原平方距离为 4、1，负例先。新距离为 1、5/4，变为正例先。T2 原距离为 2、1/4，新距离为 3/2、5/16，均是负例先。因此总体从 0 变为 1/2，T2 持续失败。按组报告并保留相同候选与相同度量单位。\n掌握检查：实验只换权重，查询与标签保持固定。两组对照记录差异，不能支持一般分布上的提升幅度。"
+    },
+    {
+      "type": "实验题",
+      "description": "ML-E12｜题目：一组独立验证对的真实正对距离为 [1/4,3/4,5/4]，真实负对距离为 [1/2,3/2,2]。以 d≤τ 接受为相似，比较 τ=1/3、1 的负对误接率与正对误拒率。说明如何报告测试。\n解析：τ=1/3 只有一条正对接受。负对误接率 0，正对误拒率 2/3。τ=1 时前两条正对与第一条负对接受，两率都是 1/3。按验证集的应用代价固定阈值，在独立测试对上保持权重、阈值和单位不变，分别报告两类基数与错误数。\n掌握检查：误接率以所有负对为分母，误拒率以所有正对为分母。换距离平方后阈值也要相应变换。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "人工坐标上的距离学习与检索",
+      "description": "按样本组先划分训练、验证和测试，再各自生成正负对或三元组。用 Python 实现初始欧氏距离、对角权重训练与半难选择。保存每轮有效三元组数、权重、测试的 Hit@k 与 MAP@R，对两个失败样本报告候选与距离。",
+      "deliverable": "可运行 Python、合成坐标与组划分、训练日志、固定测试查询上的对照表及两条误差解释。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 ML-E01 至 ML-E12 至少 9 题，其中 ML-E03、ML-E04、ML-E06、ML-E08、ML-E09 正确。说清两个损失的标签约定和距离单位。",
+    "proficient": "完成全部 12 题及人工检索项目。复现 ML-E10、ML-E11 的投影学习和测试，并在一份额外小批上核对 ML-E08 的跳过分支。",
+    "researchReady": "用 ML-E05、ML-E07、ML-E09、ML-E11、ML-E12 审核一个新度量学习实验，确认距离约束、指标、划分和阈值设置。可将方法用于表示比较或检索，结论限于测过的目标与分布。"
+  },
+  "resources": [
+    {
+      "type": "讲义",
+      "title": "[ML1] Avinash Kak，Metric Learning with Deep Neural Networks",
+      "institution": "Purdue University",
+      "url": "https://engineering.purdue.edu/kak/pdf-kak/MetricLearning.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[ML2] Manmohan Chandraker，UC San Diego CSE 152B Spring 2023 Lecture 9，Metric Learning 部分",
+      "institution": "University of California San Diego",
+      "url": "https://cseweb.ucsd.edu/~mkchandraker/classes/CSE152B/Spring2023/Lectures/lec09_facerecognition1.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[ML3] CMU Spring 2025 HW2P2 Bootcamp，Metric Learning 部分",
+      "institution": "Carnegie Mellon University",
+      "url": "https://deeplearning.cs.cmu.edu/S25/document/slides/S25-HW2P2-BOOTCAMP.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[ML4] Weinberger、Saul，Distance Metric Learning for Large Margin Nearest Neighbor Classification",
+      "institution": "Journal of Machine Learning Research",
+      "url": "https://jmlr.org/papers/volume10/weinberger09a/weinberger09a.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[ML5] Schroff、Kalenichenko、Philbin，FaceNet，§§3.1–3.2",
+      "institution": "arXiv",
+      "url": "https://arxiv.org/pdf/1503.03832",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[ML6] Musgrave、Belongie、Lim，A Metric Learning Reality Check",
+      "institution": "ECCV",
+      "url": "https://www.ecva.net/papers/eccv_2020/papers_ECCV/papers/123700681.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "ML1",
+      "sourceType": "教师讲义",
+      "title": "[ML1] Avinash Kak，Metric Learning with Deep Neural Networks",
+      "institution": "Purdue University",
+      "url": "https://engineering.purdue.edu/kak/pdf-kak/MetricLearning.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "ML2",
+      "sourceType": "大学课程",
+      "title": "[ML2] Manmohan Chandraker，UC San Diego CSE 152B Spring 2023 Lecture 9，Metric Learning 部分",
+      "institution": "University of California San Diego",
+      "url": "https://cseweb.ucsd.edu/~mkchandraker/classes/CSE152B/Spring2023/Lectures/lec09_facerecognition1.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "ML3",
+      "sourceType": "大学课程",
+      "title": "[ML3] CMU Spring 2025 HW2P2 Bootcamp，Metric Learning 部分",
+      "institution": "Carnegie Mellon University",
+      "url": "https://deeplearning.cs.cmu.edu/S25/document/slides/S25-HW2P2-BOOTCAMP.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "ML4",
+      "sourceType": "其他",
+      "title": "[ML4] Weinberger、Saul，Distance Metric Learning for Large Margin Nearest Neighbor Classification",
+      "institution": "Journal of Machine Learning Research",
+      "url": "https://jmlr.org/papers/volume10/weinberger09a/weinberger09a.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "ML5",
+      "sourceType": "其他",
+      "title": "[ML5] Schroff、Kalenichenko、Philbin，FaceNet，§§3.1–3.2",
+      "institution": "arXiv",
+      "url": "https://arxiv.org/pdf/1503.03832",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "ML6",
+      "sourceType": "其他",
+      "title": "[ML6] Musgrave、Belongie、Lim，A Metric Learning Reality Check",
+      "institution": "ECCV",
+      "url": "https://www.ecva.net/papers/eccv_2020/papers_ECCV/papers/123700681.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}
