@@ -1,0 +1,368 @@
+{
+  "schemaVersion": 2,
+  "slug": "recursion",
+  "title": "递归与分治思维",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "把函数的递归规格写成基例、规模变小的子调用与结果合并。学完能追踪调用栈，对有限输入证明终止和正确性，再用 Python 实现区间分治与嵌套数据汇总。",
+  "why": "树形数据结构的遍历与汇总经常从子结构的结果开始，本页用递归函数（recursive function）、调用栈（call stack）、归纳证明（proof by induction）和分治（divide and conquer）解释这个过程。数列与递推关注如何从数列的初值和关系式求项，算法思维与复杂度分析会进一步比较各种拆分方法的代价。本页只用整数、普通列表和有限嵌套列表，不要求先学树接口、排序或动态规划。开始前试着写一个只统计列表前 k 项的循环，并用数学证明里的一条基本归纳推理说明不变量怎样从一步传到下一步。先读入门课程的基例与栈图，跟着课文手算区间，再独立完成 RE-E01–RE-E12 并对照解析。习题和完成门槛为本项目编写的 draft，各学校的作业和评分按各自课程执行。",
+  "lesson": {
+    "intuition": "想象桌上有一长排卡片，需要统计某类标记。你把卡片原地分成两段，分别请两人报告各段的数目。只给到一张或没有卡片的人可以直接回答。其他人照同样方式把自己的任务继续分开，各人的报告只负责自己拿到的那一段。总数由最靠近卡片的报告往回传，等到两份报告都回来之后才能相加。写递归程序时，给每层的任务写同一份规格，并约定怎样识别能够当场回答的情况。接下来要确认每次派出的任务确实更小、原任务没有遗漏或重复，最后把小任务的结果按规则拼起来。",
+    "definitions": [
+      {
+        "term": "基例与递归情形",
+        "english": "base case and recursive case",
+        "statement": "对于明确了输入域和返回值的递归函数，基例覆盖可直接给结果的输入，不继续递归。本页的递归情形在更小的合法输入上调用同一规格，再把子调用返回的信息用于原问题。",
+        "cite": {
+          "source": "RE1",
+          "at": "§1.7.1 The Anatomy of Recursive Functions 的基例与简化问题段落"
+        }
+      },
+      {
+        "term": "递减量",
+        "english": "decreasing measure",
+        "statement": "本页用非负整数 μ(x) 衡量合法输入 x 的规模。每条递归调用边 x→x′ 若都满足 μ(x′)<μ(x)，每帧局部运算与发出的子调用数又有限，则不存在无限下降调用链。区间例使用 μ=hi−lo。",
+        "cite": {
+          "source": "RE3",
+          "at": "§4.4 The Three Laws of Recursion 的第二条与列表长度例"
+        }
+      },
+      {
+        "term": "调用帧",
+        "english": "call frame",
+        "statement": "每次函数调用有自己的参数、局部绑定与返回位置。递归中较早调用可暂时等待较晚调用的结果。最新调用返回后，执行流程回到此前暂停的调用。",
+        "cite": {
+          "source": "RE4",
+          "at": "§5.9 Stack diagrams for recursive functions 与 Figure 5.1"
+        }
+      },
+      {
+        "term": "分治",
+        "english": "divide and conquer",
+        "statement": "把原输入拆成规模更小的子问题，递归求解适用同一规格的子问题，再由它们的结果构造原问题的返回值。拆分须覆盖规格所需的数据，子问题重叠时还要考虑重复贡献或重复计算。",
+        "cite": {
+          "source": "RE7",
+          "at": "§5.11 The Merge Sort 开头从分半到合并结果的段落"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "证明区间分治能终止并准确计数",
+      "claim": "函数 count_negative(xs,lo,hi) 返回整数列表 xs 中索引 lo≤j<hi 的负数个数，且递归调用按区间长度终止。",
+      "assumptions": [
+        "输入条件为 0≤lo≤hi≤len(xs)，下标从零开始。区间 [lo,hi) 包含左端点、不含右端点，计算中 xs 保持不变。",
+        "令 n=hi−lo。n=0 时直接返回 0。n=1 时，若 xs[lo]<0 返回 1，否则返回 0。n≥2 时设置 m=(lo+hi)//2，返回两个调用 count_negative(xs,lo,m) 与 count_negative(xs,m,hi) 的结果之和。",
+        "每次调用内的比较、加法和下标访问能结束，且有足够的调用栈容量。// 表示向下取整的整数除法。"
+      ],
+      "steps": [
+        "当 n≥2，m 严格在 lo 与 hi 之间，因此两个子区间都合法，且长度是小于 n 的正整数。",
+        "每条继续递归的路径上 n 都严格下降，最终遇到直接返回的长度。每次至多产生两个子调用，整棵调用树有限。",
+        "对正确性按 n 归纳。长度 0 的区间没有元素，返回 0。长度 1 只需判定唯一元素，两种基例都符合规格。",
+        "对 n≥2，假设所有较短合法区间的调用返回各自负数个数。两个子调用因长度更短，均可应用此假设。",
+        "任一索引 lo≤j<hi 恰好满足 j<m 或 j≥m 中的一项。所以两个子区间覆盖原区间且没有重叠。",
+        "把两个负数个数相加，恰好每个负数被计一次，得到长度 n 的结论。"
+      ],
+      "conclusion": "整数长度下降保证递归逻辑终止，合法子区间的划分及合并规则保证答案正确。这两项可以分别检查。",
+      "cite": {
+        "source": "RE2",
+        "at": "Lecture 6 幻灯片 14 Inductive Reasoning 与幻灯片 17 Relevance to Code?"
+      }
+    },
+    "example": {
+      "title": "按调用顺序核对五项列表",
+      "problem": "用 count_negative 统计 [4,−3,0,−2,5] 在区间 [0,5) 的负数个数。写出第一层拆分、叶调用和回传值。",
+      "steps": [
+        "初次 m=(0+5)//2=2，拆成 [0,2) 和 [2,5)。",
+        "左子区间以 1 拆开，[0,1) 看到 4 返回 0，[1,2) 看到 −3 返回 1，左边合计 1。",
+        "右子区间以 3 拆开，[2,3) 看到 0 返回 0。[3,5) 又以 4 分开，两片依次看到 −2、5，返回 1 和 0，右边合计 1。",
+        "初次调用收齐 1、1，两段相加得到 2。"
+      ],
+      "answer": "五个叶调用按索引顺序返回 0、1、0、1、0。左右子调用都返回 1，最终返回 2。",
+      "check": "单独用循环扫下标 0 至 4，只在 1 和 3 加 1。可运行 python -X utf8 docs/content-research/checks/recursion.py 核对调用轨迹。",
+      "cite": {
+        "source": "RE7",
+        "at": "§5.11 The Merge Sort 的拆分、两支递归与回传合并模式"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "代码有一个基例，任何输入都会停。",
+        "right": "入口允许的每个递归路径都要走得到基例。RE-E02 从奇数出发每次减二，只有 n=0 的基例会被跳过。",
+        "cite": {
+          "source": "RE3",
+          "at": "§4.4 The Three Laws of Recursion 对基例和状态变化的要求"
+        }
+      },
+      {
+        "wrong": "x 是同一个名字，子调用会改掉父调用里的 x。",
+        "right": "每次调用有各自的局部绑定。修改子帧的局部参数名不会改绑父帧同名参数。不过若两帧持有同一可变列表，改列表内容可能从两边都看见。",
+        "cite": {
+          "source": "RE4",
+          "at": "§5.9 Stack diagrams for recursive functions 中不同调用的 n 绑定"
+        }
+      },
+      {
+        "wrong": "一轮分治要算两个子问题，所以两个子调用的全部帧会同时留在栈上。",
+        "right": "本页的 Python 调用按顺序执行。左边返回后左边的帧退出，再算右边。总调用次数计整棵树，峰值栈深度只计活跃的一条路径。",
+        "cite": {
+          "source": "RE5",
+          "at": "§4.6 Stack Frames: Implementing Recursion 的栈帧与返回段落"
+        }
+      },
+      {
+        "wrong": "RecursionError 足以证明递归逻辑永远停不下来。",
+        "right": "达到解释器的最大递归深度就会抛出该异常。逻辑会结束的长调用链也可能超出资源限制，应同时检查递减量与运行深度。",
+        "cite": {
+          "source": "RE8",
+          "at": "Built-in Exceptions 的 RecursionError 条目"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "对给定函数列出允许输入与返回值，写出覆盖空数据与单项的基例。",
+    "用参数轨迹、待执行动作和回传值画出递归调用栈。",
+    "给每个递归分支找一个严格递减的非负整数规模，构造未到达基例的反例。",
+    "证明一个区间递归的终止性，用归纳证明计数正确，并以循环结果交叉检查。",
+    "实现有限嵌套列表的叶汇总和半开区间分治，测试空、单项、奇数长度与重复值。",
+    "对同一小程序分别计算总调用次数和活跃帧峰值，找出一个重复子问题。"
+  ],
+  "coreTopics": [
+    "递归规格",
+    "基例与覆盖范围",
+    "递减量与终止",
+    "调用帧与回传",
+    "归纳证明",
+    "嵌套列表与叶结点",
+    "分治拆分与合并",
+    "调用次数与边界测试"
+  ],
+  "syllabus": [
+    {
+      "title": "输入域、规格和基例",
+      "topics": [
+        "把输入域、返回含义和无须子调用的输入先写清。最小情况可能有多个，例如空区间和单项区间。",
+        "子调用须满足同一规格，小参数本身不足以说明结果正确。",
+        "阅读 [RE1] §1.7.1 与 [RE2] 第 6 讲幻灯片 6、9，完成 RE-E01、RE-E02。"
+      ]
+    },
+    {
+      "title": "逐步缩小和终止",
+      "topics": [
+        "取非负整数 μ 作为递减量，并检查每个子调用的输入合法、μ 严格变小。一步没有缩小就要重新分析。",
+        "条件 n=0 的存在并不保证它可达，例如从奇数开始每次减二。",
+        "阅读 [RE3] §4.4 和 [RE4] §5.10，完成 RE-E02、RE-E03。"
+      ]
+    },
+    {
+      "title": "进栈、等待和返回",
+      "topics": [
+        "每次调用有独立的帧。递归返回以后，父帧继续完成等待的计算或输出动作。",
+        "调用次数与同一时刻的栈深不同，打印和返回值也要分开跟踪。",
+        "阅读 [RE4] §5.9 Figure 5.1、[RE5] §4.6 和 [RE1] §1.7.3，完成 RE-E01、RE-E07、RE-E09。"
+      ]
+    },
+    {
+      "title": "递归过程的归纳证明",
+      "topics": [
+        "先证基例给出规格答案。再假设较小的同类输入均正确，逐步说明父调用如何用这些结果满足自身的规格。",
+        "调用终止和返回值正确需要各自的论证。通过几条测试只能说明这些输入。",
+        "阅读 [RE1] §1.7.1 的归纳段落和 [RE2] 幻灯片 14–17，完成 RE-E04、RE-E08。"
+      ]
+    },
+    {
+      "title": "按数据的构造递归",
+      "topics": [
+        "把整数视为叶结点（leaf），把有限列表视为若干子数据的容器，定义一套结果逐层合并。空列表用合并时的单位结果。",
+        "共享的有限子列表可以按出现次数统计，自引用的列表超出本页的有限嵌套输入域。",
+        "阅读 [RE6] §2.3.6 Trees 中递归定义与 count_leaves 一段，完成 RE-E05、RE-E06。"
+      ]
+    },
+    {
+      "title": "区间分治和验证",
+      "topics": [
+        "半开区间 [lo,hi) 在 m 处拆成 [lo,m) 与 [m,hi)，左右负责的数据不重叠。每段算出可合并的统计量。",
+        "中点是否应加一由区间约定决定。对只有一个元素的区间继续分半可导致一侧没有缩小。",
+        "阅读 [RE7] §5.11 开头的拆分与回传段落，完成 RE-E08、RE-E11、RE-E12。"
+      ]
+    },
+    {
+      "title": "重复子问题和节点边界",
+      "topics": [
+        "调用树（call tree）记录每次执行，同一参数在不同分支可能重复出现。标出相等的参数并按实际调用计数。",
+        "本页在小输入手算次数与峰值帧数。树的接口、排序算法、一般增长率与记忆化（memoization）分别由相关主题展开。",
+        "阅读 [RE1] §1.7.4 与 [RE8] RecursionError 条目，完成 RE-E09、RE-E10 和项目。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[RE1] John DeNero《Composing Programs》§1.7 Recursive Functions",
+      "url": "https://composingprograms.com/pages/17-recursive-functions.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[RE2] MIT 6.0001 Fall 2016 — Lecture 6: Recursion, Dictionaries",
+      "url": "https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/876348c652c5353daccc96e1b7d577bb_MIT6_0001F16_Lec6.pdf",
+      "verification": "已核验",
+      "institution": "MIT OpenCourseWare"
+    },
+    {
+      "type": "主教材",
+      "title": "[RE3] Problem Solving with Algorithms and Data Structures, 3rd ed. — §4.4 The Three Laws of Recursion",
+      "url": "https://runestone.academy/ns/books/published/pythonds3/Recursion/TheThreeLawsofRecursion.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "进阶教材",
+      "title": "[RE4] Allen Downey《Think Python 2e》Chapter 5: Conditionals and recursion",
+      "url": "https://greenteapress.com/thinkpython2/html/thinkpython2006.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[RE5] Problem Solving with Algorithms and Data Structures, 3rd ed. — §4.6 Stack Frames: Implementing Recursion",
+      "url": "https://runestone.academy/ns/books/published/pythonds3/Recursion/StackFramesImplementingRecursion.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "主教材",
+      "title": "[RE6] 《Composing Programs》§2.3.6 Trees",
+      "url": "https://composingprograms.com/pages/23-sequences.html#trees",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "RE-E01｜题目：f(n) 接收非负整数。n=0 返回 5，其余情况返回 2*f(n−1)+1。列出 f(3) 的入栈参数、每帧等待的操作与回传值。\n解析：参数依次 3、2、1、0。每个非零帧都等子调用返回后乘 2 再加 1。基例返回 5，之后 f(1)=11、f(2)=23、f(3)=47，回传顺序由内到外。\n掌握检查：把 f(3) 刚调用 f(2) 时的等待状态写出来，而非把 47 写成初次入栈时已有的值。"
+    },
+    {
+      "type": "编程题",
+      "description": "RE-E02｜题目：初稿 hops(n) 对 n=0 返回 0，否则返回 1+hops(n−2)。目标是在非负整数 n 上返回每次下降二、首次到达零或负数所用的步数。找出 n=5 的错误，写出修复并给出 n=5 与 n=4 的值。\n解析：原稿从 5 到 3、1、−1 后继续负向，永远不会等于零。对合法入口加两个基例，n=0 返回 0，n=1 返回 1，其余保留原式。n≥2 的子调用仍非负且更小。5→3→1 后还有最后一步，共 3 步。4→2→0 为 2 步。\n掌握检查：区分函数在 n=1 直接返回的步数和实际执行了多少个子调用。测试正奇数、正偶数和零。"
+    },
+    {
+      "type": "基础题",
+      "description": "RE-E03｜题目：有人删去区间计数的单项基例，只在长度 0 时返回。对 xs=[0,−2,4] 的区间 [1,2) 算出中点和两个子区间，再写出必要修复并求整段结果。\n解析：m=(1+2)//2=1。左边 [1,1) 空，右边 [1,2) 与父输入相同，所以右支不会终止。先处理长度 1，检查对应元素后直接返回 0 或 1。整段只有 −2 是负数，返回 1。\n掌握检查：用两个子区间各自的长度验证严格缩小，不能只看至少有一个分支变短。"
+    },
+    {
+      "type": "证明题",
+      "description": "RE-E04｜题目：对整数列表 xs 与 0≤k≤len(xs)，定义 odd_prefix(xs,k) 在 k=0 时返回 0，否则返回 odd_prefix(xs,k−1)+int(xs[k−1]%2 != 0)。证明它统计前 k 个元素的奇数个数，并算 [7,0,2,−1,4] 在 k=4 时的结果。\n解析：k=0 没有元素，结果 0。假定前 k−1 项的统计正确。第 k 个元素的下标是 k−1，奇数时加 1，偶数时加 0，因此得到前 k 项的统计。所有调用的 k 严格下降且非负。前四项只有 7 和 −1 是奇数，返回 2。\n掌握检查：输入允许负奇数，判定使用是否整除 2。归纳式中要把 k 和下标 k−1 分开。"
+    },
+    {
+      "type": "编程题",
+      "description": "RE-E05｜题目：整数或有限嵌套列表作为输入，写 leaf_stats(x) 返回整数叶的个数与总和。对 [4,[],[−2,[7,0]],[−3]] 求值，并测试空列表和整数 0。\n解析：整数 t 返回 (1,t)。列表先将两个累计值置 0，再逐个递归访问子项，分别加子项的个数与总和。顶层的四项依次返回 (1,4)、(0,0)、(3,5)、(1,−3)，合并为 (5,6)。空列表返回 (0,0)，整数 0 返回 (1,0)。\n掌握检查：空列表没有叶，值为 0 的整数仍是一个叶。另用逐项枚举确认整数只统计一次。"
+    },
+    {
+      "type": "综合题",
+      "description": "RE-E06｜题目：沿用 leaf_stats。让 s=[1,−4]，x=[s,s]。求 x 的返回值。另一输入 bad=[] 后执行 bad.append(bad)，说明为何不属于本页规格。\n解析：每次出现的 s 都给 (2,−3)，先后两次，得到 (4,−6)。bad 的唯一子项就是 bad 本身，继续取子项会一直重复，无法展开成有限树。应在调用前拒绝循环输入，或在扩大规格时记录当前路径并定义检测后的行为。\n掌握检查：同一对象在独立两支出现两次，与同一对象在当前路径再次出现的自引用情形不同。"
+    },
+    {
+      "type": "编程题",
+      "description": "RE-E07｜题目：decorate(n) 在 n=0 时打印 stop 并返回。其余先打印 10*n，再调用 decorate(n−1)，最后打印 10*n+1。对 n=3 预测七行输出，再写代码验证。\n解析：进入时依次打印 30、20、10。基例打印 stop 并结束。回到 n=1、2、3 的等待帧，顺序打印 11、21、31。函数的打印是对外动作，未显式带值的 return 返回 None。\n掌握检查：记录输出发生在进入还是返回时，最后一份从 n=1 的帧开始，而非从 n=3 开始。"
+    },
+    {
+      "type": "证明题",
+      "description": "RE-E08｜题目：统计课文算法对长度 n≥1 的列表的总调用数 C(n)，计入初次及基例。证明 C(n)=2n−1，给出 n=6 和 n=0 的调用数。\n解析：n=1 时调用一次，符合 2n−1。n≥2 拆成长度 a、b 的正整数段，a+b=n。若较短区间均符合公式，则本层加一个，两支分别 2a−1、2b−1，得到 1+(2a−1)+(2b−1)=2n−1。n=6 时是 11，n=0 是独立的空基例，也调用一次。\n掌握检查：每个非叶调用仍要计自己。n=0 没有两个正长度子区间，不能套正长度公式。"
+    },
+    {
+      "type": "实验题",
+      "description": "RE-E09｜题目：把课文算法的初次调用记作深度 1，测长度 9 时最大活跃帧数。再看每次仅缩短一项、长度 1 返回的顺序递归。给出最长路径和两个程序各自的峰值。\n解析：分治较深路线依次长度 9、5、3、2、1，有 5 帧。任一分支的长度至多是父长度的一半向上取整，这条路径达到该上界。逐项缩短走 9、8、…、1，共 9 帧。两者不应与总调用数混写。\n掌握检查：深度从初次调用算起，深度峰值应记录单条当前路径。"
+    },
+    {
+      "type": "基础题",
+      "description": "RE-E10｜题目：routes(n) 在 n=0 返回 2，在 n=1 返回 3，其余返回 routes(n−1)+2*routes(n−2)。画出 routes(4) 的调用树，计算返回值、总调用次数与重复参数。\n解析：routes(2)=3+2·2=7，routes(3)=7+2·3=13，routes(4)=13+2·7=27。4 先调用 3 与 2。3 又调用 2 和 1，每个 2 都调用 1 和 0。实际的 n=4、3、2、1、0 分别出现 1、1、2、3、2 次，总数 9。参数 2、1、0 重复。乘以 2 只缩放一次子调用的返回值。\n掌握检查：树上各结点是一次实际调用。区分乘一个常数和重复执行一次相同的调用。"
+    },
+    {
+      "type": "编程题",
+      "description": "RE-E11｜题目：用课文的半开区间拆分同时找非空整数列表的最小值与最大值，空列表返回 None。给出 [7,−2,0,9,−5] 和 [4,4] 的结果。\n解析：外层先处理空表。非空递归在 n=1 返回 (xs[lo],xs[lo])。较长区间分半并各求一对结果，两边最小值取较小的，两边最大值取较大的。主输入左段给 (−2,7)，右段给 (−5,9)，合并是 (−5,9)。两项相等时得到 (4,4)。\n掌握检查：对子区间传相同列表和不同边界，检查负数、相等值与输入保持不变。"
+    },
+    {
+      "type": "实验题",
+      "description": "RE-E12｜题目：有个版本把右区间错误写成 [m+1,hi)，其他步骤与课文一致。给出 [1,2,−5,4,6] 的错、对结果，并设计穷举所有长度 0–5、每项属于 {−2,0,3} 的复核。\n解析：根处 m=2，错误拆分将唯一负数 −5 跳过，得到 0，正确得 1。用笛卡儿积（Cartesian product）枚举每个长度的输入，让循环逐项数负数作为独立结果。总数是 1+3+9+27+81+243=364。每条输入比较递归与循环，额外断言本题给定反例在旧版本失败。\n掌握检查：固定规格后换不同实现验证。至少含空表和中点附近有非零贡献的输入。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "嵌套列表的正值统计",
+      "description": "实现一个 Python 函数，输入为无循环的有限嵌套列表和整数叶，输出正叶数、正叶和、最大嵌套深度。整数深度为 0，空列表深度为 1，非空列表的深度为 1 加子项最大深度。测试 [[−2,5],[],[0,[3,−4]]] 得 (2,8,3)，还要有空列表 (0,0,1)、整数 0 得 (0,0,0) 和重复子列表的用例。再写一个循环版本，用工作列表存还没访问的子项及所处层数，与递归版逐项核对。",
+      "deliverable": "Python 源程序、可执行的对照样例、递减量说明，以及一幅解释某次递归从叶返回到根的手画轨迹。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 RE-E01–RE-E12 至少 9 题，RE-E02、RE-E04、RE-E05、RE-E08 必须正确，并运行空输入、单项和奇数长度的样例。",
+    "proficient": "完成并订正 RE-E01–RE-E12，提交项目的两种实现和对照用例。对任一失败用例能沿调用帧定位首次规格不满足的位置。",
+    "researchReady": "通过前两级后，用 RE-E06、RE-E08、RE-E09、RE-E12 说明有限结构、调用次数、帧深和边界测试分别覆盖什么，可进入数据结构中的树形表示与遍历。本页的证明和有限测试无法给出一般程序代价或证明带循环引用的数据可直接按树遍历。"
+  },
+  "sources": [
+    {
+      "id": "RE1",
+      "sourceType": "教材",
+      "title": "[RE1] John DeNero《Composing Programs》§1.7 Recursive Functions",
+      "url": "https://composingprograms.com/pages/17-recursive-functions.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "RE2",
+      "sourceType": "大学课程",
+      "title": "[RE2] MIT 6.0001 Fall 2016 — Lecture 6: Recursion, Dictionaries",
+      "url": "https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/876348c652c5353daccc96e1b7d577bb_MIT6_0001F16_Lec6.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29",
+      "institution": "MIT OpenCourseWare"
+    },
+    {
+      "id": "RE3",
+      "sourceType": "教材",
+      "title": "[RE3] Problem Solving with Algorithms and Data Structures, 3rd ed. — §4.4 The Three Laws of Recursion",
+      "url": "https://runestone.academy/ns/books/published/pythonds3/Recursion/TheThreeLawsofRecursion.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "RE4",
+      "sourceType": "教材",
+      "title": "[RE4] Allen Downey《Think Python 2e》Chapter 5: Conditionals and recursion",
+      "url": "https://greenteapress.com/thinkpython2/html/thinkpython2006.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "RE5",
+      "sourceType": "教材",
+      "title": "[RE5] Problem Solving with Algorithms and Data Structures, 3rd ed. — §4.6 Stack Frames: Implementing Recursion",
+      "url": "https://runestone.academy/ns/books/published/pythonds3/Recursion/StackFramesImplementingRecursion.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "RE6",
+      "sourceType": "教材",
+      "title": "[RE6] 《Composing Programs》§2.3.6 Trees",
+      "url": "https://composingprograms.com/pages/23-sequences.html#trees",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "RE7",
+      "sourceType": "教材",
+      "title": "[RE7] Problem Solving with Algorithms and Data Structures, 3rd ed. — §5.11 The Merge Sort",
+      "url": "https://runestone.academy/ns/books/published/pythonds3/SortSearch/TheMergeSort.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "RE8",
+      "sourceType": "官方文档",
+      "title": "[RE8] Python 文档 — Built-in Exceptions: RecursionError",
+      "url": "https://docs.python.org/3/builtins/exceptions.html#RecursionError",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    }
+  ]
+}

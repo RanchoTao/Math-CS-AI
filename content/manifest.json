@@ -158,6 +158,66 @@
       "title": "数学写作",
       "aliases": [],
       "path": "./content/pages/mathematical-writing.json"
+    },
+    {
+      "slug": "programming-fundamentals",
+      "title": "程序设计基础",
+      "aliases": [],
+      "path": "./content/pages/programming-fundamentals.json"
+    },
+    {
+      "slug": "functional-programming",
+      "title": "函数式编程基础",
+      "aliases": [],
+      "path": "./content/pages/functional-programming.json"
+    },
+    {
+      "slug": "object-oriented-programming",
+      "title": "面向对象程序设计",
+      "aliases": [],
+      "path": "./content/pages/object-oriented-programming.json"
+    },
+    {
+      "slug": "data-structures",
+      "title": "数据结构",
+      "aliases": [],
+      "path": "./content/pages/data-structures.json"
+    },
+    {
+      "slug": "recursion",
+      "title": "递归与分治思维",
+      "aliases": [],
+      "path": "./content/pages/recursion.json"
+    },
+    {
+      "slug": "complexity-analysis",
+      "title": "复杂度分析",
+      "aliases": [],
+      "path": "./content/pages/complexity-analysis.json"
+    },
+    {
+      "slug": "algorithmic-thinking",
+      "title": "算法思维",
+      "aliases": [],
+      "path": "./content/pages/algorithmic-thinking.json"
+    },
+    {
+      "slug": "data-abstraction",
+      "title": "数据抽象与接口",
+      "aliases": [],
+      "path": "./content/pages/data-abstraction.json"
+    },
+    {
+      "slug": "debugging-testing",
+      "title": "调试与测试基础",
+      "aliases": [],
+      "path": "./content/pages/debugging-testing.json"
+    },
+    {
+      "slug": "procedural-programming",
+      "title": "过程式编程",
+      "aliases": [],
+      "path": "./content/pages/procedural-programming.json"
     }
   ]
 }

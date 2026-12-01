@@ -1891,7 +1891,7 @@
       "cluster": "c-foundations",
       "stage": 0,
       "type": "course",
-      "summary": "程序设计基础的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用 Python 3 把明确的规则写成可运行的小程序。学完后能追踪变量（variable）和控制流（control flow），用函数（function）与模块（module）拆分任务，并用给定输入复核输出。",
       "prerequisites": [],
       "recommended": [],
       "topics": [
@@ -1908,7 +1908,7 @@
       "cluster": "c-foundations",
       "stage": 1,
       "type": "course",
-      "summary": "过程式编程的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用函数组织一段有状态的程序，说明每次调用需要什么、会返回什么、会改变什么。练习追踪调用帧和列表变化，把整段循环拆成可独立测试的更新函数和可复用模块。",
       "prerequisites": [
         "programming-fundamentals"
       ],
@@ -1927,7 +1927,7 @@
       "cluster": "c-foundations",
       "stage": 1,
       "type": "course",
-      "summary": "面向对象程序设计的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用 Python 把数据和操作组织成对象，追踪多个实例各自的状态，设计能拒绝非法更新的公开接口，并让同一段代码调用一组行为符合约定的对象。",
       "prerequisites": [
         "programming-fundamentals"
       ],
@@ -1946,7 +1946,7 @@
       "cluster": "c-foundations",
       "stage": 1,
       "type": "course",
-      "summary": "函数式编程基础的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用纯函数（pure function）、不可变数据（immutable data）和高阶函数（higher-order function）构建可逐步检查的数据变换。学完能组合映射、筛选和折叠，用递归处理短序列，并检验改写是否保留结果。",
       "prerequisites": [
         "programming-fundamentals"
       ],
@@ -1965,7 +1965,7 @@
       "cluster": "c-foundations",
       "stage": 1,
       "type": "course",
-      "summary": "数据抽象与接口的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "先按可见行为定义抽象数据类型（abstract data type，ADT），再用抽象函数和表示不变量说明具体数据如何实现它。学完能编写操作契约、替换内部表示，并用同一套客户端测试检验两种实现是否满足公开约定。",
       "prerequisites": [
         "programming-fundamentals"
       ],
@@ -1984,7 +1984,7 @@
       "cluster": "c-foundations",
       "stage": 1,
       "type": "course",
-      "summary": "递归与分治思维的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把函数的递归规格写成基例、规模变小的子调用与结果合并。学完能追踪调用栈，对有限输入证明终止和正确性，再用 Python 实现区间分治与嵌套数据汇总。",
       "prerequisites": [
         "programming-fundamentals",
         "proof-methods"
@@ -2004,7 +2004,7 @@
       "cluster": "c-foundations",
       "stage": 2,
       "type": "course",
-      "summary": "数据结构的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用数组、链表、树、堆、哈希表和邻接表组织数据。学完后能按所需操作选择表示，追踪每次修改如何保持原有规则，并用 Python 检查实现和操作成本。",
       "prerequisites": [
         "programming-fundamentals",
         "recursion"
@@ -2024,7 +2024,7 @@
       "cluster": "c-foundations",
       "stage": 1,
       "type": "course",
-      "summary": "算法思维的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把任务拆成可执行的算法（algorithm），用输入输出、伪代码（pseudocode）和状态轨迹检查过程。练习枚举、顺序搜索（linear search）、贪心（greedy）与小型动态规划（dynamic programming），并用反例检查选择规则。",
       "prerequisites": [
         "programming-fundamentals"
       ],
@@ -2043,7 +2043,7 @@
       "cluster": "c-foundations",
       "stage": 2,
       "type": "course",
-      "summary": "复杂度分析的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "先确定输入规模、计费操作和分析的情形，再用渐近界说明时间与空间怎样增长。练习数循环次数、展开递推，并用总量与势能分析一串代价不均的操作。",
       "prerequisites": [
         "proof-methods",
         "sequences-recursion"
@@ -2063,7 +2063,7 @@
       "cluster": "c-foundations",
       "stage": 1,
       "type": "practice",
-      "summary": "调试与测试基础的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "把程序异常变成可重复的失败，用输入、断点或少量日志检验原因假设。学完能从规格写出 Python 单元测试，用失败与修复的对照验证改动，并留下以后可以重跑的回归测试。",
       "prerequisites": [
         "programming-fundamentals"
       ],
@@ -2082,7 +2082,7 @@
       "cluster": "c-foundations",
       "stage": 1,
       "type": "tool",
-      "summary": "命令行与 Git的课程级知识模块，关注核心概念、典型方法、前置依赖与后续研究方向。",
+      "summary": "用 Bash 命令组织文件、参数与输入输出，再用 Git 记录可检查的改动。学完能区分工作区、暂存区和提交，选出要提交的内容，在本地分支上合并并核验结果，再用新提交撤销一个已经记录的错误。",
       "prerequisites": [
         "programming-fundamentals"
       ],

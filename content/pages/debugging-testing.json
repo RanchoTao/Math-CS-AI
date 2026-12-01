@@ -1,0 +1,214 @@
+{
+  "schemaVersion": 2,
+  "slug": "debugging-testing",
+  "title": "调试与测试基础",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "practice",
+  "summary": "把程序异常变成可重复的失败，用输入、断点或少量日志检验原因假设。学完能从规格写出 Python 单元测试，用失败与修复的对照验证改动，并留下以后可以重跑的回归测试。",
+  "why": "软件测试会进一步组织测试设计、故障分析与质量评估，这些工作都依赖清楚可复现的失败证据。本页用短函数训练复现、诊断、修复和验证，系统测试、团队质量流程与测试基础设施由后续节点展开。开始前，试着追踪一个循环的变量值，再手算函数在空列表上的结果。先读 [DT1] 的调试顺序与 [DT2] 的边界测试，执行课内例子，再完成 DT-E01–DT-E12 后对照解析。习题和完成门槛是本项目编写的草稿（draft），并非任何学校的作业或评分标准。",
+  "lesson": {
+    "intuition": "程序给错答案时，第一件事是把错误变成可以再做一次的实验。比如一个函数要数达到及格线的人，某个名单本该有一人，程序却数成零。它可能把刚好及格的人排除，也可能漏读了名单的最后一项。这时直接改代码，即使结果恢复，也很难说清是哪个原因。可以另写一个名单，让两种猜测给出不同的答案，或在关键分支停住看实际读到了什么。查清后只改一个地方，先用旧例确认错误消失，再检查空名单等原本能工作的情况。把旧例保留下来，下一次修改就能知道同样的错误有没有回来。",
+    "definitions": [
+      {
+        "term": "失败复现用例",
+        "english": "reproducer",
+        "statement": "失败复现用例记录足以重复执行的代码版本、输入和必要环境，并给出来自规格的预期结果与实际结果。失败（failure）是观察到的行为偏差，缺陷（defect）是导致它的原因。缩小用例时每次都要重新检查目标失败是否仍发生。",
+        "cite": { "source": "DT1", "at": "Reading 9 的 Reproduce the bug" }
+      },
+      {
+        "term": "单元测试与预期结果",
+        "english": "unit test and test oracle",
+        "statement": "单元测试针对一个较小的功能单元，在规定的初始条件下调用它，并将结果或异常与独立的预期对照。决定什么结果应通过的规则称为测试预言（test oracle）。本页从文字契约或手算确定预期。",
+        "cite": { "source": "DT2", "at": "Reading 2 的 Unit and integration testing 及 Choosing test cases by partitioning" }
+      },
+      {
+        "term": "断点与诊断观测",
+        "english": "breakpoint and diagnostic observation",
+        "statement": "断点是让执行在指定位置暂停的条件。在 Python 的调试器（debugger）pdb 中，暂停后可检查当前变量及表达式，用 `n` 执行到本函数的下一停点，用 `p 表达式` 查看值。为了验证某个原因，先预测要看到的数据，再选择观测点。",
+        "cite": { "source": "DT5", "at": "Debugger commands 的 b(reak)、n(ext)、p expression" }
+      },
+      {
+        "term": "回归测试",
+        "english": "regression test",
+        "statement": "回归测试持续检查已经约定的功能是否被后续改动破坏。修复缺陷时，可将能在旧实现下失败、在修复后通过的复现用例保留到常用测试集中。",
+        "cite": { "source": "DT2", "at": "Reading 2 的 Automated regression testing" }
+      }
+    ],
+    "derivation": {
+      "title": "用一个最短输入区分两项具体假设",
+      "claim": "规格要求函数统计分数 ≥3 的人数。假设一是用严格 >3 比较，假设二是用正确比较但漏读最后一项。只观察一次返回的计数，要让规格和两项假设的预测各不相同，至少需要两个分数。",
+      "assumptions": [
+        "三种行为都逐项计数，每个已处理分数贡献 0 或 1。忽略其他缺陷，测试期间不改变阈值、代码或执行环境。",
+        "观察值只取一次调用返回的整数，日志和断点等其他证据不计入这个最短输入的证明。"
+      ],
+      "steps": [
+        "先保留原失败。输入 (2,3) 的预期是 1；严格比较无法计入 3，漏读末项也只看到 2，两项假设都预测 0。",
+        "换一个能让等于阈值、最后一项这两个因素产生不同结果的输入。取 (3,3)，两项都正好处在阈值。",
+        "按规格，两项均纳入，输出 2。严格比较会否掉两项，输出 0。",
+        "漏读最后一项时，只对首个 3 按正确比较计数，输出 1。于是三种预测分别是 2、0、1。",
+        "检查更短输入。空输入三种都只能给 0；单元素的计数只能是 0 或 1，无法让三个预测互不相同。",
+        "由长度 2 的例子和长度 0、1 的限制，得到在给定观测方式下最少两个分数。"
+      ],
+      "conclusion": "复现失败后，可以主动选择会让候选原因给出不同预测的输入。这个结论只比较了明确列出的两项假设，诊断后还要用执行观测与修复后的测试确认。",
+      "cite": { "source": "DT1", "at": "Reading 9 的 Find the bug using the scientific method、3. Experiment（最短计数构造为原创）" }
+    },
+    "example": {
+      "title": "从阈值边界定位到一处比较",
+      "problem": "函数 `count_at_least(scores, cutoff)` 从 `total=0` 开始，执行 `for i,score in enumerate(scores)`；循环体内的 `if score > cutoff` 为真时加 1，最后返回 total。规格要求算入等于 cutoff 的分数。对 scores=[3,3]、cutoff=3 记录一条诊断观测，再用同一输入验证修复。",
+      "steps": [
+        "手算预期 2，运行旧实现得到 0；按推导，漏读末项仍预测 1。",
+        "将函数保存为 `count_demo.py`，在文件末尾调用 `print(count_at_least([3,3],3))`。终端执行 `python -m pdb count_demo.py`，在提示符输入 `b 行号`，把行号替换为文件里的比较行，再输入 `c`。",
+        "暂停后用 `p (i, score, cutoff)` 读到 (0,3,3)。说明当前已读到第一个恰好达线的值。",
+        "在同一暂停点用 `p (score > cutoff, score >= cutoff)`，得到 (False,True)。这个观测指出症状如何从比较条件产生。",
+        "将比较改成 `>=`，同一用例返回 2。再检查空列表返回 0、输入 [4] 返回 1，并保留原失败用例以便重跑。"
+      ],
+      "answer": "旧值 0，观测 (0,3,3) 时两个比较分别为 False、True，新值 2。空列表和单个 4 的结果分别为 0、1。",
+      "check": "先让同一条期望为 2 的测试在旧代码上实际失败，再换修复版本运行。只在诊断期间暂停，回归测试可以自动执行。",
+      "cite": { "source": "DT1", "at": "Reading 9 的 3. Experiment 与 Fix the bug（函数和数值为本页原创）" }
+    },
+    "misconceptions": [
+      {
+        "wrong": "异常堆栈的最后一行就是产生坏数据的位置。",
+        "right": "抛出异常的位置经常是代码首次使用坏值的地方。按调用顺序向前核对输入与中间状态，找到哪一次变化最早偏离预期。",
+        "cite": { "source": "DT3", "at": "Debugging 的 Make It Fail Fast，其中讨论检查中间状态以缩小故障范围" }
+      },
+      {
+        "wrong": "出现失败就先改几处代码，观察到通过即可。",
+        "right": "先记录可重跑的输入，预测每项候选原因会带来什么观测，然后每次只改变一个条件。修复后用同一输入以及已有用例核对。",
+        "cite": { "source": "DT3", "at": "Change One Thing at a Time, For a Reason" }
+      },
+      {
+        "wrong": "Python 的 `assert` 总会执行，适合用来拒绝外部非法输入。",
+        "right": "开启优化后可以省略裸 `assert`。如果外部调用契约要求拒绝空列表，代码应执行普通条件判断并抛出约定的异常。",
+        "cite": { "source": "DT8", "at": "§7.3 The assert statement，明确 -O 时省略代码" }
+      },
+      {
+        "wrong": "一个测试没有捕到异常，就说明它检查了正确的返回结果。",
+        "right": "返回错误数字时也可能没有异常。应对照具体期望值；若专门检查错误输入会抛异常，则要核对约定的异常类型。",
+        "cite": { "source": "DT6", "at": "Basic example 中 assertEqual 与 assertRaises" }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "用输入、预期、实际和必要环境记录一次可重复失败，并在保持同一失败的条件下缩小输入。",
+    "列出两项可相互区分的故障假设，写各自预测并用一次控制变量的试验排查。",
+    "用断点与日志查看指定时刻的局部变量和分支结果，指出首次偏离规格的位置。",
+    "依据函数规格挑选典型、边界和非法用例，用明确的断言与异常类型验证结果。",
+    "构造测试相互污染的例子，改用每个测试独立初值，并证明顺序不影响结果。",
+    "留存能在旧版本失败、修复后通过的回归测试，并用邻近用例核查修复范围。"
+  ],
+  "coreTopics": [
+    "预期、实际与复现输入",
+    "缩小失败用例与候选原因",
+    "断点、单步与最少日志",
+    "单元测试与独立预期",
+    "边界、非法输入与异常断言",
+    "测试隔离、最小修复与回归"
+  ],
+  "syllabus": [
+    {
+      "title": "把失败记录清楚",
+      "topics": [
+        "写清预期行为来自哪条规格，再保存输入、实际输出、复现步骤以及与结果有关的解释器或设置。",
+        "同一现象可能有多种原因。记录现象时将直接看到的事实与待查的猜测分开。",
+        "读 [DT1] 的 Reproduce the bug 和 [DT3] 的 Know What It’s Supposed to Do，完成 DT-E01。"
+      ]
+    },
+    {
+      "title": "缩小输入并区分候选原因",
+      "topics": [
+        "逐步删减输入，每删一次都重跑并检查同一失败。根据输入类型，可以用空表、单项或跨边界的组合对照。",
+        "对每项候选原因预写预测，再选择将这些预测分开的新输入。相同的失败输出未必能区分两个原因。",
+        "读 [DT1] 的 Find the bug using the scientific method 与 Delta debugging，完成 DT-E02、DT-E03。"
+      ]
+    },
+    {
+      "title": "用断点和日志验证预测",
+      "topics": [
+        "在可重复的暂停位置检查轮次、关键输入、分支条件和前后状态。pdb 中 `n` 单步执行，`p` 显示表达式，`c` 继续运行。",
+        "日志（log）只记录能回答当前问题的字段，便于比较；不同级别可筛掉常态细节。控制一次试验里的变量有助于解释观测。",
+        "读 [DT1] 的 3. Experiment、[DT5] 的 Debugger commands，以及 [DT7] 的 Handlers 与 Logging Levels，完成 DT-E04、DT-E10。"
+      ]
+    },
+    {
+      "title": "构造可执行的单元测试",
+      "topics": [
+        "先准备独立初值，再调用被测函数，最后断言结果。可参考 `unittest` 的 Basic example，在测试类里将一个测试写成以 `test_` 开头的方法。",
+        "正式输入验证用普通条件与约定异常。测试中可用 `assertEqual` 查预期值，用 `assertRaises` 检查应当出现的特定异常。",
+        "读 [DT6] 的 Basic example 与 Test cases、[DT8] §7.3 和 [DT10] 的 Assertions，完成 DT-E05、DT-E09。"
+      ]
+    },
+    {
+      "title": "选边界与隔离状态",
+      "topics": [
+        "从规格挑普通情况、相等或临界情况、空输入和非法输入。预期结果用人工小表或清楚的参照计算。",
+        "每项测试准备自己的可变输入。交换顺序后结果仍应一致，才能用一个失败定位对应功能。",
+        "读 [DT2] 的 Include boundaries in the partition、[DT4] §8.4 与 [DT9] §8.5.1，完成 DT-E06、DT-E07、DT-E11。"
+      ]
+    },
+    {
+      "title": "修复一处并留下回归证据",
+      "topics": [
+        "将复现结果写成测试，确认旧代码失败，再按已找到的原因做局部修复。复查原用例、原本通过的用例和新关注的边界。",
+        "记录失败前后的命令或输出，让下次修改时能重跑相同断言。一次通过能说明已跑的预期，其他输入仍需自己的证据。",
+        "读 [DT1] 的 Fix the bug 与 [DT2] 的 Automated regression testing，完成 DT-E08、DT-E12。"
+      ]
+    },
+    {
+      "title": "小规模调试的验收",
+      "topics": [
+        "一个可交接的调试记录包含复现、相互竞争的假设、关键观测、修复及测试结果。",
+        "本页围绕局部可复现的 Python 函数。跨组件、性能、并发或持续集成中的验证方法留给软件测试等后续节点。",
+        "对照 [DT1] 的 Summary 与 [DT2] 的 Unit and integration testing，重查 DT-E02、DT-E08、DT-E12 并完成项目。"
+      ]
+    }
+  ],
+  "resources": [
+    { "type": "讲义", "title": "[DT1] MIT 6.102 Spring 2023 Reading 9：Debugging", "institution": "MIT", "url": "https://web.mit.edu/6.102/www/sp23/classes/09-debugging/", "verification": "已核验" },
+    { "type": "讲义", "title": "[DT2] MIT 6.102 Spring 2023 Reading 2：Testing", "institution": "MIT", "url": "https://web.mit.edu/6.102/www/sp23/classes/02-testing/", "verification": "已核验" },
+    { "type": "讲义", "title": "[DT3] Software Carpentry：Programming with Python, Debugging", "url": "https://swcarpentry.github.io/python-novice-inflammation/11-debugging.html", "verification": "已核验" },
+    { "type": "主教材", "title": "[DT4] Cornell CS3110 §8.4：Testing and Debugging", "institution": "Cornell University", "url": "https://cs3110.github.io/textbook/chapters/correctness/test_debug.html", "verification": "已核验" },
+    { "type": "官方文档", "title": "[DT5] Python 文档：pdb 调试器", "url": "https://docs.python.org/3/library/pdb.html", "verification": "已核验" },
+    { "type": "官方文档", "title": "[DT6] Python 文档：unittest 单元测试", "url": "https://docs.python.org/3/library/unittest.html", "verification": "已核验" }
+  ],
+  "exercises": [
+    { "type": "基础题", "description": "DT-E01｜题目：达线人数函数的规格是统计所有分数 ≥cutoff 的条目。某 Python 实现用 `>`。对 scores=[1,3,4]、cutoff=3 写一个简短复现报告，要求包含调用、预期、实际和使用的环境。\n解析：记录调用 count_at_least([1,3,4],3)，预期为 2，因为 3 和 4 都达线；旧实现实际返回 1，因为只纳入 4。注明使用哪个代码版本及 Python 版本，把输入按原顺序列出，保存一次实际运行结果。\n掌握检查：别人看报告能用相同输入独立复现，并能根据规格重算 2。" },
+    { "type": "实验题", "description": "DT-E02｜题目：阈值为 3、旧实现用严格大于。由失败输入 [1,2,3,4] 开始只删元素，找一个尽量短的输入，让严格实现和规格仍给不同计数。证明不能再删。\n解析：原预期 2、实际 1。删去 1、2、4 后只留 [3]，预期 1、实际 0，仍失败。再删得到空列表，两个计数都是 0，所以此输入已经最短。\n掌握检查：检查缩小后的预期和实际仍不相同。输入变短时预期也可能改变，应重新手算。" },
+    { "type": "综合题", "description": "DT-E03｜题目：阈值 3、输入 [3,5]，实际返回 1。候选原因仍是严格比较或漏读末项。写一个单元素试验，比较两项候选的预测并说明原输入为何无从区分。\n解析：[3,5] 下严格比较只计 5，漏读末项只计 3，两个计数都为 1。试验用 [5]，严格比较会计 1，漏读末项得到 0。观测值为 1 时，在这两项候选中只与严格比较相容。\n掌握检查：先写出两项预测，再运行。结论限定在题目列出的两项候选。" },
+    { "type": "实验题", "description": "DT-E04｜题目：余额初始为 3，按顺序应当加上 −2、4、−4。旧程序循环内误写 `balance -= delta`。预测两条余额轨迹，并选一处断点或最少一条日志记录来证实早期错误。\n解析：正确更新后依次是 1、5、1；旧代码给 5、1、5。可在每次更新前后暂记轮次、delta、旧余额和新余额。第一轮就观察到输入 −2、旧值 3、新值 5，而手算应为 1，故先查这一次更新。\n掌握检查：指出首次出现差异的是第一次更新，不要只记录最终余额。" },
+    { "type": "实验题", "description": "DT-E05｜题目：某平均值函数先执行 `assert xs`，再返回 sum(xs)/len(xs)。接口要求空输入应抛 ValueError。比较普通 Python 和 `python -O` 对 [] 的行为，并写符合接口的保护条件。\n解析：普通执行在裸断言失败时抛 AssertionError；优化执行省去断言，除以 0 得 ZeroDivisionError。可显式用 `if not xs: raise ValueError('empty input')`。另对 [2,6] 核对平均值 4，两种启动方式都要通过。\n掌握检查：用异常类型而非“反正报错”作标准，让两种运行方式的行为相同。" },
+    { "type": "编程题", "description": "DT-E06｜题目：`add_tag(tags,tag)` 会原地追加。两个测试都用同一个全局空列表，分别追加 blue 或 red，期望结果仅含自己追加的一项。预测独立运行、连续运行及换序的结果，写出修复测试的方法。\n解析：单独新进程各通过。顺序 blue、red 时第一项通过，第二项实际列表为 [blue,red]，失败；反过来则 red 先通过，blue 看到 [red,blue] 后失败。每个测试开始独立创建一个空列表，再调用追加函数。\n掌握检查：将测试放在同一次运行并换序重复，两个测试都通过才算消除这次状态污染。" },
+    { "type": "编程题", "description": "DT-E07｜题目：前缀函数 prefix(xs,n) 返回最多 n 个元素，n<0 时抛 ValueError。xs=[4,6]，填写 n=0、1、2、3、−1 的预期，并指出错误实现 `xs[:n+1]` 在哪两个非负输入就会显错。\n解析：五项分别为 []、[4]、[4,6]、[4,6]、ValueError。错误切片在 n=0 返回 [4]，在 n=1 返回 [4,6]；在 n=2 和 n=3 反而返回正确列表，因为越过末尾也只会取已有元素。\n掌握检查：包含 0、长度本身、超过长度和负数。仅测达到或超过长度看不见这个错误。" },
+    { "type": "编程题", "description": "DT-E08｜题目：以同一组三个测试断言达线人数函数的行为：阈值 3，输入 []、[4]、[3]。先在严格比较版本运行，再改为包含等于，写出前后通过数及保留的回归用例。\n解析：用 `assertEqual` 分别断言 0、1、1。旧版本通过前两项，第三项实际为 0 而失败；改为 `>=` 后三项均通过。保留 [3] 对应的断言，其他两项保留为已有行为的对照。\n掌握检查：实际确认旧版本中出现一项可预期的失败。新版本的通过数应是 3。" },
+    { "type": "编程题", "description": "DT-E09｜题目：分摊函数 portion(total,n) 约定 n≤0 抛 ValueError，否则返回 total/n。写 12 分给 3、0、−1 人的用例。某坏实现对非法 n 抛 TypeError；什么测试能排除它？\n解析：正例期望为 4，另外两例都应使用 `assertRaises(ValueError, portion, 12, n)`。坏实现对两组非法输入抛出 TypeError，unittest 会将这两项记为错误。若笼统地捕获 Exception，这两项可能意外通过。\n掌握检查：确保被测调用位于异常断言覆盖范围内，断言的异常类型与契约一致。" },
+    { "type": "实验题", "description": "DT-E10｜题目：同一个 Python 日志记录器先后发送 DEBUG 的 sample、INFO 的 complete、ERROR 的 invalid。记录器和输出处理器的最低级别都为 INFO，格式为 `级别:消息`。预测输出，并让第一条也出现。\n解析：当前只有 `INFO:complete` 与 `ERROR:invalid` 两行。将记录器和该处理器的门槛都降到 DEBUG，再执行可得到加在最前的 `DEBUG:sample`。只调一个门槛可能仍漏掉该消息。\n掌握检查：逐行核对级别、内容与顺序，确认 INFO 门槛不是只允许恰好 INFO。" },
+    { "type": "综合题", "description": "DT-E11｜题目：规格要求把整数限制在闭区间 0 到 100。当前实现 `min(99,max(0,x))`，测试也用同一表达式生成期望。在输入 −1、99、100、105 时，用独立手算列出预期与实际，判断会漏掉几个错误。\n解析：规范表是 0、99、100、100，坏程序输出 0、99、99、99。有两个用例不符。如果测试复制坏表达式来求期望，四项都通过，两个偏差都被漏掉。测试改用固定的规范表。\n掌握检查：能说明预期来自 100 这一规格边界，并意识到测试内部重写同一错误算法无济于事。" },
+    { "type": "实验题", "description": "DT-E12｜题目：函数应返回列表首项，空列表返回 None。旧代码用 `return xs[0] if xs[0] else None`。分别测试 []、[0]、[5]，给出实际结果和一条能同时修复空表与零值的改法。\n解析：空表在判断条件里先访问下标 0，得到 IndexError；[0] 首项是假值，返回 None；[5] 返回 5。应先检查列表是否为空，用 `return xs[0] if xs else None`。修复后输出依次为 None、0、5。\n掌握检查：测试空表与首项为零的表，并仍保留普通用例，确保修复没有把 0 当作没有数据。" }
+  ],
+  "projects": [
+    {
+      "title": "验证首次最大值下标的修复",
+      "description": "写一个返回最大值首次出现位置的函数，空列表返回 None。在准备好的旧版本中寻找最大值时使用 `>=` 更新位置，因此过了相等值时保留后一个下标。找最小复现，手算预期和实际，在更新行留一条诊断记录。修复后至少测试 []、[7]、[2,2] 和 [4,5,5,3]，用同一测试分别运行旧版和新版，写出每项结果。",
+      "deliverable": "旧、新两版代码及测试文件、复现记录、一次关键诊断观测和可重复的前后测试输出。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 DT-E01–DT-E12 中至少 9 道，且 DT-E02、DT-E03、DT-E07、DT-E08 必须正确。能从一条失败记录重跑调用并写出区分候选原因的预期。",
+    "proficient": "完成 DT-E01–DT-E12，运行 DT-E06、DT-E08、DT-E09、DT-E12 的对照并保留结果。另构造一组边界输入和一条不依赖原实现的预期表。",
+    "researchReady": "完成项目，用 DT-E03、DT-E08、DT-E11 核对候选预测、前后测试与独立预期后，可继续学习软件测试。现有证据支持对所列缺陷和用例的判断；更大场景需要独立组织测试与诊断。"
+  },
+  "sources": [
+    { "id": "DT1", "sourceType": "教师讲义", "title": "[DT1] MIT 6.102 Spring 2023 Reading 9：Debugging", "institution": "MIT", "url": "https://web.mit.edu/6.102/www/sp23/classes/09-debugging/", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "DT2", "sourceType": "教师讲义", "title": "[DT2] MIT 6.102 Spring 2023 Reading 2：Testing", "institution": "MIT", "url": "https://web.mit.edu/6.102/www/sp23/classes/02-testing/", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "DT3", "sourceType": "教师讲义", "title": "[DT3] Software Carpentry：Programming with Python, Debugging", "url": "https://swcarpentry.github.io/python-novice-inflammation/11-debugging.html", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "DT4", "sourceType": "教材", "title": "[DT4] Cornell CS3110 §8.4 Testing and Debugging", "institution": "Cornell University", "url": "https://cs3110.github.io/textbook/chapters/correctness/test_debug.html", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "DT5", "sourceType": "官方文档", "title": "[DT5] Python 文档：pdb", "url": "https://docs.python.org/3/library/pdb.html", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "DT6", "sourceType": "官方文档", "title": "[DT6] Python 文档：unittest", "url": "https://docs.python.org/3/library/unittest.html", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "DT7", "sourceType": "官方文档", "title": "[DT7] Python 文档：Logging HOWTO", "url": "https://docs.python.org/3/howto/logging.html", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "DT8", "sourceType": "官方文档", "title": "[DT8] Python 语言参考 §7.3 The assert statement", "url": "https://docs.python.org/3/reference/simple_stmts.html", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "DT9", "sourceType": "教材", "title": "[DT9] Cornell CS3110 §8.5 Black-box and Glass-box Testing", "institution": "Cornell University", "url": "https://cs3110.github.io/textbook/chapters/correctness/black_glass_box.html", "verification": "已核验", "checkedAt": "2026-11-30" },
+    { "id": "DT10", "sourceType": "教师讲义", "title": "[DT10] Software Carpentry：Programming with Python, Defensive Programming", "url": "https://swcarpentry.github.io/python-novice-inflammation/10-defensive.html", "verification": "已核验", "checkedAt": "2026-11-30" }
+  ]
+}

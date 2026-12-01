@@ -1,0 +1,406 @@
+{
+  "schemaVersion": 2,
+  "slug": "object-oriented-programming",
+  "title": "面向对象程序设计",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "用 Python 把数据和操作组织成对象，追踪多个实例各自的状态，设计能拒绝非法更新的公开接口，并让同一段代码调用一组行为符合约定的对象。",
+  "why": "对象（object）的状态、方法（method）的查找和调用约定会在直接后续的编程语言原理中再次出现。本页围绕状态归属和接口拆分任务，覆盖类（class）、封装（encapsulation）、组合（composition）、单继承（single inheritance）和多态（polymorphism）。过程式编程以步骤与函数组织程序，数据抽象与接口继续研究共同的接口，类型系统和方法查找的完整规则留给编程语言原理。开始前，用程序设计基础中的函数、分支和列表写一个统计列表中大于零的整数个数的函数，再用空列表和含零的列表核对。先读公开课关于类与方法的短例子，然后运行本页的储物箱例子，依次做 OO-E01–OO-E12，最后对照解析。习题和完成门槛均为本项目编写的 draft，各学校的作业和评分以各自的材料为准。",
+  "lesson": {
+    "intuition": "一个借用柜有好几个箱，每个箱都有自己的剩余空间。你跟柜台说把东西放进某个箱，柜员先检查该箱有多少空位，放得下才更新登记。下一次再问同一个箱还剩多少，柜员能根据刚才的记录回答。这样的规则也能给另一个箱用，只要柜员每次找到请求所指的那本登记册。把箱的记录和检查规则放在一起，别处只需说清要对哪个箱做什么。更大的借用柜可以协调多个箱，也能接收采用不同内部记法的箱，只要它们对同一种请求遵守共同的规则。",
+    "definitions": [
+      {
+        "term": "类与实例",
+        "english": "class and instance",
+        "statement": "这里的类定义一组对象的属性和行为。对本页的普通 Python 类 C，每次成功执行 C(...) 得到一个新的实例。类若定义了 __init__，Python 会把新实例交给该方法初始化。",
+        "cite": {
+          "source": "OO5",
+          "at": "§9.3.2 Class Objects、§9.3.3 Instance Objects"
+        }
+      },
+      {
+        "term": "实例方法",
+        "english": "instance method",
+        "statement": "对本页的普通实例方法 f，若实例 obj 没有覆盖该名称，obj.f(x) 会把 obj 作为首个实参传给所找到的方法函数。定义时通常把这个形参命名为 self。",
+        "cite": {
+          "source": "OO5",
+          "at": "§9.3.4 Method Objects"
+        }
+      },
+      {
+        "term": "封装",
+        "english": "encapsulation",
+        "statement": "把状态和读写状态的行为放在对象中，并通过公开接口（public interface）约束调用者怎样操作。构造之后及每次公开操作返回后都须成立的条件，在本页称为状态不变量（state invariant）。",
+        "cite": {
+          "source": "OO3",
+          "at": "Part 9 §3 Encapsulation，开头的 Student.add_credits 与对象完整性段落"
+        }
+      },
+      {
+        "term": "多态",
+        "english": "polymorphism",
+        "statement": "同一段调用代码可以对不同对象发出相同的方法调用，由各对象提供相应行为。本页使用鸭子类型（duck typing），参与者须满足约定的方法名、参数及返回值含义。",
+        "cite": {
+          "source": "OO8",
+          "at": "Python Glossary 的 duck typing 条目"
+        }
+      },
+      {
+        "term": "方法重写",
+        "english": "method overriding",
+        "statement": "这里的单继承中，若子类为父类的一个方法名提供自己的方法，经子类实例调用该名字会找到子类方法。子类可以在重写中用 super() 从父类继续查找。",
+        "cite": {
+          "source": "OO10",
+          "at": "Part 10 §1 Class hierarchies，Inheritance and scope of traits 中的 BonusCard / PlatinumCard 例"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从公开方法推导储物箱的不变量",
+      "claim": "Bin 从合法初值出发，经任意有限次顺序调用 put、take 或 stock 后，总有 0≤库存≤容量。被拒绝的 put、take 保留整个原状态。",
+      "assumptions": [
+        "容量和初始库存是普通整数，且 0≤初始库存≤容量。非法构造执行 raise ValueError，程序会中断这次调用并报告参数不合要求。合法构造把两者存入实例。",
+        "put(q) 与 take(q) 仅接受 type(q) is int 的正数量。放入还要求 q≤容量−库存，取出还要求 q≤库存。失败返回 False，成功更新并返回 True。stock() 返回当前库存。",
+        "容量固定，程序顺序访问对象，调用者只用上述公开方法，外部没有直接写入属性。"
+      ],
+      "steps": [
+        "构造时初始库存已通过区间检查，所以第一次操作前不变量成立。",
+        "若调用 stock()，不写属性。若放入或取出未通过检查，直接返回 False，不进行赋值。",
+        "成功放入时，原库存非负，增量为正，新库存非负。由 q≤容量−原库存，将原库存加到两边，得到新库存≤容量。",
+        "成功取出时，由 q≤原库存得到新库存=原库存−q≥0。由于 q 为正，新库存≤原库存≤容量。",
+        "每一种公开调用均把合法状态留在区间内。从构造后的合法状态起，对每一步逐次应用这个结论。"
+      ],
+      "conclusion": "调用者通过公开接口操作时可以据此使用库存的区间条件，并把 False 解释为本次请求没有改变库存。",
+      "cite": {
+        "source": "OO3",
+        "at": "Part 9 §3 Encapsulation，开头的 Student.add_credits 与对象完整性段落"
+      }
+    },
+    "example": {
+      "title": "交错检验放入、取出和实例隔离",
+      "problem": "按推导中的接口构造 a=Bin(9,4)、b=Bin(8,1)。依次对 a 调用 put(3)、put(4)、take(5)、take(3)、put(7)，求每次返回值、a 的库存序列和最后 b 的库存。",
+      "steps": [
+        "a 有 9−4=5 个空位，put(3) 成功，库存是 7。此时剩余 2 个空位，put(4) 被拒绝，库存仍为 7。",
+        "a 有 7 个库存，take(5) 成功，剩 2 个。随后 take(3) 超过库存，失败，仍为 2。",
+        "a 此时恰有 7 个空位，put(7) 成功，库存到 9。所有请求都指定 a，b 未经操作。"
+      ],
+      "answer": "返回 True、False、True、False、True。a 的库存从初值到结束为 4,7,7,2,2,9。b 的库存仍为 1。",
+      "check": "初值加上成功放入量，再减掉成功取出量，得到 4+3−5+7=9。可运行项目复核脚本 docs/content-research/checks/object-oriented-programming.py 检查完整的 Bin 实现，或先按 OO-E04 的接口实现，再分别调用 a.stock() 与 b.stock()，应得到 9 和 1。",
+      "cite": {
+        "source": "OO3",
+        "at": "Part 9 §3 Encapsulation，CreditCard 的 deposit_money、withdraw_money 和 retrieve_balance 例"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "b=a 会给 b 一份独立的对象。",
+        "right": "赋值后两个名字指向同一个对象。经 b 改动这个对象，从 a 也能观察到。可另一次实例化来创建独立对象。",
+        "cite": {
+          "source": "OO5",
+          "at": "§9.1 A Word About Names and Objects"
+        }
+      },
+      {
+        "wrong": "类体写 tags=[]，每个实例会得到一份新列表。",
+        "right": "若实例上没有 tags，属性查找会到类上，多个实例拿到同一列表。把新列表放进 __init__，每次构造才各建一份。",
+        "cite": {
+          "source": "OO5",
+          "at": "§9.3.5 Class and Instance Variables"
+        }
+      },
+      {
+        "wrong": "Python 属性名前加一个下划线，外部代码就无法访问。",
+        "right": "普通 Python 类的单下划线是非公开接口惯例，外部仍能读写该属性。公开方法的说明应让调用者知道使用范围。",
+        "cite": {
+          "source": "OO5",
+          "at": "§9.6 Private Variables"
+        }
+      },
+      {
+        "wrong": "同一段代码要调用不同类的对象，必须先给它们定义一个共同的父类。",
+        "right": "鸭子类型下，调用者可以直接使用约定的行为。例如不同账单类可各自实现无额外参数的 cost()，由同一函数收集金额。",
+        "cite": {
+          "source": "OO8",
+          "at": "Python Glossary 的 duck typing 条目"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "画出两次独立构造及一次名称赋值后的引用图，逐条追踪整数属性。",
+    "在普通实例方法的调用中指出 self 绑定的对象，判断一个列表由多个实例共享还是分别创建。",
+    "实现带库存不变量的可变对象，并用零容量、满箱、非法输入和失败后状态验证接口。",
+    "用组合把上层请求委托给具体对象，再以公开的读方法计算汇总。",
+    "实现单继承中的方法重写，跟踪给定零输入与非零输入各自选择的实现及返回值。",
+    "实现不按类名分支的多态调用，并用共同输入判断一个对象是否符合参数与行为契约。"
+  ],
+  "coreTopics": [
+    "类与实例",
+    "属性与实例方法",
+    "对象身份与别名",
+    "类属性与实例属性",
+    "封装与状态不变量",
+    "对象组合与委托",
+    "单继承与方法重写",
+    "多态与行为契约",
+    "接口边界测试"
+  ],
+  "syllabus": [
+    {
+      "topics": [
+        "对象用属性记录状态，类定义初始化和操作这类对象的方法。对本页的普通类，每次调用构造一个新的实例（instance）。",
+        "构造时经 __init__ 赋给 self 的属性，可在随后对同一对象的方法调用中读取。方法体内的局部名称在函数调用结束后离开作用域。",
+        "阅读 [OO2] Part 8 §§2–4 和 [OO5] §9.3.2–§9.3.4。先读 class 声明，再跟着写 __init__ 和一个实例方法，最后做 OO-E01。"
+      ],
+      "title": "对象、类和初始化"
+    },
+    {
+      "topics": [
+        "赋值可以让两个名字指向同一个对象。读取普通属性时，若实例上找不到该属性，还可能在它的类上找到。",
+        "共享的类属性（class attribute）可用于共同的常量。若每个对象需要自己的可变列表，可以在构造时设置实例属性（instance attribute）。",
+        "阅读 [OO5] §9.1、§9.3.5 和 [OO9] Part 9 §5，完成 OO-E02、OO-E03。"
+      ],
+      "title": "对象身份和属性归属"
+    },
+    {
+      "topics": [
+        "写明公开方法的合法实参、成功与失败的返回值及对应状态变化。若承诺拒绝的调用不改变状态，应先检查再修改。",
+        "Python 的 _name 传达非公开约定，直接返回内部可变列表也可能给调用者一条修改记录的途径。",
+        "阅读 [OO3] Part 9 §3 和 [OO1] Lecture 8 的 Decorators，完成 OO-E04、OO-E05。"
+      ],
+      "title": "封装、接口和状态检查"
+    },
+    {
+      "topics": [
+        "对象组合可以把较小的对象作为属性，再由上层对象协调。借用柜把请求委托（delegation）给负责的箱，让箱完成容量检查。",
+        "汇总时读各自的库存，可避免在上层另存一份需要同步更新的库存数据。",
+        "阅读 [OO7] Part 9 §2，完成 OO-E06。"
+      ],
+      "title": "组合、委托和分工"
+    },
+    {
+      "topics": [
+        "子类（subclass）可继承父类（base class）行为。对提供同名方法的子类实例调用此方法时，按照本节的单继承写法会选中子类的方法。",
+        "在重写中用 super() 复用父类逻辑，若直接用 self 调用同名方法，会再次选中当前的重写。",
+        "阅读 [OO10] Part 10 §1、[OO5] §9.5 和 [OO1] Lecture 8 的 Inheritance，完成 OO-E07。"
+      ],
+      "title": "单继承、重写和调用父类"
+    },
+    {
+      "topics": [
+        "一段代码可对多个类的对象发出同样的调用。行为契约（behavioral contract）约定方法签名（method signature）、返回值意义和状态变化。",
+        "同名方法仍可能缺少必需实参，或接受更窄的输入范围。用共同的测试区分两种差异。",
+        "阅读 [OO8] 的 duck-typing 条目与 [OO3] Part 9 §3 末尾的 Diary 段落，完成 OO-E08–OO-E10。"
+      ],
+      "title": "多态与行为契约"
+    },
+    {
+      "topics": [
+        "比较 Python 的非公开命名惯例与 Java 的成员访问控制（access control），再用公开接口覆盖常规输入及边界。",
+        "本页测试与证明限于顺序使用。通用接口、类型系统与继承解析规则由数据抽象与接口和编程语言原理继续讨论。",
+        "阅读 [OO5] §9.6 与 [OO6] 的 Access Levels 表。以后可对照 [OO4] Part 10 §2 的访问级别，当前完成 OO-E11、OO-E12。"
+      ],
+      "title": "访问控制与节点边界"
+    }
+  ],
+  "resources": [
+    {
+      "type": "公开课",
+      "title": "[OO1] CS50P Lecture 8 — Object-Oriented Programming",
+      "institution": "Harvard University",
+      "url": "https://cs50.harvard.edu/python/notes/8/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[OO2] Python Programming MOOC 2025 — Part 8",
+      "institution": "University of Helsinki",
+      "url": "https://programming-25.mooc.fi/part-8/",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[OO3] Python Programming MOOC 2025 — Part 9 §3 Encapsulation",
+      "institution": "University of Helsinki",
+      "url": "https://programming-25.mooc.fi/part-9/3-encapsulation/",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[OO4] Python Programming MOOC 2025 — Part 10",
+      "institution": "University of Helsinki",
+      "url": "https://programming-25.mooc.fi/part-10/",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[OO5] The Python Tutorial — 9. Classes",
+      "institution": "Python Software Foundation",
+      "url": "https://docs.python.org/3/tutorial/classes.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "官方文档",
+      "title": "[OO6] The Java Tutorials — Controlling Access to Members of a Class",
+      "institution": "Oracle",
+      "url": "https://docs.oracle.com/javase/tutorial/java/javaOO/accesscontrol.html",
+      "verification": "已核验"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "OO-E01｜题目：Tally 的 __init__(self, value) 令 self.value=value，bump(self, delta) 执行 self.value+=delta 并返回新值。依序创建 a=Tally(2)、b=Tally(5)，调用 a.bump(3)、b.bump(-2)，写出两次返回及每次调用后的 (a.value,b.value)。\n解析：两次构造各自设置实例属性。第一次 self 是 a，a 加到 5，b 仍是 5，返回 5，状态为 (5,5)。第二次 self 是 b，b 加上 −2 得 3，a 仍是 5，返回 3，状态为 (5,3)。\n掌握检查：即使两个值一度相同，仍按 self 指到的实例决定更新哪处。"
+    },
+    {
+      "type": "基础题",
+      "description": "OO-E02｜题目：用 OO-E01 的 Tally 创建 a=Tally(1)，令 b=a，再创建 c=Tally(1)。执行 b.bump(4)，求 (a.value,b.value,c.value) 及 a is b、a is c。is 检查对象身份。\n解析：b=a 将名称 b 绑定到已有对象。b.bump(4) 把该对象的 1 改为 5。另一次构造的 c 仍是 1，故三元组为 (5,5,1)，两项身份检查依次为 True、False。\n掌握检查：画出三个名称指向两个对象，预言通过 b 改动后可从 a 观察到。"
+    },
+    {
+      "type": "编程题",
+      "description": "OO-E03｜题目：TagLog 有类体语句 tags=[]，push(self,tag) 执行 self.tags.append(tag)。分别创建 a、b，执行 a.push('m')、b.push('n')，打印两者的 tags 和 a.tags is b.tags，再修复共享错误并运行同一输入。\n解析：原版两个实例都去类上找 tags，输出均为 ['m','n']，身份检查 True。移去类体的 tags=[]，在 __init__(self) 中执行 self.tags=[]，push 保持原样。修正后两次构造各建一个新列表，输出依次为 ['m']、['n']、False。\n掌握检查：重建实例后交错追加，确认列表身份不同，且只改变收到调用的那个实例。"
+    },
+    {
+      "type": "编程题",
+      "description": "OO-E04｜题目：实现课文 Bin。对 Bin(5,2) 依次调用 put(3)、put(1)、take(0)、take(5)、take(1)、put(-2)、put(1.5)、put(True)，给出每步返回和库存。另测 Bin(0,0) 的 put(1)、take(1) 和 Bin(2,3) 的构造。\n解析：构造以 type(capacity) is int 和 type(start) is int 检查类型，再检区间，失败抛 ValueError。put 在 type(q) is int、q>0、q≤容量−库存时累加并返回 True，take 在前两条件和 q≤库存时扣减并返回 True，其他情形返回 False。stock() 读库存。主序列返回 True、False、False、True、False、False、False、False，库存为 5,5,5,0,0,0,0,0。零容量的两次操作均 False，库存保持 0。Bin(2,3) 抛 ValueError。\n掌握检查：先校验后赋值，恰好到边界时允许。True 是布尔量，按题设拒绝。"
+    },
+    {
+      "type": "编程题",
+      "description": "OO-E05｜题目：设计仅记录字符串的 NoteLog，提供 add(text) 和 snapshot()。对空日志 add('m')，令 old=snapshot()，执行 old.append('ghost')，接着 add('n')。报告加 n 前后的新快照及最后的 old。\n解析：在 __init__ 创建 self._notes=[]，add 用 append 改内部列表，snapshot 返回 list(self._notes)。old 指向独立列表，改 old 后新快照为 ['m']，加 n 后变为 ['m','n']，old 仍为 ['m','ghost']。题目元素是字符串，复制外层列表足以隔离此次修改。\n掌握检查：测试两种方向，改外部快照不改变日志，后加的日志也不改变已经发出的快照。"
+    },
+    {
+      "type": "编程题",
+      "description": "OO-E06｜题目：用 OO-E04 的 Bin 写 RoomGroup，由两个独立箱组成。topup(i,q) 把请求交给索引 i 处箱的 put，total() 返回两个库存之和。索引需是普通整数 0 或 1，否则抛 IndexError。对 Bin(4,1)、Bin(6,3) 依次 topup(0,2)、topup(1,4)，再查 total() 和 topup(2,1)。\n解析：在 __init__ 保存 [left,right]。topup 检查 type(i) is int 且 0≤i<len(self._bins)，失败抛 IndexError，成功调用并返回 self._bins[i].put(q)。total 调用两个 stock() 后相加。第一次 True，第一箱到 3，第二次需要 4 个空位而只有 3 个，返回 False，第二箱仍为 3。总数 6，索引 2 抛 IndexError。\n掌握检查：通过公开方法委托容量判断，同时按题设拒绝 Python 列表允许的负索引。"
+    },
+    {
+      "type": "编程题",
+      "description": "OO-E07｜题目：普通运送 Dispatch 对每件收 4 单位，周末 WeekendDispatch 在普通费用上另收固定 3 单位。用单继承实现相同的 fee(units) 方法，给出两个对象在件数 0 与 5 时的各自输出。件数是非负整数。\n解析：Dispatch.fee 返回 4*units。声明 class WeekendDispatch(Dispatch)，其 fee 返回 super().fee(units)+3。super() 在此取到普通规则。普通输出 (0,20)，周末输出 (3,23)，费用的固定项写在乘法外。\n掌握检查：用同样的 fee 调用选中各自的实现。若在子类方法写 self.fee(units)，会再次调用自己的重写。"
+    },
+    {
+      "type": "编程题",
+      "description": "OO-E08｜题目：分别实现 BoxShipment 和 Envelope，二者没有共同的业务父类。箱件 cost() 返回 2*size+1，信封 cost() 返回 3。实现 cost_all(items)，它调用每一项的 cost()。计算 [BoxShipment(3),Envelope(),BoxShipment(0)] 和空列表。\n解析：BoxShipment 在 __init__ 中存 self.size，cost 返回 2*self.size+1。Envelope.cost 直接返回 3。cost_all 从 total=0 开始依次 total+=item.cost()，然后返回 total。三项为 7、3、1，总计 11，空列表的结果为 0。\n掌握检查：聚合函数没有按类名分支，新增满足约定的计费对象时可以复用该函数。"
+    },
+    {
+      "type": "综合题",
+      "description": "OO-E09｜题目：EvenBin 继承 OO-E04 的 Bin，让 put 只接收正偶数，其他行为沿用父类。调用者只知道原 Bin 契约。给出两个箱各从容量 5、库存 2 出发调用 put(1) 的返回和库存，并提出修正。\n解析：原 Bin 接受正整数 1 且容量足够，返回 True、库存 3。EvenBin 额外拒绝奇数，返回 False、库存 2。父类应接受的输入被拒绝，依赖这一承诺的调用处无法用 EvenBin 替换。若要支持替换，保留接受条件。若业务只准偶数，定义另一个独立的偶数箱接口并写明规则。\n掌握检查：用同一组合法输入作反例，指出被改变的是行为承诺。"
+    },
+    {
+      "type": "实验题",
+      "description": "OO-E10｜题目：沿用 OO-E08 的 cost_all。分别用只含 class Missing: pass 实例与只含 NeedsZone 实例的列表调用。NeedsZone 只定义 cost(self,zone)。预测异常类型和发生处。\n解析：Missing 没有 cost 属性，读取 item.cost 时抛 AttributeError。NeedsZone 有对应方法，调用缺 zone 参数，执行方法体前抛 TypeError。按 item.cost() 的约定补齐方法或适配签名，再用正常项复测。\n掌握检查：分清查找名称与传递实参的两个位置，修正后重新执行同一聚合函数。"
+    },
+    {
+      "type": "实验题",
+      "description": "OO-E11｜题目：对 OO-E04 的 Bin(5,2)，调用 put(4) 并查询 stock()，再直接写此对象的 _stock=99，查询 stock()。解释下划线与 [OO6] 中 Java private 的差别。\n解析：公开方法发现所需 4 个空位超过可用 3 个，返回 False，库存为 2。普通 Python 实例仍允许外部给 _stock 赋值，之后读得 99。单下划线表示非公开约定，Java 教程中的 private 是语言检查的成员访问级别。\n掌握检查：重现实例字段的直接写入，说明课文不变量只证明遵守接口约定的调用。"
+    },
+    {
+      "type": "编程题",
+      "description": "OO-E12｜题目：为 Bin 写公开行为对照测试。取容量 4、初始库存 2，依次 take(2)、take(1)、put(4)、put(1)、take(4)，写出每步布尔结果和库存。再设计覆盖容量 0–3、所有合法初值以及长度为 3 的操作序列的测试，每步任选 put/take 与数量 0–3。\n解析：独立模型先算候选库存，put 加 q，take 减 q。若 q>0 且候选落在 [0,capacity] 才接受并更新，否则保留原值。固定序列为 True、False、True、False、True，库存 0,0,4,4,0。枚举容量、初值和序列，每条新建对象，逐步比较返回与 stock()。容量与初值有 10 对，每步 8 种操作，合计 10×8³=5120 条。\n掌握检查：用公开方法读取结果。有限枚举检查指定范围，课文推导覆盖更长的合法序列。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "可复核的教室借用柜",
+      "description": "用 Python 实现 RoomGroup 管理两个 Bin，新增按箱取出和查询总量。先构造容量 3、5，库存 1、4 的两箱。依次对第一箱放入 2、再放入 1、对第二箱取出 4，验收返回 True、False、True，总量 3。索引 2 抛 IndexError，失败后总量仍为 3。再用一个满足 put、take、stock 相同契约的独立实现替换第一箱，重新测试。",
+      "deliverable": "Python 类定义、两个实现均可用的可执行验收测试，以及一页接口说明，列出接受条件、返回值、失败后状态和顺序使用假设。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 OO-E01–OO-E12 至少 9 题，其中 OO-E02、OO-E04、OO-E08 必须正确。提交 OO-E04 和 OO-E08 的可执行代码，并运行满箱、非法数量、空列表样例。",
+    "proficient": "独立完成并订正 OO-E01–OO-E12，完成借用柜项目。两个实现分别通过验收输入、失败不改变状态和独立实例测试，并能用 OO-E09 的反例判断一个新对象能否接入。",
+    "researchReady": "通过前两级后，为 OO-E03、OO-E07、OO-E09 各画一份对象或调用关系图，说明 OO-E12 的有限枚举与不变量推导分别覆盖什么，即可开始直接后续的编程语言原理。本页的证明限于顺序调用的简单对象，并发安全与完整类型系统需要另外论证。"
+  },
+  "sources": [
+    {
+      "id": "OO1",
+      "sourceType": "大学课程",
+      "title": "[OO1] CS50P Lecture 8 — Object-Oriented Programming",
+      "institution": "Harvard University",
+      "url": "https://cs50.harvard.edu/python/notes/8/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "OO2",
+      "sourceType": "大学课程",
+      "title": "[OO2] Python Programming MOOC 2025 — Part 8",
+      "institution": "University of Helsinki",
+      "url": "https://programming-25.mooc.fi/part-8/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "OO3",
+      "sourceType": "大学课程",
+      "title": "[OO3] Python Programming MOOC 2025 — Part 9 §3 Encapsulation",
+      "institution": "University of Helsinki",
+      "url": "https://programming-25.mooc.fi/part-9/3-encapsulation/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "OO4",
+      "sourceType": "大学课程",
+      "title": "[OO4] Python Programming MOOC 2025 — Part 10",
+      "institution": "University of Helsinki",
+      "url": "https://programming-25.mooc.fi/part-10/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "OO5",
+      "sourceType": "官方文档",
+      "title": "[OO5] The Python Tutorial — 9. Classes",
+      "institution": "Python Software Foundation",
+      "url": "https://docs.python.org/3/tutorial/classes.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "OO6",
+      "sourceType": "官方文档",
+      "title": "[OO6] The Java Tutorials — Controlling Access to Members of a Class",
+      "institution": "Oracle",
+      "url": "https://docs.oracle.com/javase/tutorial/java/javaOO/accesscontrol.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "OO7",
+      "sourceType": "大学课程",
+      "title": "[OO7] Python Programming MOOC 2025 — Part 9 §2 Objects as attributes",
+      "institution": "University of Helsinki",
+      "url": "https://programming-25.mooc.fi/part-9/2-objects-as-attributes/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "OO8",
+      "sourceType": "官方文档",
+      "title": "[OO8] Python Glossary — duck typing",
+      "institution": "Python Software Foundation",
+      "url": "https://docs.python.org/3/glossary.html#term-duck-typing",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "OO9",
+      "sourceType": "大学课程",
+      "title": "[OO9] Python Programming MOOC 2025 — Part 9 §5 Class attributes",
+      "institution": "University of Helsinki",
+      "url": "https://programming-25.mooc.fi/part-9/5-class-attributes/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    },
+    {
+      "id": "OO10",
+      "sourceType": "大学课程",
+      "title": "[OO10] Python Programming MOOC 2025 — Part 10 §1 Class hierarchies",
+      "institution": "University of Helsinki",
+      "url": "https://programming-25.mooc.fi/part-10/1-class-hierarchies/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-29"
+    }
+  ]
+}
