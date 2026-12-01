@@ -218,6 +218,99 @@
       "title": "过程式编程",
       "aliases": [],
       "path": "./content/pages/procedural-programming.json"
+    },
+    {
+      "slug": "calculus",
+      "title": "微积分",
+      "aliases": [],
+      "path": "./content/pages/calculus.json"
+    },
+    {
+      "slug": "multivariable-calculus",
+      "title": "多元微积分",
+      "aliases": [],
+      "path": "./content/pages/multivariable-calculus.json"
+    },
+    {
+      "slug": "complex-analysis",
+      "title": "复分析",
+      "aliases": [
+        "复变函数",
+        "Complex Analysis"
+      ],
+      "path": "./content/pages/complex-analysis.json"
+    },
+    {
+      "slug": "numerical-analysis",
+      "title": "数值分析",
+      "aliases": [],
+      "path": "./content/pages/numerical-analysis.json"
+    },
+    {
+      "slug": "real-analysis-2",
+      "title": "实分析 II",
+      "aliases": [],
+      "path": "./content/pages/real-analysis-2.json"
+    },
+    {
+      "slug": "measure-theory",
+      "title": "测度与积分",
+      "aliases": [],
+      "path": "./content/pages/measure-theory.json"
+    },
+    {
+      "slug": "calculus-of-variations",
+      "title": "变分法",
+      "aliases": [],
+      "path": "./content/pages/calculus-of-variations.json"
+    },
+    {
+      "slug": "distribution-theory",
+      "title": "分布理论",
+      "aliases": [],
+      "path": "./content/pages/distribution-theory.json"
+    },
+    {
+      "slug": "functional-analysis",
+      "title": "泛函分析",
+      "aliases": [],
+      "path": "./content/pages/functional-analysis.json"
+    },
+    {
+      "slug": "harmonic-analysis",
+      "title": "调和分析",
+      "aliases": [],
+      "path": "./content/pages/harmonic-analysis.json"
+    },
+    {
+      "slug": "pde",
+      "title": "偏微分方程",
+      "aliases": [],
+      "path": "./content/pages/pde.json"
+    },
+    {
+      "slug": "nonlinear-analysis",
+      "title": "非线性泛函分析",
+      "aliases": [],
+      "path": "./content/pages/nonlinear-analysis.json"
+    },
+    {
+      "slug": "operator-theory",
+      "title": "算子理论",
+      "aliases": [],
+      "path": "./content/pages/operator-theory.json"
+    },
+    {
+      "slug": "geometric-analysis",
+      "title": "几何分析",
+      "aliases": [],
+      "path": "./content/pages/geometric-analysis.json"
+    },
+    {
+      "slug": "microlocal-analysis",
+      "title": "微局部分析",
+      "aliases": [],
+      "path": "./content/pages/microlocal-analysis.json"
     }
   ]
 }

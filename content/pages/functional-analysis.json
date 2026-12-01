@@ -1,0 +1,356 @@
+{
+  "schemaVersion": 2,
+  "slug": "functional-analysis",
+  "title": "泛函分析",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "研究赋范空间中向量列、连续线性泛函和算子的行为。学完能用完备性选择定理、计算正交投影，并构造区分弱收敛与范数收敛的例子。",
+  "why": "实分析 II 提供度量与完备性，测度与积分给出 Lᵖ 空间，线性代数提供向量空间、内积和线性映射。本页引入 Banach 与 Hilbert 空间、有界算子、对偶和弱收敛，为分布理论的测试泛函、偏微分方程的函数空间和变分法的最小化问题提供语言。算子理论会继续研究谱与算子类别，非线性泛函分析研究非线性映射。本页限于线性基本定理和常见例子。入门应能检查序列是否 Cauchy，并能按给定内积求有限维投影。先读 [FA-M] 的基本空间讲次，再用 [FA-G]、[FA-K] 对照定理假设，按题目计算并独立验证。习题和完成门槛为本项目编写的 draft，各课程另有考核。",
+  "lesson": {
+    "intuition": "用向量逼近一条曲线时，最接近的对象可能要在非常多的候选中寻找。先规定怎样量距离，再检查一串越来越接近最优值的候选是否真的有极限。完备性保证空间不会漏掉 Cauchy 列的极限。闭子空间还保证极限留在允许的候选内。另一种观察方式是用所有连续的线性读数探测一个序列，问这些读数是否分别收敛。这样的弱收敛常比范数收敛更容易得到，但它保留的信息需要逐项判断。",
+    "definitions": [
+      {
+        "term": "赋范空间与 Banach 空间",
+        "english": "normed space and Banach space",
+        "statement": "范数给出距离 d(x,y)=∥x−y∥。若在此距离下每个 Cauchy 列都有空间内的极限，则它是 Banach 空间。",
+        "cite": {
+          "source": "FA-R",
+          "at": "第 1 章开头及有关 completeness 的章节"
+        }
+      },
+      {
+        "term": "有界线性算子和对偶",
+        "english": "bounded linear operator and dual",
+        "statement": "线性算子 T 有界等价于连续。算子范数为 ∥T∥=sup_{∥x∥≤1}∥Tx∥。连续线性泛函是值域为标量域的有界算子，所成空间记 X*。",
+        "cite": {
+          "source": "FA-M",
+          "at": "前四讲对范数、有界线性算子和连续泛函的引入"
+        }
+      },
+      {
+        "term": "Hahn–Banach 延拓",
+        "english": "Hahn–Banach extension",
+        "statement": "赋范空间 X 的子空间 M 上的连续线性泛函 f，可以延拓到 X 上，并保持泛函范数。存在性定理允许延拓有多种选择。",
+        "cite": {
+          "source": "FA-K",
+          "at": "§8 Theorem 8.7"
+        }
+      },
+      {
+        "term": "完备性给出的算子定理",
+        "english": "operator theorems from completeness",
+        "statement": "一致有界性从逐点有界推出算子范数总有界，需要定义域是 Banach 空间。有界满射在两个 Banach 空间之间是开映射。闭图定理则在两个 Banach 空间上由闭图推出线性算子有界。",
+        "cite": {
+          "source": "FA-M",
+          "at": "Theorems 36、37、40"
+        }
+      },
+      {
+        "term": "Hilbert 空间与正交投影",
+        "english": "Hilbert space and orthogonal projection",
+        "statement": "在内积所诱导的范数下完备的空间称 Hilbert 空间。闭线性子空间上的最近点由残差与整个子空间正交刻画。",
+        "cite": {
+          "source": "FA-M",
+          "at": "Theorems 178、180 与正交补讨论"
+        }
+      },
+      {
+        "term": "Hilbert 空间中的 Riesz 表示",
+        "english": "Riesz representation in Hilbert spaces",
+        "statement": "取内积对第一变量线性的约定。对每个连续线性泛函 f，存在唯一 y 使 f(x)=⟨x,y⟩，且 ∥f∥=∥y∥。",
+        "cite": {
+          "source": "FA-G",
+          "at": "§8.2 Theorem 8.8"
+        }
+      },
+      {
+        "term": "弱收敛",
+        "english": "weak convergence",
+        "statement": "在赋范空间 X 中，若对所有 f∈X* 都有 f(xₙ)→f(x)，记 xₙ⇀x。范数收敛必推出弱收敛。对偶空间的弱星收敛只用来自原空间的取值作为测试。",
+        "cite": {
+          "source": "FA-G",
+          "at": "Definitions 5.9、5.10 与 Remark 5.11"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "闭子空间上的最近点存在且由正交性刻画",
+      "claim": "Hilbert 空间 H 中任意闭线性子空间 M 和 x∈H，存在唯一 P_Mx∈M 使 ∥x−P_Mx∥=inf_{m∈M}∥x−m∥，并且 x−P_Mx⊥M。",
+      "assumptions": [
+        "H 完备，M 是闭的线性子空间。内积对第一变量线性。先以实参数作最小化，复空间可另取 iz。",
+        "记 d=inf_{m∈M}∥x−m∥，选 mₙ∈M 使距离趋于 d。"
+      ],
+      "steps": [
+        "对 x−mₙ、x−mₖ 应用平行四边形恒等式，得到 ∥mₙ−mₖ∥²=2∥x−mₙ∥²+2∥x−mₖ∥²−4∥x−(mₙ+mₖ)/2∥²。",
+        "中点仍在 M，最后一项中的距离至少为 d。于是右侧有一个趋于零的上界，mₙ 是 Cauchy 列。",
+        "完备性给极限 m，闭性使 m∈M。范数连续，所以 ∥x−m∥=d。",
+        "对任意 z∈M，函数 t↦∥x−m−tz∥² 在 t=0 最小。对实 t 展开给 Re⟨x−m,z⟩=0。复空间换 z 为 iz 也得到虚部为零。",
+        "正交性给任意 w∈M 时 ∥x−w∥²=∥x−m∥²+∥m−w∥²。达到最小值必有 w=m，故唯一。"
+      ],
+      "conclusion": "在 Hilbert 空间中，闭子空间上的最小距离问题可转成正交条件。数值例可用残差内积与勾股等式验算。",
+      "cite": {
+        "source": "FA-M",
+        "at": "Theorem 178 的平行四边形证明与 Theorem 180 的正交分解"
+      }
+    },
+    "example": {
+      "title": "在三维内积空间算正交投影并查残差",
+      "problem": "用 Euclidean 内积，x=(3,2,−1)，M 由 v=(2,−1,2) 张成。求 P_Mx、距离平方和残差与 v 的内积。",
+      "steps": [
+        "⟨x,v⟩=6−2−2=2，∥v∥²=4+1+4=9。投影系数 c=2/9。",
+        "P_Mx=cv=(4,−2,4)/9。残差为 (23,20,−13)/9。",
+        "残差点乘 v 是 (46−20−26)/9=0。投影的范数平方是 4/9。",
+        "∥x∥²=14，由勾股等式得距离平方 14−4/9=122/9。"
+      ],
+      "answer": "投影为 (4,−2,4)/9，残差与 v 正交，距离平方为 122/9。",
+      "check": "v 的范数不是 1，投影系数的分母使用 ∥v∥²。",
+      "cite": {
+        "source": "FA-M",
+        "at": "Theorem 180 的正交分解，三维向量为本页自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "赋范空间中的每个 Cauchy 列都一定有极限。",
+        "right": "是否完备取决于空间和范数。有限支序列在 ℓ² 范数下可能趋向有无限支的极限。",
+        "cite": {
+          "source": "FA-R",
+          "at": "第 1 章的 normed 和 Banach spaces 定义"
+        }
+      },
+      {
+        "wrong": "每个 x 有 supₙ∥Tₙx∥<∞ 就表示这个上界与 x 无关。",
+        "right": "逐点界允许随 x 变化。一致有界定理在完备定义域上推出 supₙ∥Tₙ∥<∞，然后统一写成常数乘 ∥x∥。",
+        "cite": {
+          "source": "FA-M",
+          "at": "Theorem 36"
+        }
+      },
+      {
+        "wrong": "无限维中逐坐标收敛就等价于弱收敛。",
+        "right": "坐标只是部分泛函。对 ℓ² 弱收敛还要测试任意 ℓ² 内积向量，且弱收敛列的范数有界。",
+        "cite": {
+          "source": "FA-K",
+          "at": "§10 Weak Convergence and Eberlein’s Theorem"
+        }
+      },
+      {
+        "wrong": "闭子空间上总能从一般范数得到唯一正交投影。",
+        "right": "正交投影依内积，存在性还用完备性和闭性。一般范数空间的最近点可能不存在或不唯一。",
+        "cite": {
+          "source": "FA-M",
+          "at": "Theorem 178、Remark 179 与 Theorem 180"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "以给定范数核对 Cauchy 性和极限归属，并区分子空间闭性与完备性。",
+    "用范数不等式及达到界的输入求线性算子和泛函的范数。",
+    "在具体例子中使用 Hahn–Banach 延拓，并核对一致有界、开映射、闭图的各自假设。",
+    "用平行四边形恒等式和闭性证明投影存在，再用正交残差求解。",
+    "通过 Riesz 表示测试 ℓ² 中的弱收敛或构造反例。",
+    "把正交投影用于有限维近似或 L² 最小二乘，并验证残差。"
+  ],
+  "coreTopics": [
+    "赋范空间、完备性与商范数",
+    "有界算子和连续对偶",
+    "Hahn–Banach 延拓",
+    "一致有界、开映射与闭图",
+    "Hilbert 空间正交投影",
+    "Riesz 表示与弱收敛",
+    "函数空间最小二乘"
+  ],
+  "syllabus": [
+    {
+      "title": "范数与完备性",
+      "topics": [
+        "比较常用范数，检查 Cauchy 列的极限是否属于空间。闭子空间和商范数需要明确使用的拓扑。",
+        "读 [FA-R] 第一章和 [FA-G] Proposition 2.20，做 FA-E01、E02、E11。"
+      ]
+    },
+    {
+      "title": "有界线性映射与对偶",
+      "topics": [
+        "先证明算子范数上界，再找达到或逼近上界的向量。标明实或复标量及输入输出范数。",
+        "读 [FA-M] 基本 Banach 空间和连续泛函讲次，做 FA-E03、E04。"
+      ]
+    },
+    {
+      "title": "延拓和完备性定理",
+      "topics": [
+        "Hahn–Banach 保留泛函范数。一致有界、开映射和闭图在不同出发条件下推结论。",
+        "读 [FA-K] Theorem 8.7 与 [FA-M] Theorems 36、37、40，做 FA-E05–E07。"
+      ]
+    },
+    {
+      "title": "Hilbert 正交分解",
+      "topics": [
+        "由最小化序列的 Cauchy 性得到最近点，然后将残差的正交条件化成线性方程。",
+        "读 [FA-M] Theorems 178、180 与 [FA-G] §8.2，做 FA-E08、E12。"
+      ]
+    },
+    {
+      "title": "弱收敛和测试泛函",
+      "topics": [
+        "范数收敛控制所有连续泛函，弱收敛逐泛函检查。对偶的弱星拓扑使用另一组测试。",
+        "读 [FA-G] §5.3、[FA-K] §10 与 [FA-E] 的 weak topology 讲次，做 FA-E09、E10。"
+      ]
+    },
+    {
+      "title": "应用与节点边界",
+      "topics": [
+        "本页为分布、弱问题和变分最小化提供入门坐标。一般谱理论、紧算子深层性质及非线性问题由后续节点展开。",
+        "完成项目，并按 [FA-M] 正交分解核对数值解。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[FA-M] 18.102 Introduction to Functional Analysis · Complete Lecture Notes",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-102-introduction-to-functional-analysis-spring-2021/8fb8d5c170f1613151aca71de21027bc_MIT18_102s21_full_lec.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[FA-G] MA543 Functional Analysis",
+      "institution": "Rajesh K. Srivastava，IIT Guwahati",
+      "url": "https://fac.iitg.ac.in/rksri/MA543%20Functinal%20Analysis%20lecture%20notes%202020.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[FA-K] Functional Analysis: Notes and Problems",
+      "institution": "IIT Kanpur",
+      "url": "https://home.iitk.ac.in/~chavan/fa_mth405_1.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "参考资料",
+      "title": "[FA-R] Functional Analysis · Chapter 1: Normed and Banach Spaces",
+      "institution": "Richard Melrose，MIT",
+      "url": "https://math.mit.edu/~rbm/18-102-S18/Chapter1.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "公开课",
+      "title": "[FA-E] Functional Analysis I Autumn 2025",
+      "institution": "ETH Zürich",
+      "url": "https://metaphor.ethz.ch/x/2025/hs/401-3461-00L/",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "FA-M",
+      "sourceType": "教师讲义",
+      "title": "[FA-M] 18.102 Introduction to Functional Analysis · Complete Lecture Notes",
+      "institution": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/courses/18-102-introduction-to-functional-analysis-spring-2021/8fb8d5c170f1613151aca71de21027bc_MIT18_102s21_full_lec.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "FA-G",
+      "sourceType": "教师讲义",
+      "title": "[FA-G] MA543 Functional Analysis",
+      "institution": "Rajesh K. Srivastava，IIT Guwahati",
+      "url": "https://fac.iitg.ac.in/rksri/MA543%20Functinal%20Analysis%20lecture%20notes%202020.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "FA-K",
+      "sourceType": "教师讲义",
+      "title": "[FA-K] Functional Analysis: Notes and Problems",
+      "institution": "IIT Kanpur",
+      "url": "https://home.iitk.ac.in/~chavan/fa_mth405_1.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "FA-R",
+      "sourceType": "教师讲义",
+      "title": "[FA-R] Functional Analysis · Chapter 1: Normed and Banach Spaces",
+      "institution": "Richard Melrose，MIT",
+      "url": "https://math.mit.edu/~rbm/18-102-S18/Chapter1.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "FA-E",
+      "sourceType": "大学课程",
+      "title": "[FA-E] Functional Analysis I Autumn 2025",
+      "institution": "ETH Zürich",
+      "url": "https://metaphor.ethz.ch/x/2025/hs/401-3461-00L/",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "FA-E01｜题目：给 x=(3,−4)，算 ∥x∥₁、∥x∥₂、∥x∥∞。证明在 ℝ² 中 ∥u∥∞≤∥u∥₂≤√2∥u∥∞。\n解析：三种范数为 7、5、4。平方后，两个坐标的绝对值平方和至少是最大的平方，至多是它的两倍，开平方得到不等式。\n掌握检查：范数比较须针对所有 u，算一个例子只能核验数值。"
+    },
+    {
+      "type": "证明题",
+      "description": "FA-E02｜题目：在有限支序列空间 c₀₀ 上取 ℓ² 范数。令 x⁽ⁿ⁾ 的前 n 项为 2⁻ᵏ（k 从 1 起），其余为 0。证明它是 Cauchy 列且在 c₀₀ 中没有极限，并算 n=2、m=5 时差的范数平方。\n解析：m>n 时距离平方为 Σₖ₌ₙ₊₁ᵐ4⁻ᵏ≤4⁻ⁿ/3，故 Cauchy。若有极限，逐坐标必须等于 2⁻ᵏ，因为单坐标差不超过 ℓ² 范数。这个极限支持无限，与有限支矛盾。指定平方和为 1/64+1/256+1/1024=21/1024。\n掌握检查：完备性失败在空间归属。该列仍可在大的 ℓ² 空间中收敛。"
+    },
+    {
+      "type": "基础题",
+      "description": "FA-E03｜题目：矩阵 T 的行是 (2,−1,0)、(0,3,−4)。定义域 ℝ³ 与值域 ℝ² 均用无穷范数。求算子范数及一个达到范数的单位向量。\n解析：两个行绝对和为 3、7，故 ∥Tx∥∞≤7∥x∥∞。取 x=(0,1,−1)，有 Tx=(−1,7)，所以 ∥T∥=7。\n掌握检查：上界用三角不等式，等号需要给达到界的输入。"
+    },
+    {
+      "type": "基础题",
+      "description": "FA-E04｜题目：F(x)=2x₁−3x₂+x₃，定义域 ℝ³ 取 ℓ¹ 范数。求 ∥F∥ 和一个单位向量使 F(x)=∥F∥。\n解析：|F(x)|≤3(|x₁|+|x₂|+|x₃|)，上界 3。令 x=(0,−1,0)，有 ∥x∥₁=1、F(x)=3，所以范数为 3。\n掌握检查：对偶范数依输入范数。此处系数取最大绝对值。"
+    },
+    {
+      "type": "证明题",
+      "description": "FA-E05｜题目：在 ℝ² 使用无穷范数，M=span{(1,2)}。令 f(t(1,2))=4t。求 ∥f∥，给一个保范延拓和一个范数变大的延拓。\n解析：M 上 ∥t(1,2)∥∞=2|t|，故 ∥f∥=2。F(u,v)=2v 在 M 上等于 4t，范数为 2。G(u,v)=4u 也延拓 f，范数为 4。\n掌握检查：有界延拓仍要核对范数，存在保范延拓并不会排除其他延拓。"
+    },
+    {
+      "type": "综合题",
+      "description": "FA-E06｜题目：在 c₀ 的上确界范数上取 Tₙx=n xₙ。算 ∥Tₙ∥，找一个 x 使 supₙ|Tₙx|=∞，并记录该固定输入在 n=1、4、9 的具体输出。\n解析：绝对值不超过 n∥x∥∞，并在第 n 个单位坐标向量达到 n，故 ∥Tₙ∥=n。取 xₙ=1/√n，则 x∈c₀，Tₙx=√n。指定三个 n 的输出为 1、2、3。逐点有界的条件失败。\n掌握检查：每个 Tₙ 有界和全族在每个输入有界是不同条件。"
+    },
+    {
+      "type": "证明题",
+      "description": "FA-E07｜题目：恒等嵌入 I:ℓ¹→ℓ² 是否有界、满射？对 x⁽ᴺ⁾ 取前 N 项 1/N，其余为 0，算两种范数。说明像空间用 ℓ² 范数时为何不能套用有界逆定理。\n解析：∥x∥₂≤∥x∥₁，单位坐标达到界，故 ∥I∥=1。序列 (1/n) 属 ℓ² 而不属 ℓ¹，I 非满射。x⁽ᴺ⁾ 的两范数是 1、1/√N，故像上的逆映射没有统一界。像在 ℓ² 范数下不完备。\n掌握检查：先检查目标空间及满射。若缩到值域，检查该值域在所取范数下是否完备。"
+    },
+    {
+      "type": "综合题",
+      "description": "FA-E08｜题目：在 ℝ³ 中，x=(2,3,4)，M 由 v=(1,1,0)、w=(1,−1,0) 张成。算投影系数、投影和距离。\n解析：v 与 w 正交，范数平方都是 2。两系数为 (2+3)/2=5/2、(2−3)/2=−1/2，投影为 (2,3,0)，残差 (0,0,4)，距离 4。\n掌握检查：正交基允许分别求系数。遇到非正交基要联立 Gram 方程。"
+    },
+    {
+      "type": "证明题",
+      "description": "FA-E09｜题目：证明 ℓ² 的标准基 eₙ 弱趋于 0，但范数不趋于 0。对测试 y=(1/k)ₖ≥₁，算 n=2、4、8 的内积。\n解析：用 Riesz 表示，任意泛函写成 x↦⟨x,y⟩，y∈ℓ²。⟨eₙ,y⟩ 为 yₙ 的复共轭，趋于 0。范数 ∥eₙ∥₂=1。给定 y 的三次读数 1/2、1/4、1/8。\n掌握检查：必须覆盖每个连续线性泛函。有限个坐标读数不足以证明弱收敛。"
+    },
+    {
+      "type": "证明题",
+      "description": "FA-E10｜题目：令 x⁽ⁿ⁾=n eₙ∈ℓ²。证明逐坐标趋于 0，找一个连续泛函使读数不趋于 0，并排除任何其它弱极限。\n解析：对固定 k，只有 n=k 时该坐标非零，故坐标极限为 0。用 y=(1/k)ₖ≥₁∈ℓ²，得 ⟨x⁽ⁿ⁾,y⟩=n/n=1。任何弱极限的所有坐标都应为 0，只能是 0，而此测试排除它。\n掌握检查：用一个固定泛函作为反例。随 n 换泛函无法否定弱收敛定义。"
+    },
+    {
+      "type": "综合题",
+      "description": "FA-E11｜题目：在 Euclidean ℝ² 中取 M={(t,t)}，给 x=(3,−1)。计算商范数 ∥x+M∥ 和一个达到最小值的代表。\n解析：距离平方为 (3−t)²+(−1−t)²=2(t−1)²+8，最小在 t=1，故商范数 2√2。用 x−(1,1)=(2,−2) 作为最小范数代表。\n掌握检查：商范数是同一等价类中的下确界，需区分 x 和余类。"
+    },
+    {
+      "type": "证明题",
+      "description": "FA-E12｜题目：在实 L²([0,1]) 中，用 a+bt 投影逼近 t²。列 Gram 方程、求系数，并计算残差范数平方。\n解析：分别与 1、t 正交给 a+b/2=1/3、a/2+b/3=1/4，解为 a=−1/6、b=1。残差为 t²−t+1/6。展开平方并积分得 1/180。正交投影定理保证它是唯一的最佳近似。\n掌握检查：先计算真实的 L² 内积，不能把两基函数当作已正交。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "用两种基求同一个 L² 逼近",
+      "description": "选择一个三次多项式，用二次多项式子空间做 L² 投影。先用 1、t、t² 的 Gram 方程求解，再构造一组正交基独立计算。验证残差正交、两种表达一致和误差分解。另在有限截断上展示弱收敛检验与范数的差异。",
+      "deliverable": "推导、可复算脚本、两组基的系数、残差表及无限序列结论的证明。"
+    }
+  ],
+  "completion": {
+    "basic": "独立完成 FA-E01–E10 中至少八题，FA-E02、E05、E07、E09 必须正确。每次应用定理都列出空间假设。",
+    "proficient": "完成 FA-E01–E12 和项目，针对一个不闭子空间给出反例，并能独立重做最近点证明。",
+    "researchReady": "能进入分布理论、调和分析、偏微分方程、变分法或算子理论，并用 FA-E09、E10 说明弱极限保留的性质。具体谱结论与弱解存在性还需要后续定理。"
+  }
+}

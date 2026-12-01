@@ -1,0 +1,339 @@
+{
+  "schemaVersion": 2,
+  "slug": "calculus-of-variations",
+  "title": "变分法",
+  "aliases": [],
+  "tier": "标准页",
+  "status": "draft",
+  "kind": "course",
+  "summary": "在满足边界或积分约束的函数中寻找使能量最小的候选。学完能推导 Euler–Lagrange 方程和自然边界条件，并用直接法验证极小值的存在。",
+  "why": "几何分析和非线性泛函分析常先写能量，再研究使能量稳定或最小的函数。本页承接实分析 II 和泛函分析，使用一维函数说明泛函的一阶条件、弱收敛和直接法。同群偏微分方程会研究更广的解结构和正则性，几何变分和非线性估计留给后续节点。开始前应能对多项式分部积分，并能说明 Hilbert 空间有界序列为什么可取弱收敛子列。先读 [CV-L] 推导并做 CV-E01–E06，再按 [CV-S]、[CV-R] 做存在性、反例和离散题。习题和完成门槛为本项目编写的 draft，各高校独立制订自己的考核规则。",
+  "lesson": {
+    "intuition": "想象把一根柔性的线从两端固定。允许线中间移动，整体能量会同时受斜率和位置影响。寻找更省能量的路径，可以把每种小改动代进去，算能量如何变化。有些路径在所有小改动下的一阶变化都是零，还要继续看二阶项或用全局能量差才能判断是否最低。有时连最优路径是否存在都成问题，例如允许的形状越来越窄，极限可能不符合端点。把方向、边界、函数空间和收敛方式先写清，计算出的微分方程才可以回到原来的最小化问题。",
+    "definitions": [
+      {
+        "term": "泛函与允许类",
+        "english": "functional and admissible class",
+        "statement": "积分泛函 J[u]=∫L(x,u,u′)dx 接受一条函数并返回数。允许类规定函数空间、端点和约束。例如 H¹(0,1) 有平方可积的函数与弱导数，H¹₀(0,1) 还要求两端迹为零。",
+        "cite": {
+          "source": "CV-S",
+          "at": "第 2 章 §2.3 的零边界 Sobolev 允许类与 §2.1 的抽象泛函"
+        }
+      },
+      {
+        "term": "一阶变分",
+        "english": "first variation",
+        "statement": "若 u+εη 在正负小 ε 下都允许，定义 δJ[u;η]=(d/dε)J[u+εη] 在 ε=0 的值。可将微分移入积分时，δJ=∫(L_uη+L_{u′}η′)dx。",
+        "cite": {
+          "source": "CV-L",
+          "at": "§2.3.1 式 (2.14) 的积分公式"
+        }
+      },
+      {
+        "term": "驻点和 Euler–Lagrange 方程",
+        "english": "stationary point and Euler–Lagrange equation",
+        "statement": "驻点对每个允许的双侧方向都有 δJ=0。固定端点时，光滑情形分部积分得到 L_u−d(L_{u′})/dx=0。弱形式直接保留测试函数的积分恒等式。",
+        "cite": {
+          "source": "CV-S",
+          "at": "§3.1 的一阶变分命题与 W¹ᵖ 中的 Euler 方程定理"
+        }
+      },
+      {
+        "term": "自然边界条件",
+        "english": "natural boundary condition",
+        "statement": "允许端点位置值自由变化时，分部积分产生的边界项也要对所有允许方向为零。例如右端 x 固定而 u(b) 自由，左端值固定，则要求 L_{u′}(b)=0。",
+        "cite": {
+          "source": "CV-B",
+          "at": "§2.3.5 固定横坐标且端点高度可变的情形"
+        }
+      },
+      {
+        "term": "强制性与弱下半连续性",
+        "english": "coercivity and weak lower semicontinuity",
+        "statement": "对本页能量，强制性用范数趋于无穷时 J[u] 也趋于无穷来保证极小化序列有界。弱下半连续性指 uₙ⇀u 时 J[u]≤liminf J[uₙ]。在弱序列闭且有界序列可取弱收敛子列的允许类中，两性质接出直接法。",
+        "cite": {
+          "source": "CV-R",
+          "at": "§2.1 Theorem 2.3 的 (WH1)、(WH2)，强制性此处用范数下界验证"
+        }
+      }
+    ],
+    "derivation": {
+      "title": "从允许扰动到固定边界的方程",
+      "claim": "若固定两端、u 为足够光滑的局部极小点，J[u]=∫ₐᵇ L(x,u,u′)dx 在允许双侧方向的一阶变分为零，从而 L_u−d(L_{u′})/dx=0。",
+      "assumptions": [
+        "取 u∈C²([a,b])、L∈C²，方向 η∈C¹([a,b]) 且 η(a)=η(b)=0。",
+        "局部极小使每个固定 η 的正负充分小 ε 都满足 J[u]≤J[u+εη]。"
+      ],
+      "steps": [
+        "固定 η，定义普通函数 g(ε)=J[u+εη]。端点值不动，0 是内部极小点，所以 g′(0)=0。",
+        "用链式法则，变化对 L 的第 2、3 参数分别是 η、η′。连续偏导在小 ε 对应的紧集上有界，故可交换求导与积分，得到 g′(0)=∫(L_uη+L_{u′}η′)dx。",
+        "在第二项分部积分，得到边界项 [L_{u′}η]ₐᵇ 以及内部项 −∫(dL_{u′}/dx)η dx。固定端点使边界项为零。",
+        "所以任意在 (a,b) 内紧支撑的光滑测试函数都满足 ∫(L_u−dL_{u′}/dx)η dx=0。若括号内的连续函数在某点为正，可在该点小邻域内挑选非负测试函数使积分为正。负值同理。",
+        "结论是括号内恒为零。若改为右端值自由，先用内部测试函数得到同一方程，再对只在右端任意取值的方向计算边界项。由 L_{u′}(b)η(b)=0 得自然条件。"
+      ],
+      "conclusion": "第一变分建立的是必要条件。用能量差或凸性检查候选是否给出极小值，用直接法检查极小值是否存在。允许类只有弱导数时先写积分恒等式。",
+      "cite": {
+        "source": "CV-L",
+        "at": "§2.3.1 式 (2.14)–(2.18) 与 Lemma 2.1，端点扩展见 [CV-B]"
+      }
+    },
+    "example": {
+      "title": "带线性荷载的二次能量有唯一极小值",
+      "problem": "在 H¹₀(0,1) 上取 J[u]=∫₀¹[(u′)²/2−(1+2x)u]dx。求极小函数和能量，给出适用于所有允许函数的检验。",
+      "steps": [
+        "先写 δJ[u;η]=∫₀¹[u′η′−(1+2x)η]dx。光滑候选需满足 −u″=1+2x，且两端为零。",
+        "两次积分后 u=−x²/2−x³/3+Cx+D。左端给 D=0，右端给 C=5/6。",
+        "记候选为 w。任给允许函数 u=w+h，展开能量差得 J[w+h]−J[w]=δJ[w;h]+∫(h′)²/2。由于 w 平滑并解方程，分部积分与 h 的零边界给第一项为零。",
+        "剩下平方项非负，等号强制 h′=0，再结合边界得 h=0。故这是整个允许类中的唯一极小值。",
+        "取 η=w 可得 ∫(w′)²=∫(1+2x)w=61/180；代入得最小能量 −61/360。"
+      ],
+      "answer": "唯一极小函数 w(x)=5x/6−x²/2−x³/3，J[w]=−61/360。",
+      "check": "分别代入两端和方程，并把能量差化成 h′ 的平方积分。只核对驻点条件还缺少极小性证明。",
+      "cite": {
+        "source": "CV-S",
+        "at": "§3.1 的弱 Euler 方程与凸情况下的充分性，当前荷载和数值为自拟"
+      }
+    },
+    "misconceptions": [
+      {
+        "wrong": "写出 Euler–Lagrange 方程并解出函数就完成了极小证明。",
+        "right": "可导泛函的一阶驻点可能为最大或鞍点。检查能量差、凸性或可用的二阶判据，才能确定驻点的类型。",
+        "cite": {
+          "source": "CV-L",
+          "at": "§2.3.1 式 (2.18) 后对 extremals 的说明"
+        }
+      },
+      {
+        "wrong": "端点没有给定时，可以直接把分部积分的边界项划掉。",
+        "right": "自由端允许 η(b) 任意取值，边界项必须单独检查。应从允许方向推出自然条件，再代入方程。",
+        "cite": {
+          "source": "CV-B",
+          "at": "§2.3.5 可变端点与边界项"
+        }
+      },
+      {
+        "wrong": "能量有下界，任选趋近下界的序列就能直接取可行极限。",
+        "right": "需要控制序列并保证极限属于允许类。再用相应收敛下的下半连续性确保能量达到下确界。",
+        "cite": {
+          "source": "CV-R",
+          "at": "§2.1 Theorems 2.1、2.3"
+        }
+      },
+      {
+        "wrong": "弱解只要在每一小段满足微分方程，拼起来就自动满足全区间的弱形式。",
+        "right": "测试函数能跨过拼接点。相邻两段分部积分时，导数跳跃留下内部项，必须与给定荷载相符。",
+        "cite": {
+          "source": "CV-S",
+          "at": "§3.1 使用紧支撑测试函数的弱 Euler 方程"
+        }
+      }
+    ]
+  },
+  "learningObjectives": [
+    "从给定积分表达式计算一阶变分，并写出允许的扰动方向。",
+    "在固定端点或单端自由的题设中推出 Euler–Lagrange 方程和对应边界条件。",
+    "用凸性或能量增量证明二次问题的唯一极小，并构造驻点失效的反例。",
+    "为指定允许类给出强制性、弱序列闭性和弱下半连续性的证据。",
+    "解一个固定均值约束的极小化问题，核对乘子和原约束。",
+    "构造小网格离散系统，对照弱式、边界与能量。"
+  ],
+  "coreTopics": [
+    "积分泛函和边界允许类",
+    "一阶与二阶变分",
+    "Euler–Lagrange 的强形式与弱形式",
+    "自然端点条件",
+    "固定积分约束与乘子",
+    "直接法、强制性、下半连续性",
+    "有限网格与弱式的检验"
+  ],
+  "syllabus": [
+    {
+      "title": "允许类与一阶变分",
+      "topics": [
+        "把变量写成函数，先决定允许移动哪些边界和方向，再对扰动参数求导。弱导数允许用积分恒等式表述驻点。",
+        "读 [CV-L] §2.3.1 式 (2.14) 与 [CV-S] §3.1，做 CV-E01。"
+      ]
+    },
+    {
+      "title": "固定端点的 Euler 方程",
+      "topics": [
+        "分部积分和测试函数基本引理给出点态必要条件。二次能量差可建立最优性与唯一性。",
+        "读 [CV-L] 式 (2.16)–(2.18) 及 [CV-S] §2.4，做 CV-E02、E03。"
+      ]
+    },
+    {
+      "title": "自由端点与积分约束",
+      "topics": [
+        "端点变化导致独立边界条件。有限个积分条件用乘子改变内部驻点方程，还要回代检查原约束。",
+        "读 [CV-B] §2.3.5、[CV-I] §2.5.1，做 CV-E04、E05。"
+      ]
+    },
+    {
+      "title": "二阶检查和非凸反例",
+      "topics": [
+        "能量沿允许方向的二阶导数为负即可排除极小。非凸导数能量还可能让细尺度变化降低能量。",
+        "读 [CV-S] §2.2、§3.1 的凸性讨论，做 CV-E06、E10。"
+      ]
+    },
+    {
+      "title": "直接法与极小化序列",
+      "topics": [
+        "控制范数后利用有界弱紧性，检查极限可行并用下半连续性过极限。能量的下界本身无法完成这三步。",
+        "读 [CV-R] Theorem 2.3 与 [CV-S] §2.3 的 Poincaré 估计，做 CV-E07–E09。"
+      ]
+    },
+    {
+      "title": "离散计算、弱边界项与后续",
+      "topics": [
+        "对小网格求离散驻点并与连续函数比较。对分段光滑函数，弱式还能揭示拼接处的跳跃。",
+        "读 [CV-S] §3.1 的测试函数公式，做 CV-E11、E12。更一般的证据与正则性进入非线性泛函分析、几何分析。"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "type": "主教材",
+      "title": "[CV-L] Calculus of Variations and Optimal Control Theory · §2.3.1",
+      "institution": "Daniel Liberzon，University of Illinois",
+      "url": "https://liberzon.csl.illinois.edu/teaching/cvoc/node28.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CV-B] Variable-endpoint problems · §2.3.5",
+      "institution": "Daniel Liberzon，University of Illinois",
+      "url": "https://liberzon.csl.illinois.edu/teaching/cvoc/node32.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CV-I] Integral constraints · §2.5.1",
+      "institution": "Daniel Liberzon，University of Illinois",
+      "url": "https://liberzon.csl.illinois.edu/teaching/cvoc/node38.html",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CV-S] Calculus of Variations · Chapters 2–3",
+      "institution": "Thomas Schmidt，Universität Hamburg",
+      "url": "https://www.math.uni-hamburg.de/home/schmidt/lectures/CalcVar.pdf",
+      "verification": "已核验"
+    },
+    {
+      "type": "讲义",
+      "title": "[CV-R] Introduction to the Modern Calculus of Variations · §2.1",
+      "institution": "Filip Rindler，University of Warwick",
+      "url": "https://warwick.ac.uk/fac/sci/maths/people/staff/filip_rindler/cov_ln.pdf",
+      "verification": "已核验"
+    }
+  ],
+  "sources": [
+    {
+      "id": "CV-L",
+      "sourceType": "教材",
+      "title": "[CV-L] Calculus of Variations and Optimal Control Theory · §2.3.1",
+      "institution": "Daniel Liberzon，University of Illinois",
+      "url": "https://liberzon.csl.illinois.edu/teaching/cvoc/node28.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CV-B",
+      "sourceType": "教材",
+      "title": "[CV-B] Variable-endpoint problems · §2.3.5",
+      "institution": "Daniel Liberzon，University of Illinois",
+      "url": "https://liberzon.csl.illinois.edu/teaching/cvoc/node32.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CV-I",
+      "sourceType": "教材",
+      "title": "[CV-I] Integral constraints · §2.5.1",
+      "institution": "Daniel Liberzon，University of Illinois",
+      "url": "https://liberzon.csl.illinois.edu/teaching/cvoc/node38.html",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CV-S",
+      "sourceType": "教师讲义",
+      "title": "[CV-S] Calculus of Variations · Chapters 2–3",
+      "institution": "Thomas Schmidt，Universität Hamburg",
+      "url": "https://www.math.uni-hamburg.de/home/schmidt/lectures/CalcVar.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "CV-R",
+      "sourceType": "教师讲义",
+      "title": "[CV-R] Introduction to the Modern Calculus of Variations · §2.1",
+      "institution": "Filip Rindler，University of Warwick",
+      "url": "https://warwick.ac.uk/fac/sci/maths/people/staff/filip_rindler/cov_ln.pdf",
+      "verification": "已核验",
+      "checkedAt": "2026-11-30"
+    }
+  ],
+  "exercises": [
+    {
+      "type": "基础题",
+      "description": "CV-E01｜题目：J[u]=∫₀¹[(u′)²+u²]/2 dx，取 u=x(1−x)、η=x²(1−x)。算 δJ[u;η] 并核对允许方向。\n解析：u 和 η 在两端皆为零。微分得 ∫(u′η′+uη)dx。导数项为 ∫(2x−7x²+6x³)dx=1/6，位置项为 ∫(x³−2x⁴+x⁵)dx=1/60，故一阶变分为 11/60。\n掌握检查：分别给出两项的分数，回代 η(0)、η(1)。"
+    },
+    {
+      "type": "证明题",
+      "description": "CV-E02｜题目：在 [0,2] 上且 u(0)=1、u(2)=5 时，求 ∫₀²(u′)²/2 dx 的极小值和极小函数。用不等式验证。\n解析：线性候选 w=1+2x 满足内方程 w″=0 和边界。任意允许 u 都有 ∫₀²u′=4，Cauchy–Schwarz 给 16≤2∫(u′)²，故 J≥4。等号要求 u′ 几乎处处为常数，端点固定斜率为 2，得到唯一的 w。\n掌握检查：能说明等号条件与积分区间长度 2 的关系。"
+    },
+    {
+      "type": "综合题",
+      "description": "CV-E03｜题目：在 [0,1] 固定零边界，最小化 J[u]=∫[(u′)²/2−6u]dx。求驻点和相对任意允许扰动的能量差。\n解析：方程为 −u″=6，代入端点得 w=3x(1−x)。任取零边界 h，分部积分抵消 ∫(w′h′−6h)，余下能量差 ∫(h′)²/2。∫(w′)²=3、∫6w=3，故极小值 −3/2。等号仅当 h′=0，结合端点得 h=0。\n掌握检查：能用任意 h 的能量差给出唯一性，并核对最小能量的负号。"
+    },
+    {
+      "type": "综合题",
+      "description": "CV-E04｜题目：在 [0,1] 最小化 J[u]=∫[(u′)²/2−2u]dx，仅固定 u(0)=0。推出右端条件、求解并给最小能量。\n解析：内部方向给 −u″=2，边界项 u′(1)η(1) 需要对任意 η(1) 为零，故 u′(1)=0。解得 w=2x−x²、w(1)=1。任意 h(0)=0 的交叉项由方程和自然条件消失。∫(w′)²=∫2w=4/3，平方余项保证极小值 −2/3。\n掌握检查：能区分自由端自然条件和给端点高度赋值。"
+    },
+    {
+      "type": "证明题",
+      "description": "CV-E05｜题目：在 H¹₀(0,1) 中固定 ∫u=1，最小化 J[u]=∫(u′)²/2。用 J[u]−λ(∫u−1) 的约定求极小函数、乘子和能量。\n解析：方程 −u″=λ，零边界给 u=λx(1−x)/2，积分为 λ/12，故 λ=12 且 w=6x(1−x)。可行扰动 h 有 ∫h=0，交叉项 ∫w′h′=λ∫h=0，余下平方项确保唯一极小。∫(w′)²=12，故 J[w]=6。\n掌握检查：核对乘子符号，然后独立复验 ∫w=1。"
+    },
+    {
+      "type": "证明题",
+      "description": "CV-E06｜题目：给定零边界的 J[u]=∫[(u′)²/2−6u²]dx。检查 u=0 是否驻点，用方向 η=x(1−x) 判断局部极小性。\n解析：一阶项在零函数处消失。沿 tη，导数平方积分为 t²/3，函数平方积分为 t²/30，故 J[tη]=t²(1/6−1/5)=−t²/30，二阶变分 −1/15。充分小的非零 t 已降低能量。\n掌握检查：能区别 t² 的系数和关于 t 的二阶导数。"
+    },
+    {
+      "type": "证明题",
+      "description": "CV-E07｜题目：对主例 J，证明 J[u]≥‖u′‖₂²/4−13/3，再用直接法证明存在性。\n解析：记 a=‖u′‖₂。零边界与 Cauchy–Schwarz 给 ‖u‖₂≤a，且 ‖1+2x‖₂²=13/3。Young 不等式给 a‖1+2x‖₂≤a²/4+13/3。故极小化序列在 H¹₀ 有界，可取弱收敛子列。H¹₀ 是闭线性空间，弱极限仍有零边界。导数平方范数弱下半连续，线性荷载弱连续，所以极限达到下确界。\n掌握检查：把三步对应到序列有界、极限仍可行与弱下半连续性。"
+    },
+    {
+      "type": "证明题",
+      "description": "CV-E08｜题目：在 H¹₀(0,1) 上，分别从两个端点估计 |u(x)|，证明 ‖u‖₂²≤‖u′‖₂²/4。对 u=x(1−x) 求实际比值。\n解析：由 u(x)=∫₀ˣu′=−∫ₓ¹u′，分别得 |u(x)|²≤x‖u′‖₂² 与 |u(x)|²≤(1−x)‖u′‖₂²。逐点取较小者，积分 ∫min(x,1−x)=1/4。给定 u 的两平方范数为 1/30、1/3，比值为 1/10。\n掌握检查：先逐点取较小的上界再积分，能复核实际比值。"
+    },
+    {
+      "type": "综合题",
+      "description": "CV-E09｜题目：在 H¹(0,1) 且 u(0)=0、u(1)=1 时，最小化 J[u]=∫u²dx。用仅在末尾 1/n 线性升到 1 的 uₙ 检查下确界是否达到。\n解析：uₙ 在前部为零，尾部斜率 n。以 y=n(x−1+1/n) 换元，J[uₙ]=(1/n)∫₀¹y²dy=1/(3n)，下确界为 0。若达到 0，连续代表必须恒零，违反右端约束。导数平方范数 n 随 n 发散，能量未控制 H¹ 范数。\n掌握检查：能给可行极小化序列，并识别端点条件在其 L² 极限中丢失。"
+    },
+    {
+      "type": "证明题",
+      "description": "CV-E10｜题目：在 W¹,⁴(0,1) 的零边界类中令 J[u]=∫[(u′)²−1]²dx。检验零函数是否驻点，构造一个能量为 0 的函数，并判断零是否局部极小。\n解析：被积式对斜率 p 的导数为 4p(p²−1)，在 p=0 为零，故零函数驻点能量 1。令 w 在前半斜率 1、后半斜率 −1，两端是 0，能量为 0，达到全局下界。沿 tw 有 J[tw]=(t²−1)²，对 0<|t|<1 小于 1。且 tw 在函数空间里趋于零，排除局部极小。\n掌握检查：能区分斜率变化和函数跳跃，并用缩放方向构造任意小的下降扰动。"
+    },
+    {
+      "type": "编程题",
+      "description": "CV-E11｜题目：将 [0,1] 均分 4 段，端点为零。离散能量取所有边的 h((uᵢ₊₁−uᵢ)/h)²/2 之和，再减 2h 倍内部节点值和。求极小点和能量，与连续问题比较。\n解析：h=1/4。内部驻点条件是 2uᵢ−uᵢ₋₁−uᵢ₊₁=2h²=1/8。对称性和两行联立得 (3/16,1/4,3/16)。边平方差对零边界严格凸，故极小点唯一。方程乘 uᵢ 后求和给 Jₕ=−hΣuᵢ=−5/32。连续解 x(1−x) 在这些点取同值，其能量 −1/6，离散值大 1/96。\n掌握检查：用逐边差值复算能量，并逐行检查驻点残差。"
+    },
+    {
+      "type": "综合题",
+      "description": "CV-E12｜题目：取 w(x)=min(x,1−x)。在 η=x(1−x) 上计算 ∫w′η′，并给出所有端点为零的光滑方向的公式。w 是否满足 −w″=0 的弱式？\n解析：左半 w′=1，右半 w′=−1，分段积分得 η(1/2)−η(0) 与 η(1/2)−η(1)。两端零时和值为 2η(1/2)，给定 η 时为 1/2。可选光滑紧支撑方向在中点非零，所以弱方程的零右端无法满足。\n掌握检查：能定位弱式中留下的中点项并核对其符号。"
+    }
+  ],
+  "projects": [
+    {
+      "title": "比较二次能量的连续与离散极小值",
+      "description": "按 CV-E11 把网格扩至 4、8、16 段，核对节点残差、能量差与端点，再运行 CV-E09 的极小化序列当反例。说明两类序列的范数行为。",
+      "deliverable": "可运行 Python 脚本、各网格的节点残差与能量表格，以及存在性和误差说明。"
+    }
+  ],
+  "completion": {
+    "basic": "完成 CV-E01–E08 至少 7 题，CV-E03、E04、E07 必须正确，能从允许方向推回原问题。",
+    "proficient": "完成 CV-E01–E12 与项目，另推导一个改变荷载或端点的二次问题，用能量差复核。",
+    "researchReady": "能用 CV-E07、E09、E12 检查存在性、弱形式和反例，并进入非线性泛函分析与几何分析。更高维的正则性与几何约束仍需专题论证。"
+  }
+}
